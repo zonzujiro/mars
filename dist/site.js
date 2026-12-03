@@ -203,3 +203,129 @@ openModel.addEventListener("click", async () => {
 });
 backPhoto.addEventListener("click", () => { showPhoto(); openModel.focus(); });
 itemDialog.addEventListener("close", showPhoto);
+
+function setupRadioSpectrum(audio, canvas) {
+  const BrowserAudioContext = window.AudioContext || window.webkitAudioContext;
+  const drawing = canvas.getContext("2d");
+  if (!BrowserAudioContext || !drawing) return;
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const barCount = 36;
+  const barSpacing = canvas.width / barCount;
+  const barWidth = barSpacing * .34;
+  let audioContext;
+  let analyser;
+  let frequencyData;
+  let bandEdges;
+  let frame = 0;
+
+  canvas.hidden = false;
+  drawing.fillStyle = getComputedStyle(canvas).color;
+
+  function draw(active) {
+    if (active) analyser.getByteFrequencyData(frequencyData);
+    drawing.clearRect(0, 0, canvas.width, canvas.height);
+    drawing.globalAlpha = active ? .9 : .35;
+    for (let bar = 0; bar < barCount; bar++) {
+      let peak = 0;
+      if (active) {
+        for (let bin = bandEdges[bar]; bin < bandEdges[bar + 1]; bin++) {
+          peak = Math.max(peak, frequencyData[bin]);
+        }
+      }
+      const height = Math.max(3, peak / 255 * canvas.height);
+      drawing.fillRect(bar * barSpacing + (barSpacing - barWidth) / 2, canvas.height - height, barWidth, height);
+    }
+  }
+
+  function animate() {
+    draw(!audio.muted && audio.volume > 0);
+    frame = requestAnimationFrame(animate);
+  }
+
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    draw(false);
+  }
+
+  async function start() {
+    if (frame || reducedMotion.matches) return;
+    try {
+      audioContext ??= new BrowserAudioContext();
+      if (audioContext.state !== "running") await audioContext.resume();
+      if (frame || audio.paused || audio.ended || audio.error || reducedMotion.matches) return;
+
+      if (!analyser) {
+        const spectrumAnalyser = audioContext.createAnalyser();
+        spectrumAnalyser.fftSize = 4096;
+        spectrumAnalyser.minDecibels = -85;
+        spectrumAnalyser.maxDecibels = -24;
+        frequencyData = new Uint8Array(spectrumAnalyser.frequencyBinCount);
+
+        // Use logarithmic bands so that speech frequencies get enough room.
+        const lowHz = 80;
+        const highHz = Math.min(10000, audioContext.sampleRate / 2);
+        const binsPerHz = spectrumAnalyser.fftSize / audioContext.sampleRate;
+        bandEdges = Array.from({ length: barCount + 1 }, (_, band) =>
+          Math.round(lowHz * (highHz / lowHz) ** (band / barCount) * binsPerHz)
+        );
+        spectrumAnalyser.connect(audioContext.destination);
+        audioContext.createMediaElementSource(audio).connect(spectrumAnalyser);
+        analyser = spectrumAnalyser;
+      }
+      canvas.hidden = false;
+      animate();
+    } catch {
+      canvas.hidden = true;
+    }
+  }
+
+  draw(false);
+  audio.addEventListener("play", start);
+  audio.addEventListener("pause", stop);
+  audio.addEventListener("ended", stop);
+  audio.addEventListener("error", stop);
+  reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches) stop();
+    else if (!audio.paused && !audio.ended) start();
+  });
+}
+
+function setupRadioPlayer(audio, button, errorMessage) {
+  function updateButton() {
+    const playing = !audio.paused && !audio.ended && !audio.error;
+    button.classList.toggle("is-playing", playing);
+    button.setAttribute("aria-label", playing ? "Призупинити ефір" : "Відтворити ефір");
+  }
+
+  button.addEventListener("click", async () => {
+    if (audio.error) audio.load();
+    if (!audio.paused && !audio.ended) {
+      audio.pause();
+      return;
+    }
+    errorMessage.hidden = true;
+    try {
+      await audio.play();
+    } catch (error) {
+      if (error.name !== "AbortError") errorMessage.hidden = false;
+      updateButton();
+    }
+  });
+  for (const event of ["play", "pause", "ended"]) {
+    audio.addEventListener(event, updateButton);
+  }
+  audio.addEventListener("error", () => {
+    errorMessage.hidden = false;
+    updateButton();
+  });
+  updateButton();
+  audio.controls = false;
+  audio.hidden = true;
+  button.hidden = false;
+}
+
+const radioAudio = get("radio-audio");
+setupRadioPlayer(radioAudio, get("radio-toggle"), get("radio-error"));
+setupRadioSpectrum(radioAudio, get("radio-spectrum"));

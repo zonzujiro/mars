@@ -14,7 +14,7 @@
   <header class="top">
     <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">▥</span> М.А.Р.С.</a>
     <nav aria-label="Розділи сайту">
-      <a href="#factions">Фракції</a><a href="#map">Мапа</a><a href="#artifacts">Артефакти</a><a href="./rules.html">Правила</a><a href="./encyclopedia.html">Енциклопедія</a>
+      <a href="./games.html">Ігри</a><a href="#factions">Фракції</a><a href="#map">Мапа</a><a href="#artifacts">Артефакти</a><a href="./rules.html">Правила</a><a href="./encyclopedia.html">Енциклопедія</a>
     </nav>
   </header>
   <main id="main">
@@ -24,7 +24,6 @@
           <p class="kicker"><span></span> Страйкбольна рольова гра</p>
           <h1 id="hero-title">Закритий<br>сектор<span class="period">.</span></h1>
           <p class="hero-desc">Після аварії ізольована промзона стала територією чотирьох фракцій. Тут виконують завдання, торгують знахідками й вирішують, кому довіряти.</p>
-          <div class="actions"><a class="button primary" href="#factions">Знайти свою фракцію</a><a class="button" href="./rules.html">Правила гри</a></div>
         </div>
         <picture class="hero-art">
           <source media="(max-width: 650px)" srcset="./assets/cover-mobile.webp">
@@ -32,9 +31,72 @@
         </picture>
       </div>
     </section>
+    <section class="wrap game-section" id="game-4" aria-labelledby="game-4-title">
+      <header class="game-header">
+        <h2 id="game-4-title">Сектор змінюється. Над ангарами дрижить повітря, а між корпусами з’являються аномалії.</h2>
+        <p class="game-subtitle">Гра 4</p>
+        <dl class="game-facts">
+          <div><dt>Дата гри</dt><dd><time datetime="2026-12-13">Неділя, 13 грудня 2026</time></dd></div>
+          <div><dt>Внесок</dt><dd>1 100 грн зі своїм спорядженням</dd></div>
+          <div class="game-facts-deadline"><dt>Останній день реєстрації</dt><dd><time datetime="2026-12-06">6 грудня</time></dd></div>
+        </dl>
+        <div class="actions">
+          <a class="button primary" href="https://airsoft.corsairs.com.ua/register/?event=710">Реєстрація</a>
+          <a class="button" href="#registration">Як отримати фотодопуск</a>
+        </div>
+        <section class="game-schedule" aria-labelledby="game-schedule-title">
+          <h3 id="game-schedule-title">Розклад гри</h3>
+          <ol>
+            <li><time datetime="08:00">08:00</time> Заїзд учасників</li>
+            <li><time datetime="08:10">08:10</time> Реєстрація на місці та хронографування</li>
+            <li><time datetime="09:00">09:00</time> Загальне шикування</li>
+            <li><time datetime="10:00">10:00</time> Початок гри</li>
+            <li><time datetime="18:00">18:00</time> Завершення гри <small>За оновленням організаторів</small></li>
+          </ol>
+        </section>
+      </header>
+      <div class="game-details">
+        <section aria-labelledby="changes-title">
+          <h3 id="changes-title">Що нового</h3>
+          <ul>
+            <li><strong>Викиди.</strong> Після попередження по рації потрібно дістатися укриття.</li>
+            <li><strong>Аномалії та артефакти.</strong> Вони з’явилися в Секторі.</li>
+            <li><strong>Мутанти.</strong> Відомості про них шукають під час гри.</li>
+            <li><strong>Економіка.</strong> Нові категорії здобичі й більше торгівлі.</li>
+          </ul>
+          <p><a href="./rules.html">Правила та механіки гри</a></p>
+        </section>
+        <section class="registration-panel" id="registration" aria-labelledby="registration-title">
+          <h3 id="registration-title">Як потрапити на гру</h3>
+          <p>Фотодопуск обов’язковий для всіх.</p>
+          <ol>
+            <li><a href="https://airsoft.corsairs.com.ua/register/?event=710">Зареєструйся на сайті «Корсарів»</a>.</li>
+            <li>Дочекайся, поки суддя зв’яжеться з тобою.</li>
+            <li>У відповідь надішли судді фото повного образу.</li>
+            <li>Після погодження образу суддя спрямує тебе до менеджера. Сплати внесок за вказівками менеджера.</li>
+          </ol>
+          <a href="#factions">Дрескод фракцій</a>
+        </section>
+      </div>
+      <p class="game-archive-link"><a href="./games.html#history">Хроніка ігор</a></p>
+    </section>
     <div class="utility">
       <div class="wrap utility-row"><span><i></i> Міжнародний Автономний Ремонтний Сектор</span><a href="./encyclopedia.html">Відкрити довідник Сектора</a></div>
     </div>
+    <section class="wrap radio-section" id="radio" aria-labelledby="radio-title">
+      <div><p class="kicker">Радіо М.А.Р.С.</p><h2 id="radio-title">Сектор FM</h2></div>
+      <div class="radio-playback">
+        <p id="radio-caption">Демонстраційний ефір</p>
+        <div class="radio-signal">
+          <button class="button radio-toggle" id="radio-toggle" type="button" aria-label="Відтворити ефір" hidden><span aria-hidden="true"></span></button>
+          <canvas id="radio-spectrum" width="840" height="80" aria-hidden="true" hidden></canvas>
+        </div>
+        <audio id="radio-audio" aria-labelledby="radio-caption" controls preload="none" src="./assets/mars-radio-demo.mp3">
+          <a href="./assets/mars-radio-demo.mp3">Відкрити аудіо MP3</a>
+        </audio>
+        <p id="radio-error" role="status" hidden>Не вдалося відтворити ефір. Спробуй ще раз.</p>
+      </div>
+    </section>
     <section class="section wrap" id="factions">
       <div class="section-head"><div><p class="kicker">Довідник гравця</p><h2>Фракції</h2></div><a href="./encyclopedia.html#section-5">Усі фракції та схема відносин</a></div>
       <div class="faction-controls" id="faction-controls" role="group" aria-label="Обрати фракцію"></div>

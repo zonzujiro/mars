@@ -26,6 +26,10 @@ def document_page(slug, title, subtitle, intro, sections, source, artwork=""):
         f'<section id="section-{i}"><h2>{escape(heading)}</h2>{"".join(blocks)}</section>'
         for i, (heading, blocks) in enumerate(sections, 1)
     )
+    banner = ('    <img class="reference-banner" src="./assets/rules-banner.webp" '
+              'width="1600" height="533" alt="">\n') if slug == "rules" else ""
+    header_class = "reference-head reference-head-banner" if banner else "reference-head"
+    title_attribute = ' class="visually-hidden"' if banner else ""
     html = f"""<!doctype html>
 <html lang="uk">
 <head>
@@ -41,14 +45,14 @@ def document_page(slug, title, subtitle, intro, sections, source, artwork=""):
   <header class="top">
     <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">▥</span> М.А.Р.С.</a>
     <nav aria-label="Розділи сайту">
-      <a href="./#factions">Фракції</a><a href="./#map">Мапа</a><a href="./#artifacts">Артефакти</a>
+      <a href="./games.html">Ігри</a><a href="./#factions">Фракції</a><a href="./#map">Мапа</a><a href="./#artifacts">Артефакти</a>
       <a href="./rules.html"{' aria-current="page"' if slug == "rules" else ""}>Правила</a>
       <a href="./encyclopedia.html"{' aria-current="page"' if slug == "encyclopedia" else ""}>Енциклопедія</a>
     </nav>
   </header>
   <main id="reference" class="wrap reference">
-    <div class="reference-head">
-      <div><p class="kicker">{escape(subtitle)}</p><h1>{escape(title)}</h1>{intro}
+{banner}    <div class="{header_class}">
+      <div><p class="kicker">{escape(subtitle)}</p><h1{title_attribute}>{escape(title)}</h1>{intro}
       <a class="button" href="./assets/{source[0]}" download>Завантажити оригінал · {source[1]}</a></div>
       {artwork}
     </div>

@@ -46,6 +46,8 @@ for name, identifier in FILES.items():
     size = 1254 if name == "cover" else 1050 if name == "anomaly" else 800
     webp(original(identifier), name, size)
 webp(original(FILES["cover"]), "cover-mobile", 720)
+webp(original("941c7081-8561-4f8f-be33-e2603dec0502"), "rules-banner", 1600, 86)
+copyfile(Path.home() / "Desktop" / "радіо М.А.Р.С. демо.mp3", DIST / "mars-radio-demo.mp3")
 
 for sheet_index, identifier in enumerate(SHEETS):
     image = original(identifier)
