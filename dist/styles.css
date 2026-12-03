@@ -28,6 +28,7 @@ button:disabled { opacity: .45; cursor: default; }
 nav { display: flex; flex-wrap: wrap; gap: clamp(.8rem, 3vw, 2.2rem); align-items: center; }
 nav a { text-decoration: none; color: var(--muted); font-size: .92rem; }
 nav a:hover, .utility a:hover { color: var(--acid); }
+nav a[aria-current="page"] { color: var(--acid); }
 .hero { overflow: hidden; background: radial-gradient(ellipse at 70% 65%, #2d271a, #161711 68%); }
 .hero-inner { display: grid; grid-template-columns: 1fr 1.13fr; align-items: center; min-height: min(680px, 88vh); }
 .hero-copy { position: relative; z-index: 1; padding-block: 2.8rem; }
@@ -109,6 +110,26 @@ dialog::backdrop { background: #050604d9; }
 .artifact-actions p { margin: 0; color: var(--muted); font-size: .9rem; }
 #model-view canvas { display: block; width: 100%; height: min(52dvh, 410px); touch-action: none; cursor: grab; }
 #model-view canvas:active { cursor: grabbing; }
+.reference-head { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,230px); align-items: center; gap: 2rem; padding: clamp(2.5rem,6vw,5.3rem) 0 2rem; border-bottom: 1px solid var(--line); }
+.reference-head h1 { font-size: clamp(2rem, 6.4vw, 5.7rem); margin-bottom: .95rem; overflow-wrap: anywhere; }
+.reference-head p:not(.kicker) { color: var(--muted); margin-bottom: .85rem; }
+.reference-cover { width: 100%; max-height: 250px; object-fit: contain; border: 1px solid var(--line); }
+.reading-layout { display: grid; grid-template-columns: minmax(180px,230px) minmax(0,1fr); gap: clamp(1.5rem,5vw,4.5rem); padding: 2rem 0 5rem; }
+.reading-layout .contents { position: sticky; top: 1rem; display: block; max-height: calc(100dvh - 2rem); overflow: auto; padding: .9rem; border: 1px solid var(--line); background: #1e1f16; }
+.contents h2 { font-size: 1.12rem; margin: 0 0 .6rem; letter-spacing: .01em; }
+.contents ul { list-style: none; padding: 0; margin: 0; }
+.contents a { display: block; padding: .29rem 0; }
+.reference-body { min-width: 0; max-width: 82ch; }
+.reference-body section { scroll-margin-top: 1rem; border-bottom: 1px solid var(--line); padding: 0 0 1rem; margin-bottom: 2rem; }
+.reference-body section h2 { font-size: clamp(1.5rem, 3.3vw, 2.35rem); line-height: 1.08; margin: 0 0 1rem; }
+.reference-body h3 { color: var(--acid); font-size: 1.28rem; margin: 1.2rem 0 .5rem; }
+.reference-body li { margin-bottom: .35rem; }
+.reference-body blockquote { margin: .8rem 0 1rem; padding: .6rem 1rem; border-left: 2px solid var(--acid); color: var(--muted); font-style: italic; }
+.reference-body figure { margin: 1rem 0; }
+.table-wrap { margin: .9rem 0 1.3rem; overflow-x: auto; }
+.table-wrap table { width: 100%; min-width: 360px; border-collapse: collapse; background: #1f2017; }
+.table-wrap th, .table-wrap td { padding: .5rem .7rem; text-align: left; vertical-align: top; border: 1px solid var(--line); }
+.table-wrap th { color: var(--acid); background: #242418; font-size: .92rem; }
 @media (max-width: 900px) {
   .wrap,.hero-inner { width: calc(100% - 3rem); }
   .top { padding-inline: 1.5rem; }
@@ -130,5 +151,8 @@ dialog::backdrop { background: #050604d9; }
   .faction-controls button:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
   .artifact-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; }
   .book { max-height: 370px; width: auto; max-width: 100%; }
+  .reference-head,.reading-layout { grid-template-columns: 1fr; }
+  .reference-cover { width: auto; justify-self: start; }
+  .reading-layout .contents { position: static; max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

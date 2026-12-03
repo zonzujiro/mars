@@ -1,7 +1,10 @@
 from pathlib import Path
 from shutil import copyfile
+from io import BytesIO
 
 from PIL import Image
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import EncodedStreamObject, NameObject, NumberObject
 
 
 ROOT = Path(__file__).resolve().parent
@@ -52,5 +55,30 @@ for sheet_index, identifier in enumerate(SHEETS):
 map_image = Image.open(ROOT.parent / "outputs" / "MARS-map-4x-print.png").convert("RGB")
 webp(map_image, "sector-map", 1400, 87)
 webp(map_image, "sector-map-full", 4200, 91)
-copyfile(ROOT.parent / "outputs" / "MARS-map-A0-landscape.pdf", DIST / "mars-map-a0.pdf")
+# Keep the A0 page and image placement from the approved file. Re-encode the
+# embedded map at its full pixel dimensions to fit the hosting file-size limit.
+original_pdf = ROOT.parent / "outputs" / "MARS-map-A0-landscape.pdf"
+source = PdfReader(original_pdf)
+writer = PdfWriter(clone_from=source)
+images = writer.pages[0]["/Resources"]["/XObject"]
+assert len(images) == 1
+image_key = next(iter(images))
+embedded = images[image_key]
+assert (int(embedded["/Width"]), int(embedded["/Height"])) == map_image.size
+payload = BytesIO()
+map_image.save(payload, format="JPEG", quality=98, subsampling=0, optimize=True)
+image = EncodedStreamObject()
+image._data = payload.getvalue()
+image.update({
+    NameObject("/Type"): NameObject("/XObject"),
+    NameObject("/Subtype"): NameObject("/Image"),
+    NameObject("/Filter"): NameObject("/DCTDecode"),
+    NameObject("/ColorSpace"): NameObject("/DeviceRGB"),
+    NameObject("/Width"): NumberObject(map_image.width),
+    NameObject("/Height"): NumberObject(map_image.height),
+    NameObject("/BitsPerComponent"): NumberObject(8),
+})
+writer._replace_object(images.raw_get(image_key), image)
+writer.write(DIST / "mars-map-a0.pdf")
+assert (DIST / "mars-map-a0.pdf").stat().st_size < 25 * 1024 * 1024
 copyfile(DOWNLOADS / "Проєкт_МАРС_ _механіки_та_правила_9.docx", DIST / "mars-rules.docx")
