@@ -2,7 +2,7 @@ from pathlib import Path
 from shutil import copyfile
 from io import BytesIO
 
-from PIL import Image
+from PIL import Image, ImageDraw
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import EncodedStreamObject, NameObject, NumberObject
 
@@ -41,12 +41,28 @@ def webp(image, name, max_width, quality=82):
     image.save(DIST / f"{name}.webp", quality=quality, method=6)
 
 
+def write_favicon(path):
+    icon = Image.new("RGBA", (256, 256))
+    draw = ImageDraw.Draw(icon)
+    draw.rounded_rectangle((5, 5, 250, 250), radius=48, fill="#171812")
+    draw.polygon(
+        [(44, 198), (44, 121), (92, 95), (92, 125), (141, 97), (141, 124),
+         (178, 124), (186, 52), (207, 52), (215, 198)],
+        fill="#e3ab56",
+    )
+    for x in (64, 107, 150):
+        draw.rectangle((x, 152, x + 21, 170), fill="#171812")
+    icon.save(path, sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+
+
 DIST.mkdir(parents=True, exist_ok=True)
 for name, identifier in FILES.items():
     size = 1254 if name == "cover" else 1050 if name == "anomaly" else 800
     webp(original(identifier), name, size)
 webp(original(FILES["cover"]), "cover-mobile", 720)
 webp(original("941c7081-8561-4f8f-be33-e2603dec0502"), "rules-banner", 1600, 86)
+write_favicon(DIST.parent / "favicon.ico")
+copyfile(ROOT.parent / "outputs" / "MARS-cover-anomaly-loop.mp4", DIST / "cover-anomaly-loop.mp4")
 copyfile(Path.home() / "Desktop" / "радіо М.А.Р.С. демо.mp3", DIST / "mars-radio-demo.mp3")
 
 for sheet_index, identifier in enumerate(SHEETS):

@@ -329,3 +329,58 @@ function setupRadioPlayer(audio, button, errorMessage) {
 const radioAudio = get("radio-audio");
 setupRadioPlayer(radioAudio, get("radio-toggle"), get("radio-error"));
 setupRadioSpectrum(radioAudio, get("radio-spectrum"));
+
+function setupCoverMotion(video, button) {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let inView = false;
+  let pausedByVisitor = false;
+  video.muted = true;
+
+  function syncButton() {
+    const playing = !video.paused;
+    button.classList.toggle("is-playing", playing);
+    button.setAttribute("aria-label", playing
+      ? "Призупинити анімацію обкладинки"
+      : "Відтворити анімацію обкладинки");
+  }
+
+  function updatePlayback() {
+    if (!inView || pausedByVisitor || reducedMotion.matches) {
+      video.pause();
+      return;
+    }
+    if (!video.getAttribute("src")) video.src = video.dataset.src;
+    video.play().catch((error) => {
+      if (error.name === "NotAllowedError" && inView && !reducedMotion.matches) button.hidden = false;
+    });
+  }
+
+  video.addEventListener("playing", () => {
+    if (video.paused || reducedMotion.matches) return;
+    video.hidden = false;
+    button.hidden = false;
+    syncButton();
+  });
+  video.addEventListener("pause", syncButton);
+  video.addEventListener("error", () => {
+    video.hidden = true;
+    button.hidden = true;
+  });
+  button.addEventListener("click", () => {
+    pausedByVisitor = !video.paused;
+    updatePlayback();
+  });
+  reducedMotion.addEventListener("change", updatePlayback);
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      inView = entry.intersectionRatio >= .15;
+      updatePlayback();
+    }, { threshold: .15 }).observe(video.parentElement);
+  } else {
+    inView = true;
+    updatePlayback();
+  }
+}
+
+setupCoverMotion(get("cover-loop"), get("cover-toggle"));

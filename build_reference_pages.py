@@ -38,6 +38,7 @@ def document_page(slug, title, subtitle, intro, sections, source, artwork=""):
   <meta name="theme-color" content="#171812">
   <meta name="description" content="{escape(title)} — М.А.Р.С.">
   <title>{escape(title)} · М.А.Р.С.</title>
+  <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>

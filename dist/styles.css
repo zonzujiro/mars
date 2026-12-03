@@ -51,8 +51,10 @@ h1 { font-size: clamp(3.65rem, 7.6vw, 7.1rem); margin-bottom: 1.6rem; }
 .hero-copy h1 { font-size: clamp(2.3rem, 16.5cqi, 6.1rem); overflow-wrap: anywhere; }
 .period { color: var(--acid); }
 .hero-desc { max-width: 36ch; font-size: clamp(1rem,1.95vw,1.22rem); color: var(--muted); margin-bottom: 0; }
-.hero-art { display: block; }
+.hero-art { position: relative; }
+.hero-art picture { display: block; }
 .hero-art img { width: 100%; height: auto; }
+.hero-art video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .button, .dialog-bar button, .artifact-actions button { display: inline-flex; align-items: center; min-height: 43px; padding: .55rem .95rem; border: 1px solid #69634d; background: #191a13; color: var(--ink); text-decoration: none; font-size: .93rem; font-weight: 660; text-align: center; }
 .button:hover, .dialog-bar button:hover, .artifact-actions button:hover { border-color: var(--acid); }
@@ -120,27 +122,22 @@ h1 { font-size: clamp(3.65rem, 7.6vw, 7.1rem); margin-bottom: 1.6rem; }
 .registration-panel p, .game-history p { color: var(--muted); }
 .game-archive-link, .game-history { margin-top: 2.4rem; }
 .game-archive-link { margin-bottom: 0; }
-.radio-section {
-  display: grid;
-  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
-  align-items: center;
-  gap: 1rem 2rem;
-  padding-top: clamp(2rem, 4vw, 3.5rem);
-}
-.radio-section h2 { font-size: clamp(1.9rem, 5vw, 3.7rem); }
+.radio-section { margin-top: clamp(1.5rem, 3vw, 2.25rem); }
+.radio-section h2 { margin-bottom: .55rem; font-size: clamp(1.5rem, 6cqi, 2.05rem); }
 .radio-playback p { margin-bottom: .5rem; color: var(--muted); }
 .radio-signal { display: flex; align-items: center; gap: 1rem; }
-.radio-toggle { display: grid; place-items: center; flex: none; width: 46px; min-height: 46px; padding: 0; color: var(--acid); }
-.radio-toggle span {
+.media-toggle { display: grid; place-items: center; flex: none; width: 46px; min-height: 46px; padding: 0; color: var(--acid); }
+.media-toggle span {
   width: .8rem;
   height: .9rem;
   background: currentColor;
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
-.radio-toggle.is-playing span {
+.media-toggle.is-playing span {
   clip-path: none;
   background: linear-gradient(to right, currentColor 35%, transparent 35% 65%, currentColor 65%);
 }
+.cover-toggle { position: absolute; inset-inline-end: .75rem; inset-block-end: .75rem; background: #171812de; }
 .radio-playback canvas { display: block; flex: 1; min-width: 0; height: 2.5rem; color: var(--acid); }
 .radio-playback audio { display: block; width: 100%; min-width: 0; }
 #radio-error { margin: .65rem 0 0; }
@@ -259,7 +256,7 @@ dialog::backdrop { background: #050604d9; }
   .wrap,.hero-inner { width: calc(100% - 2rem); }
   .top { padding: .9rem 1rem; flex-wrap: wrap; min-height: 0; }
   .faction-panel,.archive-grid { grid-template-columns: 1fr; }
-  .game-details,.radio-section { grid-template-columns: 1fr; }
+  .game-details { grid-template-columns: 1fr; }
   .next-game .actions { grid-column: 1 / -1; }
   .faction-controls { grid-template-columns: repeat(2,1fr); }
   .faction-controls button:nth-child(2) { border-right: 0; }
@@ -272,5 +269,5 @@ dialog::backdrop { background: #050604d9; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .radio-playback canvas { display: none; }
+  .radio-playback canvas, .hero-art video, .cover-toggle { display: none; }
 }
