@@ -1,0 +1,56 @@
+from pathlib import Path
+from shutil import copyfile
+
+from PIL import Image
+
+
+ROOT = Path(__file__).resolve().parent
+DIST = ROOT / "dist" / "assets"
+TEMP = Path.home() / "AppData" / "Local" / "Temp"
+DOWNLOADS = Path.home() / "Downloads" / "38833FF26BA1D.UnigramPreview_g9c9v27vpyspw!App"
+FILES = {
+    "cover": "6f3f7486-5ee3-4cac-b8d6-c0a43cea6fd7",
+    "anomaly": "4214cc6f-2807-4dcd-8265-1b2319de905b",
+    "archive": "04f1d463-189c-48d3-9876-2cb7469c0ef3",
+    "ghost-1": "8441c0bf-e062-43e2-b943-881971ec021c",
+    "ghost-2": "1a1d9afe-a9e2-4b25-84b3-bf3df29a13b2",
+    "chemist-1": "4676cb13-db8a-432c-8bd0-86a3e5ccf56c",
+    "chemist-2": "312a5ea5-071d-480a-9718-3bcd9f5638e4",
+    "bandit-1": "2f636f35-cb10-4045-8fa0-43e9ee55c00b",
+    "bandit-2": "908d094f-a97a-4bce-bb5c-54a5ca817b45",
+}
+SHEETS = [
+    "b32c2ef1-a53d-4b25-be60-16877cfa47dd",
+    "100131c8-7914-4f31-98b0-67d688dc882a",
+    "a3534eaf-6736-4555-a6c2-ad2f63f3b5cd",
+]
+
+
+def original(identifier):
+    return Image.open(TEMP / f"codex-clipboard-{identifier}.png").convert("RGB")
+
+
+def webp(image, name, max_width, quality=82):
+    if image.width > max_width:
+        image = image.resize((max_width, round(image.height * max_width / image.width)), Image.Resampling.LANCZOS)
+    image.save(DIST / f"{name}.webp", quality=quality, method=6)
+
+
+DIST.mkdir(parents=True, exist_ok=True)
+for name, identifier in FILES.items():
+    size = 1254 if name == "cover" else 1050 if name == "anomaly" else 800
+    webp(original(identifier), name, size)
+webp(original(FILES["cover"]), "cover-mobile", 720)
+
+for sheet_index, identifier in enumerate(SHEETS):
+    image = original(identifier)
+    for card in range(6):
+        x, y = card % 3 * image.width // 3, card // 3 * image.height // 2
+        crop = image.crop((x + 12, y + 72, x + image.width // 3 - 12, y + 416))
+        webp(crop, f"artifact-{sheet_index * 6 + card + 1:02}", 490)
+
+map_image = Image.open(ROOT.parent / "outputs" / "MARS-map-4x-print.png").convert("RGB")
+webp(map_image, "sector-map", 1400, 87)
+webp(map_image, "sector-map-full", 4200, 91)
+copyfile(ROOT.parent / "outputs" / "MARS-map-A0-landscape.pdf", DIST / "mars-map-a0.pdf")
+copyfile(DOWNLOADS / "Проєкт_МАРС_ _механіки_та_правила_9.docx", DIST / "mars-rules.docx")

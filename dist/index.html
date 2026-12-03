@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171812">
+  <meta name="description" content="Довідник гравця М.А.Р.С. Фракції, дрескод, мапа, правила та каталог артефактів Сектора.">
+  <title>М.А.Р.С. — Закритий сектор</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">До основного вмісту</a>
+  <header class="top">
+    <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">▥</span> М.А.Р.С.</a>
+    <nav aria-label="Розділи сайту">
+      <a href="#factions">Фракції</a><a href="#map">Мапа</a><a href="#artifacts">Артефакти</a><a href="#rules">Правила</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="kicker"><span></span> Страйкбольна рольова гра</p>
+          <h1 id="hero-title">Закритий<br>сектор<span class="period">.</span></h1>
+          <p class="hero-desc">Після аварії ізольована промзона стала територією чотирьох фракцій. Тут виконують завдання, торгують знахідками й вирішують, кому довіряти.</p>
+          <div class="actions"><a class="button primary" href="#factions">Знайти свою фракцію</a><a class="button" href="#map">Мапа Сектора</a></div>
+        </div>
+        <picture class="hero-art">
+          <source media="(max-width: 650px)" srcset="./assets/cover-mobile.webp">
+          <img src="./assets/cover.webp" width="1254" height="1254" fetchpriority="high" alt="Логотип М.А.Р.С. над покинутим заводом біля таблички «Закритий сектор»">
+        </picture>
+      </div>
+    </section>
+    <div class="utility">
+      <div class="wrap utility-row"><span><i></i> Міжнародний Автономний Ремонтний Сектор</span><a href="#archive">Відкрити довідник Сектора</a></div>
+    </div>
+    <section class="section wrap" id="factions">
+      <div class="section-head"><div><p class="kicker">Довідник гравця</p><h2>Фракції</h2></div><p>Дізнайся, де база фракції, хто торгує на ній і як виглядає її дрескод.</p></div>
+      <div class="faction-controls" id="faction-controls" role="group" aria-label="Обрати фракцію"></div>
+      <div id="faction-panel" class="faction-panel" aria-live="polite"></div>
+      <noscript><p>Бази фракцій: «Привид» — Адмінка, «Х.І.М.І.К.» — Цитадель, Бандити — бар на Околицях, Вільні — Маяк.</p></noscript>
+    </section>
+    <section class="map-section" id="map">
+      <div class="section wrap">
+        <div class="section-head"><div><p class="kicker">Орієнтування</p><h2>Мапа Сектора</h2></div><div class="actions"><a class="button" href="./assets/mars-map-a0.pdf" download>PDF для друку · A0</a></div></div>
+        <button id="open-map" class="map-preview" type="button">
+          <img src="./assets/sector-map.webp" loading="lazy" decoding="async" alt="Ігрова мапа Сектора з координатами та позначками">
+          <span class="button primary">Збільшити мапу</span>
+        </button>
+        <div class="zone-legend"><span><i class="green"></i> Грінзони · бази фракцій</span><span><i class="yellow"></i> Жовта зона · ігрова територія</span><span><i class="red"></i> Червона зона · вхід заборонено</span></div>
+      </div>
+    </section>
+    <section class="section wrap" id="artifacts">
+      <div class="section-head"><div><p class="kicker">Знахідки Сектора</p><h2>Артефакти</h2></div><p>Звіряй назви й зовнішній вигляд знахідок за польовими фото.</p></div>
+      <div class="catalog-tools"><label for="artifact-search">Пошук за назвою</label><input type="search" id="artifact-search" placeholder="Наприклад, «Медуза»" autocomplete="off"><span id="artifact-count" role="status"></span></div>
+      <ul class="artifact-grid" id="artifact-grid"></ul>
+    </section>
+    <section class="archive-section" id="archive">
+      <div class="section wrap">
+        <div class="section-head"><div><p class="kicker">Довідник Сектора</p><h2>Енциклопедія</h2></div><p>Що відомо про Сектор, його історію та ігрові загрози на початку гри.</p></div>
+        <div class="archive-grid">
+          <img class="book" src="./assets/archive.webp" width="800" height="875" loading="lazy" decoding="async" alt="Обкладинка енциклопедії Сектора">
+          <div class="archive-copy">
+            <h3>Аварія 18 липня 2025 року</h3>
+            <p>Потужний імпульс сколихнув промислово-дослідницький комплекс. Після аварії Сектор ізолювали, а фракції залишилися всередині. Причина імпульсу досі невідома.</p>
+            <details><summary>Аномалії та викиди</summary><p>У Секторі є місця, де звичні закони фізики дають збій. Їх називають аномаліями. Про викиди попереджають по рації. У грі укриттям від викиду є грінзони.</p></details>
+            <details><summary>Чутки про мутантів</summary><p>У польових повідомленнях згадують Ізлома, Кровососа й зомбованих сталкерів. Досьє на істот можна знайти під час гри або придбати в Секторі.</p></details>
+            <details><summary>Словник Сектора</summary><dl><dt>Велика земля</dt><dd>Світ за межами периметра.</dd><dt>Хабар</dt><dd>Ігрова здобич, яку сталкер несе із собою.</dd><dt>Сектор FM</dt><dd>Радіоефір Сектора. Ведуча — Сова.</dd></dl></details>
+          </div>
+        </div>
+        <img class="anomaly" src="./assets/anomaly.webp" width="1050" height="788" loading="lazy" decoding="async" alt="Вантажівка зависла над синім спалахом аномалії у промисловому цеху">
+      </div>
+    </section>
+    <section class="section wrap rules" id="rules">
+      <div class="section-head"><div><p class="kicker">Перед грою</p><h2>Правила гри</h2></div><a class="button primary" href="./assets/mars-rules.docx" download>Завантажити правила · DOCX</a></div>
+      <details open><summary>Ігрові зони та безпека</summary><p>Грінзони — бази фракцій. Гравцям заборонено стріляти в них. Червоні зони позначені стрічкою, заходити туди заборонено. Гра проходить на землі. На дахи та обладнання не підіймаються.</p></details>
+      <details><summary>Спорядження та ігрові предмети</summary><p>Діють обмеження на боєкомплект і магазини. Особисті речі гравців забирати заборонено. Предмети з помаранчевим скотчем захищені від ігрового вилучення. Повні вимоги наведено в документі правил.</p></details>
+      <details><summary>Поранення та повернення в гру</summary><p>Після ураження діє хвилина на перев’язку, якщо є бинт. Подальші дії, винятки та порядок повернення на базу описані в повних правилах.</p></details>
+      <details><summary>Оголошення викиду</summary><p>Попередження звучить по рації протягом двох хвилин. До початку викиду потрібно дістатися грінзони. Про завершення також повідомляють по рації.</p></details>
+    </section>
+  </main>
+  <footer><div class="wrap utility-row"><span class="brand">М.А.Р.С.</span><a href="#main">До початку</a></div></footer>
+  <dialog id="map-dialog" aria-labelledby="map-title">
+    <div class="dialog-bar"><h2 id="map-title">Мапа Сектора</h2><div class="actions"><button id="zoom-out" type="button" aria-label="Зменшити мапу">−</button><button id="zoom-in" type="button" aria-label="Збільшити мапу">+</button><form method="dialog"><button>Закрити</button></form></div></div>
+    <div id="map-scroll" tabindex="0" aria-label="Область прокручування мапи"><img id="map-detail" alt="Мапа Сектора в повному розмірі"></div>
+  </dialog>
+  <dialog id="artifact-dialog" aria-labelledby="artifact-title">
+    <div class="dialog-bar"><h2 id="artifact-title"></h2><form method="dialog"><button>Закрити</button></form></div>
+    <div class="item-view"><img id="artifact-photo" alt=""><div id="model-view" hidden></div></div>
+    <div class="artifact-actions actions"><button id="open-model" type="button" hidden>Переглянути 3D-ескіз</button><button id="back-photo" type="button" hidden>До фото</button><p id="model-help" hidden>Перетягуй, щоб обертати. Також працюють клавіші зі стрілками.</p></div>
+  </dialog>
+</body>
+</html>
