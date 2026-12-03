@@ -36,23 +36,33 @@
       <div class="wrap utility-row"><span><i></i> Міжнародний Автономний Ремонтний Сектор</span><a href="./encyclopedia.html">Відкрити довідник Сектора</a></div>
     </div>
     <section class="section wrap" id="factions">
-      <div class="section-head"><div><p class="kicker">Довідник гравця</p><h2>Фракції</h2></div><p>Дізнайся, де база фракції, хто торгує на ній і як виглядає її дрескод.</p></div>
+      <div class="section-head"><div><p class="kicker">Довідник гравця</p><h2>Фракції</h2></div><a href="./encyclopedia.html#section-5">Усі фракції та схема відносин</a></div>
       <div class="faction-controls" id="faction-controls" role="group" aria-label="Обрати фракцію"></div>
       <div id="faction-panel" class="faction-panel" aria-live="polite"></div>
       <noscript><p>Бази фракцій: «Привид» — Адмінка, «Х.І.М.І.К.» — Цитадель, Бандити — бар на Околицях, Вільні — Маяк.</p></noscript>
     </section>
     <section class="map-section" id="map">
-      <div class="section wrap">
-        <div class="section-head"><div><p class="kicker">Орієнтування</p><h2>Мапа Сектора</h2></div><div class="actions"><a class="button" href="./assets/mars-map-a0.pdf" download>PDF для друку · A0</a></div></div>
-        <button id="open-map" class="map-preview" type="button">
-          <img src="./assets/sector-map.webp" loading="lazy" decoding="async" alt="Ігрова мапа Сектора з координатами та позначками">
-          <span class="button primary">Збільшити мапу</span>
+      <div class="section">
+        <div class="section-head wrap"><div><p class="kicker">Орієнтування</p><h2>Мапа Сектора</h2></div><div class="actions"><button id="open-map" class="button primary" type="button">Збільшити мапу</button><a class="button" href="./assets/mars-map-a0.pdf" download>PDF для друку · A0</a></div></div>
+        <button id="map-image-button" class="map-preview" type="button" aria-label="Відкрити мапу для збільшення">
+          <img src="./assets/sector-map.webp" srcset="./assets/sector-map.webp 1400w, ./assets/sector-map-wide.webp 2400w, ./assets/sector-map-full.webp 4200w" sizes="100vw" width="6492" height="3876" loading="lazy" decoding="async" alt="Ігрова мапа Сектора з координатами та позначками">
         </button>
-        <div class="zone-legend"><span><i class="green"></i> Грінзони · бази фракцій</span><span><i class="yellow"></i> Жовта зона · ігрова територія</span><span><i class="red"></i> Червона зона · вхід заборонено</span></div>
+        <div class="zone-legend wrap"><span><i class="green"></i> Грінзони · бази фракцій</span><span><i class="yellow"></i> Жовта зона · ігрова територія</span><span><i class="red"></i> Червона зона · вхід заборонено</span></div>
+        <div class="map-locations wrap">
+          <div class="section-head"><h3>Локації на мапі</h3><a href="./encyclopedia.html#section-9">Усі локації в енциклопедії</a></div>
+          <dl class="locations-list">
+            <div><dt>Адмінка</dt><dd>Колишній адміністративний об’єкт комплексу. Тепер тут база «Привида».</dd></div>
+            <div><dt>Цитадель</dt><dd>База хіміків. На її території розташована лабораторія Г7.</dd></div>
+            <div><dt>Околиці</dt><dd>Тут працює бар Лиса — база Бандитів і місце зустрічей.</dd></div>
+            <div><dt>Маяк</dt><dd>Невеликий двоповерховий ангар, у якому облаштували базу Вільні.</dd></div>
+            <div><dt>Юпітер</dt><dd>Тут «Привид» знайшов перші документи про Дослід №27. У південній частині розташована лабораторія Д-19.</dd></div>
+            <div><dt>Сектор 7</dt><dd>Зруйнований ангар, де знайшли Філософський камінь.</dd></div>
+          </dl>
+        </div>
       </div>
     </section>
     <section class="section wrap" id="artifacts">
-      <div class="section-head"><div><p class="kicker">Знахідки Сектора</p><h2>Артефакти</h2></div><p>Звіряй назви й зовнішній вигляд знахідок за польовими фото.</p></div>
+      <div class="section-head"><div><p class="kicker">Знахідки Сектора</p><h2>Артефакти</h2></div><p>Артефакти народжуються в аномаліях і мають ціну в Секторі. Торговці платять за здобич по-різному. <a href="./rules.html#section-6">Як працює торгівля</a></p></div>
       <div class="catalog-tools"><label for="artifact-search">Пошук за назвою</label><input type="search" id="artifact-search" placeholder="Наприклад, «Медуза»" autocomplete="off"><span id="artifact-count" role="status"></span></div>
       <ul class="artifact-grid" id="artifact-grid"></ul>
     </section>
@@ -64,6 +74,7 @@
           <div class="archive-copy">
             <h3>Аварія 18 липня 2025 року</h3>
             <p>Потужний імпульс сколихнув промислово-дослідницький комплекс. Після аварії Сектор ізолювали, а фракції залишилися всередині. Причина імпульсу досі невідома.</p>
+            <p>Спочатку обидві ПВК діяли разом: після аварії вони відбили вченого Д. В. Піонського. Союз розпався, коли хіміки відновили Дослід №27. <a href="./encyclopedia.html#section-4">Хроніка після аварії</a></p>
             <details><summary>Аномалії та викиди</summary><p>У Секторі є місця, де звичні закони фізики дають збій. Їх називають аномаліями. Про викиди попереджають по рації. У грі укриттям від викиду є грінзони.</p></details>
             <details><summary>Чутки про мутантів</summary><p>У польових повідомленнях згадують Ізлома, Кровососа й зомбованих сталкерів. Досьє на істот можна знайти під час гри або придбати в Секторі.</p></details>
             <p><a class="button primary" href="./encyclopedia.html">Читати повну енциклопедію</a></p>
@@ -74,8 +85,9 @@
     </section>
     <section class="section wrap rules" id="rules">
       <div class="section-head"><div><p class="kicker">Перед грою</p><h2>Правила гри</h2></div><a class="button primary" href="./rules.html">Читати всі правила</a></div>
-      <details open><summary>Ігрові зони та безпека</summary><p>Грінзони — бази фракцій. Гравцям заборонено стріляти в них. Червоні зони позначені стрічкою, заходити туди заборонено. Гра проходить на землі. На дахи та обладнання не підіймаються.</p></details>
+      <details open><summary>Ігрові зони та безпека</summary><p>Грінзони — бази фракцій. Гравцям заборонено стріляти й кидати гранати в них. Червоні зони позначені стрічкою, заходити туди заборонено. Гра проходить на землі. На дахи та обладнання не підіймаються.</p></details>
       <details><summary>Спорядження та ігрові предмети</summary><p>Діють обмеження на боєкомплект і магазини. Особисті речі гравців забирати заборонено. Предмети з помаранчевим скотчем захищені від ігрового вилучення. Повні вимоги наведено в документі правил.</p></details>
+      <details><summary>Економіка та схованки</summary><p>Гроші в Секторі фізичні. Їх заробляють, продаючи здобич торговцям. Ціна залежить від позначки на предметі. <a href="./rules.html#section-6">Повні правила економіки</a></p></details>
       <details><summary>Поранення та повернення в гру</summary><p>Після ураження діє хвилина на перев’язку, якщо є бинт. Подальші дії, винятки та порядок повернення на базу описані в повних правилах.</p></details>
       <details><summary>Оголошення викиду</summary><p>Попередження звучить по рації протягом двох хвилин. До початку викиду потрібно дістатися грінзони. Про завершення також повідомляють по рації.</p></details>
     </section>

@@ -12,7 +12,7 @@ from pypdf import PdfReader
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 SOURCES = Path.home() / "Downloads" / "38833FF26BA1D.UnigramPreview_g9c9v27vpyspw!App"
-RULES = SOURCES / "Проєкт_МАРС_ _механіки_та_правила_9.docx"
+RULES = SOURCES / "Проєкт_МАРС_ _механіки_та_правила_13.docx"
 ENCYCLOPEDIA = SOURCES / "М.А.Р.С.   Енциклопедія Сектора (1).pdf"
 
 
@@ -75,11 +75,11 @@ def rules_page():
         if p.style.name == "Heading 1":
             sections.append((value, []))
         elif sections:
-            tag = "h3" if value == "Грінзона" else "p"
+            tag = "h3" if p.style.name == "Heading 2" else "p"
             sections[-1][1].append(f"<{tag}>{escape(value)}</{tag}>")
         else:
             intro.append(value)
-    assert len(sections) == 11 and len(intro) == 3
+    assert len(sections) == 12 and len(intro) == 3
     document_page("rules", "Правила гри", intro[0], f"<p>{escape(intro[1])}</p><p>{escape(intro[2])}</p>",
                   sections, ("mars-rules.docx", "DOCX"))
 

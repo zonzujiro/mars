@@ -21,6 +21,8 @@ FILES = {
     "chemist-2": "312a5ea5-071d-480a-9718-3bcd9f5638e4",
     "bandit-1": "2f636f35-cb10-4045-8fa0-43e9ee55c00b",
     "bandit-2": "908d094f-a97a-4bce-bb5c-54a5ca817b45",
+    "free-1": "1ec8aba7-a928-4e16-a431-29af66fb340a",
+    "free-2": "8aee0ae4-9390-499e-9c72-faaeb21854d3",
 }
 SHEETS = [
     "b32c2ef1-a53d-4b25-be60-16877cfa47dd",
@@ -54,6 +56,7 @@ for sheet_index, identifier in enumerate(SHEETS):
 
 map_image = Image.open(ROOT.parent / "outputs" / "MARS-map-4x-print.png").convert("RGB")
 webp(map_image, "sector-map", 1400, 87)
+webp(map_image, "sector-map-wide", 2400, 88)
 webp(map_image, "sector-map-full", 4200, 91)
 # Keep the A0 page and image placement from the approved file. Re-encode the
 # embedded map at its full pixel dimensions to fit the hosting file-size limit.
@@ -81,4 +84,4 @@ image.update({
 writer._replace_object(images.raw_get(image_key), image)
 writer.write(DIST / "mars-map-a0.pdf")
 assert (DIST / "mars-map-a0.pdf").stat().st_size < 25 * 1024 * 1024
-copyfile(DOWNLOADS / "Проєкт_МАРС_ _механіки_та_правила_9.docx", DIST / "mars-rules.docx")
+copyfile(DOWNLOADS / "Проєкт_МАРС_ _механіки_та_правила_13.docx", DIST / "mars-rules.docx")
