@@ -5,11 +5,11 @@ import {resolve,extname} from 'node:path'
 const worker=(await import('./dist/server/index.js')).default
 const files=new Map()
 const env={MARS_EDITOR_EMAIL:'editor@example.test',BUCKET:{
- async get(k){return files.get(k)},async head(k){return files.has(k)},
+ async get(k,opt){const f=files.get(k),r=opt?.range;return r?{body:f.body.slice(r.offset,r.offset+r.length)}:f},async head(k){return files.get(k)},
  async put(k,body,opts){
  const prev=files.get(k)
  if(opts&&(opts.onlyIf.etagMatches!==prev?.etag))return null
- const o={etag:crypto.randomUUID(),body,json:async()=>JSON.parse(body)}
+ const o={size:body.length,etag:crypto.randomUUID(),body,json:async()=>JSON.parse(body)}
  files.set(k,o);return o
 }}}
 const auth={'oai-authenticated-user-id':'1','oai-authenticated-user-email':env.MARS_EDITOR_EMAIL}
@@ -31,8 +31,29 @@ assert.equal((await call('/api/editor',{...req,action:'publish',rev:1})).status,
 assert.equal((await call('/api/content',null,{}).then(r=>r.json())).live[item.id].body,'private')
 console.log('Access, isolation, stale writes and publication passed')
 files.clear()
+
+const wav=new Uint8Array(48044)
+;[0x46464952,48036,0x45564157,0x20746d66,16,65537,24000,48000,1048578,0x61746164,48000].forEach((x,i)=>new DataView(wav.buffer).setUint32(i*4,x,true))
+const upload=(body,who=auth)=>worker.fetch(new Request('https://example.test/api/audio',{method:'POST',headers:{...who,origin:'https://example.test','x-mars':'editor'},body}),env)
+assert.equal((await upload(wav,{})).status,403)
+assert.equal((await upload(wav.slice(0,200))).status,400)
+const {src}=await (await upload(wav)).json()
+const audio=[{title:'Test audio',src,seconds:1,peaks:Array(104).fill(10)}]
+const recording={...item,audio}
+assert.equal((await call('/api/editor',{...req,item:recording})).status,200)
+assert.equal((await call(src,null,{})).status,404)
+assert.equal((await call(src)).status,200)
+assert.equal((await call('/api/editor',{action:'publish',rev:1,item:recording})).status,200)
+const partial=await call(src,null,{range:'bytes=10-109'})
+assert.equal(partial.status,206)
+assert.equal((await partial.arrayBuffer()).byteLength,100)
+assert.equal((await call('/api/editor',{action:'publish',rev:2,item:{...item,audio:[]}})).status,200)
+assert.equal((await call(src,null,{})).status,404)
+files.clear()
+console.log('Audio upload, drafts, byte ranges and removal passed')
 if(process.argv.includes('--serve')){
-const origin='http://127.0.0.1:36782'
+const port=Number(process.env.MARS_TEST_PORT||36782)
+const origin='http://127.0.0.1:'+port
 createServer(async(req,res)=>{
  try{
  const chunks=[];for await(const chunk of req)chunks.push(chunk)
@@ -47,5 +68,5 @@ createServer(async(req,res)=>{
  res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html;charset=utf-8','.webp':'image/webp'})[extname(path)]||'application/octet-stream')
  res.end(data)
  }catch{res.writeHead(404);res.end()}
-}).listen(36782,'127.0.0.1')
+}).listen(port,'127.0.0.1')
 }

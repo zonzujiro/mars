@@ -3,7 +3,7 @@ const stateKey='organizer/state-v1.json'
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'}
 function json(data,status=200){return Response.json(data,{status,headers})}
 const error=(message,status=400)=>json({message},status)
-function html(s,status=200){return new Response(s,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; connect-src 'self' data:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'"}})}
+function html(s,status=200){return new Response(s,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; connect-src 'self' data:; media-src 'self' blob:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'"}})}
 const groupNames=['Хіміки','Привиди','Бандити','Дикі','Вільні','Сектор','Спокій']
 const categories=['people','groups','places','events','relics','sector','mutants','science']
 const text=(v,n)=>typeof v==='string'&&v.length<=n
@@ -12,6 +12,14 @@ const validId=id=>typeof id==='string'&&/^(?:new-\d{13}|artifact-\d{1,2}|entry-[
 function clean(e,state){
  if(!e||!validId(e.id)||!text(e.title,180)||!e.title.trim()||!text(e.body,60000)||(!e.body.trim()&&!e.artifact))return
  let row={id:e.id,title:e.title.trim(),body:e.body}
+ if(e.audio!==undefined){
+  if(e.artifact||!Array.isArray(e.audio)||e.audio.length>10)return
+  row.audio=[]
+  for(const a of e.audio){
+   if(!a||!text(a.title,120)||!a.title.trim()||!text(a.src,50)||!/^\/media\/audio\/[a-f0-9-]{36}$/.test(a.src)||!Number.isInteger(a.seconds)||a.seconds<1||a.seconds>600||!Array.isArray(a.peaks)||a.peaks.length!==104||!a.peaks.every(x=>Number.isInteger(x)&&x>=0&&x<=100))return
+   row.audio.push({title:a.title.trim(),src:a.src,seconds:a.seconds,peaks:a.peaks})
+  }
+ }
  if(e.photo){
   if(!/^\/media\/[0-9a-f-]{36}$/.test(e.photo)||typeof e.photo!=='string')return
   row.photo=e.photo
@@ -36,7 +44,7 @@ function clean(e,state){
 }
 async function handle(request,env){
  const url=new URL(request.url),path=url.pathname,h=request.headers
- if(!['/organizer','/organizer/','/api/editor','/api/content','/api/photo'].includes(path)&&!path.startsWith('/media/')){
+ if(!['/organizer','/organizer/','/api/editor','/api/content','/api/photo','/api/audio'].includes(path)&&!path.startsWith('/media/')){
   return env.ASSETS?env.ASSETS.fetch(request):new Response('Not found',{status:404})
  }
  const email=h.get('oai-authenticated-user-email')?.trim().toLowerCase()
@@ -60,8 +68,30 @@ async function handle(request,env){
   await bucket.put('photos/'+id,bytes)
   return json({photo:'/media/'+id})
  }
+ if(path==='/api/audio'&&!get){
+  const max=28800044
+  if(+h.get('content-length')>max)return error('Запис задовгий')
+  const bytes=await request.arrayBuffer()
+  if(bytes.byteLength<46||bytes.byteLength>max||bytes.byteLength%2)return error('Некоректна тривалість')
+  const view=new DataView(bytes)
+  if(view.getUint32(0)!==0x52494646||view.getUint32(8)!==0x57415645||view.getUint32(12)!==0x666d7420||view.getUint32(36)!==0x64617461||
+   [bytes.byteLength-8,16,65537,24000,48000,1048578,bytes.byteLength-44].some((n,i)=>view.getUint32([4,16,20,24,28,32,40][i],true)!==n))return error('Некоректний запис')
+  const id=crypto.randomUUID()
+  await bucket.put('audio/'+id,new Uint8Array(bytes))
+  return json({src:'/media/audio/'+id})
+ }
  const obj=await bucket.get(stateKey)
  const state=obj?await obj.json():{rev:0,live:{},drafts:{},periods:[]}
+ if(media&&path.startsWith('/media/audio/')){
+  if(!/^\/media\/audio\/[a-f0-9-]{36}$/.test(path)||(!allowed&&!Object.values(state.live).some(e=>e.audio?.some(a=>a.src===path))))return error('Запис не знайдено',404)
+  const key=path.slice(7),info=await bucket.head(key)
+  if(!info)return error('Запис не знайдено',404)
+  const size=info.size,range=h.get('range')?.match(/^bytes=(\d+)-(\d*)$/)
+  const offset=range?Number(range[1]):0,end=range?.[2]?Math.min(size-1,Number(range[2])):size-1
+  if(offset>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}})
+  const length=end-offset+1,f=await bucket.get(key,{range:{offset,length}})
+  return new Response(f.body,{status:range?206:200,headers:{...headers,'Content-Type':'audio/wav','Accept-Ranges':'bytes','Content-Length':String(length),...(range?{'Content-Range':'bytes '+offset+'-'+end+'/'+size}:{})}})
+ }
  if(media){
   if(!/^\/media\/[a-f0-9-]{36}$/.test(path)||(!allowed&&!Object.values(state.live).some(e=>e.photo===path)))return error('Фото не знайдено',404)
   const f=await bucket.get('photos/'+path.slice(7))
@@ -84,6 +114,7 @@ async function handle(request,env){
  else{
   const row=clean(msg.item,state)
   if(!row||!['save','publish'].includes(msg.action))return error('Перевірте поля запису')
+  for(const a of row.audio||[])if(!await bucket.head(a.src.slice(7)))return error('Запис не знайдено')
   if(row.photo&&!await bucket.head('photos/'+row.photo.slice(7)))return error('Фото не знайдено')
   if(msg.action==='publish'){state.live[row.id]=row;delete state.drafts[row.id]}
   else state.drafts[row.id]=row

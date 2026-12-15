@@ -1,0 +1,14 @@
+
+#story38 .scene{height:clamp(105px,19vh,175px);object-position:50% 60%}
+#story38 p{margin:12px 0 18px;line-height:1.52}
+.deck{display:flex;align-items:center;gap:15px;background:#121512;border:1px solid #44493e;padding:14px 16px;color:#f3efdf}
+.deck:has(.playing){border-color:#c99550}
+.deck button{display:grid;place-items:center;background:#efb968;color:#121512;width:44px;height:44px;flex:none;border:none;border-radius:50%;cursor:pointer;padding:0}
+.deck button:hover{background:#ffcd84}
+.deck button:before{content:'';border:solid transparent;border-width:8px 0 8px 13px;border-left-color:currentColor;margin-left:3px}
+.deck .playing:before{width:5px;height:15px;border:solid currentColor;border-width:0 4px;margin:0;box-sizing:content-box}
+.deck .track{flex:1;min-width:0}.deck .label{display:flex;justify-content:space-between;align-items:center;gap:5px;font:600 16px 'Segoe UI',sans-serif}
+.deck time{color:#efb968;font:13px monospace}.deck .sound{position:relative;height:32px;margin-top:4px}.deck svg *{stroke:none!important}#story38 article{scrollbar-color:#696c60 #20231f;scrollbar-width:thin}.deck .sound svg,.deck .sound input{position:absolute;inset:0;width:100%;height:100%;margin:0}.deck .sound input{opacity:0;cursor:pointer}.deck .sound:focus-within{outline:1px solid #efb968}
+@media(max-width:500px){.deck{padding:10px;gap:10px}.deck .label{font-size:14px}#story38 .body{padding:18px}#story38 h3{font-size:24px}}
+
+.deck{margin:16px 0;overflow-wrap:anywhere}.deck button{min-width:44px}.deck audio{display:none}

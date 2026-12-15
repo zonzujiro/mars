@@ -8,12 +8,12 @@ const data=JSON.stringify([JSON.parse(text('seed.json')),book]).replaceAll('</',
 const editor=text('editor.html').replace('DATAHERE',()=>data)
 new Function(editor.split('<script>')[1].split('</script>')[0])
 write('dist/server/index.js',text('worker.mjs').replace('LOGIN_TEMPLATE',()=>JSON.stringify(text('login.html').replace('OPENAI_MARK',()=>text('openai.svg')))).replace('ADMIN_HTML',()=>JSON.stringify(editor)))
-write(dest+'content.js',text('content.js'))
-const load='<script src="entries.js"></script><script src="content.js"></script>'
+write(dest+'content.js',text('player.js')+'\n'+text('content.js'))
+const load='<link rel="stylesheet" href="/player.css">'+'<script src="entries.js"></script><script src="content.js"></script>'
 const push=(f,s)=>write(dest+f,s)
 for(let f of readdirSync('public').filter(x=>x.endsWith('.html'))){
  let s=text('public/'+f)
- if(f==='timeline.html')s=s.replace('<script>',''+load+'<script>marsContent.then(()=>{').replace('</script></html>','})</script></html>')
+ if(f==='timeline.html')s=s.replaceAll('article a\u0027)','article a,article button,article input\u0027)').replace('<script>',''+load+'<script>marsContent.then(()=>{').replace('</script></html>','})</script></html>')
  else if(f==='encyclopedia.html')s=s.replace('<script src="entries.js"></script>',load)
  else if(f==='index.html'||f==='artifacts.html')s=s.replace('</body>',load+'</body>')
  else if(f.startsWith('entry-')&&s.includes('class="reading"')){
