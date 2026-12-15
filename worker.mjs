@@ -71,9 +71,10 @@ function clean(e,state,draft=false){
  }
  return row
 }
+TRAFFIC_CODE
 async function handle(request,env){
  const url=new URL(request.url),path=url.pathname,h=request.headers
- if(!['/organizer','/organizer/','/api/editor','/api/content','/api/photo','/api/audio'].includes(path)&&!path.startsWith('/media/')){
+ if(!['/api/visit','/api/stats','/organizer','/organizer/','/api/editor','/api/content','/api/photo','/api/audio'].includes(path)&&!path.startsWith('/media/')){
   if(/^\/entry-[a-z0-9-]+(?:\.html)?\/?$/.test(path)){
    const id=path.slice(1).replace(/\/?$/,'').replace(/\.html$/,'')+'.html'
    const {state}=await load(env.BUCKET)
@@ -84,6 +85,8 @@ async function handle(request,env){
  const email=h.get('oai-authenticated-user-email')?.trim().toLowerCase()
  const allowed=h.get('oai-authenticated-user-id')&&email&&[env.MARS_EDITOR_EMAIL,env.MARS_SECOND_EDITOR_EMAIL].some(value=>value?.trim().toLowerCase()===email)
  const get=request.method==='GET',media=path.startsWith('/media/')
+ if(path==='/api/visit')return record(request,env.BUCKET,allowed)
+ if(path==='/api/stats')return allowed&&get?traffic(env.BUCKET,url.searchParams.get('range')):error('Доступ закрито',403)
  if(path.startsWith('/organizer')){
   if(!allowed)return html(LOGIN_TEMPLATE
    .replace('ACCESS_MESSAGE',email?'<p>Цей обліковий запис не має доступу. Увійдіть з облікового запису організатора.</p>':'')

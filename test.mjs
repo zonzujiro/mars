@@ -92,6 +92,29 @@ state=await editor()
 for(const e of Object.values(snapshot.live))await act('publish',e.id,e)
 console.log('Migration, preservation, validation of all original rows and lifecycle passed')
 files.clear()
+{
+const visitor={browser:crypto.randomUUID(),session:crypto.randomUUID(),type:'page',key:'index',source:'telegram',device:'mobile'}
+const sendVisit=(patch={},who={})=>worker.fetch(new Request('https://example.test/api/visit',{method:'POST',headers:{origin:'https://example.test','x-mars':'metrics',...who},body:JSON.stringify({...visitor,...patch})}),env)
+const report=()=>call('/api/stats?range=week').then(r=>r.json())
+assert.equal((await call('/api/stats',null,{})).status,403)
+assert.equal((await sendVisit({},auth)).status,204)
+assert.equal((await sendVisit({},{'user-agent':'crawler'})).status,204)
+assert.equal((await sendVisit({key:'?s=secret'})).status,400)
+assert.equal((await sendVisit({},{origin:'https://other.test'})).status,403)
+assert.equal((await report()).visitors,0)
+await sendVisit()
+await sendVisit({key:'timeline'})
+await sendVisit({type:'event',key:'note12'})
+await sendVisit({type:'audio',key:'/media/audio/'+crypto.randomUUID()})
+await sendVisit({session:crypto.randomUUID()})
+await sendVisit({browser:crypto.randomUUID(),session:crypto.randomUUID(),device:'desktop'})
+const d=await report()
+assert.deepEqual([d.days.length,d.visitors,d.sessions,d.views,d.event.note12,d.sources.telegram,d.devices.mobile,Object.values(d.audio)[0]],[7,2,3,4,1,2,1,1])
+assert(!JSON.stringify(d).includes(visitor.browser))
+console.log('Analytics access, filtering, visitor, session and engagement totals passed')
+files.clear()
+}
+
 if(process.argv.includes('--serve')){
 const port=Number(process.env.MARS_TEST_PORT||36782)
 const origin='http://127.0.0.1:'+port

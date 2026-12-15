@@ -223,7 +223,7 @@ all('.minor,.node').forEach(dot=>{
  dot.onfocus=()=>{if(dot.matches(':focus-visible'))preview(main?dot.querySelector('strong'):dot)}
  dot.onblur=hideTip
  if(main)return
- dot.onclick=()=>{hideTip();box.showModal();box.scrollTop=0}
+ dot.onclick=()=>{hideTip();box.showModal();window.marsOpen?.(box.id);box.scrollTop=0}
  box.querySelector('button').onclick=()=>{box.close();hideTip()}
  box.onclose=hideTip
  box.onclick=e=>{
@@ -252,7 +252,7 @@ function dismiss(){
 }
 function show(a){
  hideTip();origin=a
- active=document.querySelector(a.hash)
+ active=document.querySelector(a.hash);window.marsOpen?.(active.id)
  active.style.display='flex'
  document.body.style.overflow='hidden'
  all('.mast,header,#dock,main,footer').forEach(el=>el.inert=true)

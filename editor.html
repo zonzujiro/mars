@@ -16,8 +16,8 @@ main{width:min(1220px,93vw);margin-top:32px}#editor{grid-template-columns:minmax
 #library #list .option .pill{margin:0;justify-self:stretch;justify-content:center;white-space:nowrap;font-size:13px;gap:6px;padding:5px}
 #list .option>svg:last-child{margin:0}
 @media(max-width:560px){#list .option{grid-template-columns:20px minmax(0,1fr) 84px 16px;gap:6px}#library #list .option .pill{font-size:12px;gap:4px;padding:5px 2px}}
-</style>
-<div popover id="sections" role="group" aria-label="Розділ статті"></div><header></header><main><section id="editor"><div class="sheet"><div class="eyebrow" id="crumb"></div><button id="hint" style="font-size:13px;color:#745527;background:#fff6e2;margin:6px 0;padding:0 10px">Торкніться назви або тексту, щоб редагувати</button><textarea id="title" aria-label="Назва" placeholder="Додайте назву" rows="1"></textarea><textarea id="body" aria-label="Текст" placeholder="Почніть писати…" rows="1"></textarea></div><aside></aside></section><section id="library" hidden><div class="row"><h1>Матеріали</h1><button class="primary push" data-act="create">＋ Створити</button></div><input id="search" type="search" placeholder="Пошук за назвою або текстом"><div id="tabs" class="row"></div><div id="list"></div></section><section id="preview" hidden></section></main><footer></footer><dialog><div class="head row"><h2></h2><button class="push" data-act="close" aria-label="Закрити">✕</button></div><div id="panel"></div></dialog><div hidden id="toast"></div>
+#stats{max-width:900px;margin:auto;padding:18px 0 60px}#stats .row{flex-wrap:wrap;gap:5px}#stats button{padding:0 10px}#stats .active{background:var(--ink);color:white}.totals,.ranks,.bars{display:grid;gap:20px}.totals{grid-template-columns:repeat(3,1fr);background:var(--ink);color:white;padding:18px;margin:18px 0;gap:6px;font-size:clamp(12px,3.4vw,16px)}.totals strong{display:block;font-size:clamp(24px,6vw,42px);color:var(--gold)}.ranks{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px 42px}.metric{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}.bars{grid-auto-flow:column;grid-auto-columns:minmax(32px,1fr);overflow:auto;align-items:end;gap:4px;text-align:center;font-size:13px}.bars i{display:block;max-width:50px;background:#447153;margin:3px auto;border-bottom:1px solid #ddd}#stats h2{margin:26px 0 10px;font-size:20px}</style>
+<div popover id="sections" role="group" aria-label="Розділ статті"></div><header></header><main><section id="stats" hidden></section><section id="editor"><div class="sheet"><div class="eyebrow" id="crumb"></div><button id="hint" style="font-size:13px;color:#745527;background:#fff6e2;margin:6px 0;padding:0 10px">Торкніться назви або тексту, щоб редагувати</button><textarea id="title" aria-label="Назва" placeholder="Додайте назву" rows="1"></textarea><textarea id="body" aria-label="Текст" placeholder="Почніть писати…" rows="1"></textarea></div><aside></aside></section><section id="library" hidden><div class="row"><h1>Матеріали</h1><button class="primary push" data-act="create">＋ Створити</button></div><input id="search" type="search" placeholder="Пошук за назвою або текстом"><div id="tabs" class="row"></div><div id="list"></div></section><section id="preview" hidden></section></main><footer></footer><dialog><div class="head row"><h2></h2><button class="push" data-act="close" aria-label="Закрити">✕</button></div><div id="panel"></div></dialog><div hidden id="toast"></div>
 <script>
 (async()=>{
 const response=await fetch('/api/editor',{cache:'no-store'})
@@ -117,7 +117,7 @@ function resize(){const y=scrollY;for(const el of document.querySelectorAll('tex
 function notify(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,3300)}
 function chrome(){
  const edit=view==='editor',lib=view==='library'
- $('header').innerHTML='<div class="brand">'+icon('logo')+'М.А.Р.С.</div>'+(lib?'<b>Редакція</b><small class="push"><a href="/">На сайт</a></small>':btn(edit?'library':'editor','back',edit?'Матеріали':'До тексту','back')+'<small class="push" id="status">'+icon('check')+(drafts[active]?'Чернетка':data[active]?'На сайті':'Новий матеріал')+'</small>'+(edit?btn('preview','eye','Перегляд','line wide')+btn('preview','','Перегляд','primary mobile')+btn('confirm','','Опублікувати','primary wide'):btn('confirm','','Опублікувати','primary')))
+ $('header').innerHTML='<div class="brand">'+icon('logo')+'М.А.Р.С.</div>'+(lib?''+btn('stats','','Статистика','line')+'<small class="push"><a href="/">На сайт</a></small>':btn(edit?'library':'editor','back',edit?'Матеріали':'До тексту','back')+'<small class="push" id="status">'+icon('check')+(drafts[active]?'Чернетка':data[active]?'На сайті':'Новий матеріал')+'</small>'+(edit?btn('preview','eye','Перегляд','line wide')+btn('preview','','Перегляд','primary mobile')+btn('confirm','','Опублікувати','primary wide'):btn('confirm','','Опублікувати','primary')))
  $('footer').hidden=!edit
  if(dirty)status("Не збережено");if(!edit)return
 
@@ -144,6 +144,7 @@ function draw(){
 
 
 function openView(v,id=active,fresh){
+ $('#stats').hidden=true
  const resume=view!=='library'&&r?.id===id&&!fresh
  $('dialog').close();active=id;view=v
  for(const name of ['editor','library','preview'])$('#'+name).hidden=v!==name
@@ -156,6 +157,30 @@ function openView(v,id=active,fresh){
  }else $('#preview').replaceChildren()
  resize();scrollTo(0,0)
 }
+let range='week',requestNumber=0
+async function stats(){
+ const seq=++requestNumber
+ $('#library').hidden=true
+ const el=$('#stats')
+ el.hidden=false
+ el.innerHTML='<div class="row">'+btn('library','back','Матеріали')+'<button data-act="stats" class="push line">Оновити</button></div><h1>Статистика</h1><div class="row">'+['today','week','month'].map((v,i)=>btn('range:'+v,'',['Сьогодні','7 днів','Цей місяць'][i],v===range?'active':'')).join('')+'</div><div id="report" aria-live="polite">Завантаження…</div>'
+ try{
+ const res=await fetch('/api/stats?range='+range,{cache:'no-store'})
+ if(!res.ok)throw Error()
+ const d=await res.json()
+ if(seq!==requestNumber)return
+ const labels={index:'Головна',article:'Стаття',timeline:'Хроніка',encyclopedia:'Енциклопедія',artifacts:'Артефакти',rules:'Правила',map:'Мапа',games:'Ігри','game-4':'Гра 4',factions:'Фракції',direct:'Прямі або невідомі',google:'Google',telegram:'Telegram',instagram:'Instagram',facebook:'Facebook',other:'Інші',mobile:'Мобільні',desktop:'Комп’ютери'}
+ for(const x of Object.values(data)){
+  labels[x.id]=x.title
+  if(x.period)labels[x.kind==='minor'?(x.id.startsWith('note')?x.id:'note'+x.id):'story'+x.id]=x.title
+  for(const a of x.audio||[])labels[a.src]=a.title
+ }
+ const rank=(title,items)=>'<section><h2>'+title+'</h2>'+(Object.entries(items).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>'<div class="metric"><span>'+esc(labels[k]||'Інший матеріал')+'</span><b>'+n+'</b></div>').join('')||'<small>Немає даних</small>')+'</section>'
+ const max=Math.max(1,...d.days.map(x=>x.visitors))
+ $('#report').innerHTML='<p><small>Відлік з 15.12.2026 за київським часом · Враховано лише браузери, що дозволили статистику. Організаторів, які ввійшли в редакцію, не враховано.</small></p><div class="totals">'+[['Відвідувачі',d.visitors],['Сеанси',d.sessions],['Перегляди',d.views]].map(([k,n])=>'<div>'+k+'<strong>'+n+'</strong></div>').join('')+'</div><small>Один браузер рахуємо один раз за період. Після 30 хв без активності починається новий сеанс.</small><h2>Відвідувачі за днями</h2><div class="bars">'+d.days.filter(x=>x.day>='2026-12-15').map((x,i)=>'<div title="'+x.day+' · '+x.visitors+'"><b>'+x.visitors+'</b><i style="height:'+Math.round(110*x.visitors/max)+'px"></i><small>'+x.day.slice(-2)+'</small></div>').join('')+'</div><div class="ranks">'+rank('Сторінки за переглядами',d.page)+rank('Відкриття подій',d.event)+rank('Прослуховування',d.audio)+rank('Джерела переходів',d.sources)+rank('Пристрої',d.devices)+'</div>'
+ }catch{if(seq===requestNumber)$('#report').textContent='Не вдалося завантажити статистику. Спробуйте оновити.'}
+}
+
 function list(){
  $('#tabs').innerHTML=types.map((t,i)=>btn('tab'+i,'',t,tab===i?'active':'')).join('')
  const rows=Object.values({...data,...drafts}).filter(e=>(!tab||kind(e)===tab||tab===4&&drafts[e.id])&&(e.title+' '+e.body).toLowerCase().includes($('#search').value.toLowerCase()))
@@ -173,6 +198,7 @@ window.addEventListener('resize',resize)
 document.onclick=e=>{
  const a=e.target.closest('[data-act]')?.dataset.act
  if(!a)return
+ if(a==='stats'||a.startsWith('range:')){if(a!=='stats')range=a.slice(6);return stats()}
  const selected=()=>Array.from($('#panel').querySelectorAll(':checked')).filter(x=>x.tagName==='INPUT').map(x=>x.value)
  const apply=()=>{$('dialog').close();change();resize()}
  if(a==='close')return $('dialog').close()
