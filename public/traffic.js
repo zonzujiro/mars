@@ -22,7 +22,7 @@
  }
  function track(type,k){
   try{
-   if(storage.getItem(choice)!=='yes')return
+   if(storage.getItem(choice)==='no')return
    const visit=JSON.parse(storage.getItem(key)||'{}'),now=Date.now()
    visit.browser??=id()
    if(!visit.session||now-visit.time>=1800000){visit.session=id();visit.source=source()}
@@ -33,21 +33,37 @@
  }
  const bar=document.createElement('div')
  bar.style.cssText='position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(92vw,580px);box-sizing:border-box;padding:16px;background:#20241e;color:#f6efdf;border:1px solid #615841;z-index:9999;font:16px/1.45 system-ui;box-shadow:0 6px 30px #0006'
- bar.textContent='Дозволити статистику відвідувань? Збережемо випадковий код у браузері, щоб рахувати відвідувачів, перегляди, відкриття подій і прослуховування. Також враховуємо джерело переходу й тип пристрою.'
+ const info=document.createElement('div')
+ bar.append(info)
  bar.append(document.createElement('br'))
- for(const [label,value] of [['Дозволити','yes'],['Відмовитися','no']]){
+ for(const [label,value] of [['Увімкнути','yes'],['Вимкнути','no'],['Закрити',null]]){
   const b=document.createElement('button')
   b.textContent=label;b.style.cssText='background:none;color:#ffbe57;border:0;padding:0;margin:8px 22px 0 0;font:600 16px system-ui;min-height:44px;cursor:pointer'
-  b.onclick=()=>{const prior=storage.getItem(choice);storage.setItem(choice,value);bar.remove();if(value==='no')storage.removeItem(key);else if(prior!=='yes')track('page',page)}
+  b.dataset.value=value||''
+  b.onclick=()=>{
+   bar.remove()
+   if(!value)return
+   storage.setItem(choice,value)
+   if(value==='no')storage.removeItem(key)
+   else track('page',page)
+   update()
+  }
   bar.append(b)
  }
  const settings=document.createElement('button')
  settings.textContent='Статистика відвідувань'
  settings.style.cssText='display:block;margin:8px auto;background:none;border:none;color:#c4beae;cursor:pointer;font:14px system-ui;text-decoration:underline;min-height:44px'
- settings.onclick=()=>document.body.append(bar)
+ function update(){
+  const enabled=storage.getItem(choice)!=='no'
+  settings.textContent='Статистика відвідувань · '+(enabled?'увімкнено':'вимкнено')
+  info.textContent=settings.textContent+'. Коли статистика працює, випадковий код у браузері допомагає рахувати відвідувачів і сеанси. Також враховуємо перегляди, відкриття подій, прослуховування, джерело переходу й тип пристрою.'
+  for(const b of bar.querySelectorAll('button'))b.hidden=b.dataset.value===(enabled?'yes':'no')
+ }
+ settings.onclick=()=>{update();document.body.append(bar)}
  document.body.append(settings)
- if(!storage.getItem(choice))settings.onclick()
- else track('page',page)
+ window.addEventListener('storage',update)
+ update()
+ track('page',page)
  window.addEventListener('pageshow',e=>{if(e.persisted)track('page',page)})
  window.marsOpen=k=>{if(/^(story|note)(new-\d{13}|\d{1,3})$/.test(k))track('event',k)}
  document.addEventListener('play',e=>{
