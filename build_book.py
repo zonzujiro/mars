@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parent
 d=root/'dist'
 def template(key): return (root/'templates'/f'{key}.html').read_text(encoding='utf8')
 def write(name,data): (d/name).write_text(data,encoding='utf8')
-nav=dict(games='Ігри',factions='Фракції',map='Мапа',artifacts='Артефакти',rules='Правила',encyclopedia='Енциклопедія')
+nav=dict(timeline='Хроніка',factions='Фракції',map='Мапа',artifacts='Артефакти',rules='Правила',encyclopedia='Енциклопедія')
 def header(active):
  links=''.join(f'<a href="{k}.html"'+(' aria-current="page"' if active==k else '')+f'>{v}</a>' for k,v in nav.items())
  return '<header class="top"><a class="brand" href="index.html"><span class="brand-mark">▥</span> М.А.Р.С.</a><nav aria-label="Розділи сайту">'+links+'</nav></header>'
@@ -119,10 +119,10 @@ places=''.join(f'<div><dt>{link(i)}</dt><dd>{esc(p[i].split(". ",1)[1])}</dd></d
 page('map','Мапа Сектора',template('map').replace('<dialog',f'<h3>Локації на мапі</h3><dl class="locations-list">{places}</dl></div></section><dialog').replace('h2>Мапа Сектора</h2','h1>Мапа Сектора</h1'))
 page('artifacts','Артефакти',template('artifacts').replace('<h2>Артефакти</h2>','<h1>Артефакти</h1>').replace('Артефакти народжуються в аномаліях і мають ціну в Секторі. Торговці платять за здобич по-різному.',link(307,'Походження та категорії артефактів')+' · '))
 game=tile('game-4.html','anomaly','Гра 4 · Сектор змінюється','13 грудня 2026　/　Завершено')
-page('games','Ігри',hub('Хроніка ігор','<div id="history">'+game+'</div>','Архів Сектора'))
+write('games.html','<!doctype html><html lang="uk"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=timeline.html"><title>Хроніка Сектору</title><a href="timeline.html">Хроніка Сектору</a></html>')
 page('game-4','Гра 4',hub('Сектор змінюється',f'''<p>Над ангарами дрижить повітря, а між корпусами з’являються аномалії.</p>
 <div class="shelf"><a href="timeline.html">Хроніка Сектору</a>{link(314)}</div><h2>Архів гри</h2><p>Участь зі своїм спорядженням — 1 100 грн. Реєстрацію завершено 6 грудня.</p>
-<div class="past">{template('game-4')}</div><a href="games.html">← Хроніка ігор</a>''','Гра 4　/　13 грудня 2026　/　Завершено'),'games')
+<div class="past">{template('game-4')}</div>''','Гра 4　/　13 грудня 2026　/　Завершено'),'timeline')
 tiles=game+''.join(tile(k+'.html',img,nav[k],tag) for k,img,tag in [('encyclopedia','archive','Історія та персонажі'),('factions','ghost-2','Угруповання та дрескод'),('map','sector-map','Орієнтування'),('artifacts','artifact-05','Каталог знахідок'),('rules','rules-banner','Механіки гри')])
 page('index','Закритий сектор','''<script>
 const routes={map:'map',factions:'factions',artifacts:'artifacts',archive:'encyclopedia',rules:'rules','game-4':'game-4',registration:'game-4'};
