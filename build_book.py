@@ -73,6 +73,9 @@ for i,r in rows.items():
  r['html']=''.join('<p>'+markup(i,s).replace('\n','<br>')+'</p>' for s in r['body'])
  if 282<=i<=285:r['group']='Лабораторії'
  if r['group'] and r['cat']=='people':r['links'].add(groups[next(k for k in groups if p[k]==r['group'])])
+ if i in (211,273):
+  image,caption=('khors','Досьє Хорса · № 017-Х') if i==211 else ('stone','Досьє Філософського каменя · MARS-DOS-08-ART-01')
+  r['html']+=f'<a href="assets/dossier-{image}.png" target="_blank" rel="noopener"><img style="display:block;width:100%;max-width:460px;height:auto;margin:24px 0 10px" src="assets/dossier-{image}.png" loading="lazy" alt="{caption}">Відкрити досьє в повному розмірі ↗</a>'
  if i==260:
   parts=r['html'].split('</p>')
   for n in (1,2):
