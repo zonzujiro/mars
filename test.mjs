@@ -82,6 +82,10 @@ async function act(action,id,item){
  assert.equal(result.status,200,action+' '+id)
  state=await result.json()
 }
+const aboutHtml=await (await call('/about')).text()
+const questions=JSON.parse(aboutHtml.split('application/ld+json">')[1].split('</script>')[0]).mainEntity
+assert.equal(questions.length,12)
+for(const q of questions)assert(aboutHtml.split('<article>')[1].includes(q.name+'</h3><p>'+q.acceptedAnswer.text))
 const timelineHtml=await (await call('/timeline')).text()
 for(const [css] of timelineHtml.matchAll(/<style>[\s\S]*?<\/style>/g)){
  assert.doesNotMatch(css,/(?:^|[{},])\s*(?:strong|em|b|h2)\s*[,{]/)

@@ -4,12 +4,27 @@ const templates=PUBLIC_TEMPLATES
 const escapeText=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const route=e=>'/'+(e.artifact?'artifact-'+e.id.replace(/^artifact-/,''):e.cat?(e.id.startsWith('new-')?'entry-':'')+e.id.replace(/\.html$/,''):'event-'+e.id)
 const categoriesPublic={people:'Персонажі',groups:'Угруповання',relics:'Артефакти',places:'Локації',science:'Наука',sector:'Сектор',mutants:'Мутанти',events:'Події'}
-const faq=[
- ['Що таке М.А.Р.С.?','«Закритий сектор» — страйкбольна рольова гра. За сюжетом після аварії 18 липня 2025 року Міжнародний автономний ремонтний сектор опинився в ізоляції.'],
- ['За кого можна грати?','У Секторі діють чотири угруповання — Хіміки, Привиди, Бандити й Вільні. На сторінці фракцій є опис кожного угруповання та його дрескод.'],
- ['З чого почати підготовку?','Прочитайте правила гри, перевірте вимоги до спорядження своєї фракції та перегляньте мапу Сектору. Реєстрацію організатори проводять окремо від сайту.'],
- ['Де прочитати про попередні ігри?','У хроніці можна простежити події від аварії до останньої гри. В енциклопедії шукайте персонажів за позивними, а також локації та матеріали дослідів.']
+const intro=[
+ '«Закритий сектор» — страйкбольна рольова гра з продовженням. Уявіть, що ви знайшли в ангарі ключ і клаптик мапи. Можна продати знахідку, розпитати про неї Інформатора в Барі або разом зі своєю групою пошукати двері, до яких підійде ключ.',
+ 'М.А.Р.С. — Міжнародний автономний ремонтний сектор. Після аварії 18 липня 2025 року промзона опинилася в ізоляції. Тепер у покинутих лабораторіях шукають сліди давніх дослідів, а над ангарами дедалі частіше тремтить повітря. Зона дісталася й сюди.'
 ]
+const faq=[
+ ['З чого почати, якщо я вперше в Секторі?','Перегляньте правила й описи фракцій. Коли визначитеся з угрупованням, перевірте його дрескод і знайдіть на мапі свою базу та Бар. Щоб дізнатися, що відбувається зараз, почніть з останніх подій у хроніці.','/rules#section-1','Як влаштована гра'],
+ ['Як зареєструватися на гру?','Реєстрацію проводять організатори окремо від сайту. Дату збору, місце зустрічі та умови участі уточнюйте в них перед конкретною грою.'],
+ ['Які є фракції й де їхні бази?','Привиди базуються в Адмінці, Хіміки — у Цитаделі, Бандити — в Барі на Околицях, а Вільні — на Маяку. Там же, на базі Вільних, працює Мобільна наукова експедиція.','/factions','Історія та дрескод фракцій'],
+ ['Що означають кольори на мапі?','Зеленим позначено бази фракцій, жовтим — ігрову територію. У червону зону заходити заборонено. Мапу можна збільшити на телефоні або завантажити у форматі PDF для друку.','/map','Мапа Сектору'],
+ ['Де шукати інформацію про завдання?','У Барі Лиса зазвичай можна зустріти Інформатора. Підказки трапляються й у сховках. Документ, ключ або частина мапи можуть підказати, де продовжити пошуки.','/encyclopedia','Енциклопедія Сектору'],
+ ['Як упізнати сховок?','Шукайте жовту стрічку. Нею позначають сумку, ящик або навіть цілу кімнату. Усередині можуть бути ігрові гроші, документи чи предмети для завдання.','/rules#section-6','Правила пошуку й торгівлі'],
+ ['Кому продати знахідку?','В Адмінці торгує Сівий, у Цитаделі — Менделєєв. Кожен торговець має свої ціни й купує лише певні товари. Гравці також можуть передавати одне одному гроші та речі.'],
+ ['Що означає стрічка на товарі?','Найвищу ціну мають предмети із синьою стрічкою. За предмети із зеленою дають менше, а найдешевші — без стрічки. Жовта стрічка вказує на сам сховок.','/rules#section-6','Як працює ігрова економіка'],
+ ['Що робити, коли оголосили викид?','Почувши попередження по рації, прямуйте до грінзони. Дочекайтеся повідомлення про закінчення викиду. Якщо не встигли сховатися, за правилами гри доведеться залишити здобич на місці й повернутися на мертвяк.','/rules#section-11','Правила викидів'],
+ ['Чи впливають дії гравців на наступну гру?','Так. Наприклад, Хіміки знайшли Філософський камінь і продали його Менделєєву. З цієї угоди почалася їхня співпраця. Відтоді Менделєєв постачає Хіміків.','/timeline#game-3','Події третьої гри'],
+ ['Як простежити історію своєї фракції?','Відкрийте хроніку й знайдіть лінію свого угруповання. Лінії з’єднуються там, де в події брали участь кілька фракцій. Натисніть на назву події, щоб прочитати її історію, або на книжку, щоб відкрити короткий епізод.','/timeline','Хроніка Сектору'],
+ ['Де подивитися, як виглядають артефакти?','У каталозі можна знайти артефакт за назвою. Відкрийте його картку, щоб роздивитися знахідку й прочитати про її властивості.','/artifacts','Каталог артефактів']
+]
+function aboutBody(){
+ return intro.map(p=>'<p>'+escapeText(p)+'</p>').join('')+'<h2>Часті запитання</h2>'+faq.map(([q,a,url,label])=>'<h3 class="mars-h3">'+escapeText(q)+'</h3><p>'+escapeText(a)+(url?' <a href="'+escapeText(url)+'">'+escapeText(label)+'</a>':'')+'</p>').join('')
+}
 function element(tag){
  const children=[]
  return {append(...nodes){for(const n of nodes){if(typeof n==='object')n.parentNode=this;children.push(n)}},replaceChildren(){children.length=0},
@@ -50,13 +65,14 @@ async function discover(request,env,ctx){
   const links=o=>[...(o.links||[]),...(o.inline||[]).map(a=>a[0])]
   const related=e?rows.filter(o=>o!==e&&(links(e).includes(o.id)||links(o).includes(e.id))):[]
   const img=e?.photo||e?.img
-  const body=e?renderBody(e,id=>live[id]?Object.assign(element('a'),{href:route(live[id])}):null,{createElement:element}).join('')+(e.properties?'<p>'+esc(e.properties)+'</p>':'')+(e.dress?'<h2 id="dress">Дрескод</h2><p>'+esc(e.dress)+'</p>':'')+(e.extra||'')+(e.audio||[]).map(a=>'<p class="fallback">'+esc(a.title)+'</p><audio controls preload="none" src="'+esc(a.src)+'"></audio>').join('')+(e.source?'<small>'+esc(e.source)+'</small>':''):faq.map(([q,a])=>'<h2>'+q+'</h2><p>'+a+'</p>').join('')
+  const body=e?renderBody(e,id=>live[id]?Object.assign(element('a'),{href:route(live[id])}):null,{createElement:element}).join('')+(e.properties?'<p>'+esc(e.properties)+'</p>':'')+(e.dress?'<h2 id="dress">Дрескод</h2><p>'+esc(e.dress)+'</p>':'')+(e.extra||'')+(e.audio||[]).map(a=>'<p class="fallback">'+esc(a.title)+'</p><audio controls preload="none" src="'+esc(a.src)+'"></audio>').join('')+(e.source?'<small>'+esc(e.source)+'</small>':''):aboutBody()
   const aside=e?related.map(anchor).join(''):'<a href="/rules">Правила</a><a href="/factions">Фракції</a><a href="/map">Мапа</a><a href="/timeline">Хроніка</a>'
   const markup='<article><div class="kicker">'+esc(e?.groups?.join(' · ')||cat)+'</div><h1>'+esc(name)+'</h1>'+(img?'<img style="max-width:100%;max-height:420px" src="'+esc(img)+'" alt="'+esc(name)+'">':'')+body+(e?.artifact?'<p><a href="/artifacts#'+esc(e.id)+'">Відкрити в каталозі</a></p>':'')+'</article><aside>'+(aside?'<p class="kicker">Пов’язані матеріали</p>'+aside:'')+'</aside>'
   page=page.replace(/<article>[\s\S]*?<\/aside>/,()=>markup).replace('encyclopedia.html?cat=people">Персонажі',()=>esc(parent)+'">'+esc(cat)).replace('<script src="/content.js"></script>','')
   const data=e?{'@type':'Article',headline:name,articleBody:e.body,articleSection:cat,about:[e.title,...(e.groups||[])].map(name=>({'@type':'Thing',name})),mentions:related.map(o=>({'@type':'Thing',name:o.title,url:rootURL+route(o)}))}:{'@type':'FAQPage',mainEntity:faq.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))}
+  if(!e)page=page.replace(/<div class="tools">[\s\S]*?<\/form><\/div>/,'').replace(/<article><div class="kicker">[^<]+<\/div>/,'<article>')
   if(e?.audio?.length)page=page.replace('</body>',()=>'<script src="/recordings.js"></script><script>recordings({audio:'+JSON.stringify(e.audio).replaceAll('<','\\u003c')+'},Array.from(document.querySelectorAll("article>p:not(.fallback),article>blockquote,article>h2,article>h3")));document.querySelectorAll("article>audio").forEach(a=>{a.previousElementSibling.remove();a.remove()})</script></body>')
-  return reply(metadata(page,path,name,e?.body||faq[0][1],data,img))
+  return reply(metadata(page,path,name,e?.body||intro[0],data,img))
  }
  if(path==='/')page=page.replace(/<article id="pick(\d+)"([^>]*)><img alt=""><div><h3><\/h3><p><\/p>/g,(match,id,attrs)=>{
   const item=live[id]
