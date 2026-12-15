@@ -69,7 +69,7 @@ function renderChronicle(events,periods,node,link,paragraphs,photo){
    recordings(e,parts)
    const permalink=node('a','Сторінка події');permalink.href='/event-'+e.id;body.append(permalink,node('br'))
    if(e.source)body.append(node('small',e.source),node('br'))
-   for(const k of e.links||[]){const l=link(k);l.textContent+=' ↗';l.target='_blank';l.rel='noopener';body.append(l)}
+   for(const k of e.links||[]){const l=link(k);l.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 16 16" style="display:inline-block;width:.85em;height:.85em;margin:0 0 0 .25em;vertical-align:baseline"><path d="M3 13 13 3M4 3h9v9"/></svg>');l.target='_blank';l.rel='noopener';body.append(l)}
    if(e.tail)body.insertAdjacentHTML('beforeend',e.tail)
   }
  }

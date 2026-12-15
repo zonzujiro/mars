@@ -4,9 +4,9 @@ const stateKey='organizer/state-v2.json'
 // One-time typography update. Ranges refer only to the reviewed revision.
 const readingPlans=READING_PLAN
 async function applyReading(state){
- for(const readingPlan of readingPlans.slice(state.readingVersion||0))for(const [id,[expected,cuts,format]] of Object.entries(readingPlan)){
+ for(const readingPlan of readingPlans.slice(state.readingVersion||0))for(const [id,[expected,cuts,format,priorFormat]] of Object.entries(readingPlan)){
   const row=state.live[id]
-  if(!row||row.artifact||row.format)continue
+  if(!row||row.artifact||JSON.stringify(row.format)!==JSON.stringify(priorFormat))continue
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(row.body))
   const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
   if(hash!==expected)continue

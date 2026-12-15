@@ -73,7 +73,7 @@ for(const [id,row] of Object.entries(snapshot.live)){
   const normalized=t=>t.replace(/[\s.:]/g,'')
   let text=actual.body
   for(const cut of plan[id][1])if(typeof cut==='string')text=text.replace(cut+'\n','')
-  assert.equal(normalized(text),normalized(row.body))
+  assert.equal(normalized(text),normalized(id==='30'?row.body.replace('Головне управління МСОП наказало','МСОП надав наказ'):row.body))
  }else assert.deepEqual(actual,row)
  for(const key of row.links||[])assert(state.live[key],key)
 }
@@ -128,6 +128,9 @@ oldState.live['entry-sever.html'].body='Concurrent edit'
 await env.BUCKET.put('organizer/state-v2.json',JSON.stringify(oldState))
 const updated=await editor()
 assert.equal(updated.rev,71)
+assert(updated.live['30'].body.includes('МСОП надав наказ Привидам знайти й знищити джерело викидів.'))
+assert.equal(updated.live['30'].format[2][1][0][0],4)
+assert(!readFileSync('chronicle.js','utf8').includes('↗'))
 assert.deepEqual(updated.drafts,oldState.drafts)
 assert.equal(updated.live['entry-sever.html'].body,'Concurrent edit')
 assert(updated.live['entry-nepal.html'].format.some(([tag])=>tag==='blockquote'))
