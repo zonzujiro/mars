@@ -1,6 +1,20 @@
 const adminPage=ADMIN_HTML
 const initial=BASE_ROWS
 const stateKey='organizer/state-v2.json'
+// One-time typography update. Ranges refer only to the reviewed revision.
+const readingPlan=READING_PLAN
+async function applyReading(state){
+ for(const [id,[expected,cuts,format]] of Object.entries(readingPlan)){
+  const row=state.live[id]
+  if(!row?.cat||row.artifact||row.format)continue
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(row.body))
+  const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+  if(hash!==expected)continue
+  const body=cuts.map(c=>typeof c==='string'?c:row.body.slice(...c)).join('\n')
+  state.live[id]={...row,body,format}
+ }
+ state.readingVersion=1
+}
 async function load(bucket){
  let obj=await bucket.get(stateKey)
  if(!obj){
@@ -12,11 +26,21 @@ async function load(bucket){
   for(const [id,row] of Object.entries(old.drafts))drafts[id]={...initial.live[id],...row}
   const periods=[...new Map([...initial.periods,...old.periods].map(p=>[p.id,p])).values()]
   const next={schema:2,rev:old.rev+1,live,drafts,periods,offline:{}}
+  await applyReading(next)
   await bucket.put(stateKey,JSON.stringify(next),{onlyIf:{etagDoesNotMatch:'*'}})
   obj=await bucket.get(stateKey)
  }
  const state=await obj.json()
  if(state.schema!==2)throw Error('Unexpected content schema')
+ if(!state.readingVersion){
+  const original=JSON.stringify(state)
+  await applyReading(state)
+  state.rev++
+  await bucket.put('organizer/backups/before-reading-'+(state.rev-1)+'.json',original,{onlyIf:{etagDoesNotMatch:'*'}})
+  await bucket.put(stateKey,JSON.stringify(state),{onlyIf:{etagMatches:obj.etag}})
+  obj=await bucket.get(stateKey)
+  return {state:await obj.json(),obj}
+ }
  return {state,obj}
 }
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'}

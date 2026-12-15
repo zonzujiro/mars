@@ -51,6 +51,7 @@ assert.equal((await call('/api/editor',{action:'publish',rev:3,item:{...item,aud
 assert.equal((await call(src,null,{})).status,404)
 files.clear()
 console.log('Audio upload, drafts, byte ranges and removal passed')
+const plan=JSON.parse(readFileSync('reading-v1.json','utf8'))
 const snapshot=JSON.parse(readFileSync('migration-v2.json','utf8'))
 assert.equal(Object.keys(snapshot.live).length,115)
 const old={rev:12,periods:[{id:'Гра 5',label:'Гра 5'}],drafts:{'38':{...snapshot.live['38'],title:'Unpublished draft'}},live:{'38':{...snapshot.live['38'],title:'Published revision'},[item.id]:item}}
@@ -66,7 +67,14 @@ assert.equal(state.drafts['38'].title,'Unpublished draft')
 assert(!JSON.stringify(await publicData()).includes('Unpublished draft'))
 for(const [id,row] of Object.entries(snapshot.live)){
  if(id==='38')continue
- assert.deepEqual(state.live[id],row)
+ const actual=state.live[id]
+ if(actual.format){
+  assert.deepEqual({...actual,format:undefined,body:row.body},{...row,format:undefined})
+  const normalized=t=>t.replace(/[\s.:]/g,'')
+  let text=actual.body
+  for(const cut of plan[id][1])if(typeof cut==='string')text=text.replace(cut+'\n','')
+  assert.equal(normalized(text),normalized(row.body))
+ }else assert.deepEqual(actual,row)
  for(const key of row.links||[])assert(state.live[key],key)
 }
 async function act(action,id,item){
@@ -89,7 +97,7 @@ for(const id of ['38','note12','entry-khors.html','artifact-11',item.id]){
 assert.deepEqual(await files.get('organizer/state-v1.json').json(),old)
 files.clear()
 state=await editor()
-for(const e of Object.values(snapshot.live))await act('publish',e.id,e)
+for(const e of Object.values(state.live))await act('publish',e.id,e)
 for(const id of ['entry-nepal.html','38','artifact-11']){
  const original=state.live[id]
  const row={...original,body:'Назва\nРозділ\nТекст\nЦитата',format:[['h2',[[5,0]]],['h3',[[6,1]]],['p',[[2,3],[3,0]]],['blockquote',[[6,2]]]]}
@@ -103,6 +111,16 @@ for(const id of ['entry-nepal.html','38','artifact-11']){
  assert.deepEqual((await publicData()).live[id].format,row.format)
  await act('publish',id,original)
 }
+const oldState={...snapshot,schema:2,rev:70,offline:{},drafts:{'entry-nepal.html':{...snapshot.live['entry-nepal.html'],body:'Pending edit'}}}
+oldState.live['entry-sever.html'].body='Concurrent edit'
+await env.BUCKET.put('organizer/state-v2.json',JSON.stringify(oldState))
+const updated=await editor()
+assert.equal(updated.rev,71)
+assert.deepEqual(updated.drafts,oldState.drafts)
+assert.equal(updated.live['entry-sever.html'].body,'Concurrent edit')
+assert(updated.live['entry-nepal.html'].format.some(([tag])=>tag==='blockquote'))
+assert.deepEqual(await editor(),updated)
+assert.deepEqual(await files.get('organizer/backups/before-reading-70.json').json(),oldState)
 console.log('Formatted drafts, public rendering data and validation passed')
 console.log('Migration, preservation, validation of all original rows and lifecycle passed')
 files.clear()
