@@ -271,3 +271,19 @@ dialog::backdrop { background: #050604d9; }
   html { scroll-behavior: auto; }
   .radio-playback canvas, .hero-art video, .cover-toggle { display: none; }
 }
+
+.handbook .reference-body{max-width:70ch;line-height:1.68;font-size:clamp(1.02rem,1.3vw,1.15rem);overflow-wrap:anywhere}
+.handbook .reference-body section h2{line-height:1.17;text-wrap:balance;letter-spacing:-.02em}
+.handbook .reference-body h3{margin:1.5em 0 .6em}
+.handbook .clauses{padding-inline-start:1.15em;margin:.65em 0 1.15em;list-style:disc}
+.handbook .clauses li{padding-left:.28em;margin:.7em 0;line-height:1.65}
+.handbook .clauses li::marker{color:var(--acid)}
+.handbook .terms{list-style:none;padding:0}
+.handbook .terms li{padding:.7em 0;border-top:1px solid var(--line);margin:0}
+.handbook .terms strong{color:var(--acid)}
+.handbook .contents-link{display:inline-block;padding:10px 0;color:var(--acid);font-size:.95rem;text-underline-offset:.25em}
+.handbook #contents{scroll-margin-top:1rem}
+.handbook #contents a{line-height:1.45;font-size:.92rem}
+@media(max-width:820px){.handbook #contents a{padding:.65em 0}.handbook #contents li+li{border-top:1px solid var(--line)}}
+.locations-list dd{line-height:1.6;margin:.35em 0 0}
+.locations-list dt{font-size:1.16rem}

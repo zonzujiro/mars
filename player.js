@@ -1,4 +1,6 @@
 function recordings(e,parts){
+ const prose=parts.filter(p=>p.tagName==='P'||p.tagName==='BLOCKQUOTE')
+ if(prose.length)parts=prose
  let previous
  for(const [i,a] of (e.audio||[]).entries()){
   const deck=document.createElement('div')
@@ -37,7 +39,7 @@ function recordings(e,parts){
    else {player.onloadedmetadata=()=>{player.currentTime=value*player.duration};player.preload='metadata'}
   }
   const anchor=parts[i]||previous||parts.at(-1)
-  anchor.after(deck);previous=deck
+  if(anchor)anchor.after(deck);else continue;previous=deck
   const box=deck.closest('aside,dialog')
   if(box)new MutationObserver(()=>{if(!box.getClientRects().length)player.pause()}).observe(box,{attributes:true})
  }

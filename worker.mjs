@@ -2,18 +2,18 @@ const adminPage=ADMIN_HTML
 const initial=BASE_ROWS
 const stateKey='organizer/state-v2.json'
 // One-time typography update. Ranges refer only to the reviewed revision.
-const readingPlan=READING_PLAN
+const readingPlans=READING_PLAN
 async function applyReading(state){
- for(const [id,[expected,cuts,format]] of Object.entries(readingPlan)){
+ for(const readingPlan of readingPlans.slice(state.readingVersion||0))for(const [id,[expected,cuts,format]] of Object.entries(readingPlan)){
   const row=state.live[id]
-  if(!row?.cat||row.artifact||row.format)continue
+  if(!row||row.artifact||row.format)continue
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(row.body))
   const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
   if(hash!==expected)continue
   const body=cuts.map(c=>typeof c==='string'?c:row.body.slice(...c)).join('\n')
   state.live[id]={...row,body,format}
  }
- state.readingVersion=1
+ state.readingVersion=readingPlans.length
 }
 async function load(bucket){
  let obj=await bucket.get(stateKey)
@@ -32,7 +32,7 @@ async function load(bucket){
  }
  const state=await obj.json()
  if(state.schema!==2)throw Error('Unexpected content schema')
- if(!state.readingVersion){
+ if((state.readingVersion||0)<readingPlans.length){
   const original=JSON.stringify(state)
   await applyReading(state)
   state.rev++
