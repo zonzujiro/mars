@@ -31,6 +31,7 @@ window.addEventListener("resize", () => { if (mapDialog.open) setZoom(zoom); });
 }
 if(get("artifact-dialog")) window.marsContent.then(({live})=>{
 const items=Object.values(live).filter(e=>e.artifact).sort((a,b)=>(a.order??999)-(b.order??999))
+if(items.length)get("artifact-grid").replaceChildren()
 const artifactNames=items.map(e=>e.title)
 const modelTypes=new Map(items.flatMap((e,i)=>e.model?[[i,e.model]]:[]))
 const itemDialog = get("artifact-dialog");
@@ -63,6 +64,7 @@ function showItem(index) {
   document.getElementById('details-cms')?.remove()
   const info=document.createElement('div');info.id='details-cms';info.style.whiteSpace='pre-line'
   info.append(...renderBody(e),e.properties||'')
+  const detail=document.createElement('a');detail.href='/artifact-'+e.id.replace(/^artifact-/,'');detail.textContent='Сторінка артефакту';info.append(document.createElement('br'),detail)
   for(const id of e.links||[]){
    const a=document.createElement('a');a.href=id.startsWith('new-')?'article.html?id='+id:id
    a.textContent=live[id].title

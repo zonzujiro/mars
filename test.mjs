@@ -82,13 +82,21 @@ async function act(action,id,item){
  assert.equal(result.status,200,action+' '+id)
  state=await result.json()
 }
+const sitemap=async()=>await (await call('/sitemap.xml')).text()
+const urls=[...(await sitemap()).matchAll(/<loc>https:\/\/mars\.kyiv\.ua([^<]+)<\/loc>/g)].map(m=>m[1]);assert.equal(urls.length,Object.keys(state.live).length+9)
+for(const path of urls){const r=await call(path);assert.equal(r.status,200,path);const html=await r.text();assert(html.includes('rel="canonical" href="https://mars.kyiv.ua'+path+'"'),path);JSON.parse(html.split('application/ld+json">')[1].split('</script>')[0])}
+assert.equal((await call('/index.html')).status,301)
+assert((await (await call('/entry-nepal')).text()).includes('Непал'))
 for(const id of ['38','note12','entry-khors.html','artifact-11',item.id]){
  const original=state.drafts[id]||state.live[id]
  await act('unpublish',id)
+ const path=original.artifact?'/'+id:original.cat?'/'+(id.startsWith('new-')?'entry-':'')+id.replace('.html',''):'/event-'+id
+ assert.equal((await call(path)).status,404);assert(!(await sitemap()).includes(path+'</loc>'))
  assert.deepEqual(state.drafts[id],original)
  assert(!(await publicData()).live[id])
  assert.equal((await call('/api/editor',{action:'delete',id,rev:state.rev},{})).status,403)
  await act('publish',id,original)
+ assert.equal((await call(path)).status,200);assert((await sitemap()).includes(path+'</loc>'))
  assert.equal((await publicData()).live[id].title,original.title)
  await act('delete',id)
  assert(!(await editor()).drafts[id])
@@ -150,13 +158,14 @@ await sendVisit({browser:crypto.randomUUID(),session:crypto.randomUUID(),device:
 const d=await report()
 assert.deepEqual([d.days.length,d.visitors,d.sessions,d.views,d.event.note12,d.sources.telegram,d.devices.mobile,Object.values(d.audio)[0]],[7,2,3,4,1,2,1,1])
 assert(!JSON.stringify(d).includes(visitor.browser))
-assert.deepEqual(d.referrals,{chatgpt:0,claude:0})
+await call('/entry-nepal',null,{'user-agent':'OAI-SearchBot'});assert.equal((await report()).agents['OAI-SearchBot'],1)
+assert.deepEqual(d.referrals,{gemini:0,copilot:0,perplexity:0,chatgpt:0,claude:0})
 await sendVisit({source:'chatgpt',referral:'chatgpt'})
 await sendVisit({source:'chatgpt'})
 await sendVisit({source:'chatgpt',referral:'claude'})
 await sendVisit({source:'claude',referral:'claude'},auth)
 assert.equal((await sendVisit({referral:'unknown'})).status,400)
-assert.deepEqual((await report()).referrals,{chatgpt:1,claude:1})
+assert.deepEqual((await report()).referrals,{gemini:0,copilot:0,perplexity:0,chatgpt:1,claude:1})
 console.log('Analytics access, filtering, visitor, session and engagement totals passed')
 files.clear()
 }
@@ -168,7 +177,7 @@ createServer(async(req,res)=>{
  try{
  const chunks=[];for await(const chunk of req)chunks.push(chunk)
  const u=new URL(req.url,origin)
- if(u.pathname.startsWith('/api/')||u.pathname.startsWith('/media/')||u.pathname==='/organizer'){
+ if(!extname(u.pathname)||['.html','.xml','.txt'].includes(extname(u.pathname))&&!['/games.html'].includes(u.pathname)||u.pathname.startsWith('/api/')||u.pathname.startsWith('/media/')||u.pathname==='/organizer'){
  const r=await worker.fetch(new Request(u,{method:req.method,headers:{...req.headers,...(req.headers['x-public']?{}:auth)},body:chunks.length?Buffer.concat(chunks):undefined}),env)
  res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));return
  }

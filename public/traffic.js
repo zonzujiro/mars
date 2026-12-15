@@ -7,16 +7,19 @@
  const query=new URLSearchParams(location.search)
  if(page==='article'&&/^new-\d{13}$/.test(query.get('id')))page=query.get('id')
  if(page.startsWith('entry-'))page+='.html'
- if(!/^(?:index|encyclopedia|timeline|article|artifacts|rules|map|games|game-4|factions|new-\d{13}|entry-[a-z0-9-]{1,75}\.html)$/.test(page))return
+ if(!/^(?:about|(?:artifact-|event-)(?:new-|note)?\d+|index|encyclopedia|timeline|article|artifacts|rules|map|games|game-4|factions|new-\d{13}|entry-[a-z0-9-]{1,75}\.html)$/.test(page))return
+ const engines={perplexity:'perplexity.ai',gemini:'gemini.google.com',copilot:'copilot.microsoft.com'}
  function source(){
   const ref=document.referrer?new URL(document.referrer):null
   const tag=query.get('utm_source')?.toLowerCase()
   if(['telegram','google','instagram','facebook'].includes(tag))return tag
   if(['chatgpt','chatgpt.com','chat.openai.com'].includes(tag))return 'chatgpt'
   if(['claude','claude.ai','claude.com'].includes(tag))return 'claude'
+  for(const [key,host] of Object.entries(engines))if(tag===key||tag===host)return key
   if(tag==='tg')return 'telegram'
   if(!ref||ref.origin===location.origin)return 'direct'
   const host=ref.hostname
+  for(const [key,domain] of Object.entries(engines))if(host===domain||host.endsWith('.'+domain))return key
   if(host==='chat.openai.com'||host==='chatgpt.com'||host.endsWith('.chatgpt.com'))return 'chatgpt'
   if(host==='claude.ai'||host.endsWith('.claude.ai')||host==='claude.com')return 'claude'
   if(/(^|\.)(t\.me|telegram\.org|telegram\.me)$/.test(host))return 'telegram'
@@ -33,7 +36,7 @@
    visit.time=now
    storage.setItem(key,JSON.stringify(visit))
    const incoming=landing&&(!performance.getEntriesByType('navigation')[0]||performance.getEntriesByType('navigation')[0].type==='navigate')?source():null
-   const referral=['chatgpt','claude'].includes(incoming)?incoming:undefined
+   const referral=['chatgpt','claude',...Object.keys(engines)].includes(incoming)?incoming:undefined
    fetch('/api/visit',{method:'POST',referrerPolicy:'no-referrer',keepalive:true,headers:{'X-Mars':'metrics','Content-Type':'application/json'},body:JSON.stringify({referral,browser:visit.browser,session:visit.session,source:visit.source,device:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'mobile':'desktop',type,key:k})}).catch(()=>{})
   }catch{}
  }

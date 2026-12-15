@@ -111,14 +111,10 @@ function clean(e,state,draft=false){
  return row
 }
 TRAFFIC_CODE
-async function handle(request,env){
+async function handle(request,env,ctx){
  const url=new URL(request.url),path=url.pathname,h=request.headers
  if(!['/api/visit','/api/stats','/organizer','/organizer/','/api/editor','/api/content','/api/photo','/api/audio'].includes(path)&&!path.startsWith('/media/')){
-  if(/^\/entry-[a-z0-9-]+(?:\.html)?\/?$/.test(path)){
-   const id=path.slice(1).replace(/\/?$/,'').replace(/\.html$/,'')+'.html'
-   const {state}=await load(env.BUCKET)
-   if(initial.live[id]&&!state.live[id])return error('Статтю не знайдено',404)
-  }
+  if(['GET','HEAD'].includes(request.method)){const response=await discover(request,env,ctx);if(response)return response}
   return env.ASSETS?env.ASSETS.fetch(request):new Response('Not found',{status:404})
  }
  const email=h.get('oai-authenticated-user-email')?.trim().toLowerCase()
@@ -223,5 +219,5 @@ async function handle(request,env){
  const result=await bucket.put(stateKey,JSON.stringify(state),{onlyIf:obj?{etagMatches:obj.etag}:{etagDoesNotMatch:'*'}})
  return result?json(state):error('Є новіші зміни. Оновіть сторінку.',409)
 }
-export default {async fetch(request,env){try{return await handle(request,env)}catch{return error('Сховище тимчасово недоступне. Спробуйте ще раз.',503)}}}
+export default {async fetch(request,env,ctx){try{return await handle(request,env,ctx)}catch{return error('Сховище тимчасово недоступне. Спробуйте ще раз.',503)}}}
 

@@ -11,7 +11,7 @@ function formattedLines(e){
   })}
  })
 }
-function renderBody(e,makeLink){
+function renderBody(e,makeLink,doc=document){
  const lines=formattedLines(e)
  for(const line of lines)line.links=[]
  if(makeLink)for(const [id,label] of e.inline||[]){
@@ -26,7 +26,7 @@ function renderBody(e,makeLink){
   }
  }
  return lines.filter(l=>l.text).map(({tag,text,segments,links})=>{
-  const block=document.createElement(tag)
+  const block=doc.createElement(tag)
   if(tag!=='p')block.className='mars-'+tag
   const boundaries=links.flatMap(l=>[l.start,l.end]).sort((a,b)=>a-b)
   for(const {start,end,style} of segments){
@@ -37,7 +37,7 @@ function renderBody(e,makeLink){
     if(link&&!link.parentNode)block.append(link)
     let container=link||block
     for(const [bit,name] of [[1,'strong'],[2,'em']])if(style&bit){
-     const el=document.createElement(name);container.append(el);container=el
+     const el=doc.createElement(name);container.append(el);container=el
     }
     container.append(text.slice(left,right));left=right
    }

@@ -7,7 +7,7 @@ rmSync(dest+'entries.js',{force:true})
 const editor=text('editor.html').replace('/*WRITER*/',()=>text('writer.bundle.js')+'\n'+text('format.js'))
 new Function(editor.split('<script>')[1].split('</script>')[0])
 const migration=JSON.parse(text('migration-v2.json'))
-write('dist/server/index.js',text('worker.mjs').replace('READING_PLAN',()=>JSON.stringify([1,2].map(v=>JSON.parse(text('reading-v'+v+'.json'))))).replace('TRAFFIC_CODE',()=>text('traffic.mjs')).replace('BASE_ROWS',()=>JSON.stringify(migration)).replace('LOGIN_TEMPLATE',()=>JSON.stringify(text('login.html').replace('OPENAI_MARK',()=>text('openai.svg')))).replace('ADMIN_HTML',()=>JSON.stringify(editor)))
+const server=text('worker.mjs').replace('READING_PLAN',()=>JSON.stringify([1,2].map(v=>JSON.parse(text('reading-v'+v+'.json'))))).replace('TRAFFIC_CODE',()=>text('traffic.mjs')).replace('BASE_ROWS',()=>JSON.stringify(migration)).replace('LOGIN_TEMPLATE',()=>JSON.stringify(text('login.html').replace('OPENAI_MARK',()=>text('openai.svg')))).replace('ADMIN_HTML',()=>JSON.stringify(editor))
 const client=['format.js','player.js','chronicle.js','content.js'].map(text).join('\n')
 new Function(client)
 new Function(text('public/site.js'))
@@ -23,5 +23,22 @@ for(const file of readdirSync('public').filter(f=>f.endsWith('.html'))){
  if(!s.includes('/traffic.js'))throw Error(file)
  write(dest+file,s)
 }
-for(const row of Object.values(migration.live))if(row.id.startsWith('entry-'))cpSync(dest+'article.html',dest+row.id)
+
 write(dest+'search.js','marsContent.then(()=>{\n'+text('public/search.js')+'\n})')
+
+const templates={}
+const pages={index:['Закритий сектор','Страйкбольна рольова гра М.А.Р.С. Правила, фракції, мапа й результати ігор.'],timeline:['Хроніка Сектору','Події ігор та історії фракцій Сектору від аварії до останньої гри.'],artifacts:['Артефакти','Каталог артефактів Сектору та їхніх властивостей.'],encyclopedia:['Енциклопедія','Персонажі, угруповання, локації й досліди Сектору.'],rules:['Правила гри','Правила участі у страйкбольній рольовій грі М.А.Р.С.'],map:['Мапа Сектору','Локації та межі ігрового Сектору.'],factions:['Фракції','Угруповання Сектору й вимоги до одягу учасників.'],'game-4':['Гра 4','Події 13 грудня 2026 року в Секторі.'],article:[]}
+const discovery=text('discover.mjs')
+const meta=new Function(discovery.replace('PUBLIC_TEMPLATES','{}')+'\nreturn metadata')()
+for(const [key,[title,desc]] of Object.entries(pages)){
+ const path=key==='index'?'/':'/'+key,file=dest+key+'.html'
+ let s=text(file)
+ if(key==='index')s=s.replace('<title>','<meta name="google-site-verification" content="D_-qpopzvgygVUweVAhjfovCTo0Q9jFCAzOLp6GaTEU"><meta name="msvalidate.01" content="1827D0BF28FA58CCB38E6E6903FBCBBC"><title>').replace('</footer>','<div class="wrap"><a href="/about">Про гру</a></div></footer>')
+ templates[path]=title?meta(s,path,title,desc):s
+ rmSync(file)
+}
+templates['/about']=templates['/article']
+for(const file of readdirSync(dest))if(/^entry-.*\.html$/.test(file))rmSync(dest+file)
+write('dist/server/index.js',server+'\n'+text('format.js')+'\n'+discovery.replace('PUBLIC_TEMPLATES',()=>JSON.stringify(templates)))
+
+write(dest+'recordings.js',text('player.js'))

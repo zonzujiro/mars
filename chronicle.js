@@ -1,5 +1,6 @@
 function renderChronicle(events,periods,node,link,paragraphs,photo){
  const main=document.querySelector('main')
+ if(events.length)document.getElementById('chronicle-index')?.remove()
  const colors=['#ff8877','#70b8ff','#eac076','#b6d79b']
  const rank=p=>p==='До гри 1'?0:Number(p.match(/\d+/)[0])+(p.startsWith('Між')?.5:0)
  const lane=g=>({'Хіміки':0,'Привиди':1,'Бандити':2,'Вільні':3,'Дикі':3,'Спокій':2.5,'Сектор':1.5})[g]
@@ -66,6 +67,7 @@ function renderChronicle(events,periods,node,link,paragraphs,photo){
    const parts=paragraphs(e)
    body.append(node('h3',e.title),...parts)
    recordings(e,parts)
+   const permalink=node('a','Сторінка події');permalink.href='/event-'+e.id;body.append(permalink,node('br'))
    if(e.source)body.append(node('small',e.source),node('br'))
    for(const k of e.links||[]){const l=link(k);l.textContent+=' ↗';l.target='_blank';l.rel='noopener';body.append(l)}
    if(e.tail)body.insertAdjacentHTML('beforeend',e.tail)
