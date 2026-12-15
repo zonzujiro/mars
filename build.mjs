@@ -4,14 +4,15 @@ const dest='dist/client/'
 mkdirSync('dist/server',{recursive:true})
 cpSync('public',dest,{recursive:true})
 rmSync(dest+'entries.js',{force:true})
-const editor=text('editor.html')
+const editor=text('editor.html').replace('/*WRITER*/',()=>text('writer.bundle.js')+'\n'+text('format.js'))
 new Function(editor.split('<script>')[1].split('</script>')[0])
 const migration=JSON.parse(text('migration-v2.json'))
 write('dist/server/index.js',text('worker.mjs').replace('TRAFFIC_CODE',()=>text('traffic.mjs')).replace('BASE_ROWS',()=>JSON.stringify(migration)).replace('LOGIN_TEMPLATE',()=>JSON.stringify(text('login.html').replace('OPENAI_MARK',()=>text('openai.svg')))).replace('ADMIN_HTML',()=>JSON.stringify(editor)))
-const client=['player.js','chronicle.js','content.js'].map(text).join('\n')
+const client=['format.js','player.js','chronicle.js','content.js'].map(text).join('\n')
 new Function(client)
 new Function(text('public/site.js'))
 write(dest+'content.js',client)
+write(dest+'player.css',text('public/player.css')+'\n'+text('format.css'))
 const load='<link rel="stylesheet" href="/player.css"><script src="/content.js"></script>'
 for(const file of readdirSync('public').filter(f=>f.endsWith('.html'))){
  let s=text('public/'+file)

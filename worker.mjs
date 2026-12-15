@@ -34,6 +34,21 @@ function clean(e,state,draft=false){
  if(!existing&&!/^new-\d{13}$/.test(e.id))return
  if(existing&&(!!existing.cat!==!!e.cat||!!existing.artifact!==!!e.artifact))return
  let row={id:e.id,title:e.title.trim(),body:e.body}
+ if(e.format!==undefined){
+  const lines=e.body.split('\n')
+  if(!Array.isArray(e.format)||e.format.length!==lines.length||lines.length>5000)return
+  let count=0
+  for(const [i,line] of e.format.entries()){
+   if(!Array.isArray(line)||line.length!==2||!['p','h2','h3','blockquote'].includes(line[0])||!Array.isArray(line[1]))return
+   let length=0
+   for(const run of line[1]){
+    if(!Array.isArray(run)||run.length!==2||!Number.isInteger(run[0])||run[0]<1||![0,1,2,3].includes(run[1])||++count>15000)return
+    length+=run[0]
+   }
+   if(length!==lines[i].length)return
+  }
+  row.format=e.format
+ }
  for(const key of ['img','order','extra','tail','inline','group','aliases','model','source','meta','rails'])if(existing?.[key]!==undefined)row[key]=existing[key]
  if(existing?.marker&&existing.period===e.period&&Array.isArray(e.groups)&&existing.groups.join()===e.groups.join())row.marker=existing.marker
  if(existing?.period!==e.period){delete row.rails;delete row.meta;delete row.order}

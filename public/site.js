@@ -61,8 +61,8 @@ function showItem(index) {
   get("artifact-title").textContent = artifactNames[index];
   const e=items[index]
   document.getElementById('details-cms')?.remove()
-  const info=document.createElement('p');info.id='details-cms';info.style.whiteSpace='pre-line'
-  info.textContent=[e.body,e.properties].filter(Boolean).join('\n')
+  const info=document.createElement('div');info.id='details-cms';info.style.whiteSpace='pre-line'
+  info.append(...renderBody(e),e.properties||'')
   for(const id of e.links||[]){
    const a=document.createElement('a');a.href=id.startsWith('new-')?'article.html?id='+id:id
    a.textContent=live[id].title

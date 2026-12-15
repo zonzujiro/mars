@@ -9,7 +9,7 @@ window.marsContent=(async()=>{
  const url=id=>id.startsWith('artifact-')?'artifacts.html#'+id:id.startsWith('new-')?'article.html?id='+encodeURIComponent(id):id
  const link=id=>{const a=node('a',live[id].title);a.href=url(id);return a}
  const all=Object.values(live)
- const paragraphs=e=>[...e.body.split(/\n+/),e.properties].filter(Boolean).map(t=>node('p',t))
+ const paragraphs=e=>[...renderBody(e,k=>live[k]?link(k):null),...(e.properties?[node('p',e.properties)]:[])]
  for(const e of all.filter(e=>e.cat&&(!e.artifact||e.id.startsWith('new-'))).sort((a,b)=>(a.order??999)-(b.order??999)))
   book.push([url(e.id),e.title,e.cat,e.group||'',[e.body,e.properties,e.dress].filter(Boolean).join(' '),e.aliases||''])
  if(page==='article.html'||page.startsWith('entry-')){
@@ -25,13 +25,6 @@ window.marsContent=(async()=>{
   const crumb=$('.tools a[href*="cat="]')
   if(crumb){crumb.href='encyclopedia.html?cat='+e.cat;crumb.textContent=name}
   const parts=paragraphs(e)
-  for(const [key,label] of e.inline||[]){
-   if(!live[key])continue
-   for(const p of parts){
-    const t=[...p.childNodes].find(t=>t.nodeType===3&&t.data.includes(label))
-    if(t){const a=link(key);a.textContent=label;const right=t.splitText(t.data.indexOf(label));right.splitText(label.length);right.replaceWith(a);break}
-   }
-  }
   if(e.photo){const img=node('img');img.src=e.photo;img.alt=e.title;img.style.cssText='max-width:100%;max-height:420px;display:block;margin:20px 0';article.append(img)}
   article.append(...parts)
   recordings(e,parts)

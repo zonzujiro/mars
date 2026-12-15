@@ -16,9 +16,27 @@ main{width:min(1220px,93vw);margin-top:32px}#editor{grid-template-columns:minmax
 #library #list .option .pill{margin:0;justify-self:stretch;justify-content:center;white-space:nowrap;font-size:13px;gap:6px;padding:5px}
 #list .option>svg:last-child{margin:0}
 @media(max-width:560px){#list .option{grid-template-columns:20px minmax(0,1fr) 84px 16px;gap:6px}#library #list .option .pill{font-size:12px;gap:4px;padding:5px 2px}}
-#stats{max-width:900px;margin:auto;padding:18px 0 60px}#stats .row{flex-wrap:wrap;gap:5px}#stats button{padding:0 10px}#stats .active{background:var(--ink);color:white}.totals,.ranks,.bars{display:grid;gap:20px}.totals{grid-template-columns:repeat(3,1fr);background:var(--ink);color:white;padding:18px;margin:18px 0;gap:6px;font-size:clamp(12px,3.4vw,16px)}.totals strong{display:block;font-size:clamp(24px,6vw,42px);color:var(--gold)}.ranks{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px 42px}.metric{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}.bars{grid-auto-flow:column;grid-auto-columns:minmax(32px,1fr);overflow:auto;align-items:end;gap:4px;text-align:center;font-size:13px}.bars i{display:block;max-width:50px;background:#447153;margin:3px auto;border-bottom:1px solid #ddd}#stats h2{margin:26px 0 10px;font-size:20px}</style>
-<div popover id="sections" role="group" aria-label="Розділ статті"></div><header></header><main><section id="stats" hidden></section><section id="editor"><div class="sheet"><div class="eyebrow" id="crumb"></div><button id="hint" style="font-size:13px;color:#745527;background:#fff6e2;margin:6px 0;padding:0 10px">Торкніться назви або тексту, щоб редагувати</button><textarea id="title" aria-label="Назва" placeholder="Додайте назву" rows="1"></textarea><textarea id="body" aria-label="Текст" placeholder="Почніть писати…" rows="1"></textarea></div><aside></aside></section><section id="library" hidden><div class="row"><h1>Матеріали</h1><button class="primary push" data-act="create">＋ Створити</button></div><input id="search" type="search" placeholder="Пошук за назвою або текстом"><div id="tabs" class="row"></div><div id="list"></div></section><section id="preview" hidden></section></main><footer></footer><dialog><div class="head row"><h2></h2><button class="push" data-act="close" aria-label="Закрити">✕</button></div><div id="panel"></div></dialog><div hidden id="toast"></div>
+#stats{max-width:900px;margin:auto;padding:18px 0 60px}#stats .row{flex-wrap:wrap;gap:5px}#stats button{padding:0 10px}#stats .active{background:var(--ink);color:white}.totals,.ranks,.bars{display:grid;gap:20px}.totals{grid-template-columns:repeat(3,1fr);background:var(--ink);color:white;padding:18px;margin:18px 0;gap:6px;font-size:clamp(12px,3.4vw,16px)}.totals strong{display:block;font-size:clamp(24px,6vw,42px);color:var(--gold)}.ranks{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px 42px}.metric{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}.bars{grid-auto-flow:column;grid-auto-columns:minmax(32px,1fr);overflow:auto;align-items:end;gap:4px;text-align:center;font-size:13px}.bars i{display:block;max-width:50px;background:#447153;margin:3px auto;border-bottom:1px solid #ddd}#stats h2{margin:26px 0 10px;font-size:20px}
+#formatBar{display:flex;flex-wrap:wrap;background:white;border-block:1px solid var(--line);position:sticky;top:var(--barTop,70px);z-index:2;padding:4px 0;gap:2px}
+#formatBar button{min-height:42px;min-width:40px;padding:0 9px;font-size:14px;border-radius:6px}
+#formatBar button:nth-child(5){font-weight:900;font-size:17px}
+#formatBar button:nth-child(6){font:bold italic 20px Georgia}
+#formatBar button:nth-last-child(-n+2){font-size:21px}
+#formatBar button[aria-pressed=true]{background:#252a22;color:white}
+#formatBar button:disabled{opacity:.32}
+.ProseMirror{min-height:240px;outline:none;white-space:pre-wrap;white-space:break-spaces;word-wrap:break-word;overflow-wrap:anywhere;font-size:18px;line-height:1.65;padding:8px 0}
+.ProseMirror p{margin:.85em 0}
+.ProseMirror p:only-child:has(>br:only-child):before{content:'Почніть писати…';float:left;color:#73796f;pointer-events:none;height:0}
+:is(.ProseMirror,#formatted) :is(h2,h3){text-transform:none;font-size:1.45em;line-height:1.25;margin:1.25em 0 .5em;overflow-wrap:anywhere}
+:is(.ProseMirror,#formatted) h3{font-size:1.17em}
+:is(.ProseMirror,#formatted) blockquote{border-left:3px solid #e8ab4d;padding-left:1em;margin:1em 0;font-style:italic}
+@media(max-width:580px){#formatBar{display:grid;grid-template-columns:repeat(4,1fr)}#formatBar button{padding:0 3px;font-size:13px;min-width:0;min-height:44px}#formatBar button:nth-child(2),#formatBar button:nth-child(3){grid-column:span 1}#formatBar button:nth-child(3){font-size:12px}.ProseMirror{font-size:17px}}
+@media(max-width:410px){#formatBar{grid-template-columns:.9fr 1.2fr 1.5fr 1fr}#formatBar button{font-size:12px;padding:0}}
+</style>
+<div popover id="sections" role="group" aria-label="Розділ статті"></div><header></header><main><section id="stats" hidden></section><section id="editor"><div class="sheet"><div class="eyebrow" id="crumb"></div><button id="hint" style="font-size:13px;color:#745527;background:#fff6e2;margin:6px 0;padding:0 10px">Торкніться назви або тексту, щоб редагувати</button><textarea id="title" aria-label="Назва" placeholder="Додайте назву" rows="1"></textarea><div role="group" aria-label="Форматування" id="formatBar"></div><div id="body"></div></div><aside></aside></section><section id="library" hidden><div class="row"><h1>Матеріали</h1><button class="primary push" data-act="create">＋ Створити</button></div><input id="search" type="search" placeholder="Пошук за назвою або текстом"><div id="tabs" class="row"></div><div id="list"></div></section><section id="preview" hidden></section></main><footer></footer><dialog><div class="head row"><h2></h2><button class="push" data-act="close" aria-label="Закрити">✕</button></div><div id="panel"></div></dialog><div hidden id="toast"></div>
 <script>
+/*WRITER*/
+;
 (async()=>{
 const response=await fetch('/api/editor',{cache:'no-store'})
 if(!response.ok)throw Error('Увійдіть знову, щоб відкрити редакцію')
@@ -143,17 +161,24 @@ function draw(){
 }
 
 
+let writer
+new ResizeObserver(()=>document.documentElement.style.setProperty('--barTop',$('header').offsetHeight+'px')).observe($('header'))
 function openView(v,id=active,fresh){
  $('#stats').hidden=true
  const resume=view!=='library'&&r?.id===id&&!fresh
  $('dialog').close();active=id;view=v
  for(const name of ['editor','library','preview'])$('#'+name).hidden=v!==name
- if(v==='editor'){if(!resume)r=structuredClone(fresh||drafts[id]||data[id]);$('#title').value=r.title;$('#body').value=r.body||''}
+ if(v==='editor'){if(!resume)r=structuredClone(fresh||drafts[id]||data[id]);$('#title').value=r.title;
+ if(!resume||!writer){
+  writer?.destroy()
+  writer=window.mountWriter($('#body'),formattedLines(r),(body,format)=>{r.body=body;r.format=format;change(false)})
+ }}
  chrome()
- if(v==='library'){r=null; $('aside').replaceChildren();list() }
+ if(v==='library'){writer?.destroy();writer=null;r=null; $('aside').replaceChildren();list() }
  if(v==='preview'){
  const f={...r,pic:photo()}
- $('#preview').innerHTML='<small>ПЕРЕГЛЯД　 /　'+esc(short(r))+'</small><h1>'+esc(r.title||'Без назви')+'</h1>'+(f.pic?'<img src="'+f.pic+'">':'') +[r.groups?.join(' · '),r.body,r.properties,r.dress].filter(Boolean).map(x=>'<p>'+esc(x)+'</p>').join('')+(f.audio||[]).map(a=>'<h3>'+esc(a.title)+'</h3><audio controls src="'+esc(a.src)+'"></audio>').join('')+(r.links||[]).filter(id=>data[id]).map(id=>'<h3>'+esc(data[id].title)+' ↗</h3>').join('')
+ $('#preview').innerHTML='<small>ПЕРЕГЛЯД　 /　'+esc(short(r))+'</small><h1>'+esc(r.title||'Без назви')+'</h1>'+(f.pic?'<img src="'+f.pic+'">':'') +'<div id="formatted"></div>'+[r.groups?.join(' · '),r.properties,r.dress].filter(Boolean).map(x=>'<p>'+esc(x)+'</p>').join('')+(f.audio||[]).map(a=>'<h3>'+esc(a.title)+'</h3><audio controls src="'+esc(a.src)+'"></audio>').join('')+(r.links||[]).filter(id=>data[id]).map(id=>'<h3>'+esc(data[id].title)+' ↗</h3>').join('')
+ $('#formatted').append(...renderBody(r,k=>{if(!data[k])return;const el=document.createElement('u');el.title=data[k].title;return el}))
  }else $('#preview').replaceChildren()
  resize();scrollTo(0,0)
 }
@@ -191,9 +216,9 @@ function choices(items,val){return Object.entries(items).map(([key,t])=>'<option
 function checks(items,values){return Object.entries(items).map(([key,t])=>'<label class="check"><input type="checkbox" value="'+esc(key)+'" '+(values.includes(key)?'checked':'')+'>'+esc(t)+'</label>').join('')}
 
 $('#hint').onclick=()=>$('#title').focus()
-for(const el of [$('#title'),$('#body')])el.onfocus=()=>{$('#hint').hidden=true}
+for(const el of [$('#title'),$('#body')])el.onfocusin=()=>{$('#hint').hidden=true}
 $('#search').oninput=list
-for(const k of ['title','body'])$('#'+k).oninput=e=>{r[k]=e.target.value;resize();change(false)}
+for(const k of ['title'])$('#'+k).oninput=e=>{r[k]=e.target.value;resize();change(false)}
 window.addEventListener('resize',resize)
 document.onclick=e=>{
  const a=e.target.closest('[data-act]')?.dataset.act

@@ -195,7 +195,7 @@ all('.minor,.node').forEach(dot=>{
   tip.textContent=box.querySelector('h3').textContent
   const excerpt=document.createElement('div')
   excerpt.className='excerpt'
-  excerpt.textContent=box.querySelector('p').textContent
+  excerpt.textContent=(box.querySelector('p')||box.querySelector('.mars-h2,.mars-h3,.mars-blockquote'))?.textContent||''
   const scene=main && box.querySelector('img.scene:not([hidden])')
   if(scene){
    const photo=scene.cloneNode(false)

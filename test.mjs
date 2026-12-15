@@ -90,6 +90,20 @@ assert.deepEqual(await files.get('organizer/state-v1.json').json(),old)
 files.clear()
 state=await editor()
 for(const e of Object.values(snapshot.live))await act('publish',e.id,e)
+for(const id of ['entry-nepal.html','38','artifact-11']){
+ const original=state.live[id]
+ const row={...original,body:'Назва\nРозділ\nТекст\nЦитата',format:[['h2',[[5,0]]],['h3',[[6,1]]],['p',[[2,3],[3,0]]],['blockquote',[[6,2]]]]}
+ for(const bad of [['script',[[5,0]]],['p',[[4,0]]],['p',[[5,4]]]]){
+  const item={...row,format:[bad,...row.format.slice(1)]}
+  assert.equal((await call('/api/editor',{rev:state.rev,action:'save',item})).status,400)
+ }
+ await act('save',id,row)
+ assert.equal((await publicData()).live[id].body,original.body)
+ await act('publish',id,state.drafts[id])
+ assert.deepEqual((await publicData()).live[id].format,row.format)
+ await act('publish',id,original)
+}
+console.log('Formatted drafts, public rendering data and validation passed')
 console.log('Migration, preservation, validation of all original rows and lifecycle passed')
 files.clear()
 {
