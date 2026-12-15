@@ -7,7 +7,7 @@ const book=JSON.parse(text('public/entries.js').split('window.book=')[1].trim().
 const data=JSON.stringify([JSON.parse(text('seed.json')),book]).replaceAll('</','<\\/')
 const editor=text('editor.html').replace('DATAHERE',()=>data)
 new Function(editor.split('<script>')[1].split('</script>')[0])
-write('dist/server/index.js',text('worker.mjs').replace('ADMIN_HTML',()=>JSON.stringify(editor)))
+write('dist/server/index.js',text('worker.mjs').replace('LOGIN_TEMPLATE',()=>JSON.stringify(text('login.html').replace('OPENAI_MARK',()=>text('openai.svg')))).replace('ADMIN_HTML',()=>JSON.stringify(editor)))
 write(dest+'content.js',text('content.js'))
 const load='<script src="entries.js"></script><script src="content.js"></script>'
 const push=(f,s)=>write(dest+f,s)
@@ -55,3 +55,4 @@ const end=site.indexOf('\n}',j+2)
 site=site.slice(0,end+2)+')\n'+site.slice(end+2)
 new Function(site)
 push('site.js',site)
+

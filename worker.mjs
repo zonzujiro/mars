@@ -43,7 +43,10 @@ async function handle(request,env){
  const allowed=h.get('oai-authenticated-user-id')&&email&&[env.MARS_EDITOR_EMAIL,env.MARS_SECOND_EDITOR_EMAIL].some(value=>value?.trim().toLowerCase()===email)
  const get=request.method==='GET',media=path.startsWith('/media/')
  if(path.startsWith('/organizer')){
-  if(!allowed)return html('<meta charset="utf-8"><title>М.А.Р.С.</title><body style="background:#171812;color:#faf1db;font:18px system-ui;padding:10%"><h1>Панель організатора</h1>'+(email?'Цей обліковий запис не має доступу. <a style="color:#efba64" href="/signout-with-chatgpt?return_to=/organizer" target="_top">Вийти</a>':'<a style="color:#efba64" href="/signin-with-chatgpt?return_to=/organizer" target="_top">Увійти через ChatGPT</a>'),email?403:200)
+  if(!allowed)return html(LOGIN_TEMPLATE
+   .replace('ACCESS_MESSAGE',email?'<p>Цей обліковий запис не має доступу. Увійдіть з облікового запису організатора.</p>':'')
+   .replace('AUTH_URL',email?'/signout-with-chatgpt?return_to=/organizer':'/signin-with-chatgpt?return_to=/organizer')
+   .replace('AUTH_LABEL',email?'Змінити обліковий запис':'Увійти через ChatGPT'),email?403:200)
   return html(adminPage)
  }
  if(!allowed&&path!=='/api/content'&&!media)return error('Доступ закрито',403)
@@ -90,3 +93,4 @@ async function handle(request,env){
  return result?json(state):error('Є новіші зміни. Оновіть сторінку.',409)
 }
 export default {async fetch(request,env){try{return await handle(request,env)}catch{return error('Сховище тимчасово недоступне. Спробуйте ще раз.',503)}}}
+
