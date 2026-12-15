@@ -37,3 +37,10 @@
 .library h1{font-size:clamp(1.5rem,7.7vw,3rem)}
 .people .tile{min-height:320px}
 }
+
+.affiliations{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.affiliations button{cursor:pointer;background:transparent;color:var(--tag);border:1px solid color-mix(in srgb,var(--tag) 42%,transparent);padding:8px 15px;font:600 15px 'Segoe UI',sans-serif;min-height:42px}
+.affiliations button:hover{border-color:var(--tag)}
+.affiliations button[aria-pressed=true]{color:#151611;background:var(--tag)}
+.affiliations button:focus-visible{outline:2px solid white;outline-offset:3px}
+@media(max-width:520px){.affiliations button{padding:8px 11px;font-size:14px}}
