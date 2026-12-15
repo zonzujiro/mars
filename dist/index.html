@@ -1,25 +1,12 @@
-<!doctype html>
-<html lang="uk">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171812">
-  <meta name="description" content="Довідник гравця М.А.Р.С. Фракції, дрескод, мапа, правила та каталог артефактів Сектора.">
-  <title>М.А.Р.С. — Закритий сектор</title>
-  <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64">
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./site.js" defer></script>
-</head>
-<body>
-  <a class="skip" href="#main">До основного вмісту</a>
-  <header class="top">
-    <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">▥</span> М.А.Р.С.</a>
-    <nav aria-label="Розділи сайту">
-      <a href="./games.html">Ігри</a><a href="#factions">Фракції</a><a href="#map">Мапа</a><a href="#artifacts">Артефакти</a><a href="./rules.html">Правила</a><a href="./encyclopedia.html">Енциклопедія</a>
-    </nav>
-  </header>
-  <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
+<!doctype html><html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#171812">
+<title>Закритий сектор · М.А.Р.С.</title><link rel="icon" href="favicon.ico"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="book.css"><script defer src="site.js"></script></head>
+<body><a class="skip" href="#main">До основного вмісту</a><header class="top"><a class="brand" href="index.html"><span class="brand-mark">▥</span> М.А.Р.С.</a><nav aria-label="Розділи сайту"><a href="games.html">Ігри</a><a href="factions.html">Фракції</a><a href="map.html">Мапа</a><a href="artifacts.html">Артефакти</a><a href="rules.html">Правила</a><a href="encyclopedia.html">Енциклопедія</a></nav></header>
+<main id="main"><script>
+const routes={map:'map',factions:'factions',artifacts:'artifacts',archive:'encyclopedia',rules:'rules','game-4':'game-4',registration:'game-4'};
+const section=location.hash.slice(1);
+if(Object.hasOwn(routes,section))location.replace(routes[section]+'.html');
+</script><section class="hero" aria-labelledby="hero-title">
       <div class="hero-inner">
         <div class="hero-copy">
           <p class="kicker"><span></span> Страйкбольна рольова гра</p>
@@ -50,124 +37,4 @@
         </div>
       </div>
     </section>
-    <section class="wrap game-section" id="game-4" aria-labelledby="game-4-title">
-      <header class="game-header">
-        <h2 id="game-4-title">Сектор змінюється. Над ангарами дрижить повітря, а між корпусами з’являються аномалії.</h2>
-        <p class="game-subtitle">Гра 4</p>
-        <dl class="game-facts">
-          <div><dt>Дата гри</dt><dd><time datetime="2026-12-13">Неділя, 13 грудня 2026</time></dd></div>
-          <div><dt>Внесок</dt><dd>1 100 грн зі своїм спорядженням</dd></div>
-          <div class="game-facts-deadline"><dt>Останній день реєстрації</dt><dd><time datetime="2026-12-06">6 грудня</time></dd></div>
-        </dl>
-        <div class="actions">
-          <a class="button primary" href="https://airsoft.corsairs.com.ua/register/?event=710">Реєстрація</a>
-          <a class="button" href="#registration">Як отримати фотодопуск</a>
-        </div>
-        <section class="game-schedule" aria-labelledby="game-schedule-title">
-          <h3 id="game-schedule-title">Розклад гри</h3>
-          <ol>
-            <li><time datetime="08:00">08:00</time> Заїзд учасників</li>
-            <li><time datetime="08:10">08:10</time> Реєстрація на місці та хронографування</li>
-            <li><time datetime="09:00">09:00</time> Загальне шикування</li>
-            <li><time datetime="10:00">10:00</time> Початок гри</li>
-            <li><time datetime="18:00">18:00</time> Завершення гри <small>За оновленням організаторів</small></li>
-          </ol>
-        </section>
-      </header>
-      <div class="game-details">
-        <section aria-labelledby="changes-title">
-          <h3 id="changes-title">Що нового</h3>
-          <ul>
-            <li><strong>Викиди.</strong> Після попередження по рації потрібно дістатися укриття.</li>
-            <li><strong>Аномалії та артефакти.</strong> Вони з’явилися в Секторі.</li>
-            <li><strong>Мутанти.</strong> Відомості про них шукають під час гри.</li>
-            <li><strong>Економіка.</strong> Нові категорії здобичі й більше торгівлі.</li>
-          </ul>
-          <p><a href="./rules.html">Правила та механіки гри</a></p>
-        </section>
-        <section class="registration-panel" id="registration" aria-labelledby="registration-title">
-          <h3 id="registration-title">Як потрапити на гру</h3>
-          <p>Фотодопуск обов’язковий для всіх.</p>
-          <ol>
-            <li><a href="https://airsoft.corsairs.com.ua/register/?event=710">Зареєструйся на сайті «Корсарів»</a>.</li>
-            <li>Дочекайся, поки суддя зв’яжеться з тобою.</li>
-            <li>У відповідь надішли судді фото повного образу.</li>
-            <li>Після погодження образу суддя спрямує тебе до менеджера. Сплати внесок за вказівками менеджера.</li>
-          </ol>
-          <a href="#factions">Дрескод фракцій</a>
-        </section>
-      </div>
-      <p class="game-archive-link"><a href="./games.html#history">Хроніка ігор</a></p>
-    </section>
-    <div class="utility">
-      <div class="wrap utility-row"><span><i></i> Міжнародний Автономний Ремонтний Сектор</span><a href="./encyclopedia.html">Відкрити довідник Сектора</a></div>
-    </div>
-    <section class="section wrap" id="factions">
-      <div class="section-head"><div><p class="kicker">Довідник гравця</p><h2>Фракції</h2></div><a href="./encyclopedia.html#section-5">Усі фракції та схема відносин</a></div>
-      <div class="faction-controls" id="faction-controls" role="group" aria-label="Обрати фракцію"></div>
-      <div id="faction-panel" class="faction-panel" aria-live="polite"></div>
-      <noscript><p>Бази фракцій: «Привид» — Адмінка, «Х.І.М.І.К.» — Цитадель, Бандити — бар на Околицях, Вільні — Маяк.</p></noscript>
-    </section>
-    <section class="map-section" id="map">
-      <div class="section">
-        <div class="section-head wrap"><div><p class="kicker">Орієнтування</p><h2>Мапа Сектора</h2></div><div class="actions"><button id="open-map" class="button primary" type="button">Збільшити мапу</button><a class="button" href="./assets/mars-map-a0.pdf" download>PDF для друку · A0</a></div></div>
-        <button id="map-image-button" class="map-preview" type="button" aria-label="Відкрити мапу для збільшення">
-          <img src="./assets/sector-map.webp" srcset="./assets/sector-map.webp 1400w, ./assets/sector-map-wide.webp 2400w, ./assets/sector-map-full.webp 4200w" sizes="100vw" width="6492" height="3876" loading="lazy" decoding="async" alt="Ігрова мапа Сектора з координатами та позначками">
-        </button>
-        <div class="zone-legend wrap"><span><i class="green"></i> Грінзони · бази фракцій</span><span><i class="yellow"></i> Жовта зона · ігрова територія</span><span><i class="red"></i> Червона зона · вхід заборонено</span></div>
-        <div class="map-locations wrap">
-          <div class="section-head"><h3>Локації на мапі</h3><a href="./encyclopedia.html#section-9">Усі локації в енциклопедії</a></div>
-          <dl class="locations-list">
-            <div><dt>Адмінка</dt><dd>Колишній адміністративний об’єкт комплексу. Тепер тут база «Привида».</dd></div>
-            <div><dt>Цитадель</dt><dd>База хіміків. На її території розташована лабораторія Г7.</dd></div>
-            <div><dt>Околиці</dt><dd>Тут працює бар Лиса — база Бандитів і місце зустрічей.</dd></div>
-            <div><dt>Маяк</dt><dd>Невеликий двоповерховий ангар, у якому облаштували базу Вільні.</dd></div>
-            <div><dt>Юпітер</dt><dd>Тут «Привид» знайшов перші документи про Дослід №27. У південній частині розташована лабораторія Д-19.</dd></div>
-            <div><dt>Сектор 7</dt><dd>Зруйнований ангар, де знайшли Філософський камінь.</dd></div>
-          </dl>
-        </div>
-      </div>
-    </section>
-    <section class="section wrap" id="artifacts">
-      <div class="section-head"><div><p class="kicker">Знахідки Сектора</p><h2>Артефакти</h2></div><p>Артефакти народжуються в аномаліях і мають ціну в Секторі. Торговці платять за здобич по-різному. <a href="./rules.html#section-6">Як працює торгівля</a></p></div>
-      <div class="catalog-tools"><label for="artifact-search">Пошук за назвою</label><input type="search" id="artifact-search" placeholder="Наприклад, «Медуза»" autocomplete="off"><span id="artifact-count" role="status"></span></div>
-      <ul class="artifact-grid" id="artifact-grid"></ul>
-    </section>
-    <section class="archive-section" id="archive">
-      <div class="section wrap">
-        <div class="section-head"><div><p class="kicker">Довідник Сектора</p><h2>Енциклопедія</h2></div><p>Що відомо про Сектор, його історію та ігрові загрози на початку гри.</p></div>
-        <div class="archive-grid">
-          <img class="book" src="./assets/archive.webp" width="800" height="875" loading="lazy" decoding="async" alt="Обкладинка енциклопедії Сектора">
-          <div class="archive-copy">
-            <h3>Аварія 18 липня 2025 року</h3>
-            <p>Потужний імпульс сколихнув промислово-дослідницький комплекс. Після аварії Сектор ізолювали, а фракції залишилися всередині. Причина імпульсу досі невідома.</p>
-            <p>Спочатку обидві ПВК діяли разом: після аварії вони відбили вченого Д. В. Піонського. Союз розпався, коли хіміки відновили Дослід №27. <a href="./encyclopedia.html#section-4">Хроніка після аварії</a></p>
-            <details><summary>Аномалії та викиди</summary><p>У Секторі є місця, де звичні закони фізики дають збій. Їх називають аномаліями. Про викиди попереджають по рації. У грі укриттям від викиду є грінзони.</p></details>
-            <details><summary>Чутки про мутантів</summary><p>У польових повідомленнях згадують Ізлома, Кровососа й зомбованих сталкерів. Досьє на істот можна знайти під час гри або придбати в Секторі.</p></details>
-            <p><a class="button primary" href="./encyclopedia.html">Читати повну енциклопедію</a></p>
-          </div>
-        </div>
-        <img class="anomaly" src="./assets/anomaly.webp" width="1050" height="788" loading="lazy" decoding="async" alt="Вантажівка зависла над синім спалахом аномалії у промисловому цеху">
-      </div>
-    </section>
-    <section class="section wrap rules" id="rules">
-      <div class="section-head"><div><p class="kicker">Перед грою</p><h2>Правила гри</h2></div><a class="button primary" href="./rules.html">Читати всі правила</a></div>
-      <details open><summary>Ігрові зони та безпека</summary><p>Грінзони — бази фракцій. Гравцям заборонено стріляти й кидати гранати в них. Червоні зони позначені стрічкою, заходити туди заборонено. Гра проходить на землі. На дахи та обладнання не підіймаються.</p></details>
-      <details><summary>Спорядження та ігрові предмети</summary><p>Діють обмеження на боєкомплект і магазини. Особисті речі гравців забирати заборонено. Предмети з помаранчевим скотчем захищені від ігрового вилучення. Повні вимоги наведено в документі правил.</p></details>
-      <details><summary>Економіка та схованки</summary><p>Гроші в Секторі фізичні. Їх заробляють, продаючи здобич торговцям. Ціна залежить від позначки на предметі. <a href="./rules.html#section-6">Повні правила економіки</a></p></details>
-      <details><summary>Поранення та повернення в гру</summary><p>Після ураження діє хвилина на перев’язку, якщо є бинт. Подальші дії, винятки та порядок повернення на базу описані в повних правилах.</p></details>
-      <details><summary>Оголошення викиду</summary><p>Попередження звучить по рації протягом двох хвилин. До початку викиду потрібно дістатися грінзони. Про завершення також повідомляють по рації.</p></details>
-    </section>
-  </main>
-  <footer><div class="wrap utility-row"><span class="brand">М.А.Р.С.</span><a href="#main">До початку</a></div></footer>
-  <dialog id="map-dialog" aria-labelledby="map-title">
-    <div class="dialog-bar"><h2 id="map-title">Мапа Сектора</h2><div class="actions"><button id="zoom-out" type="button" aria-label="Зменшити мапу">−</button><button id="zoom-in" type="button" aria-label="Збільшити мапу">+</button><form method="dialog"><button>Закрити</button></form></div></div>
-    <div id="map-scroll" tabindex="0" aria-label="Область прокручування мапи"><img id="map-detail" alt="Мапа Сектора в повному розмірі"></div>
-  </dialog>
-  <dialog id="artifact-dialog" aria-labelledby="artifact-title">
-    <div class="dialog-bar"><h2 id="artifact-title"></h2><form method="dialog"><button>Закрити</button></form></div>
-    <div class="item-view"><img id="artifact-photo" alt=""><div id="model-view" hidden></div></div>
-    <div class="artifact-actions actions"><button id="open-model" type="button" hidden>Переглянути 3D-ескіз</button><button id="back-photo" type="button" hidden>До фото</button><p id="model-help" hidden>Перетягуй, щоб обертати. Також працюють клавіші зі стрілками.</p></div>
-  </dialog>
-</body>
-</html>
+    <div class="wrap library tiles"><a class="tile" href="game-4.html"><img src="assets/anomaly.webp" loading="lazy" alt=""><span><small>13 грудня 2026　/　Завершено</small>Гра 4 · Сектор змінюється ↗</span></a><a class="tile" href="encyclopedia.html"><img src="assets/archive.webp" loading="lazy" alt=""><span><small>Історія та персонажі</small>Енциклопедія ↗</span></a><a class="tile" href="factions.html"><img src="assets/ghost-2.webp" loading="lazy" alt=""><span><small>Угруповання та дрескод</small>Фракції ↗</span></a><a class="tile" href="map.html"><img src="assets/sector-map.webp" loading="lazy" alt=""><span><small>Орієнтування</small>Мапа ↗</span></a><a class="tile" href="artifacts.html"><img src="assets/artifact-05.webp" loading="lazy" alt=""><span><small>Каталог знахідок</small>Артефакти ↗</span></a><a class="tile" href="rules.html"><img src="assets/rules-banner.webp" loading="lazy" alt=""><span><small>Механіки гри</small>Правила ↗</span></a></div></main><footer><div class="wrap utility-row"><a class="brand" href="index.html">М.А.Р.С.</a><a href="#main">До початку ↑</a></div></footer></body></html>

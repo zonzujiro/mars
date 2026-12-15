@@ -1,90 +1,5 @@
 const get = (id) => document.getElementById(id);
-const factions = [
-  {
-    name: "Привид", base: "Адмінка", trader: "Сівий", photos: "ghost",
-    story: "До аварії ПВК охороняла об’єкти комплексу. Коли командування втекло, бійці залишилися в Секторі й стали автономною групою. Перші документи про Дослід №27 вони знайшли на Юпітері.",
-    goal: "Знищити породження Сектора й не дати результатам експериментів потрапити на Велику землю.",
-    relations: "Ворогують із хіміками після відновлення Досліду №27. Напружені відносини з Бандитами, нейтральні — з Вільними.",
-    dress: {
-      label: "Доступні камуфляжі", allowed: "Мультикам, MTP, піксель та інші.",
-      required: ["Верх і низ в одному камуфляжі", "Броня та шолом"],
-    },
-    alt: ["Пісочний шолом і піксельний камуфляж", "Шолом, MultiCam і синя нашивка «Привид»"],
-  },
-  {
-    name: "Х.І.М.І.К.", base: "Цитадель", trader: "Менделєєв", photos: "chemist",
-    story: "Хіміки охороняли комплекс і допомагали проводити Дослід №27. Після аварії вони відновили дослід із матеріалами лабораторії Г7 на Цитаделі.",
-    goal: "Вивчити породження Сектора й використати їхні властивості, щоб дати світу нові можливості.",
-    relations: "Ворогують із «Привидом». Із Бандитами та Вільними відносини нейтральні.",
-    dress: {
-      label: "Доступні камуфляжі", allowed: "Флектарн, DPM, «Хижак» та інші.",
-      required: ["Верх і низ в одному камуфляжі", "Броня, без шолома", "Протигаз або респіратор, прикріплений до спорядження"],
-    },
-    alt: ["Хімік у камуфляжі з коричневим бафом", "Хімік у капюшоні та протигазі"],
-  },
-  {
-    name: "Бандити", base: "Бар на Околицях", trader: "Лис", photos: "bandit",
-    story: "Лис із групою колишніх бійців «Привида» відкрив бар на Околицях. Згодом вони очолили Бандитів, а Лис залишився барменом.",
-    goal: "Заробіток і нажива. За ігровими правилами Бандити можуть грабувати живих персонажів.",
-    relations: "Напружені відносини з «Привидом» і Вільними. З хіміками відносини нейтральні.",
-    alt: ["Бандит у кепці, оливковій куртці й чорних спортивних штанах", "Бандит у чорній куртці та пісочних черевиках"],
-  },
-  {
-    name: "Вільні", base: "Маяк", trader: "Альона Костянтинівна", photos: "free",
-    story: "Кожен, хто потрапляє в Сектор, спочатку стає Вільним. З ними торгує Мобільна наукова експедиція на чолі з Альоною Костянтинівною.",
-    goal: "Заробіток і пригоди. Частина Вільних згодом вступає до інших фракцій.",
-    relations: "Нейтральні відносини з «Привидом» і хіміками. З Бандитами відносини напружені.",
-    dress: {
-      label: "Доступний одяг", allowed: "Олива, койот, цивільний одяг і форма радянського зразка.",
-      required: ["Без броні та шолома"],
-    },
-    alt: ["Вільний в оливковій парці з капюшоном і протигазом", "Вільний в оливковій куртці, в’язаній шапці та джинсах"],
-  },
-];
-
-const factionButtons = factions.map((faction, index) => {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = faction.name;
-  button.setAttribute("aria-controls", "faction-panel");
-  button.addEventListener("click", () => showFaction(index));
-  get("faction-controls").append(button);
-  return button;
-});
-
-function showFaction(index) {
-  const faction = factions[index];
-  factionButtons.forEach((button, i) => button.setAttribute("aria-pressed", i === index));
-  const copy = document.createElement("div");
-  copy.className = "faction-copy";
-  const dress = faction.dress ? `<div class="dress-code">
-    <h4>Дрескод</h4>
-    <p><strong>${faction.dress.label}</strong> ${faction.dress.allowed}</p>
-    <h5>Головні атрибути</h5>
-    <ul>${faction.dress.required.map((item) => `<li>${item}</li>`).join("")}</ul>
-    </div>` : "";
-  copy.innerHTML = `<h3>${faction.name}</h3>
-    <dl><div><dt>База</dt><dd>${faction.base}</dd></div><div><dt>Торговець</dt><dd>${faction.trader}</dd></div></dl>
-    <p>${faction.story}</p>
-    <div class="faction-lore">
-      <h4>Мета</h4><p>${faction.goal}</p>
-      <h4>Відносини</h4><p>${faction.relations}</p>
-    </div>${dress}`;
-  const outfits = document.createElement("figure");
-  outfits.className = "outfits";
-  const images = faction.alt.map((alt, i) => [`${faction.photos}-${i + 1}`, alt]);
-  for (const [file, alt] of images) {
-    const image = new Image();
-    image.loading = "lazy";
-    image.decoding = "async";
-    image.alt = alt;
-    image.src = `./assets/${file}.webp`;
-    outfits.append(image);
-  }
-  get("faction-panel").replaceChildren(copy, outfits);
-}
-showFaction(0);
-
+if(get("map-dialog")) {
 const mapDialog = get("map-dialog");
 const mapScroll = get("map-scroll");
 const mapDetail = get("map-detail");
@@ -113,6 +28,8 @@ get("zoom-out").addEventListener("click", () => setZoom(zoom / 1.45));
 get("zoom-in").addEventListener("click", () => setZoom(zoom * 1.45));
 window.addEventListener("resize", () => { if (mapDialog.open) setZoom(zoom); });
 
+}
+if(get("artifact-dialog")) {
 const artifactNames = [
   "Грозова ягода", "Шмат м’яса", "Плівка", "Золота рибка", "Дивна квітка", "Сніданок туриста",
   "Урок праці", "Галька", "Медуза", "Брак", "Виверт", "Колобок",
@@ -204,6 +121,8 @@ openModel.addEventListener("click", async () => {
 backPhoto.addEventListener("click", () => { showPhoto(); openModel.focus(); });
 itemDialog.addEventListener("close", showPhoto);
 
+}
+if(get("radio-audio")) {
 function setupRadioSpectrum(audio, canvas) {
   const BrowserAudioContext = window.AudioContext || window.webkitAudioContext;
   const drawing = canvas.getContext("2d");
@@ -384,3 +303,5 @@ function setupCoverMotion(video, button) {
 }
 
 setupCoverMotion(get("cover-loop"), get("cover-toggle"));
+
+}
