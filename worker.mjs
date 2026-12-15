@@ -1,5 +1,24 @@
 const adminPage=ADMIN_HTML
-const stateKey='organizer/state-v1.json'
+const initial=BASE_ROWS
+const stateKey='organizer/state-v2.json'
+async function load(bucket){
+ let obj=await bucket.get(stateKey)
+ if(!obj){
+  // Keep the v1 object untouched for rollback. Only the first reader may initialize v2.
+  const backup=await bucket.get('organizer/state-v1.json')
+  const old=backup?await backup.json():{rev:0,live:{},drafts:{},periods:[]}
+  const live={...initial.live},drafts={}
+  for(const [id,row] of Object.entries(old.live))live[id]={...live[id],...row}
+  for(const [id,row] of Object.entries(old.drafts))drafts[id]={...initial.live[id],...row}
+  const periods=[...new Map([...initial.periods,...old.periods].map(p=>[p.id,p])).values()]
+  const next={schema:2,rev:old.rev+1,live,drafts,periods,offline:{}}
+  await bucket.put(stateKey,JSON.stringify(next),{onlyIf:{etagDoesNotMatch:'*'}})
+  obj=await bucket.get(stateKey)
+ }
+ const state=await obj.json()
+ if(state.schema!==2)throw Error('Unexpected content schema')
+ return {state,obj}
+}
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'}
 function json(data,status=200){return Response.json(data,{status,headers})}
 const error=(message,status=400)=>json({message},status)
@@ -7,11 +26,21 @@ function html(s,status=200){return new Response(s,{status,headers:{...headers,'C
 const groupNames=['Хіміки','Привиди','Бандити','Дикі','Вільні','Сектор','Спокій']
 const categories=['people','groups','places','events','relics','sector','mutants','science']
 const text=(v,n)=>typeof v==='string'&&v.length<=n
-const initialPeriods=['До гри 1','Гра 1','Гра 2','Гра 3','Гра 4','Між іграми 2 і 3','Між іграми 3 і 4']
-const validId=id=>typeof id==='string'&&/^(?:new-\d{13}|artifact-\d{1,2}|entry-[a-z0-9-]+\.html|\d{1,3})$/.test(id)
+
+const validId=id=>typeof id==='string'&&/^(?:note\d+|new-\d{13}|artifact-\d{1,2}|entry-[a-z0-9-]+\.html|\d{1,3})$/.test(id)
 function clean(e,state){
  if(!e||!validId(e.id)||!text(e.title,180)||!e.title.trim()||!text(e.body,60000)||(!e.body.trim()&&!e.artifact))return
+ const existing=state.live[e.id]||state.drafts[e.id]
+ if(!existing&&!/^new-\d{13}$/.test(e.id))return
+ if(existing&&(!!existing.cat!==!!e.cat||!!existing.artifact!==!!e.artifact))return
  let row={id:e.id,title:e.title.trim(),body:e.body}
+ for(const key of ['img','order','extra','tail','inline','group','aliases','model','source','meta','rails'])if(existing?.[key]!==undefined)row[key]=existing[key]
+ if(existing?.marker&&existing.period===e.period&&Array.isArray(e.groups)&&existing.groups.join()===e.groups.join())row.marker=existing.marker
+ if(existing?.period!==e.period){delete row.rails;delete row.meta;delete row.order}
+ if(existing?.dress!==undefined){
+  if(!text(e.dress,6000))return
+  row.dress=e.dress
+ }
  if(e.audio!==undefined){
   if(e.artifact||!Array.isArray(e.audio)||e.audio.length>10)return
   row.audio=[]
@@ -25,7 +54,7 @@ function clean(e,state){
   row.photo=e.photo
  }
  if(e.links){
-  if(!Array.isArray(e.links)||e.links.length>150||!e.links.every(k=>validId(k)&&(k.startsWith('entry-')||state.live[k]?.cat)))return
+  if(!Array.isArray(e.links)||e.links.length>150||!e.links.every(k=>validId(k)&&(state.live[k]?.cat||state.offline[k]?.cat)))return
   row.links=e.links
  }
  if(e.cat){
@@ -36,8 +65,8 @@ function clean(e,state){
    row.artifact=true;row.properties=e.properties||''
   }
  }else{
-  if(!/^(new-)?\d+$/.test(e.id)||!['story','major','cause'].includes(e.kind)||!Array.isArray(e.groups)||!e.groups.length||!e.groups.every(g=>groupNames.includes(g)))return
-  if(!initialPeriods.includes(e.period)&&!state.periods.some(p=>p.id===e.period))return
+  if(!/^(new-|note)?\d+$/.test(e.id)||!['minor','story','major','cause'].includes(e.kind)||!Array.isArray(e.groups)||!e.groups.length||!e.groups.every(g=>groupNames.includes(g)))return
+  if(!state.periods.some(p=>p.id===e.period))return
   Object.assign(row,{period:e.period,kind:e.kind,groups:[...new Set(e.groups)]})
  }
  return row
@@ -45,6 +74,11 @@ function clean(e,state){
 async function handle(request,env){
  const url=new URL(request.url),path=url.pathname,h=request.headers
  if(!['/organizer','/organizer/','/api/editor','/api/content','/api/photo','/api/audio'].includes(path)&&!path.startsWith('/media/')){
+  if(/^\/entry-[a-z0-9-]+(?:\.html)?\/?$/.test(path)){
+   const id=path.slice(1).replace(/\/?$/,'').replace(/\.html$/,'')+'.html'
+   const {state}=await load(env.BUCKET)
+   if(initial.live[id]&&!state.live[id])return error('Статтю не знайдено',404)
+  }
   return env.ASSETS?env.ASSETS.fetch(request):new Response('Not found',{status:404})
  }
  const email=h.get('oai-authenticated-user-email')?.trim().toLowerCase()
@@ -80,8 +114,7 @@ async function handle(request,env){
   await bucket.put('audio/'+id,new Uint8Array(bytes))
   return json({src:'/media/audio/'+id})
  }
- const obj=await bucket.get(stateKey)
- const state=obj?await obj.json():{rev:0,live:{},drafts:{},periods:[]}
+ const {state,obj}=await load(bucket)
  if(media&&path.startsWith('/media/audio/')){
   if(!/^\/media\/audio\/[a-f0-9-]{36}$/.test(path)||(!allowed&&!Object.values(state.live).some(e=>e.audio?.some(a=>a.src===path))))return error('Запис не знайдено',404)
   const key=path.slice(7),info=await bucket.head(key)
@@ -97,26 +130,51 @@ async function handle(request,env){
   const f=await bucket.get('photos/'+path.slice(7))
   return f?new Response(f.body,{headers:{...headers,'Content-Type':'image/webp'}}):error('Фото не знайдено',404)
  }
- if(path==='/api/content')return json({live:state.live,periods:state.periods.filter(p=>Object.values(state.live).some(e=>e.period===p.id))})
+ if(path==='/api/content')return json({live:Object.fromEntries(Object.entries(state.live).map(([id,e])=>[id,{...e,links:e.links?.filter(k=>state.live[k])}])),periods:state.periods.filter(p=>Object.values(state.live).some(e=>e.period===p.id))})
  if(path!=='/api/editor')return error('Метод недоступний',405)
  if(get)return json(state)
  const msg=await request.json().catch(()=>null)
  if(!msg)return error('Некоректний запит')
  if(msg.rev!==state.rev)return error('Є новіші зміни. Оновіть сторінку.',409)
- if(msg.action==='period'){
+ if(msg.action==='renamePeriod'){
+  const p=state.periods.find(p=>p.id===msg.item?.id)
+  if(!p||!text(msg.item.label,140)||!(msg.item.label===p.id||msg.item.label.startsWith(p.id+' · ')))return error('Перевірте назву')
+  p.label=msg.item.label
+ }else if(msg.action==='period'){
   const p=msg.item
   if(!p||!text(p.label,140)||!text(p.id,60)||!p.label.startsWith(p.id))return error('Перевірте назву')
   let pair=p.id.match(/^Між іграми ([1-9]\d{0,3}) і (\d+)$/)
   if(!/^Гра [1-9]\d{0,3}$/.test(p.id)&&!(pair&&Number(pair[1])+1===Number(pair[2])))return error('Перевірте номер гри')
-  if(initialPeriods.includes(p.id)||state.periods.some(x=>x.id===p.id))return error('Період уже існує')
+  if(state.periods.some(x=>x.id===p.id))return error('Період уже існує')
   state.periods.push({id:p.id,label:p.label})
- }else if(msg.action==='discard'&&validId(msg.id))delete state.drafts[msg.id]
+ }else if(['unpublish','delete','discard'].includes(msg.action)){
+  const id=msg.id
+  if(!validId(id))return error('Запис не знайдено',404)
+  const published=state.live[id]
+  if(msg.action==='discard'){
+   if(state.offline[id])state.drafts[id]=state.offline[id]
+   else delete state.drafts[id]
+  }else if(msg.action==='unpublish'){
+   if(!published)return error('Запис не опубліковано')
+   state.offline[id]=published
+   state.drafts[id]??=published
+
+   delete state.live[id]
+  }else{
+   if(!published&&!state.drafts[id])return error('Запис не знайдено',404)
+   for(const collection of [state.live,state.drafts,state.offline]){
+    delete collection[id]
+    for(const e of Object.values(collection))if(e.links)e.links=e.links.filter(k=>k!==id)
+   }
+
+  }
+ }
  else{
   const row=clean(msg.item,state)
   if(!row||!['save','publish'].includes(msg.action))return error('Перевірте поля запису')
   for(const a of row.audio||[])if(!await bucket.head(a.src.slice(7)))return error('Запис не знайдено')
   if(row.photo&&!await bucket.head('photos/'+row.photo.slice(7)))return error('Фото не знайдено')
-  if(msg.action==='publish'){state.live[row.id]=row;delete state.drafts[row.id]}
+  if(msg.action==='publish'){delete state.offline[row.id];state.live[row.id]=row;delete state.drafts[row.id]}
   else state.drafts[row.id]=row
  }
  state.rev++

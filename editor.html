@@ -4,7 +4,7 @@
 @media(max-width:1080px){article{grid-template-columns:1fr}}@media(max-width:720px){.grid{grid-template-columns:1fr}aside{max-height:275px}header small{margin:0}article,aside{padding:14px}.pair{grid-template-columns:1fr}nav{gap:5px}button{padding:9px}#track{font-size:11px}}
 [hidden]{display:none!important}article>*{min-width:0}#preview.art img{object-fit:contain;height:240px}dialog{background:#1b1f19;color:inherit;border:1px solid #575a49;border-top:3px solid var(--gold);width:min(450px,94vw);padding:24px}dialog::backdrop{background:#000a}#periodError{color:#ffab92}#periodLabel{color:var(--gold)}.bar{margin-bottom:10px}</style>
 <header><strong>М.А.Р.С.</strong> Панель організатора <small><a href="/" target="_blank">Відкрити сайт ↗</a>　<a target="_top" href="/signout-with-chatgpt?return_to=/">Вийти</a></small></header>
-<main><small id="notice" role="status"></small><nav id="tabs"></nav><div class="bar"><h1 id="heading"></h1><div class="actions"><button id="newPeriod">＋ Новий період</button><button class="primary" id="add">＋ Нова подія</button></div></div>
+<main><small id="notice" role="status"></small><nav id="tabs"></nav><div class="bar"><h1 id="heading"></h1><div class="actions"><button id="editPeriod" hidden>Змінити період</button><button id="newPeriod">＋ Новий період</button><button class="primary" id="add">＋ Нова подія</button></div></div>
 <dialog id="periodDialog"><form id="periodForm"><h2>Новий період</h2>
 <label>Тип<select id="periodType"><option value="game">Гра</option><option value="between">Між іграми</option></select></label>
 <label id="gameNumber">Номер гри<input id="number" type="number" min="1" max="9999" required></label>
@@ -14,9 +14,9 @@
 <p id="periodLabel"></p><p role="alert" id="periodError"></p>
 <div class="actions"><button class="primary">Додати період</button><button type="button" id="cancelPeriod">Скасувати</button></div></form></dialog>
 <div class="grid"><aside><input id="query" type="search" placeholder="Пошук за назвою або текстом" aria-label="Пошук"><select id="filter" aria-label="Фільтр"></select><div id="list"></div></aside>
-<article><div><label>Назва<input id="title"></label><div id="fields"><div class="pair"><label>Період<select id="period"></select></label><label>Тип події<select id="kind"><option value="major">Сюжет</option><option value="cause">Передумова</option><option value="story">Історія фракції</option></select></label></div><label>Учасники</label><div id="tags"></div></div>
-<label id="category">Розділ<select id="cat"></select></label><div id="artifact"><label>Фото<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label><label>Властивості<textarea rows="3" id="properties"></textarea></label></div><label>Текст<textarea id="body" rows="9"></textarea></label><div id="recordings" style="display:grid;gap:12px;margin:16px 0"></div><details id="refs"><summary>Пов’язані статті</summary><select id="links" multiple size="7" aria-label="Пов’язані статті"></select></details>
-<div class="actions"><button id="save" class="primary">Зберегти чернетку</button><button id="publish">Опублікувати</button><button id="reset">Відновити оригінал</button><small role="status" id="status"></small></div></div><div id="preview"></div></article></div></main>
+<article><div><label>Назва<input id="title"></label><div id="fields"><div class="pair"><label>Період<select id="period"></select></label><label>Тип події<select id="kind"><option value="major">Сюжет</option><option value="minor">Історії Сектору</option><option value="cause">Передумова</option><option value="story">Історія фракції</option></select></label></div><label>Учасники</label><div id="tags"></div></div>
+<label id="category">Розділ<select id="cat"></select></label><div id="artifact"><label>Фото<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label><label>Властивості<textarea rows="3" id="properties"></textarea></label></div><label>Текст<textarea id="body" rows="9"></textarea></label><div id="recordings" style="display:grid;gap:12px;margin:16px 0"></div><label hidden>Дрескод<textarea id="dress" rows="4"></textarea></label><details id="refs"><summary>Пов’язані статті</summary><select id="links" multiple size="7" aria-label="Пов’язані статті"></select></details>
+<div class="actions"><button id="save" class="primary">Зберегти чернетку</button><button id="publish">Опублікувати</button><button id="reset">Відновити оригінал</button><button id="unpublish" hidden>Зняти з публікації</button><button id="deleteEntry" hidden style="color:#ff9984">Видалити</button><small role="status" id="status"></small></div></div><div id="preview"></div></article></div></main>
 <script>
 (async()=>{
 const initial=await fetch('/api/editor',{cache:'no-store'})
@@ -28,23 +28,15 @@ async function send(action,item,id){
  if(!r.ok)throw Error(next.message)
  state=next;drafts=state.drafts
 }
-const [events,book]=DATAHERE
+
 const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const cats={people:'Персонажі',groups:'Фракції',places:'Локації',events:'Події',relics:'Артефакти',sector:'Сектор',science:'Наука',mutants:'Мутанти'}
 const colors={'Хіміки':'#ff8877','Привиди':'#70b8ff','Бандити':'#eac076','Дикі':'#c8ad91','Вільні':'#b6d79b','Спокій':'#cca9ed','Сектор':'#efba64'}
-let periods=[...new Set(events.map(e=>e.period))];periods.splice(1,0,'Гра 1')
-const catalog=[
-  "Грозова ягода", "Шмат м’яса", "Плівка", "Золота рибка", "Дивна квітка", "Сніданок туриста",
-  "Урок праці", "Галька", "Медуза", "Брак", "Виверт", "Колобок",
-  "Місячне сяйво", "Порожнявка", "Блиск", "Мамине намисто", "Каплі", "Око",
-].map((title,i)=>({id:'artifact-'+i,title,cat:'relics',artifact:true,body:'',img:'/assets/artifact-'+String(i+1).padStart(2,'0')+'.webp'}))
-let rows=catalog.concat(events.slice().reverse().concat(book.map(([id,title,cat,,body])=>({id,title,cat,body})))),mode=0,current,drafts={},dirty=false
-const originals=rows.slice()
+let periods=[],rows=[],mode=0,current,drafts={},dirty=false
 function refresh(){
- rows=originals.map(e=>({...e,...state.live[e.id]}))
- for(const e of Object.values({...state.live,...drafts}))if(e.id.startsWith('new-'))rows.unshift(e)
+ rows=Object.values({...state.live,...drafts})
  $('links').replaceChildren()
- for(const e of rows)if(e.cat&&(!e.id.startsWith('new-')||state.live[e.id])&&(e.id.startsWith('entry-')||e.id.startsWith('new-')))$('links').add(new Option(state.live[e.id]?.title||e.title,e.id))
+ for(const e of rows)if(e.cat&&(!e.artifact||e.id.startsWith('new-'))&&(state.live[e.id]||state.offline[e.id]))$('links').add(new Option(state.live[e.id]?.title||e.title,e.id))
 }
 drafts=state.drafts;refresh()
 const opts=(id,values)=>$(id).replaceChildren(...values.map(x=>new Option(x,x)))
@@ -97,12 +89,13 @@ function list(){
  let e=drafts[base.id]||base
  if(mode===0&&e.cat||mode===3&&!e.artifact||mode===1&&(!e.cat||(e.artifact&&!e.id.startsWith("new-")))||mode===2&&!drafts[e.id]||$('filter').selectedIndex>0&&f!==(e.period||cats[e.cat])||!(e.title+' '+e.body).toLowerCase().includes(q))continue
  let b=document.createElement('button');b.className=current?.id===e.id?'on':''
- b.innerHTML=((e.photo||base.img)?'<img alt="" src="'+(e.photo||base.img)+'">':'')+'<small>'+esc(periodName(e.period)||cats[e.cat])+(drafts[e.id]?' · Чернетка':state.live[e.id]?' · На сайті':'')+'</small>'+esc(e.title||'Нова подія')
+ b.innerHTML=((e.photo||base.img)?'<img alt="" src="'+(e.photo||base.img)+'">':'')+'<small>'+esc(periodName(e.period)||cats[e.cat])+(state.offline?.[e.id]?' · Знято з публікації':drafts[e.id]?' · Чернетка':state.live[e.id]?' · На сайті':'')+'</small>'+esc(e.title||'Нова подія')
  b.onclick=()=>{if(safe()){openRow(base);if(innerWidth<721)document.querySelector('article').scrollIntoView()}}
  $('list').append(b)
  }
  if(!$('list').children.length)$('list').textContent=mode===2&&!Object.keys(drafts).length?'Чернеток поки немає':'Нічого не знайдено'
 }
+function listAudioEmpty(){for(const a of $('recordings').querySelectorAll('audio'))a.pause();$('recordings').replaceChildren()}
 function listAudio(){
  const box=$('recordings')
  box.hidden=!!current.artifact
@@ -182,12 +175,18 @@ function openRow(base){
  for(const a of current?.audio||[])if(a.blob)URL.revokeObjectURL(a.src)
  current={...base,...drafts[base.id]};dirty=false;$('status').textContent=''
  document.querySelector('article').style.display='grid'
- for(let k of ['title','body','cat','properties','period','kind'])$(k).value=current[k]||''
+ for(let k of ['title','body','dress','cat','properties','period','kind'])$(k).value=current[k]||''
  if(!current.artifact)current.audio=(current.audio||[]).map(a=>({...a}))
  listAudio()
+ const published=!!state.live[current.id]
+ $('reset').hidden=!drafts[current.id]&&!dirty
+ $('unpublish').hidden=!published
+ $('deleteEntry').hidden=!published&&!drafts[current.id]
+ $('publish').textContent=state.offline?.[current.id]?'Опублікувати знову':'Опублікувати'
+ $('dress').parentElement.hidden=current.dress===undefined
  $('fields').hidden=!!current.cat
- $('refs').hidden=!!current.cat&&!current.id.startsWith('new-')&&!current.artifact
- $('category').hidden=!current.cat||!!current.artifact||!current.id.startsWith('new-')
+ $('refs').hidden=false
+ $('category').hidden=!current.cat||!!current.artifact
  $('properties').parentElement.hidden=!current.artifact
  $('photo').value=''
  $('preview').classList.toggle('art',!!current.artifact)
@@ -210,23 +209,35 @@ function preview(){
  let active=lanes.map((g,i)=>e.groups.includes(g)?i:-1).filter(i=>i>=0)
  html='<div id="track">'+lanes.map((g,i)=>'<div style="color:'+colors[g]+'">'+g+'<i style="--join:'+(i>=active[0]&&i<active.at(-1)?'linear-gradient(90deg,'+colors[g]+','+colors[lanes[i+1]]+')':'transparent')+'"><b>'+(active.includes(i)?g==='Сектор'?'◆':({major:'●',story:'■',cause:'○'})[e.kind]:'')+'</b></i></div>').join('')+'</div>'
  }
- $('preview').innerHTML=html+((e.photo||e.img)?'<img alt="" src="'+(e.photo||e.img)+'">':'')+'<section><small>'+esc(e.cat?cats[e.cat]:periodName(e.period)+' · '+e.groups.join(' / '))+'</small><h2>'+esc(e.title)+'</h2><p>'+esc(e.body)+'</p>'+(e.properties?'<small>Властивості</small><p>'+esc(e.properties)+'</p>':'')+(e.links||[]).map(id=>'<a href="/'+(id.startsWith('new-')?'article.html?id=':'')+encodeURIComponent(id)+'" target="_blank">'+esc(state.live[id]?.title||book.find(a=>a[0]===id)?.[1]||id)+' ↗</a>').join('')+'</section>'
+ $('preview').innerHTML=html+((e.photo||e.img)?'<img alt="" src="'+(e.photo||e.img)+'">':'')+'<section><small>'+esc(e.cat?cats[e.cat]:periodName(e.period)+' · '+e.groups.join(' / '))+'</small><h2>'+esc(e.title)+'</h2><p>'+esc(e.body)+'</p>'+(e.properties?'<small>Властивості</small><p>'+esc(e.properties)+'</p>':'')+(e.links||[]).map(id=>'<a href="/'+(id.startsWith('new-')?'article.html?id=':'')+encodeURIComponent(id)+'" target="_blank">'+esc(state.live[id]?.title||rows.find(a=>a.id===id)?.title||id)+' ↗</a>').join('')+'</section>'
 }
-function change(){dirty=true;$('status').textContent='Є незбережені зміни';preview()}
-for(let k of ['title','body','cat','properties','period','kind','links'])$(k).oninput=()=>{current[k]=k==='links'?[...$('links').selectedOptions].map(o=>o.value):$(k).value;change()}
+function change(){dirty=true;$('reset').hidden=false;$('status').textContent='Є незбережені зміни';preview()}
+for(let k of ['title','body','dress','cat','properties','period','kind','links'])$(k).oninput=()=>{current[k]=k==='links'?[...$('links').selectedOptions].map(o=>o.value):$(k).value;change()}
 function tabs(){
  $('tabs').replaceChildren()
  ;['Хроніка','Енциклопедія','Чернетки','Артефакти'].forEach((t,i)=>{let b=document.createElement('button');b.textContent=t+'  '+[rows.filter(e=>!e.cat).length,rows.filter(e=>e.cat&&(!e.artifact||e.id.startsWith('new-'))).length,Object.keys(drafts).length,rows.filter(e=>e.artifact).length][i];b.className=i===mode?'on':'';b.onclick=()=>{if(safe())show(i)};$('tabs').append(b);if(i===mode)$('heading').textContent=t})
 }
 function show(i){
  mode=i;dirty=false;current=null;tabs();$('query').value=''
- $('newPeriod').hidden=i!==0;i===0?filters():opts('filter',['Усі розділи',...Object.values(cats)]);$('filter').hidden=i>=2
+ $('editPeriod').hidden=true; $('newPeriod').hidden=i!==0;i===0?filters():opts('filter',['Усі розділи',...Object.values(cats)]);$('filter').hidden=i>=2
  $('add').hidden=i===2
  $('add').textContent=['＋ Нова подія','＋ Нова стаття','','＋ Новий артефакт'][i]
  list();let first=rows.find(e=>i===0?!e.cat:i===1?e.cat&&(!e.artifact||e.id.startsWith('new-')):i===3?e.artifact:drafts[e.id])
- if(first)openRow(first);else document.querySelector('article').style.display='none'
+ if(first)openRow(first);else{listAudioEmpty();document.querySelector('article').style.display='none'}
 }
-$('query').oninput=$('filter').onchange=list
+$('query').oninput=list
+$('filter').onchange=()=>{list();$('editPeriod').hidden=mode!==0||!$('filter').value}
+$('editPeriod').onclick=async()=>{
+ const id=$('filter').value
+ const name=prompt('Назва або дата періоду',periodName(id).split(' · ').slice(1).join(' · '))
+ if(name===null)return
+ try{
+  await send('renamePeriod',{id,label:[id,name.trim()].filter(Boolean).join(' · ')})
+  added=state.periods;syncPeriods();filters();$('filter').value=id
+  if(current&&!current.cat)$('period').value=current.period
+  list();if(current)preview()
+ }catch(err){$('notice').textContent=err.message}
+}
 $('add').onclick=()=>{if(safe())newItem(mode===0&&$('filter').value||periods.at(-1))}
 function newItem(period){$('query').value='';if(mode!==0)$('filter').selectedIndex=0;openRow({...(mode===3?{artifact:true,cat:'relics'}:mode===1?{cat:'sector'}:{period}),title:'',body:'',groups:[],kind:'story',links:[],id:'new-'+Date.now()});$('title').focus()}
 $('photo').onchange=async()=>{
@@ -240,10 +251,27 @@ $('photo').onchange=async()=>{
  if(current===record){current.photo=canvas.toDataURL('image/webp',.82);change()}
  }catch{$('status').textContent='Не вдалося відкрити фото'}finally{$('publish').disabled=$('save').disabled=false}
 }
+async function withdraw(action){
+ const id=current.id,title=(state.live[id]||drafts[id]||current).title
+ const message=action==='delete'?'Видалити «'+title+'» із сайту разом із чернеткою? Відновити запис у панелі буде неможливо.':'Зняти «'+title+'» з публікації? Збережений запис залишиться в чернетках.'
+ if(!confirm(message+(dirty?' Незбережені зміни буде втрачено.':'')))return
+ const main=document.querySelector('main')
+ main.inert=true
+ try{
+  await send(action,null,id)
+  dirty=false;refresh()
+  if(action==='delete')show(mode)
+  else{tabs();openRow(rows.find(r=>r.id===id))}
+  $('notice').textContent=(action==='delete'?'Видалено':'Знято з публікації')+' · '+title
+ }catch(err){$('status').textContent=err.message}finally{main.inert=false}
+}
+$('unpublish').onclick=()=>withdraw('unpublish')
+$('deleteEntry').onclick=()=>withdraw('delete')
 async function commit(action){
  let {img,...item}=current
  if(action!=='discard'&&(!item.title.trim()||(!item.artifact&&!item.body.trim())||(!item.cat&&!item.groups.length)))return $('status').textContent='Перевірте назву, текст і учасників'
  if(action==='publish'&&!confirm('Опублікувати «'+item.title+'» на сайті?'))return
+ if(action==='discard'&&!drafts[item.id]){if(safe())show(mode);return}
  if(action==='discard'&&!confirm('Відкинути зміни й видалити чернетку?'))return
  document.querySelector('main').inert=true
  $('status').textContent='Збереження…'
@@ -268,6 +296,6 @@ $('save').onclick=()=>commit('save')
 $('publish').onclick=()=>commit('publish')
 $('reset').onclick=()=>commit('discard')
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
-show(0);openRow(events.find(e=>e.id==='37'))
+show(0);
 })().catch(e=>{document.querySelector('main').textContent=e.message})
 </script></html>

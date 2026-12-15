@@ -38,7 +38,7 @@ function recordings(e,parts){
   }
   const anchor=parts[i]||previous||parts.at(-1)
   anchor.after(deck);previous=deck
-  const box=deck.closest('aside')
+  const box=deck.closest('aside,dialog')
   if(box)new MutationObserver(()=>{if(!box.getClientRects().length)player.pause()}).observe(box,{attributes:true})
  }
 }

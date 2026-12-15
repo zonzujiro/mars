@@ -29,13 +29,10 @@ get("zoom-in").addEventListener("click", () => setZoom(zoom * 1.45));
 window.addEventListener("resize", () => { if (mapDialog.open) setZoom(zoom); });
 
 }
-if(get("artifact-dialog")) {
-const artifactNames = [
-  "Грозова ягода", "Шмат м’яса", "Плівка", "Золота рибка", "Дивна квітка", "Сніданок туриста",
-  "Урок праці", "Галька", "Медуза", "Брак", "Виверт", "Колобок",
-  "Місячне сяйво", "Порожнявка", "Блиск", "Мамине намисто", "Каплі", "Око",
-];
-const modelTypes = new Map([[11, "kolobok"], [12, "moon"], [14, "shine"]]);
+if(get("artifact-dialog")) window.marsContent.then(({live})=>{
+const items=Object.values(live).filter(e=>e.artifact).sort((a,b)=>(a.order??999)-(b.order??999))
+const artifactNames=items.map(e=>e.title)
+const modelTypes=new Map(items.flatMap((e,i)=>e.model?[[i,e.model]]:[]))
 const itemDialog = get("artifact-dialog");
 const photo = get("artifact-photo");
 const modelView = get("model-view");
@@ -44,7 +41,7 @@ const backPhoto = get("back-photo");
 const modelHelp = get("model-help");
 let selectedItem = null;
 let modelRequest = 0;
-const itemSource = (index) => `./assets/artifact-${String(index + 1).padStart(2, "0")}.webp`;
+const itemSource = index=>items[index].photo||items[index].img||'assets/anomaly.webp';
 const normalize = (value) => value.toLocaleLowerCase("uk").replace(/[‘’ʼ']/g, "").trim();
 
 function showPhoto() {
@@ -62,6 +59,16 @@ function showPhoto() {
 function showItem(index) {
   selectedItem = index;
   get("artifact-title").textContent = artifactNames[index];
+  const e=items[index]
+  document.getElementById('details-cms')?.remove()
+  const info=document.createElement('p');info.id='details-cms';info.style.whiteSpace='pre-line'
+  info.textContent=[e.body,e.properties].filter(Boolean).join('\n')
+  for(const id of e.links||[]){
+   const a=document.createElement('a');a.href=id.startsWith('new-')?'article.html?id='+id:id
+   a.textContent=live[id].title
+   info.append(document.createElement('br'),a)
+  }
+  photo.after(info)
   photo.src = itemSource(index);
   photo.alt = artifactNames[index];
   showPhoto();
@@ -86,6 +93,12 @@ const cards = artifactNames.map((name, index) => {
   return card;
 });
 
+function openLinkedArtifact(){
+ const i=items.findIndex(e=>e.id===location.hash.slice(1))
+ if(i>=0)showItem(i)
+}
+window.addEventListener('hashchange',openLinkedArtifact)
+openLinkedArtifact()
 function filterArtifacts() {
   const query = normalize(get("artifact-search").value);
   let shown = 0;
@@ -121,7 +134,7 @@ openModel.addEventListener("click", async () => {
 backPhoto.addEventListener("click", () => { showPhoto(); openModel.focus(); });
 itemDialog.addEventListener("close", showPhoto);
 
-}
+})
 if(get("radio-audio")) {
 function setupRadioSpectrum(audio, canvas) {
   const BrowserAudioContext = window.AudioContext || window.webkitAudioContext;

@@ -8,14 +8,14 @@ const env={MARS_EDITOR_EMAIL:'editor@example.test',BUCKET:{
  async get(k,opt){const f=files.get(k),r=opt?.range;return r?{body:f.body.slice(r.offset,r.offset+r.length)}:f},async head(k){return files.get(k)},
  async put(k,body,opts){
  const prev=files.get(k)
- if(opts&&(opts.onlyIf.etagMatches!==prev?.etag))return null
+ if(opts&&(opts.onlyIf.etagDoesNotMatch==='*'?!!prev:opts.onlyIf.etagMatches!==prev?.etag))return null
  const o={size:body.length,etag:crypto.randomUUID(),body,json:async()=>JSON.parse(body)}
  files.set(k,o);return o
 }}}
 const auth={'oai-authenticated-user-id':'1','oai-authenticated-user-email':env.MARS_EDITOR_EMAIL}
 const call=(path,msg,who=auth,origin='https://example.test')=>worker.fetch(new Request('https://example.test'+path,{headers:{...who,origin,'x-mars':'editor'},...(msg?{method:'POST',body:JSON.stringify(msg)}:{})}),env)
 const item={id:'new-1234567890123',cat:'people',title:'Test',body:'private'}
-const req={action:'save',rev:0,item}
+const req={action:'save',rev:1,item}
 assert.equal((await call('/api/editor',null,{})).status,403)
 env.MARS_SECOND_EDITOR_EMAIL='second@example.test'
 const second={'oai-authenticated-user-id':'2','oai-authenticated-user-email':'Second@example.test'}
@@ -27,7 +27,7 @@ assert.equal((await call('/api/editor',req,auth,'https://wrong.test')).status,40
 assert.equal((await call('/api/editor',req)).status,200)
 assert.equal((await call('/api/editor',req)).status,409)
 assert.equal((await call('/api/content',null,{}).then(r=>r.text())).includes('private'),false)
-assert.equal((await call('/api/editor',{...req,action:'publish',rev:1})).status,200)
+assert.equal((await call('/api/editor',{...req,action:'publish',rev:2})).status,200)
 assert.equal((await call('/api/content',null,{}).then(r=>r.json())).live[item.id].body,'private')
 console.log('Access, isolation, stale writes and publication passed')
 files.clear()
@@ -43,14 +43,55 @@ const recording={...item,audio}
 assert.equal((await call('/api/editor',{...req,item:recording})).status,200)
 assert.equal((await call(src,null,{})).status,404)
 assert.equal((await call(src)).status,200)
-assert.equal((await call('/api/editor',{action:'publish',rev:1,item:recording})).status,200)
+assert.equal((await call('/api/editor',{action:'publish',rev:2,item:recording})).status,200)
 const partial=await call(src,null,{range:'bytes=10-109'})
 assert.equal(partial.status,206)
 assert.equal((await partial.arrayBuffer()).byteLength,100)
-assert.equal((await call('/api/editor',{action:'publish',rev:2,item:{...item,audio:[]}})).status,200)
+assert.equal((await call('/api/editor',{action:'publish',rev:3,item:{...item,audio:[]}})).status,200)
 assert.equal((await call(src,null,{})).status,404)
 files.clear()
 console.log('Audio upload, drafts, byte ranges and removal passed')
+const snapshot=JSON.parse(readFileSync('migration-v2.json','utf8'))
+assert.equal(Object.keys(snapshot.live).length,115)
+const old={rev:12,periods:[{id:'Гра 5',label:'Гра 5'}],drafts:{'38':{...snapshot.live['38'],title:'Unpublished draft'}},live:{'38':{...snapshot.live['38'],title:'Published revision'},[item.id]:item}}
+await env.BUCKET.put('organizer/state-v1.json',JSON.stringify(old))
+const editor=()=>call('/api/editor').then(r=>r.json())
+const publicData=()=>call('/api/content',null,{}).then(r=>r.json())
+let state=await editor()
+assert.equal(state.rev,13)
+assert.equal(state.periods.length,8)
+assert.equal(state.live['38'].title,'Published revision')
+assert.equal(state.live[item.id].title,item.title)
+assert.equal(state.drafts['38'].title,'Unpublished draft')
+assert(!JSON.stringify(await publicData()).includes('Unpublished draft'))
+for(const [id,row] of Object.entries(snapshot.live)){
+ if(id==='38')continue
+ assert.deepEqual(state.live[id],row)
+ for(const key of row.links||[])assert(state.live[key],key)
+}
+async function act(action,id,item){
+ const result=await call('/api/editor',{rev:state.rev,action,id,item})
+ assert.equal(result.status,200,action+' '+id)
+ state=await result.json()
+}
+for(const id of ['38','note12','entry-khors.html','artifact-11',item.id]){
+ const original=state.drafts[id]||state.live[id]
+ await act('unpublish',id)
+ assert.deepEqual(state.drafts[id],original)
+ assert(!(await publicData()).live[id])
+ assert.equal((await call('/api/editor',{action:'delete',id,rev:state.rev},{})).status,403)
+ await act('publish',id,original)
+ assert.equal((await publicData()).live[id].title,original.title)
+ await act('delete',id)
+ assert(!(await editor()).drafts[id])
+ assert(!(await publicData()).live[id])
+}
+assert.deepEqual(await files.get('organizer/state-v1.json').json(),old)
+files.clear()
+state=await editor()
+for(const e of Object.values(snapshot.live))await act('publish',e.id,e)
+console.log('Migration, preservation, validation of all original rows and lifecycle passed')
+files.clear()
 if(process.argv.includes('--serve')){
 const port=Number(process.env.MARS_TEST_PORT||36782)
 const origin='http://127.0.0.1:'+port
