@@ -28,8 +28,8 @@ const categories=['people','groups','places','events','relics','sector','mutants
 const text=(v,n)=>typeof v==='string'&&v.length<=n
 
 const validId=id=>typeof id==='string'&&/^(?:note\d+|new-\d{13}|artifact-\d{1,2}|entry-[a-z0-9-]+\.html|\d{1,3})$/.test(id)
-function clean(e,state){
- if(!e||!validId(e.id)||!text(e.title,180)||!e.title.trim()||!text(e.body,60000)||(!e.body.trim()&&!e.artifact))return
+function clean(e,state,draft=false){
+ if(!e||!validId(e.id)||!text(e.title,180)||!draft&&!e.title.trim()||!text(e.body,60000)||!draft&&(!e.body.trim()&&!e.artifact))return
  const existing=state.live[e.id]||state.drafts[e.id]
  if(!existing&&!/^new-\d{13}$/.test(e.id))return
  if(existing&&(!!existing.cat!==!!e.cat||!!existing.artifact!==!!e.artifact))return
@@ -65,7 +65,7 @@ function clean(e,state){
    row.artifact=true;row.properties=e.properties||''
   }
  }else{
-  if(!/^(new-|note)?\d+$/.test(e.id)||!['minor','story','major','cause'].includes(e.kind)||!Array.isArray(e.groups)||!e.groups.length||!e.groups.every(g=>groupNames.includes(g)))return
+  if(!/^(new-|note)?\d+$/.test(e.id)||!['minor','story','major','cause'].includes(e.kind)||!Array.isArray(e.groups)||!draft&&!e.groups.length||!e.groups.every(g=>groupNames.includes(g)))return
   if(!state.periods.some(p=>p.id===e.period))return
   Object.assign(row,{period:e.period,kind:e.kind,groups:[...new Set(e.groups)]})
  }
@@ -170,7 +170,7 @@ async function handle(request,env){
   }
  }
  else{
-  const row=clean(msg.item,state)
+  const row=clean(msg.item,state,msg.action==='save' )
   if(!row||!['save','publish'].includes(msg.action))return error('Перевірте поля запису')
   for(const a of row.audio||[])if(!await bucket.head(a.src.slice(7)))return error('Запис не знайдено')
   if(row.photo&&!await bucket.head('photos/'+row.photo.slice(7)))return error('Фото не знайдено')
