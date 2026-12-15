@@ -82,6 +82,10 @@ async function act(action,id,item){
  assert.equal(result.status,200,action+' '+id)
  state=await result.json()
 }
+const timelineHtml=await (await call('/timeline')).text()
+for(const [css] of timelineHtml.matchAll(/<style>[\s\S]*?<\/style>/g)){
+ assert.doesNotMatch(css,/(?:^|[{},])\s*(?:strong|em|b|h2)\s*[,{]/)
+}
 const sitemap=async()=>await (await call('/sitemap.xml')).text()
 const urls=[...(await sitemap()).matchAll(/<loc>https:\/\/mars\.kyiv\.ua([^<]+)<\/loc>/g)].map(m=>m[1]);assert.equal(urls.length,Object.keys(state.live).length+9)
 for(const path of urls){const r=await call(path);assert.equal(r.status,200,path);const html=await r.text();assert(html.includes('rel="canonical" href="https://mars.kyiv.ua'+path+'"'),path);JSON.parse(html.split('application/ld+json">')[1].split('</script>')[0])}
