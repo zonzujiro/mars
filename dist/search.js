@@ -7,11 +7,11 @@ const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'').replace(/x/g,'х');
 const entries=book.map(([url,title,cat,group,text,aliases])=>({url,title,cat,group,text,key:norm(title),aliases:aliases.split('|').map(norm),content:norm(text)}));
 const factions=[
  ['all','Усі','#efb968',''],
- ['chemist','Хіміки','#ff8877','karp mendeleev ahapit shtukatur zliuka vampir'],
+ ['chemist','Хіміки','#ff8877','karp mendeleev ahapit shtukatur zliuka'],
  ['ghost','Привиди','#70b8ff','nepal sever sivyi alpha bravo ahapit lys lima zliuka'],
  ['bandits','Бандити','#eac076','lys lima'],
  ['free','Вільні','#b6d79b','alona assistant hrach archi zhyvchyk'],
- ['volia','Воля','#91d5c8','shtukatur zliuka vampir lukash'],
+ ['volia','Воля','#91d5c8','shtukatur zliuka lukash'],
  ['peace','Спокій','#cca9ed','khors muza'],
 
 ];
