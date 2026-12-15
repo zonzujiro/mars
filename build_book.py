@@ -58,6 +58,13 @@ for key,slug in [(333,'assessment'),(339,'questions'),(349,'recordings')]:
  aliases.pop(key,None)
  for r in rows.values():r['links'].discard(key)
  write(f'entry-{slug}.html','<!doctype html><html lang="uk"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=encyclopedia.html?cat=events"><title>Події</title><a href="encyclopedia.html?cat=events">Події</a></html>')
+rows[901]=dict(title='Муза',cat='people',group='',links={211},body=[
+ 'Муза була провідницею «Спокою». Вона добре знала Сектор і супроводжувала як окремих людей, так і цілі групи.',
+ 'Муза ходила в розвідку, передавала зібрані відомості й підтримувала побратимів у бою. Брала участь у пошуково-рятувальних операціях. На завданні могла очолити невелику групу.',
+ 'У досьє Музу описують як молоду дівчину невисокого зросту з каштановим волоссям.'])
+slugs.append('muza')
+aliases[901]='Муза|Музи|Музу|Музою|Музі'
+rows[67]['body'].append('Провідниця групи Муза супроводжувала людей Сектором і брала участь у пошуково-рятувальних операціях.')
 urls={i:'entry-'+slug+'.html' for i,slug in zip(rows,slugs)}
 def pattern(x):
  return re.escape(x).replace(r'\*',r'\w*').replace("'", "['’ʼ]").replace(r'\-', '[-‑]?').replace('№','№ *')
@@ -73,6 +80,8 @@ for i,r in rows.items():
  r['html']=''.join('<p>'+markup(i,s).replace('\n','<br>')+'</p>' for s in r['body'])
  if 282<=i<=285:r['group']='Лабораторії'
  if r['group'] and r['cat']=='people':r['links'].add(groups[next(k for k in groups if p[k]==r['group'])])
+ if i==901:
+  r['html']='<a href="assets/muza.jpg" target="_blank" rel="noopener"><img src="assets/muza.jpg" width="1024" height="1536" style="display:block;width:100%;max-width:340px;height:auto;margin:20px 0" alt="Муза, провідниця «Спокою»"></a>'+r['html']
  if i in (211,273):
   image,caption=('khors','Досьє Хорса · № 017-Х') if i==211 else ('stone','Досьє Філософського каменя · MARS-DOS-08-ART-01')
   r['html']+=f'<a href="assets/dossier-{image}.png" target="_blank" rel="noopener"><img style="display:block;width:100%;max-width:460px;height:auto;margin:24px 0 10px" src="assets/dossier-{image}.png" loading="lazy" alt="{caption}">Відкрити досьє в повному розмірі ↗</a>'

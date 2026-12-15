@@ -12,7 +12,7 @@ const factions=[
  ['bandits','Бандити','#eac076','lys lima'],
  ['free','Вільні','#b6d79b','alona assistant hrach archi zhyvchyk'],
  ['volia','Воля','#91d5c8','shtukatur zliuka vampir lukash'],
- ['peace','Спокій','#cca9ed','khors'],
+ ['peace','Спокій','#cca9ed','khors muza'],
 
 ];
 const tags=new Map();
