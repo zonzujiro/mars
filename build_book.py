@@ -4,7 +4,7 @@ from html import escape as esc
 from docx import Document
 import re,json
 root=Path(__file__).resolve().parent
-d=root/'dist'
+d=root/'public'
 def template(key): return (root/'templates'/f'{key}.html').read_text(encoding='utf8')
 def write(name,data): (d/name).write_text(data,encoding='utf8')
 nav=dict(timeline='Хроніка',factions='Фракції',map='Мапа',artifacts='Артефакти',rules='Правила',encyclopedia='Енциклопедія')

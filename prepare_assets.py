@@ -8,7 +8,7 @@ from pypdf.generic import EncodedStreamObject, NameObject, NumberObject
 
 
 ROOT = Path(__file__).resolve().parent
-DIST = ROOT / "dist" / "assets"
+DIST = ROOT / "public" / "assets"
 TEMP = Path.home() / "AppData" / "Local" / "Temp"
 DOWNLOADS = Path.home() / "Downloads" / "38833FF26BA1D.UnigramPreview_g9c9v27vpyspw!App"
 FILES = {

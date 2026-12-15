@@ -8,7 +8,7 @@ from docx import Document
 
 
 ROOT = Path(__file__).resolve().parent
-DIST = ROOT / "dist"
+DIST = ROOT / "public"
 SOURCES = Path.home() / "Downloads" / "38833FF26BA1D.UnigramPreview_g9c9v27vpyspw!App"
 RULES = SOURCES / "Проєкт_МАРС_ _механіки_та_правила_13.docx"
 
