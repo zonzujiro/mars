@@ -150,6 +150,13 @@ await sendVisit({browser:crypto.randomUUID(),session:crypto.randomUUID(),device:
 const d=await report()
 assert.deepEqual([d.days.length,d.visitors,d.sessions,d.views,d.event.note12,d.sources.telegram,d.devices.mobile,Object.values(d.audio)[0]],[7,2,3,4,1,2,1,1])
 assert(!JSON.stringify(d).includes(visitor.browser))
+assert.deepEqual(d.referrals,{chatgpt:0,claude:0})
+await sendVisit({source:'chatgpt',referral:'chatgpt'})
+await sendVisit({source:'chatgpt'})
+await sendVisit({source:'chatgpt',referral:'claude'})
+await sendVisit({source:'claude',referral:'claude'},auth)
+assert.equal((await sendVisit({referral:'unknown'})).status,400)
+assert.deepEqual((await report()).referrals,{chatgpt:1,claude:1})
 console.log('Analytics access, filtering, visitor, session and engagement totals passed')
 files.clear()
 }

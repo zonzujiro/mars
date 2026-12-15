@@ -12,15 +12,19 @@
   const ref=document.referrer?new URL(document.referrer):null
   const tag=query.get('utm_source')?.toLowerCase()
   if(['telegram','google','instagram','facebook'].includes(tag))return tag
+  if(['chatgpt','chatgpt.com','chat.openai.com'].includes(tag))return 'chatgpt'
+  if(['claude','claude.ai','claude.com'].includes(tag))return 'claude'
   if(tag==='tg')return 'telegram'
   if(!ref||ref.origin===location.origin)return 'direct'
   const host=ref.hostname
+  if(host==='chat.openai.com'||host==='chatgpt.com'||host.endsWith('.chatgpt.com'))return 'chatgpt'
+  if(host==='claude.ai'||host.endsWith('.claude.ai')||host==='claude.com')return 'claude'
   if(/(^|\.)(t\.me|telegram\.org|telegram\.me)$/.test(host))return 'telegram'
   if(/(^|\.)google\.[a-z.]+$/.test(host))return 'google'
   for(const x of ['facebook','instagram'])if(host===x+'.com'||host.endsWith('.'+x+'.com'))return x
   return 'other'
  }
- function track(type,k){
+ function track(type,k,landing=false){
   try{
    if(storage.getItem(choice)==='no')return
    const visit=JSON.parse(storage.getItem(key)||'{}'),now=Date.now()
@@ -28,7 +32,9 @@
    if(!visit.session||now-visit.time>=1800000){visit.session=id();visit.source=source()}
    visit.time=now
    storage.setItem(key,JSON.stringify(visit))
-   fetch('/api/visit',{method:'POST',referrerPolicy:'no-referrer',keepalive:true,headers:{'X-Mars':'metrics','Content-Type':'application/json'},body:JSON.stringify({browser:visit.browser,session:visit.session,source:visit.source,device:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'mobile':'desktop',type,key:k})}).catch(()=>{})
+   const incoming=landing&&(!performance.getEntriesByType('navigation')[0]||performance.getEntriesByType('navigation')[0].type==='navigate')?source():null
+   const referral=['chatgpt','claude'].includes(incoming)?incoming:undefined
+   fetch('/api/visit',{method:'POST',referrerPolicy:'no-referrer',keepalive:true,headers:{'X-Mars':'metrics','Content-Type':'application/json'},body:JSON.stringify({referral,browser:visit.browser,session:visit.session,source:visit.source,device:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'mobile':'desktop',type,key:k})}).catch(()=>{})
   }catch{}
  }
  const bar=document.createElement('div')
@@ -63,7 +69,7 @@
  document.body.append(settings)
  window.addEventListener('storage',update)
  update()
- track('page',page)
+ track('page',page,true)
  window.addEventListener('pageshow',e=>{if(e.persisted)track('page',page)})
  window.marsOpen=k=>{if(/^(story|note)(new-\d{13}|\d{1,3})$/.test(k))track('event',k)}
  document.addEventListener('play',e=>{
