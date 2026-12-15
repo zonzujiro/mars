@@ -40,7 +40,7 @@ async function handle(request,env){
   return env.ASSETS?env.ASSETS.fetch(request):new Response('Not found',{status:404})
  }
  const email=h.get('oai-authenticated-user-email')?.trim().toLowerCase()
- const allowed=h.get('oai-authenticated-user-id')&&email&&email===env.MARS_EDITOR_EMAIL?.trim().toLowerCase()
+ const allowed=h.get('oai-authenticated-user-id')&&email&&[env.MARS_EDITOR_EMAIL,env.MARS_SECOND_EDITOR_EMAIL].some(value=>value?.trim().toLowerCase()===email)
  const get=request.method==='GET',media=path.startsWith('/media/')
  if(path.startsWith('/organizer')){
   if(!allowed)return html('<meta charset="utf-8"><title>М.А.Р.С.</title><body style="background:#171812;color:#faf1db;font:18px system-ui;padding:10%"><h1>Панель організатора</h1>'+(email?'Цей обліковий запис не має доступу. <a style="color:#efba64" href="/signout-with-chatgpt?return_to=/organizer" target="_top">Вийти</a>':'<a style="color:#efba64" href="/signin-with-chatgpt?return_to=/organizer" target="_top">Увійти через ChatGPT</a>'),email?403:200)

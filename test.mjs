@@ -17,6 +17,10 @@ const call=(path,msg,who=auth,origin='https://example.test')=>worker.fetch(new R
 const item={id:'new-1234567890123',cat:'people',title:'Test',body:'private'}
 const req={action:'save',rev:0,item}
 assert.equal((await call('/api/editor',null,{})).status,403)
+env.MARS_SECOND_EDITOR_EMAIL='second@example.test'
+const second={'oai-authenticated-user-id':'2','oai-authenticated-user-email':'Second@example.test'}
+assert.equal((await call('/api/editor',null,second)).status,200)
+assert.equal((await call('/api/editor',null,{'oai-authenticated-user-email':'second@example.test'})).status,403)
 assert.equal((await call('/api/editor',req,{})).status,403)
 assert.equal((await call('/api/editor',req,{...auth,'oai-authenticated-user-email':'other@example.test'})).status,403)
 assert.equal((await call('/api/editor',req,auth,'https://wrong.test')).status,403)
