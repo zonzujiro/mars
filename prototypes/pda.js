@@ -68,6 +68,10 @@ function pda(){
   inner.querySelector('.space small').textContent='Демо · Камера вимкнена. Для CRM введіть код вручну.'
  }
  if(view==='journal'){
+  const intro=inner.querySelector('.loose[data-a^="open-"]')
+  if(s.scanned&&intro&&s.files[Number(intro.dataset.a.slice(5))][2]==='start'){
+   inner.querySelectorAll('.item')[inner.querySelectorAll('.item').length-1].after(intro)
+  }
   inner.querySelector('[data-a=scan]')?.remove()
   if(!s.finished)inner.querySelector('p')?.remove()
  }
@@ -80,6 +84,15 @@ function pda(){
  left.className='panorama'
  left.innerHTML=horizon()+'<div><small>СЕКТОР 07</small><strong>'+esc(story?'Зникла зміна':s.title)+'</strong></div>'
  if(!story&&!['register','install','manual','receive'].includes(view))left.classList.add('compact')
+ if(d.closest('.ghost')){
+  const ledger=['journal','entry','found','linked'].includes(view)
+  left.innerHTML='<div><small>ПРИВИД  /  СЕКТОР 07</small><strong>'+esc(story?questLabel.shift:ledger?'Польовий архів':s.title)+'</strong></div>'
+  if(ledger)left.classList.remove('compact')
+  if(view==='journal'){
+   inner.querySelector('h1').textContent='Матеріали'
+   inner.querySelector('.eyebrow').textContent='Журнал / '+s.title
+  }
+ }
  if(story){
   inner.querySelector('.station')?.remove()
   if(!s.finished)inner.querySelector('[data-a=scan]')?.remove()

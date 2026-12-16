@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="pda.css">
 <link rel="stylesheet" href="factions.css">
 <link rel="stylesheet" href="modules.css">
+<link rel="stylesheet" href="field.css">
 <script src="factions.js"></script>
 <script src="pda.js"></script>
 <script src="modules.js"></script>
@@ -48,8 +49,8 @@ landscape.addEventListener('change',()=>{layout='auto';rotate()})
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const start=()=>({title:'Тиша в ефірі',place:'На звороті рації в черговій кімнаті',share:true,files:[
 ['TXT','Вступ до гри','start','Зв’язок з постом урвався. Знайдіть чергову кімнату й перевірте рацію.'],
-['IMG','Журнал чергувань','qr','Остання зміна закінчилася о 03:17.'],
-['AUD','Останній сеанс','qr','«Сьомий, озовися. У черговій кімнаті залишився ключ…»'],
+['IMG','Журнал чергувань','qr','Остання зміна закінчилася о 03:17.',null,'shift'],
+['AUD','Останній сеанс','qr','«Сьомий, озовися. У черговій кімнаті залишився ключ…»',null,'shift'],
 ['VID','Камера біля входу','qr','03:17 · У кадрі порожній коридор.']],built:false,released:false,loaded:false,scanned:false,finished:false,saved:false,requested:false,approved:false,name:'Хорт',bio:'Радист із Сектора 7. Збирає записи покинутих станцій.'})
 const phoneOnly=false
 
@@ -94,11 +95,14 @@ side='<h3>Публічні дані</h3>Позивний, біографія т�
 }
 return '<header><span class="brand">М.А.Р.С.</span><span>Організатор / Ігри</span>'+b('＋ Нова гра','new','primary')+'</header><div class="wrap"><div class="eyebrow">Сектор 7 · Підготовка гри</div><div class="row spread"><h1>'+esc(s.title)+'</h1><span class="tag">'+(s.released?'Демо · Випущено':s.built?'Тест':'Чернетка')+'</span></div><nav>'+tabs.map(([k,t])=>b(t+(k==='players'&&s.requested&&!s.approved?' (1)':''),k,view===k?'on':'')).join('')+'</nav><div class="grid"><section class="sheet">'+body+'</section><aside class="sheet">'+side+'</aside></div></div>'
 }
+const questLabel={shift:'Зникла зміна'}
+const linkFor=f=>f[2]==='qr'&&s.scanned?questLabel[f[5]]:null
 function phone(){
 let h='',hero='',dock=''
-const entry=f=>'<button class="item" data-a="open-'+s.files.indexOf(f)+'"><span class="icon">'+f[0]+'</span><div><b>'+esc(f[1])+'</b><small>'+(f[2]==='qr'?'Знайдено · R-07':'Вступ')+'</small></div>›</button>'
+const provenance=f=>f[2]==='start'?'Вступний матеріал':linkFor(f)?'◆ '+linkFor(f):'○ Зв’язок невідомий'
+const entry=f=>'<button class="item '+(linkFor(f)?'linked':'loose')+'" data-a="open-'+s.files.indexOf(f)+'"><span class="icon">'+f[0]+'</span><div><b>'+esc(f[1])+'</b><small>'+provenance(f)+'</small></div>›</button>'
 const archive=()=>visible().map(entry).join('')||'<p>Записів ще немає.</p>'
-const share=()=>s.scanned&&s.share&&!s.finished?b('Передати знахідку','handoff','wide'):''
+const share=()=>s.scanned&&s.share&&!s.finished?b('Передати все з R-07','handoff','wide'):''
 if(view==='register'){
  h='<div class="eyebrow">Реєстрація · Офлайн</div><h1>'+esc(s.title)+'</h1><label>Ваш позивний<input id="callsign" autocomplete="off" maxlength="32" placeholder="Наприклад, Хорт" value="'+esc(s.call)+'"></label><p>Отримайте перепустку в організатора. Вона визначить ваше угруповання.</p>'+go('Сканувати QR організатора','readPass')+b('Ввести код вручну','manual','wide')+'<p class="space"><small>Демо · Без камери. '+(phoneOnly?'Сканування імітує зразок. Для перепустки з CRM введіть код вручну.':'Сканування використовує видану в CRM перепустку.')+'</small></p>'
  if(s.team!=null)h='<div class="eyebrow">Перепустка · '+teams[s.team]+'</div><h1>Змінити позивний</h1><input id="callsign" maxlength="32" aria-label="Позивний" value="'+esc(s.call)+'">'+go('Підтвердити позивний','readPass')+b('Інша перепустка','changePass','wide')
@@ -111,16 +115,19 @@ h='<div class="eyebrow">Перепустку прийнято</div><h2>'+esc(s.c
 h='<div class="eyebrow">Локальна передача · Демо</div><h1>Отримати гру</h1><p>Наведіть сканер на QR відправника.</p>'+go('Зчитати QR та отримати','load')+b('Назад','install','wide')
 }else if(view==='quest'){
 hero='<div class="scene"><div class="eyebrow">Сюжетне завдання</div><h1>Зникла зміна</h1></div>'
-h='<div class="eyebrow">'+(s.finished?'Гру завершено':s.scanned?'Завдання виконано':'Активне завдання')+'</div><h2>З’ясувати, чому замовк пост</h2><p>Черговий не вийшов на зв’язок. Перевірте рацію в черговій кімнаті.</p><div class="step"><strong>'+(s.scanned?'✓':'01')+'</strong><div>Знайти рацію і зчитати мітку<small>'+(s.scanned?'Знахідку зараховано · R-07':'Пошукайте на корпусі рації')+'</small></div></div>'+(s.scanned?'<div class="inset">Відкрито повідомлення диспетчера<br>«Зміну перевели на резервний канал».</div>'+go('Переглянути знахідку','found'):s.finished?'':go('Відкрити сканер','scan'))
+h='<div class="eyebrow">'+(s.finished?'Гру завершено':s.scanned?'Завдання виконано':'Активне завдання')+'</div><h2>З’ясувати, чому замовк пост</h2><p>Черговий не вийшов на зв’язок. Перевірте рацію в черговій кімнаті.</p><div class="step"><strong>'+(s.scanned?'✓':'01')+'</strong><div>Знайти рацію і зчитати мітку<small>'+(s.scanned?'Знахідку зараховано · R-07':'Пошукайте на корпусі рації')+'</small></div></div>'+(s.scanned?(visible().some(linkFor)?go('Матеріали завдання','linked'):''):s.finished?'':go('Відкрити сканер','scan'))
 }else if(view==='journal'){
 h='<div class="eyebrow">'+esc(s.title)+'</div><h1>Польовий журнал</h1><p><small>'+(s.finished?'Гру завершено':'Пакет готовий · Без мережі')+'</small></p>'+archive()+(!s.finished?go('Сканувати мітку','scan')+share()+b('Завершити гру','finish','wide'):go('Мій прогрес','progress'))
 }else if(view==='scan'){
 h='<div class="eyebrow">Сканер · Імітація</div><h1>Знайдено мітку</h1><div class="label">'+qr+'R-07 · Сектор 7</div><small>Приклад сканування без доступу до камери.</small>'+go(s.scanned?'Відкрити повторно':'Зчитати QR','unlock')+b('Інша гра · Перевірити помилку','invalid','wide')
-}else if(view==='found'){
-h='<div class="eyebrow">R-07 · Знахідка</div><h1>Покинута рація</h1><p>Додано до журналу на телефоні.</p>'+visible().filter(f=>f[2]==='qr').map(entry).join('')+share()+go('До журналу','journal')
+}else if(view==='found'||view==='linked'){
+const filtered=view==='linked'
+h='<div class="eyebrow">'+(filtered?'Матеріали завдання':'R-07 · Знахідка')+'</div><h1>'+(filtered?questLabel.shift:'Покинута рація')+'</h1><p>'+(filtered?'Відомі зв’язки':'Додано до журналу на телефоні.')+'</p>'+visible().filter(f=>filtered?linkFor(f)===questLabel.shift:f[2]==='qr').map(entry).join('')+(filtered?go('До завдання','quest'):share()+go('До журналу','journal'))
 }else if(view==='entry'){
 const [type,title,access,text,url]=s.files[index]
 h='<div class="eyebrow">'+type+' / '+(access==='qr'?'R-07':'Вступ')+'</div><h1>'+esc(title)+'</h1>'+(url?(type==='AUD'?'<audio controls src="'+url+'"></audio>':type==='VID'?'<video controls playsinline src="'+url+'"></video>':'<img alt="Фото" src="'+url+'">'):'<p style="white-space:pre-wrap">'+esc(text)+'</p>'+(type!=='TXT'?'<small>Текстовий опис демонстраційного файлу</small>':''))+(access==='qr'?share():'')+go('До журналу','journal')
+if(linkFor(s.files[index]))h+=go('◆ До завдання · '+linkFor(s.files[index]),'quest')
+else if(access==='qr')h+='<div class="unassigned">○ Зв’язок із завданням невідомий</div>'
 }else if(view==='handoff'){
 h='<div class="eyebrow">Обмін · Імітація</div><h1>Передати знахідку</h1><p>Інший гравець отримає доступ до матеріалів рації у своєму пакеті. Особистий журнал залишиться у вас.</p><div class="inset">Телефон напарника · Пакет 1.0<br>Після зчитування коду — «Отримано від гравця»</div>'+go('Імітувати обмін за QR','sent')
 }else if(view==='finish'){

@@ -23,7 +23,7 @@ function overlay(){
  const close=()=>{
   panel.remove()
   for(const child of outside)child.inert=false
-  const target=focus===document.body?d.querySelector('[data-a=modules]'):focus
+  const target=focus===document.body&&!panel.classList.contains('sequence')?d.querySelector('[data-a=modules]'):focus
   target?.focus({preventScroll:true})
  }
  return {panel,close}

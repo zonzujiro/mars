@@ -2,9 +2,12 @@ const fs=require('node:fs'),path=require('node:path')
 const [assets,output]=process.argv.slice(2)
 const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8')
 const phoneOnly=!output.endsWith('Studio.html')
-const cover=phoneOnly?'none':'url(data:image/webp;base64,'+fs.readFileSync(path.join(assets,'ghost-1.webp'),'base64')+')'
+const picture=file=>'url(data:image/webp;base64,'+fs.readFileSync(path.join(assets,file),'base64')+')'
+const cover=phoneOnly?'none':'var(--operator)'
 const src=read('index.html')
-  .replace(/<link rel="stylesheet" href="(factions.css|pda.css|modules.css)">/g,(_,file)=>'<style>'+read(file)+'</style>')
+  .replace(/<link rel="stylesheet" href="(factions.css|pda.css|modules.css|field.css)">/g,(_,file)=>'<style>'+read(file)+'</style>')
+  .replace('url(ghost-1.webp)',picture('ghost-1.webp'))
+  .replace('url(cover-mobile.webp)',picture('cover-mobile.webp'))
   .replace(/<script src="(factions.js|pda.js|modules.js)"><\/script>/g,(_,file)=>'<script>'+read(file)+'</script>')
   .replaceAll('url(cover.webp)',cover)
   .replace('const phoneOnly=false','const phoneOnly='+phoneOnly)
