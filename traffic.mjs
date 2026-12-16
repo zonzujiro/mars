@@ -50,17 +50,67 @@ async function record(request,bucket,allowed){
  }
  return error('Busy',503)
 }
+const dayMs=86400000
+const firstTrafficDay=Date.parse('2026-12-15')
+const isoDay=t=>new Date(t).toISOString().slice(0,10)
+// Only the first two distinct Kyiv dates are needed for cumulative retention.
+function observeDay(history,parts,time){
+ for(const part of parts)if(part)for(const id of Object.keys(part.visitors)){
+  const dates=history[id]??=[time]
+  if(dates.length===1&&dates[0]<time)dates.push(time)
+ }
+}
+async function audienceHistory(bucket,end){
+ const key='traffic/retention/v1'
+ const saved=await bucket.get(key)
+ const state=saved?await saved.json():{next:firstTrafficDay,history:{}}
+ // Re-read yesterday to allow in-flight visits across midnight.
+ const initialDay=state.next
+ const stop=Math.min(end-dayMs,state.next+30*dayMs)
+ if(state.next<stop){
+  for(;state.next<stop;state.next+=dayMs){
+   const day=isoDay(state.next)
+   const parts=await Promise.all([0,1].map(async n=>(await bucket.get(trafficKey(day,n)))?.json()))
+   observeDay(state.history,parts,state.next)
+  }
+  await bucket.put(key,JSON.stringify(state),{onlyIf:saved?{etagMatches:saved.etag}:{etagDoesNotMatch:'*'}})
+  if(state.next<end-dayMs)return null
+  // A large backfill and a full month report may exceed the request budget.
+  if(stop-initialDay>dayMs)return null
+ }
+ return state.history
+}
+function audienceMetrics(history,visitors,start,end,sessions){
+ let returning=0
+ for(const id of visitors)if(history[id][0]<start)returning++
+ const retention=[1,7,30].map(days=>({days,eligible:0,returned:0}))
+ for(const [first,second] of Object.values(history))for(const window of retention){
+  const until=first+window.days*dayMs
+  if(until>=end)continue
+  window.eligible++
+  if(second!==undefined&&second<=until)window.returned++
+ }
+ return {newVisitors:visitors.size-returning,returningVisitors:returning,
+  returnRate:visitors.size?returning/visitors.size:null,
+  sessionsPerVisitor:visitors.size?sessions/visitors.size:null,retention}
+}
 async function traffic(bucket,range){
  const today=dayKey(Date.now()),end=Date.parse(today)
  const count=range==='today'?1:range==='week'?7:Number(today.slice(-2))
  const days=Array.from({length:count},(_,i)=>new Date(end-(count-i-1)*86400000).toISOString().slice(0,10))
+ const history=await audienceHistory(bucket,end)
+ if(!history)return json({building:true},202)
  const result={agents:{},referrals:Object.fromEntries(aiSources.map(x=>[x,0])),days:[],page:{},event:{},audio:{},sources:{},devices:{},visitors:0,sessions:0,views:0}
  const visitors=new Set(),sessions=new Set()
- for(let i=0;i<days.length;i+=3){
-  const batch=await Promise.all(days.slice(i,i+3).map(day=>Promise.all([0,1,'agents'].map(async n=>(await bucket.get(trafficKey(day,n)))?.json()))))
-  for(const parts of batch){
+ const dates=count===1?[isoDay(end-dayMs),today]:days
+ for(let i=0;i<dates.length;i+=2){
+  const batch=await Promise.all(dates.slice(i,i+2).map(day=>Promise.all((day<days[0]?[0,1]:[0,1,'agents']).map(async n=>(await bucket.get(trafficKey(day,n)))?.json()))))
+  for(const [offset,parts] of batch.entries()){
+   const date=dates[i+offset]
+   if(date<days[0]){observeDay(history,parts,Date.parse(date));continue}
    for(const [k,n] of Object.entries(parts.pop()||{}))add(result.agents,k,n)
-   const row={day:days[result.days.length],visitors:0,views:0}
+   if(Date.parse(date)>=end-dayMs)observeDay(history,parts,Date.parse(date))
+   const row={day:date,visitors:0,views:0}
    for(const p of parts.filter(Boolean)){
     for(const [key,[source,device]] of Object.entries(p.visitors)){
      row.visitors++
@@ -77,5 +127,6 @@ async function traffic(bucket,range){
   }
  }
  result.visitors=visitors.size;result.sessions=sessions.size
+ Object.assign(result,audienceMetrics(history,visitors,Date.parse(days[0]),end,result.sessions))
  return json(result)
 }

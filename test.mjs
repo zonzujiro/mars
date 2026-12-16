@@ -151,6 +151,8 @@ console.log('Formatted drafts, public rendering data and validation passed')
 console.log('Migration, preservation, validation of all original rows and lifecycle passed')
 files.clear()
 {
+const realNow=Date.now
+Date.now=()=>Date.parse('2026-12-15T12:00:00Z')
 const visitor={browser:crypto.randomUUID(),session:crypto.randomUUID(),type:'page',key:'index',source:'telegram',device:'mobile'}
 const sendVisit=(patch={},who={})=>worker.fetch(new Request('https://example.test/api/visit',{method:'POST',headers:{origin:'https://example.test','x-mars':'metrics',...who},body:JSON.stringify({...visitor,...patch})}),env)
 const report=()=>call('/api/stats?range=week').then(r=>r.json())
@@ -177,6 +179,38 @@ await sendVisit({source:'chatgpt',referral:'claude'})
 await sendVisit({source:'claude',referral:'claude'},auth)
 assert.equal((await sendVisit({referral:'unknown'})).status,400)
 assert.deepEqual((await report()).referrals,{gemini:0,copilot:0,perplexity:0,chatgpt:1,claude:1})
+assert.deepEqual([d.newVisitors,d.returningVisitors,d.returnRate,d.sessionsPerVisitor],[2,0,0,1.5])
+assert(d.retention.every(w=>!w.eligible))
+const selected=async range=>{
+ for(let n=0;n<5;n++){
+  const r=await call('/api/stats?range='+range)
+  if(r.status===200)return r.json()
+  assert.equal(r.status,202)
+ }
+ throw Error('history did not finish')
+}
+const later=async(day,patch={})=>{
+ Date.now=()=>Date.parse(day+'T12:00:00Z')
+ assert.equal((await sendVisit({session:crypto.randomUUID(),...patch})).status,204)
+}
+await later('2026-12-16')
+const todayReport=await selected('today')
+assert.deepEqual([todayReport.newVisitors,todayReport.returningVisitors,todayReport.returnRate],[0,1,1])
+assert.equal(todayReport.retention[0].eligible,0)
+await later('2026-12-22',{browser:crypto.randomUUID()})
+await later('2026-12-22')
+const weekReport=await selected('week')
+assert.deepEqual([weekReport.newVisitors,weekReport.returningVisitors,weekReport.returnRate],[1,1,0.5])
+assert.deepEqual(weekReport.retention[0],{days:1,eligible:2,returned:1})
+const monthReport=await selected('month')
+assert.deepEqual([monthReport.newVisitors,monthReport.returningVisitors],[3,0])
+Date.now=()=>Date.parse('2027-01-15T12:00:00Z')
+const mature=await selected('today')
+assert.equal(mature.returnRate,null)
+assert.equal(mature.sessionsPerVisitor,null)
+assert.deepEqual(mature.retention.map(x=>[x.eligible,x.returned]),[[3,1],[3,1],[2,1]])
+assert(!JSON.stringify(mature).includes('history'))
+Date.now=realNow
 console.log('Analytics access, filtering, visitor, session and engagement totals passed')
 files.clear()
 }

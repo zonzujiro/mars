@@ -16,6 +16,7 @@ main{width:min(1220px,93vw);margin-top:32px}#editor{grid-template-columns:minmax
 #library #list .option .pill{margin:0;justify-self:stretch;justify-content:center;white-space:nowrap;font-size:13px;gap:6px;padding:5px}
 #list .option>svg:last-child{margin:0}
 @media(max-width:560px){#list .option{grid-template-columns:20px minmax(0,1fr) 84px 16px;gap:6px}#library #list .option .pill{font-size:12px;gap:4px;padding:5px 2px}}
+.audience small{display:block;margin-top:10px;line-height:1.45}.retention{padding:9px 0}.retention>div:first-child{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.retention small{margin:0}.meter{height:8px;background:var(--line);margin-top:7px;border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;background:#447153}.audience .metric b{white-space:nowrap}
 #stats{max-width:900px;margin:auto;padding:18px 0 60px}#stats .row{flex-wrap:wrap;gap:5px}#stats button{padding:0 10px}#stats .active{background:var(--ink);color:white}.totals,.ranks,.bars{display:grid;gap:20px}.totals{grid-template-columns:repeat(3,1fr);background:var(--ink);color:white;padding:18px;margin:18px 0;gap:6px;font-size:clamp(12px,3.4vw,16px)}.totals strong{display:block;font-size:clamp(24px,6vw,42px);color:var(--gold)}.ranks{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px 42px}.metric{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}.bars{grid-auto-flow:column;grid-auto-columns:minmax(32px,1fr);overflow:auto;align-items:end;gap:4px;text-align:center;font-size:13px}.bars i{display:block;max-width:50px;background:#447153;margin:3px auto;border-bottom:1px solid #ddd}#stats h2{margin:26px 0 10px;font-size:20px}
 @media(max-width:820px){#stats{padding-inline:18px}}
 #formatBar{display:flex;flex-wrap:wrap;background:white;border-block:1px solid var(--line);position:sticky;top:var(--barTop,70px);z-index:2;padding:4px 0;gap:2px}
@@ -184,6 +185,17 @@ function openView(v,id=active,fresh){
  resize();scrollTo(0,0)
 }
 let range='week',requestNumber=0
+function audiencePanel(d){
+ const percent=n=>n===null?'—':n.toLocaleString('uk-UA',{style:'percent',maximumFractionDigits:1})
+ const metric=(label,value)=>'<div class="metric"><span>'+label+'</span><b>'+value+'</b></div>'
+ const summary=metric('Нові',d.newVisitors)+metric('Повторні',d.returningVisitors)+metric('Частка повторних',percent(d.returnRate))+metric('Сеансів на відвідувача',d.sessionsPerVisitor?.toLocaleString('uk-UA',{maximumFractionDigits:2})??'—')
+ const chart=d.retention.map(({days,eligible,returned})=>{
+  const ratio=eligible?returned/eligible:null
+  const label=days===1?'За 1 день':'За '+days+' днів'
+  return '<div class="retention"><div><span>'+label+'</span>'+(eligible?'<span>'+returned+' із '+eligible+' · <b>'+percent(ratio)+'</b></span>':'<small>Ще немає даних</small>')+'</div>'+(eligible?'<div class="meter"><i style="width:'+ratio*100+'%"></i></div>':'')+'</div>'
+ }).join('')
+ return '<div class="ranks audience"><section><h2>Аудиторія за період</h2>'+summary+'<small>Повторні — ті, хто вже заходив до початку вибраного періоду. Кожен браузер враховано один раз.</small></section><section><h2>Повернення за весь час</h2>'+chart+'<small>Скільки нових відвідувачів зайшли знову протягом наступних 1, 7 або 30 днів. Враховано лише повні дні після першого візиту.</small></section></div>'
+}
 async function stats(){
  const seq=++requestNumber
  $('#library').hidden=true
@@ -191,7 +203,16 @@ async function stats(){
  el.hidden=false
  el.innerHTML='<div class="row">'+btn('library','back','Матеріали')+'<button data-act="stats" class="push line">Оновити</button></div><h1>Статистика</h1><div class="row">'+['today','week','month'].map((v,i)=>btn('range:'+v,'',['Сьогодні','7 днів','Цей місяць'][i],v===range?'active':'')).join('')+'</div><div id="report" aria-live="polite">Завантаження…</div>'
  try{
- const res=await fetch('/api/stats?range='+range,{cache:'no-store'})
+ let res
+ do{
+  res=await fetch('/api/stats?range='+range,{cache:'no-store'})
+  if(seq!==requestNumber)return
+  if(res.status===202){
+   $('#report').textContent='Оновлюємо історію відвідувань…'
+   await new Promise(resolve=>setTimeout(resolve,1200))
+  }
+ }while(res.status===202&&seq===requestNumber)
+ if(seq!==requestNumber)return
  if(!res.ok)throw Error()
  const d=await res.json()
  if(seq!==requestNumber)return
@@ -206,7 +227,7 @@ async function stats(){
  for(const key of Object.keys(d.agents||{}))labels[key]=key
  const rank=(title,items)=>'<section><h2>'+title+'</h2>'+(Object.entries(items).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>'<div class="metric"><span>'+esc(labels[k]||'Інший матеріал')+'</span><b>'+n+'</b></div>').join('')||'<small>Немає даних</small>')+'</section>'
  const max=Math.max(1,...d.days.map(x=>x.visitors))
- $('#report').innerHTML='<p><small>Відлік з 15.12.2026 за київським часом · Статистика ввімкнена за замовчуванням. Відвідувачів, які відмовилися від обліку, не враховано. Організаторів, які ввійшли в редакцію, не враховано.</small></p><div class="totals">'+[['Відвідувачі',d.visitors],['Сеанси',d.sessions],['Перегляди',d.views]].map(([k,n])=>'<div>'+k+'<strong>'+n+'</strong></div>').join('')+'</div><small>Один браузер рахуємо один раз за період. Після 30 хв без активності починається новий сеанс.</small><h2>Відвідувачі за днями</h2><div class="bars">'+d.days.filter(x=>x.day>='2026-12-15').map((x,i)=>'<div title="'+x.day+' · '+x.visitors+'"><b>'+x.visitors+'</b><i style="height:'+Math.round(110*x.visitors/max)+'px"></i><small>'+x.day.slice(-2)+'</small></div>').join('')+'</div><div class="ranks">'+rank('Сторінки за переглядами',d.page)+rank('Відкриття подій',d.event)+rank('Прослуховування',d.audio)+rank('Переходи з ШІ',d.referrals||{chatgpt:0,claude:0})+rank('Перше джерело відвідувача',d.sources)+rank('Пристрої',d.devices)+rank('Запити пошукових роботів',d.agents||{})+'</div><p>Роботів визначаємо за назвою, яку вони повідомляють. Запит не означає, що сервіс процитував сайт.</p><a href="https://search.google.com/search-console">Google Search Console</a> · <a href="https://www.bing.com/webmasters/">Bing Webmaster Tools</a>'
+ $('#report').innerHTML='<p><small>Відлік з 15.12.2026 за київським часом · Статистика ввімкнена за замовчуванням. Відвідувачів, які відмовилися від обліку, не враховано. Організаторів, які ввійшли в редакцію, не враховано.</small></p><div class="totals">'+[['Унікальні',d.visitors],['Сеанси',d.sessions],['Перегляди',d.views]].map(([k,n])=>'<div>'+k+'<strong>'+n+'</strong></div>').join('')+'</div><small>Один браузер рахуємо один раз за період. Після 30 хв без активності починається новий сеанс.</small>'+audiencePanel(d)+'<h2>Відвідувачі за днями</h2><div class="bars">'+d.days.filter(x=>x.day>='2026-12-15').map((x,i)=>'<div title="'+x.day+' · '+x.visitors+'"><b>'+x.visitors+'</b><i style="height:'+Math.round(110*x.visitors/max)+'px"></i><small>'+x.day.slice(-2)+'</small></div>').join('')+'</div><div class="ranks">'+rank('Сторінки за переглядами',d.page)+rank('Відкриття подій',d.event)+rank('Прослуховування',d.audio)+rank('Переходи з ШІ',d.referrals||{chatgpt:0,claude:0})+rank('Перше джерело відвідувача',d.sources)+rank('Пристрої',d.devices)+rank('Запити пошукових роботів',d.agents||{})+'</div><p>Роботів визначаємо за назвою, яку вони повідомляють. Запит не означає, що сервіс процитував сайт.</p><a href="https://search.google.com/search-console">Google Search Console</a> · <a href="https://www.bing.com/webmasters/">Bing Webmaster Tools</a>'
  }catch{if(seq===requestNumber)$('#report').textContent='Не вдалося завантажити статистику. Спробуйте оновити.'}
 }
 
