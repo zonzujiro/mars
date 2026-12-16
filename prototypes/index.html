@@ -27,8 +27,10 @@
 </style>
 <link rel="stylesheet" href="pda.css">
 <link rel="stylesheet" href="factions.css">
+<link rel="stylesheet" href="modules.css">
 <script src="factions.js"></script>
 <script src="pda.js"></script>
+<script src="modules.js"></script>
 <div class="bar" id="bar"></div><main id="app"></main><div id="print"></div>
 <script>
 const $=id=>document.getElementById(id)
@@ -183,6 +185,15 @@ const toggle=e.target.closest('[data-layout]')
 if(toggle){layout=toggle.dataset.layout;rotate();return}
 const a=e.target.closest('button')?.dataset.a
 if(!a)return
+if(role==='phone'&&a==='modules')return showModules()
+if(role==='phone'&&['load','unlock'].includes(a)){
+ const next=a==='load'?'transfer':'scan'
+ return runSequence(next,()=>{
+  if(a==='load'){s.loaded=true;view='quest'}
+  else{s.scanned=true;view='found'}
+  draw();window.scrollTo(0,0)
+ })
+}
 if(a==='print')return window.print()
 if(a==='reset'){reset();role=phoneOnly?'phone':'crm';view=phoneOnly?'register':'registration';if(phoneOnly){s.issued=defaultTeam;s.released=s.built=true}}
 else if(a.startsWith('team-')&&!s.joined){
@@ -216,8 +227,6 @@ else if(a==='add'){const t=$('text').value.trim();if(!t)return $('text').focus()
 else if(a==='assemble')s.built=true
 else if(a==='returnBuild'){role='crm';view='build'}
 else if(a==='release'){if(s.loaded&&!confirm('Тестовий прогрес буде очищено для нової сесії. Випустити гру в демо?'))return;s.released=true;s.loaded=s.scanned=s.finished=s.saved=s.requested=s.approved=false;clearRegistration()}
-else if(a==='load'){s.loaded=true;view='quest'}
-else if(a==='unlock'){s.scanned=true;view='found'}
 else if(a==='invalid')note='Ця мітка з іншої гри. Журнал не змінився.'
 else if(a.startsWith('open-')){index=Number(a.slice(5));view='entry'}
 else if(a==='sent'){note='Напарник отримав копію · Демо';view='journal'}
@@ -238,4 +247,5 @@ const defaultTeam=0
 if(orientationSample||phoneOnly){role='phone';view='register';s.issued=defaultTeam}
 if(role==='phone'){s.built=s.released=true;s.issued=defaultTeam}
 draw()
+if(phoneOnly)runSequence('boot',()=>{})
 </script></html>

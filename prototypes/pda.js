@@ -45,6 +45,10 @@ function pda(){
  d.classList.add('pda')
  const keys={quest:'M5 4H19V21H5ZM9 2H15V6H9ZM8 13L11 16L16 10',journal:'M2 6H10L12 8H22V20H2ZM3 6V4H11L13 6H20V8',scan:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15M3 12H21',profile:'M12 3A4 4 0 1 0 12 11A4 4 0 1 0 12 3M4 21Q4 14 12 14T20 21Z',progress:'M4 4V20H21M8 16V12M13 16V6M18 16V9'}
  d.querySelector('.dock [data-a=finish]')?.remove()
+ if(s.loaded&&!s.finished){
+  keys.modules='M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z'
+  d.querySelector('.dock').insertAdjacentHTML('beforeend',b('Модулі','modules'))
+ }
  if(s.saved){
   d.querySelector('.dock [data-a=quest]')?.remove()
   if(view==='journal')inner.insertAdjacentHTML('beforeend',b('Переглянути завдання','quest','wide'))
