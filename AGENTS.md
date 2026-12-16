@@ -1,0 +1,1 @@
+Use the M.A.R.S. LARP Space for game context (root page page_6b05b9afc1048191857fc9185fa79915). Distinguish proposed mechanics from established lore. Keep unreleased event packs and unlock keys out of Git.
