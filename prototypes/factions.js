@@ -6,22 +6,13 @@ const factions={
 }
 let faction=Object.hasOwn(factions,location.hash.slice(1))?location.hash.slice(1):'ghost'
 function skin(){
- if(role!=='phone')return
+ if(role!=='phone'||s.team==null||view==='register'||view==='manual')return
+ faction=Object.keys(factions)[s.team]
  const [title,base,unit,tasks,log,type,objective,story,surround,mark]=factions[faction]
  const stage=document.querySelector('.stage'),d=stage.querySelector('.device')
  stage.classList.add(faction)
  stage.style.setProperty('--surround',surround)
  stage.style.setProperty('--art','url('+artwork[faction]+')')
- const pick=document.createElement('div')
- pick.className='pickers'
- for(const [key,[name]] of Object.entries(factions)){
-  const btn=document.createElement('button')
-  btn.textContent=name
-  btn.setAttribute('aria-pressed',String(key===faction))
-  btn.onclick=()=>{faction=key;draw()}
-  pick.append(btn)
- }
- stage.prepend(pick)
  d.querySelector('.brand').innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="'+mark+'"/></svg>'+title
  const inner=d.querySelector('.inner')
  if(view==='quest'){

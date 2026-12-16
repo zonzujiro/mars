@@ -45,18 +45,30 @@ const start=()=>({title:'Тиша в ефірі',place:'На звороті ра
 ['IMG','Журнал чергувань','qr','Остання зміна закінчилася о 03:17.'],
 ['AUD','Останній сеанс','qr','«Сьомий, озовися. У черговій кімнаті залишився ключ…»'],
 ['VID','Камера біля входу','qr','03:17 · У кадрі порожній коридор.']],built:false,released:false,loaded:false,scanned:false,finished:false,saved:false,requested:false,approved:false,name:'Хорт',bio:'Радист із Сектора 7. Збирає записи покинутих станцій.'})
-let s=start(),role=location.hash==='#phone'?'phone':'crm',view=role==='phone'?'install':'files',note='',index=0,urls=[]
+const phoneOnly=false
+let s=start(),role=phoneOnly||location.hash==='#phone'?'phone':'crm',view=role==='phone'?'register':'registration',note='',index=0,urls=[]
+const teams=['Привид','Х.І.М.І.К.','Бандити','Вільні'],codes=['K7MP42','T9RX38','Y4ZA72','B3WN56']
+const cards=["111111101000001111111/100000100001101000001/101110101010101011101/101110100100001011101/101110100100101011101/100000101010001000001/111111101010101111111/000000000011000000000/101000110001100100101/111000010010000110100/001000101000001010110/111000011010110000101/001110110100010010000/000000001100011011011/111111101001100010011/100000100110011001100/101110100111101010010/101110100100011010000/101110101001111011011/100000100011110001001/111111101111001010111","111111101101001111111/100000100111001000001/101110101101001011101/101110100100101011101/101110100110101011101/100000101000001000001/111111101010101111111/000000000101000000000/101000110011100100101/111111000110010010100/111101111010011100110/011001011010110000101/001001101100001010000/000000001110000011011/111111101101100010011/100000100100001001100/101110100011111010010/101110100110000010000/101110101101011011011/100000100011110001001/111111101110111010111","111111101101001111111/100000100000001000001/101110100100001011101/101110101110001011101/101110101101101011101/100000101110101000001/111111101010101111111/000000001110000000000/100010111010111111001/100110000010100110011/000011110000111100001/111011011111111111101/110001101111001101000/000000001100110011100/111111101001000010100/100000100001011110100/101110101100111101010/101110100010101010111/101110100111100011100/100000100111101110001/111111101101001101111","111111101110101111111/100000100001101000001/101110100011101011101/101110101011001011101/101110101101101011101/100000101000101000001/111111101010101111111/000000001110000000000/100010111000111111001/110110000110100110011/001110101010101110001/111000011001110111101/101110110101001101000/000000001110101011100/111111101001001010100/100000100101011110100/101110101100101101010/101110100010100010111/101110100101100011100/100000100100110110001/111111101100100101111"]
+function pass(i){
+ const pixels=cards[i].split('/').flatMap((row,y)=>[...row].map((bit,x)=>bit==='1'?'M'+(x+4)+' '+(y+4)+'h1v1h-1z':'')).join('')
+ return '<div class="label"><small>М.А.Р.С. · ВХІД У ГРУ</small><h2>'+teams[i]+'</h2><svg class="qr" viewBox="0 0 29 29"><path d="'+pixels+'"/></svg><strong style="font:700 22px monospace;letter-spacing:4px">'+codes[i]+'</strong><br><small>Демо · '+esc(s.title)+'</small></div>'
+}
+function clearRegistration(){Object.assign(s,{joined:false,call:'',team:null,issued:null,choice:0,name:'',bio:'',returned:false})}
+clearRegistration()
 const qr='<svg class="qr" viewBox="0 0 29 29" shape-rendering="crispEdges" aria-label="Демонстраційний QR"><path d="'+('111111101111101111111|100000100101101000001|101110100111001011101|101110101111101011101|101110101111101011101|100000101100101000001|111111101010101111111|000000001100000000000|100010111000111111001|011110000010101100011|011111111100111100001|101101000101111011101|000101101111010001000|000000001101111011100|111111101101011010101|100000100010001110101|101110101100111101101|101110100110111010111|101110100100100011000|100000100101100111101|111111101001011101111').split('|').flatMap((r,y)=>[...r].map((b,x)=>b==='1'?'M'+(x+4)+' '+(y+4)+'h1v1h-1z':'')).join('')+'"/></svg>'
 function b(text,action,cls='',disabled=false){return '<button class="'+cls+'" data-a="'+action+'" '+(disabled?'disabled':'')+'>'+text+'</button>'}
 const go=(t,a,d=false)=>b(t,a,'primary wide',d)
 const locked=()=>s.files.filter(f=>f[2]==='qr').length
 const visible=()=>s.files.filter(f=>f[2]==='start'||s.scanned&&f[2]==='qr')
 const sticker=()=>'<div class="label"><b>M.A.R.S. · R-07</b>'+qr+'СЕКТОР 7 · DEMO</div>'
-function reset(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];s=start();note=''}
+function reset(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];s=start();clearRegistration();note=''}
 function crm(){
-const tabs=[['files','Матеріали'],['labels','QR-мітки'],['build','Пакет гри'],['players','Гравці']]
+const tabs=[['files','Матеріали'],['labels','QR-мітки'],['build','Пакет гри'],['registration','Реєстрація'],['players','Гравці']]
 let body='',side=''
-if(view==='new'){
+if(view==='registration'){
+body='<div class="eyebrow">Реєстрація на місці</div><h2>Видати перепустку</h2><p class="muted">Виберіть угруповання для гравця. Позивний він введе на своєму телефоні.</p>'+teams.map((t,i)=>'<button class="item wide" style="text-align:left;'+(s.choice===i?'background:#e4f2e9;border-color:#357753':'')+'" data-a="team-'+i+'" aria-pressed="'+(s.choice===i)+'"><span class="icon">'+(s.choice===i?'✓':'○')+'</span><div><b>'+t+'</b><small>'+['Адмінка','Цитадель','Околиці','Маяк · Наукова експедиція'][i]+'</small></div></button>').join('')+go('Видати QR · '+teams[s.choice],'issue',s.joined)+'<p class="muted space">Коди для демо фіксовані. Для нової реєстрації після вступу натисніть «Спочатку».</p>'
+side=s.issued==null?'<h3>Перепустка гравця</h3><p class="muted">Після видачі тут з’являться QR та резервний код.</p>':pass(s.issued)+b('Друкувати перепустку','printPass','wide')+go('Спробувати на телефоні →','phone')+(s.joined?'<p class="space">Зареєстровано в демо · '+esc(s.call)+' / '+teams[s.team]+'</p>':'')
+}else if(view==='new'){
 body='<h2>Нова гра</h2><label>Назва гри<input id="title" value="Нічна зміна" maxlength="65"></label><label>Вступ для гравців<textarea id="intro" rows="4">Знайдіть рацію та перевірте останній запис.</textarea></label>'+go('Створити чернетку','create')
 side='Нова гра замінить поточний демонстраційний сценарій. Усі зміни діють лише в цій вкладці.'+b('Скасувати','files','wide')
 }else if(view==='files'){
@@ -80,9 +92,16 @@ let h='',hero='',dock=''
 const entry=f=>'<button class="item" data-a="open-'+s.files.indexOf(f)+'"><span class="icon">'+f[0]+'</span><div><b>'+esc(f[1])+'</b><small>'+(f[2]==='qr'?'Знайдено · R-07':'Вступ')+'</small></div>›</button>'
 const archive=()=>visible().map(entry).join('')||'<p>Записів ще немає.</p>'
 const share=()=>s.scanned&&s.share&&!s.finished?b('Передати знахідку','handoff','wide'):''
-if(view==='install'){
+if(view==='register'){
+ h='<div class="eyebrow">Реєстрація · Офлайн</div><h1>'+esc(s.title)+'</h1><label>Ваш позивний<input id="callsign" autocomplete="off" maxlength="32" placeholder="Наприклад, Хорт" value="'+esc(s.call)+'"></label><p>Отримайте перепустку в організатора. Вона визначить ваше угруповання.</p>'+go('Сканувати QR організатора','readPass')+b('Ввести код вручну','manual','wide')+'<p class="space"><small>Демо · Без камери. '+(phoneOnly?'Сканування імітує зразок. Для перепустки з CRM введіть код вручну.':'Сканування використовує видану в CRM перепустку.')+'</small></p>'
+ if(s.team!=null)h='<div class="eyebrow">Перепустка · '+teams[s.team]+'</div><h1>Змінити позивний</h1><input id="callsign" maxlength="32" aria-label="Позивний" value="'+esc(s.call)+'">'+go('Підтвердити позивний','readPass')+b('Інша перепустка','changePass','wide')
+}else if(view==='manual'){
+ h='<h1>Код перепустки</h1><p>Введіть код під QR на картці організатора.</p><input id="passcode" aria-label="Код перепустки" placeholder="XXXXXX">'+go('Перевірити код','checkPass')+b('Назад','register','wide')
+}else if(view==='confirmTeam'){
+ h='<div class="eyebrow">Перепустку розпізнано</div><h1>'+esc(s.call)+'</h1><div class="inset">Угруповання від організатора<h2>'+teams[s.team]+'</h2>'+esc(s.title)+'</div>'+go('Приєднатися до гри','join')+b('Змінити позивний','register','wide')
+}else if(view==='install'){
 hero='<div class="cover"><div class="eyebrow">Сектор 7 · Версія 1.0</div><h1>'+esc(s.title)+'</h1></div>'
-h='<div class="eyebrow">'+(s.released?'Доступна гра':'Тест організатора')+'</div><h2>Підготовка до гри</h2><p>Збережіть пакет заздалегідь. На місці інтернет не знадобиться.</p><div class="inset">Матеріалів · '+s.files.filter(f=>f[2]!=='out').length+'<br>Платформа · Android / iPhone</div>'+go('Завантажити гру','load',!locked())+b('Отримати без інтернету','receive','wide',!locked())+(!locked()?'<p>У CRM залишилася порожня мітка.</p>':'')
+h='<div class="eyebrow">'+(s.released?'Доступна гра':'Тест організатора')+'</div><h2>Підготовка до гри</h2><p>Збережіть пакет заздалегідь. На місці інтернет не знадобиться.</p><div class="inset">Платформа · Android / iPhone</div>'+go('Завантажити гру','load',!locked())+b('Отримати без інтернету','receive','wide',!locked())+(!locked()?'<p>Пакет ще не готовий.</p>':'')
 }else if(view==='receive'){
 h='<div class="eyebrow">Локальна передача · Демо</div><h1>Поруч із вами</h1><p>Підтвердьте однаковий код на обох телефонах.</p><div class="inset"><b>Телефон організатора</b><h1>28 54</h1>'+esc(s.title)+'</div>'+go('Код збігається · Отримати','load')+b('Назад','install','wide')
 }else if(view==='quest'){
@@ -100,44 +119,45 @@ h='<div class="eyebrow">'+type+' / '+(access==='qr'?'R-07':'Вступ')+'</div>
 }else if(view==='handoff'){
 h='<div class="eyebrow">Обмін · Імітація</div><h1>Передати знахідку</h1><p>Інший гравець отримає доступ до матеріалів рації у своєму пакеті. Особистий журнал залишиться у вас.</p><div class="inset">Телефон напарника · Пакет 1.0<br>Після зчитування коду — «Отримано від гравця»</div>'+go('Імітувати обмін за QR','sent')
 }else if(view==='finish'){
-h='<div class="eyebrow">Кінець гри</div><h1>Завершити гру?</h1><div class="inset">Залишиться в журналі · '+visible().length+'<br>Закритих файлів до видалення · '+(s.scanned?0:locked())+'</div><p>Усі відкриті матеріали залишаться, навіть якщо ви ще не встигли їх переглянути.</p>'+go('Так, завершити','end')+b('Повернутися','journal','wide')
+h='<div class="eyebrow">Кінець гри</div><h1>Завершити гру?</h1><p>Усі відкриті матеріали залишаться, навіть якщо ви ще не встигли їх переглянути.</p>'+go('Так, завершити','end')+b('Повернутися','journal','wide')
 }else if(view==='progress'){
-h='<div class="eyebrow">Гру завершено</div><h1>'+esc(s.title)+'</h1><div class="inset">Записів у журналі · '+visible().length+'<br>Знайдено міток · '+Number(s.scanned)+'</div><p>'+(s.saved?'Приватну історію збережено · Демо':'Прогрес на телефоні. Коли з’явиться інтернет, збережіть історію у своєму профілі.')+'</p>'+(!s.saved?go('Зберегти онлайн','login'):go('Профіль персонажа','profile'))+b('Відкрити журнал','journal','wide')
+h='<div class="eyebrow">Гру завершено</div><h1>'+esc(s.title)+'</h1><div class="inset">'+esc(s.call)+' · '+teams[s.team]+'</div><p>'+(s.saved?'Приватну історію збережено · Демо':'Прогрес на телефоні. Коли з’явиться інтернет, збережіть історію у своєму профілі.')+'</p>'+(!s.saved?go('Зберегти онлайн','login'):go('Профіль персонажа','profile'))+b('Відкрити журнал','journal','wide')
 }else if(view==='login'){
 h='<div class="eyebrow">Вхід · Демо</div><h1>Ваш обліковий запис</h1><p>Пошта для входу залишається приватною.</p><div class="inset">player@example.com</div>'+go('Отримати код · Демо','code')
 }else if(view==='code'){
 h='<h1>Підтвердіть вхід</h1><p>Демо-код <b>123456</b>. Листи не надсилаються.</p><input id="pin" aria-label="Код" inputmode="numeric" maxlength="6" placeholder="000000">'+go('Підтвердити','verify')
 }else if(view==='choose'){
-h='<div class="eyebrow">Приватний архів</div><h1>Ким ви грали?</h1><p>До цього персонажа буде додано історію гри.</p>'+go('Хорт · Зберегти приватно','save')+b('Створити персонажа','character','wide')
+h='<div class="eyebrow">Приватний архів</div><h1>'+esc(s.call)+'</h1><p>'+teams[s.team]+' · '+esc(s.title)+'</p>'+go('Зберегти приватно','save')+b('Додати біографію','character','wide')
 }else if(view==='character'){
-h='<h1>Новий персонаж</h1><label>Позивний<input id="name" maxlength="32"></label><label>Біографія<textarea id="bio" maxlength="400" rows="4"></textarea></label>'+go('Створити й зберегти приватно','saveNew')
+h='<h1>'+esc(s.call)+'</h1><label>Біографія<textarea id="bio" maxlength="400" rows="4"></textarea></label>'+go('Створити й зберегти приватно','saveNew')
 }else if(view==='editBio'){
 h='<h1>Зміни до досьє</h1><label>Біографія<textarea rows="6" id="revision" maxlength="400">'+esc(s.bio)+'</textarea></label>'+go('Подати повторно','resubmit')+b('Назад','profile','wide')
 }else if(view==='profile'){
-h='<div class="eyebrow">Приватну історію збережено</div><h1>'+esc(s.name)+'</h1><p>'+esc(s.bio)+'</p><div class="inset">Участь · '+esc(s.title)+'<br>Особистий архів · '+visible().length+'</div>'+(s.approved?go('Переглянути досьє','site'):s.requested?'<p>Заявка на розгляді.</p>'+go('До розгляду в CRM','players'):'<p>Досьє приховане. На сайті можна показати позивний, біографію та назву гри. Архів залишиться приватним.</p>'+b('Подати досьє на публікацію','request','wide'))+b('До журналу','journal','wide')
+h='<div class="eyebrow">Приватну історію збережено</div><h1>'+esc(s.name)+'</h1><p>'+esc(s.bio)+'</p><div class="inset">Участь · '+esc(s.title)+'<br>'+teams[s.team]+'</div>'+(s.approved?go('Переглянути досьє','site'):s.requested?'<p>Заявка на розгляді.</p>'+(phoneOnly?'':go('До розгляду в CRM','players')):'<p>Досьє приховане. На сайті можна показати позивний, біографію та назву гри. Архів залишиться приватним.</p>'+b('Подати досьє на публікацію','request','wide'))+b('До журналу','journal','wide')
 }
-if(view==='profile'&&!s.released)h='<h1>'+esc(s.name)+'</h1><p>Тестовий профіль. Публікація доступна лише після випуску гри. Випуск почне нову сесію.</p>'+go('До пакета в CRM','returnBuild')
+if(view==='profile'&&!s.released)h='<h1>'+esc(s.name)+'</h1><p>Тестовий профіль. Публікація доступна лише після випуску гри. Випуск почне нову сесію.</p>'+(phoneOnly?'':go('До пакета в CRM','returnBuild'))
 if(view==='profile'&&s.returned)h='<h1>'+esc(s.name)+'</h1><p>Організатор повернув досьє на доопрацювання. Перегляньте біографію.</p>'+go('Редагувати біографію','editBio')
 if(!s.released)h='<div class="eyebrow">Попередній перегляд · Тестові дані</div>'+h
 if(s.loaded)dock='<div class="dock">'+[['journal','Журнал'],[s.finished?'progress':'scan',s.finished?'Підсумки':'Сканер'],[s.saved?'profile':s.finished?'progress':'finish',s.saved?'Персонаж':s.finished?'Збереження':'Завершити']].filter(([k],i)=>!(i===2&&k==='progress')).map(([k,v])=>b(v,k,view===k?'on':'')).join('')+'</div>'
 if(s.loaded)dock=dock.replace('<div class="dock">','<div class="dock">'+b('Завдання','quest',view==='quest'?'on':''))
 if(!hero){
  const art='<div class="scene"><div class="eyebrow">Сектор 7</div><h1>'+esc(s.title)+'</h1></div>'
- hero=view==='scan'?'<div class="summary">'+sticker()+'</div>':view==='entry'||view==='found'?'<div class="summary"><div class="eyebrow">Архів</div>'+archive()+'</div>':view==='journal'?'<div class="summary">'+art+'<div class="inset">Записів у журналі · '+visible().length+'</div>'+b('Завдання →','quest','wide')+'</div>':'<div class="summary">'+art+'<p class="space">Особистий архів · '+visible().length+'</p></div>'
+ hero=view==='scan'?'<div class="summary">'+sticker()+'</div>':view==='entry'||view==='found'?'<div class="summary"><div class="eyebrow">Архів</div>'+archive()+'</div>':view==='journal'?'<div class="summary">'+art+b('Завдання →','quest','wide')+'</div>':'<div class="summary">'+art+'</div>'
 }
-return '<div class="stage"><div class="rotate">'+[['auto','Авто'],['portrait','▯ Портретна'],['landscape','▭ Альбомна']].map(([k,v])=>'<button data-layout="'+k+'">'+v+'</button>').join('')+'</div><div class="device"><div class="top"><span class="brand">M.A.R.S.</span>'+(s.finished?'ПІСЛЯ ГРИ':s.loaded?'● ОФЛАЙН':'ПІДГОТОВКА')+'</div><div class="bodyGrid">'+hero+'<div class="inner">'+(note?'<div role="status" class="inset">'+note+'</div>':'')+h+'</div></div>'+dock+'</div><div class="desc">Демо · Мережа, сканування та збереження імітуються.</div></div>'
+return '<div class="stage"><div class="rotate">'+[['auto','Авто'],['portrait','▯ Портретна'],['landscape','▭ Альбомна']].map(([k,v])=>'<button data-layout="'+k+'">'+v+'</button>').join('')+'</div><div class="device"><div class="top"><span class="brand">M.A.R.S.</span>'+(s.joined?'<b style="overflow-wrap:anywhere">'+esc(s.call)+'</b>':'')+''+(s.finished?'ПІСЛЯ ГРИ':s.loaded?'● ОФЛАЙН':'ПІДГОТОВКА')+'</div><div class="bodyGrid">'+hero+'<div class="inner">'+(note?'<div role="status" class="inset">'+note+'</div>':'')+h+'</div></div>'+dock+'</div><div class="desc">Демо · Мережа, сканування та збереження імітуються.</div></div>'
 }
 function site(){
 return '<div class="stage"><div class="dossier"><div class="top"><span class="brand">M.A.R.S.</span>ЕНЦИКЛОПЕДІЯ / ПЕРСОНАЖІ</div>'+(s.approved?'<div class="cover"><div class="eyebrow">Особова справа · 0074</div><h1>'+esc(s.name)+'</h1></div><div class="inner"><div class="eyebrow">Біографія</div><p>'+esc(s.bio)+'</p><div class="eyebrow space">Участь в іграх</div><div class="item">Сектор 7 · '+esc(s.title)+'</div></div>':'<div class="inner"><h1>Публічного досьє ще немає</h1><p>Профіль з’явиться за згодою гравця після схвалення організатором.</p>'+go(s.requested?'Заявка в CRM':'На телефон гравця',s.requested?'players':'phone')+'</div>')+'</div></div>'
 }
 function draw(){
-$('bar').innerHTML='<small>ПРОТОТИП</small>'+[['crm','Організатор'],['phone','Телефон'],['site','Сайт']].map(([a,t])=>b(t,a,role===a?'on':'')).join('')+b('↻ Спочатку','reset','reset')
+if(phoneOnly)$('bar').innerHTML='<small>ДЕМО</small>'+b('↻ Спочатку','reset','reset');else $('bar').innerHTML='<small>ПРОТОТИП</small>'+[['crm','Організатор'],['phone','Телефон'],['site','Сайт']].map(([a,t])=>b(t,a,role===a?'on':'')).join('')+b('↻ Спочатку','reset','reset')
 $('app').innerHTML=role==='crm'?crm():role==='phone'?phone():site()
 rotate()
 $('print').innerHTML=sticker()
 note=''
 }
-function modify(){s.built=false;s.loaded=false;s.scanned=false;s.finished=false;s.saved=false;s.requested=false;s.approved=false;s.name='Хорт';s.bio=start().bio}
+function modify(){clearRegistration();s.built=false;s.loaded=false;s.scanned=false;s.finished=false;s.saved=false;s.requested=false;s.approved=false;}
+document.oninput=e=>{if(e.target.id==='callsign')s.call=e.target.value}
 document.onchange=e=>{
 const el=e.target
 if(el.id==='place'){s.place=el.value;return}
@@ -158,17 +178,39 @@ if(toggle){layout=toggle.dataset.layout;rotate();return}
 const a=e.target.closest('button')?.dataset.a
 if(!a)return
 if(a==='print')return window.print()
-if(a==='reset'){reset();role='crm';view='files'}
-else if(a==='crm'){role='crm';view='files'}
+if(a==='reset'){reset();role=phoneOnly?'phone':'crm';view=phoneOnly?'register':'registration';if(phoneOnly){s.issued=defaultTeam;s.released=s.built=true}}
+else if(a.startsWith('team-')&&!s.joined){
+ s.choice=Number(a.slice(5))
+ if(s.choice!==s.issued){s.issued=null;s.team=null}
+}
+else if(a==='changePass'){s.team=null;view='register'}
+else if(a==='issue'){s.issued=s.choice;s.team=null}
+else if(a==='printPass'){$('print').innerHTML=pass(s.issued);window.print();return}
+else if(a==='readPass'||a==='manual'){
+ s.call=$('callsign').value.trim()
+ if(!s.call){note='Введіть позивний.'}
+ else if(a==='manual')view='manual'
+ else if(s.team!=null)view='confirmTeam'
+ else if(s.issued==null)note='Організатор ще не видав перепустку.'
+ else{s.team=s.issued;view='confirmTeam'}
+}
+else if(a==='checkPass'){
+ const input=$('passcode').value.trim().toUpperCase().replace(/^MARS:DEMO:/,'')
+ const i=codes.indexOf(input)
+ if(i<0||(!phoneOnly&&i!==s.issued))note='Невірний код перепустки.'
+ else{s.team=i;view='confirmTeam'}
+}
+else if(a==='join'){s.joined=true;s.name=s.call;view='install'}
+else if(a==='crm'){role='crm';view='registration'}
 else if(a==='site')role='site'
-else if(a==='phone'){role='phone';view=s.saved?'profile':s.finished?'progress':s.loaded?'journal':'install'}
+else if(a==='phone'){role='phone';view=!s.joined?'register':s.saved?'profile':s.finished?'progress':s.loaded?'journal':'install'}
 else if(a==='players'){role='crm';view='players'}
 else if(a==='create'){const title=$('title').value.trim(),text=$('intro').value.trim();if(!title)return $('title').focus();reset();s.title=title;s.files=text?[['TXT','Вступ','start',text]]:[];view='files'}
 else if(a==='add'){const t=$('text').value.trim();if(!t)return $('text').focus();modify();s.files.push(['TXT',t.slice(0,32),'qr',t])}
 else if(a==='assemble')s.built=true
 else if(a==='returnBuild'){role='crm';view='build'}
-else if(a==='release'){if(s.loaded&&!confirm('Тестовий прогрес буде очищено для нової сесії. Випустити гру в демо?'))return;s.released=true;s.loaded=s.scanned=s.finished=s.saved=s.requested=s.approved=false;s.name='Хорт';s.bio=start().bio}
-else if(a==='load'){s.loaded=true;view='journal'}
+else if(a==='release'){if(s.loaded&&!confirm('Тестовий прогрес буде очищено для нової сесії. Випустити гру в демо?'))return;s.released=true;s.loaded=s.scanned=s.finished=s.saved=s.requested=s.approved=false;clearRegistration()}
+else if(a==='load'){s.loaded=true;view='quest'}
 else if(a==='unlock'){s.scanned=true;view='found'}
 else if(a==='invalid')note='Ця мітка з іншої гри. Журнал не змінився.'
 else if(a.startsWith('open-')){index=Number(a.slice(5));view='entry'}
@@ -176,7 +218,7 @@ else if(a==='sent'){note='Напарник отримав копію · Демо
 else if(a==='end'){s.finished=true;view='progress'}
 else if(a==='verify'){if($('pin').value==='123456')view='choose';else note='Невірний код. Спробуйте ще раз.'}
 else if(a==='save'||a==='saveNew'){
- if(a==='saveNew'){if(!$('name').value.trim())return $('name').focus();s.name=$('name').value.trim();s.bio=$('bio').value.trim()}
+ if(a==='saveNew')s.bio=$('bio').value.trim()
  s.saved=true;view='profile'
 }
 else if(a==='request'&&s.released)s.requested=true
@@ -186,7 +228,8 @@ else if(a==='reject'){s.requested=false;s.returned=true}
 else view=a
 draw();window.scrollTo(0,0)
 }
-if(orientationSample){role='phone';view='quest';s.loaded=true}
-if(role==='phone')s.built=s.released=true
+const defaultTeam=0
+if(orientationSample||phoneOnly){role='phone';view='register';s.issued=defaultTeam}
+if(role==='phone'){s.built=s.released=true;s.issued=defaultTeam}
 draw()
 </script></html>
