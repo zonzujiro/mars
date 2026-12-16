@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M.A.R.S. — Тиша в ефірі</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",Arial,sans-serif;color:#232e29;background:#f3f3ef}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:white;border:1px solid #d9ddd8;border-radius:9px;padding:10px 15px;font-weight:600}button:hover{filter:brightness(.93)}button:disabled{cursor:default;opacity:.5}input,textarea,select{background:white;max-width:100%;border:1px solid #d6dcd6;border-radius:7px;padding:10px}input:not([type=checkbox]),textarea{width:100%}input[type=checkbox]{accent-color:#285b46;width:18px;height:18px;vertical-align:middle}label{display:block;margin:16px 0}small,.muted{color:#65736b;font-size:13px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;line-height:1.13}h2{letter-spacing:-.025em;line-height:1.25}h3{font-size:16px}header,.row,nav,.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}.bar{justify-content:center;background:#141a18;color:#f3f5f1;padding:10px;gap:5px}.bar button,nav button{background:transparent;color:inherit;border:0;padding:9px 13px;font-size:14px}.bar .on{background:#39413d}.bar small{font:12px monospace;color:#d7b67b;margin:0 12px}.bar .reset{color:#b8c4bc;font-weight:400}header{padding:18px max(5vw,18px);background:white;border-bottom:1px solid #dedfd8;justify-content:space-between}.brand{font-weight:900;letter-spacing:3px;font-size:19px}.primary{background:#22573f;color:white;border-color:transparent}.tag{font:600 12px/1.5 "Segoe UI",sans-serif;padding:5px 10px;background:#e4eee7;color:#23533b;border-radius:6px}.wrap{max-width:1110px;margin:auto;padding:34px 22px}.eyebrow{font:600 12px/1.5 Consolas,monospace;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;color:#627667}nav{gap:4px;border-bottom:1px solid #d6dad5;margin:16px 0 22px}nav button{border-radius:0;padding:13px 15px;color:#56645d}nav .on{box-shadow:inset 0 -3px #255b44;color:#164630}.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(275px,1fr);gap:22px;align-items:start}.sheet{background:white;border:1px solid #dedfd9;border-radius:15px;padding:24px}.item{display:flex;gap:12px;align-items:center;border-top:1px solid #e2e6e1;padding:15px 0;overflow-wrap:anywhere}.item div{flex:1;min-width:0}.item b,.item small{display:block}.icon{font:700 12px monospace;color:#356451;background:#edf2ea;padding:12px 5px;min-width:44px;border-radius:7px;text-align:center}.wide{width:100%;margin-top:10px}.cover{background:linear-gradient(transparent,#111814ee),url(cover.webp) center 48%/cover;color:#fff;padding:22px;min-height:206px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:12px}.cover .eyebrow{color:#ffcb84}.inset{background:#f4f5f0;padding:14px;border-radius:9px;margin:16px 0}.qr{display:block;width:150px;background:white;margin:12px auto;fill:#121713}.label{border:1px dashed #88928a;padding:12px;text-align:center;margin:16px auto;max-width:260px}.stage{background:radial-gradient(ellipse at top,#414c43,#1c211f 78%);padding:30px 14px;min-height:calc(100vh - 60px)}.device,.dossier{margin:auto;color:#f2efdf;background:#151915;border:1px solid #50584c;border-radius:30px;max-width:403px;overflow:hidden;box-shadow:0 24px 70px #0004}.device{min-height:685px;display:flex;flex-direction:column}.device .inner{padding:20px;flex:1}.device .cover{border-radius:0;min-height:235px}.device .top,.dossier .top{display:flex;justify-content:space-between;align-items:center;padding:19px 20px;font:600 12px monospace;color:#bad2b9}.device .brand,.dossier .brand{color:#f1be77;font-size:16px}.device button,.dossier button,.device input,.device textarea{background:#282e26;color:#eeeede;border-color:#444e40}.device .primary,.dossier .primary{background:#f1bc72;color:#201c16;border:0}.device small,.dossier small{color:#b4bead}.stage .eyebrow{color:#e6b777}.stage .item{border-color:#394137}.device h1,.dossier h1{font-family:Georgia,serif;font-weight:400;font-size:35px}.device .item{width:100%;text-align:left;background:none;border-width:1px 0 0;border-radius:0}.device .icon{background:#30382c;color:#f4c07b}.dock{display:flex;gap:4px;padding:10px 12px;border-top:1px solid #394137}.dock button{flex:1;background:none;border:none;font-size:13px;padding:10px 4px;color:#b8c2b2}.dock button.on{color:#ffca80;background:#30382c}.device .qr{width:190px;border-radius:8px}.dossier{max-width:800px;border-radius:14px}.dossier .cover{border-radius:0;min-height:255px;padding:32px}.dossier .inner{padding:30px}.stage p{line-height:1.6}.stage .inset{background:#282e26;color:#e4e5cf}.warn{color:#9d471d}.device .warn{color:#ffd69a}.device audio,.device video,.device img{width:100%;margin:12px 0}.device video{max-height:300px}.stage .desc{font-size:13px;text-align:center;color:#c8d0c7;margin:16px auto 0;max-width:440px}.badge{font:12px monospace;color:#ffcb84}.space{margin-top:22px}#print{display:none}button:focus-visible{outline:3px solid #ce903b}b,h1,h2,p{overflow-wrap:anywhere}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.wrap{padding:20px 12px}.sheet{padding:16px}.item{flex-wrap:wrap}.item select{max-width:100%;font-size:13px}.bar button,nav button{padding:9px 7px;font-size:13px}.bar small{width:100%;text-align:center}.stage{padding:8px 4px 25px}.device{border-radius:18px;min-height:610px}.device .inner{padding:17px}.dossier .inner{padding:20px}.bar{gap:2px}.bar .reset{font-size:12px}.device input{font-size:16px}}
+@media print{body{background:white}body>*{display:none!important}#print{display:block!important}}
+</style>
+<div class="bar" id="bar"></div><main id="app"></main><div id="print"></div>
+<script>
+const $=id=>document.getElementById(id)
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const start=()=>({title:'Тиша в ефірі',place:'На звороті рації в черговій кімнаті',share:true,files:[
+['TXT','Вступ до гри','start','Зв’язок з постом урвався. Знайдіть чергову кімнату й перевірте рацію.'],
+['IMG','Журнал чергувань','qr','Остання зміна закінчилася о 03:17.'],
+['AUD','Останній сеанс','qr','«Сьомий, озовися. У черговій кімнаті залишився ключ…»'],
+['VID','Камера біля входу','qr','03:17 · У кадрі порожній коридор.']],built:false,released:false,loaded:false,scanned:false,finished:false,saved:false,requested:false,approved:false,name:'Хорт',bio:'Радист із Сектора 7. Збирає записи покинутих станцій.'})
+let s=start(),role=location.hash==='#phone'?'phone':'crm',view=role==='phone'?'install':'files',note='',index=0,urls=[]
+const qr='<svg class="qr" viewBox="0 0 29 29" shape-rendering="crispEdges" aria-label="Демонстраційний QR"><path d="'+('111111101111101111111|100000100101101000001|101110100111001011101|101110101111101011101|101110101111101011101|100000101100101000001|111111101010101111111|000000001100000000000|100010111000111111001|011110000010101100011|011111111100111100001|101101000101111011101|000101101111010001000|000000001101111011100|111111101101011010101|100000100010001110101|101110101100111101101|101110100110111010111|101110100100100011000|100000100101100111101|111111101001011101111').split('|').flatMap((r,y)=>[...r].map((b,x)=>b==='1'?'M'+(x+4)+' '+(y+4)+'h1v1h-1z':'')).join('')+'"/></svg>'
+function b(text,action,cls='',disabled=false){return '<button class="'+cls+'" data-a="'+action+'" '+(disabled?'disabled':'')+'>'+text+'</button>'}
+const go=(t,a,d=false)=>b(t,a,'primary wide',d)
+const locked=()=>s.files.filter(f=>f[2]==='qr').length
+const visible=()=>s.files.filter(f=>f[2]==='start'||s.scanned&&f[2]==='qr')
+const sticker=()=>'<div class="label"><b>M.A.R.S. · R-07</b>'+qr+'СЕКТОР 7 · DEMO</div>'
+function reset(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];s=start();note=''}
+function crm(){
+const tabs=[['files','Матеріали'],['labels','QR-мітки'],['build','Пакет гри'],['players','Гравці']]
+let body='',side=''
+if(view==='new'){
+body='<h2>Нова гра</h2><label>Назва гри<input id="title" value="Нічна зміна" maxlength="65"></label><label>Вступ для гравців<textarea id="intro" rows="4">Знайдіть рацію та перевірте останній запис.</textarea></label>'+go('Створити чернетку','create')
+side='Нова гра замінить поточний демонстраційний сценарій. Усі зміни діють лише в цій вкладці.'+b('Скасувати','files','wide')
+}else if(view==='files'){
+body='<h2>Матеріали гри</h2><p class="muted">Виберіть, коли гравець отримає доступ.</p>'+s.files.map(([kind,title,access],i)=>'<div class="item"><span class="icon">'+kind+'</span><div><b>'+esc(title)+'</b><small>'+(s.files[i][4]?'Локальний файл':'Приклад')+'</small></div><select aria-label="Доступ '+esc(title)+'" data-i="'+i+'" '+(s.released?'disabled':'')+'>'+[['start','Від початку'],['qr','QR · R-07'],['out','Поза грою']].map(([v,t])=>'<option value="'+v+'" '+(access===v?'selected':'')+'>'+t+'</option>').join('')+'</select></div>').join('')+
+(!s.released?'<label>Додати фото, аудіо чи відео<input type="file" id="media" multiple accept="image/*,audio/*,video/*"></label><small>Файли залишаються в браузері до перезавантаження.</small><label>Новий запис<textarea id="text" placeholder="Текст для журналу гравця"></textarea></label>'+b('Додати текст','add'):'')
+side='<div class="cover"><div class="eyebrow">Сектор 7</div><h2>'+esc(s.title)+'</h2></div><div class="inset">У пакеті · '+s.files.filter(f=>f[2]!=='out').length+'<br>За міткою R-07 · '+locked()+'</div>'+go('Налаштувати QR →','labels')
+}else if(view==='labels'){
+body='<div class="eyebrow">R-07 · Фізична мітка</div><h2>Покинута рація</h2>'+s.files.filter(f=>f[2]==='qr').map(f=>'<div class="item"><span class="icon">'+f[0]+'</span>'+esc(f[1])+'</div>').join('')+(!locked()?'<p class="warn">Додайте матеріал до мітки.</p>':'')+b('Змінити матеріали','files','wide')+'<label>Місце розміщення · лише організаторам<textarea id="place">'+esc(s.place)+'</textarea></label><label><input type="checkbox" id="share" '+(s.share?'checked ':'')+(s.released?'disabled':'')+'> Дозволити передачу знахідки</label>'+go('До перевірки пакета →','build')
+side=sticker()+b('Друкувати зразок','print','wide')+'<p class="muted space">Тестовий код містить лише MARS-DEMO-R07. Підказка не друкується.</p>'
+}else if(view==='build'){
+body='<h2>Підготовка версії 1.0</h2>'+['Файлів у пакеті · '+s.files.filter(f=>f[2]!=='out').length,locked()?'Мітка R-07 · '+locked()+' матеріалів':'Мітка R-07 порожня','Приватні нотатки виключено','Доступ для iPhone та Android'].map((t,i)=>'<div class="item">'+(!locked()&&i===1?'⚠':'✓')+' '+t+'</div>').join('')+'<small>Моделювання без створення архіву, завантаження на сервер чи публікації.</small>'+(!s.built?go('Зібрати тестовий пакет','assemble',!locked()):s.released?go('Відкрити на телефоні →','phone'):go('Відкрити гравцям у демо','release'))
+side='<div class="eyebrow">Версія 1.0</div><h2>'+ (s.released?'Доступна гравцям':s.built?'Тестова версія':'Чернетка')+'</h2><p>Перед випуском перевірте матеріали без мережі.</p>'+b('Перегляд на телефоні','phone','wide')+b('Мітка для друку','labels','wide')
+}else{
+body='<h2>Заявки на публікацію</h2>'+(s.requested?'<div class="inset"><h2>'+esc(s.name)+'</h2>'+esc(s.bio)+'</div><p>Участь · '+esc(s.title)+'</p>'+(s.approved?go('Відкрити досьє на сайті','site'):go('Схвалити в демо','approve')+b('Повернути гравцеві','reject','wide')):'<p>Нових заявок немає.</p>'+go('Перейти до гравця','phone'))
+side='<h3>Публічні дані</h3>Позивний, біографія та участь у грі. Особистий архів і дані входу залишаються приватними.'
+}
+return '<header><span class="brand">М.А.Р.С.</span><span>Організатор / Ігри</span>'+b('＋ Нова гра','new','primary')+'</header><div class="wrap"><div class="eyebrow">Сектор 7 · Підготовка гри</div><div class="row spread"><h1>'+esc(s.title)+'</h1><span class="tag">'+(s.released?'Демо · Випущено':s.built?'Тест':'Чернетка')+'</span></div><nav>'+tabs.map(([k,t])=>b(t+(k==='players'&&s.requested&&!s.approved?' (1)':''),k,view===k?'on':'')).join('')+'</nav><div class="grid"><section class="sheet">'+body+'</section><aside class="sheet">'+side+'</aside></div></div>'
+}
+function phone(){
+let h='',hero='',dock=''
+const entry=f=>'<button class="item" data-a="open-'+s.files.indexOf(f)+'"><span class="icon">'+f[0]+'</span><div><b>'+esc(f[1])+'</b><small>'+(f[2]==='qr'?'Знайдено · R-07':'Вступ')+'</small></div>›</button>'
+const archive=()=>visible().map(entry).join('')||'<p>Записів ще немає.</p>'
+const share=()=>s.scanned&&s.share&&!s.finished?b('Передати знахідку','handoff','wide'):''
+if(view==='install'){
+hero='<div class="cover"><div class="eyebrow">Сектор 7 · Версія 1.0</div><h1>'+esc(s.title)+'</h1></div>'
+h='<div class="eyebrow">'+(s.released?'Доступна гра':'Тест організатора')+'</div><h2>Підготовка до гри</h2><p>Збережіть пакет заздалегідь. На місці інтернет не знадобиться.</p><div class="inset">Матеріалів · '+s.files.filter(f=>f[2]!=='out').length+'<br>Платформа · Android / iPhone</div>'+go('Завантажити гру','load',!locked())+b('Отримати без інтернету','receive','wide',!locked())+(!locked()?'<p>У CRM залишилася порожня мітка.</p>':'')
+}else if(view==='receive'){
+h='<div class="eyebrow">Локальна передача · Демо</div><h1>Поруч із вами</h1><p>Підтвердьте однаковий код на обох телефонах.</p><div class="inset"><b>Телефон організатора</b><h1>28 54</h1>'+esc(s.title)+'</div>'+go('Код збігається · Отримати','load')+b('Назад','install','wide')
+}else if(view==='journal'){
+h='<div class="eyebrow">'+esc(s.title)+'</div><h1>Польовий журнал</h1><p><small>'+(s.finished?'Гру завершено':'Пакет готовий · Без мережі')+'</small></p>'+archive()+(!s.finished?go('Сканувати мітку','scan')+share()+b('Завершити гру','finish','wide'):go('Мій прогрес','progress'))
+}else if(view==='scan'){
+h='<div class="eyebrow">Сканер · Імітація</div><h1>Знайдено мітку</h1><div class="label">'+qr+'R-07 · Сектор 7</div><small>Приклад сканування без доступу до камери.</small>'+go(s.scanned?'Відкрити повторно':'Зчитати QR','unlock')+b('Інша гра · Перевірити помилку','invalid','wide')
+}else if(view==='found'){
+h='<div class="eyebrow">R-07 · Знахідка</div><h1>Покинута рація</h1><p>Додано до журналу на телефоні.</p>'+visible().filter(f=>f[2]==='qr').map(entry).join('')+share()+go('До журналу','journal')
+}else if(view==='entry'){
+const [type,title,access,text,url]=s.files[index]
+h='<div class="eyebrow">'+type+' / '+(access==='qr'?'R-07':'Вступ')+'</div><h1>'+esc(title)+'</h1>'+(url?(type==='AUD'?'<audio controls src="'+url+'"></audio>':type==='VID'?'<video controls playsinline src="'+url+'"></video>':'<img alt="Фото" src="'+url+'">'):'<p style="white-space:pre-wrap">'+esc(text)+'</p>'+(type!=='TXT'?'<small>Текстовий опис демонстраційного файлу</small>':''))+(access==='qr'?share():'')+go('До журналу','journal')
+}else if(view==='handoff'){
+h='<div class="eyebrow">Обмін · Імітація</div><h1>Передати знахідку</h1><p>Інший гравець отримає доступ до матеріалів рації у своєму пакеті. Особистий журнал залишиться у вас.</p><div class="inset">Телефон напарника · Пакет 1.0<br>Після зчитування коду — «Отримано від гравця»</div>'+go('Імітувати обмін за QR','sent')
+}else if(view==='finish'){
+h='<div class="eyebrow">Кінець гри</div><h1>Завершити гру?</h1><div class="inset">Залишиться в журналі · '+visible().length+'<br>Закритих файлів до видалення · '+(s.scanned?0:locked())+'</div><p>Усі відкриті матеріали залишаться, навіть якщо ви ще не встигли їх переглянути.</p>'+go('Так, завершити','end')+b('Повернутися','journal','wide')
+}else if(view==='progress'){
+h='<div class="eyebrow">Гру завершено</div><h1>'+esc(s.title)+'</h1><div class="inset">Записів у журналі · '+visible().length+'<br>Знайдено міток · '+Number(s.scanned)+'</div><p>'+(s.saved?'Приватну історію збережено · Демо':'Прогрес на телефоні. Коли з’явиться інтернет, збережіть історію у своєму профілі.')+'</p>'+(!s.saved?go('Зберегти онлайн','login'):go('Профіль персонажа','profile'))+b('Відкрити журнал','journal','wide')
+}else if(view==='login'){
+h='<div class="eyebrow">Вхід · Демо</div><h1>Ваш обліковий запис</h1><p>Пошта для входу залишається приватною.</p><div class="inset">player@example.com</div>'+go('Отримати код · Демо','code')
+}else if(view==='code'){
+h='<h1>Підтвердіть вхід</h1><p>Демо-код <b>123456</b>. Листи не надсилаються.</p><input id="pin" aria-label="Код" inputmode="numeric" maxlength="6" placeholder="000000">'+go('Підтвердити','verify')
+}else if(view==='choose'){
+h='<div class="eyebrow">Приватний архів</div><h1>Ким ви грали?</h1><p>До цього персонажа буде додано історію гри.</p>'+go('Хорт · Зберегти приватно','save')+b('Створити персонажа','character','wide')
+}else if(view==='character'){
+h='<h1>Новий персонаж</h1><label>Позивний<input id="name" maxlength="32"></label><label>Біографія<textarea id="bio" maxlength="400" rows="4"></textarea></label>'+go('Створити й зберегти приватно','saveNew')
+}else if(view==='editBio'){
+h='<h1>Зміни до досьє</h1><label>Біографія<textarea rows="6" id="revision" maxlength="400">'+esc(s.bio)+'</textarea></label>'+go('Подати повторно','resubmit')+b('Назад','profile','wide')
+}else if(view==='profile'){
+h='<div class="eyebrow">Приватну історію збережено</div><h1>'+esc(s.name)+'</h1><p>'+esc(s.bio)+'</p><div class="inset">Участь · '+esc(s.title)+'<br>Особистий архів · '+visible().length+'</div>'+(s.approved?go('Переглянути досьє','site'):s.requested?'<p>Заявка на розгляді.</p>'+go('До розгляду в CRM','players'):'<p>Досьє приховане. На сайті можна показати позивний, біографію та назву гри. Архів залишиться приватним.</p>'+b('Подати досьє на публікацію','request','wide'))+b('До журналу','journal','wide')
+}
+if(view==='profile'&&!s.released)h='<h1>'+esc(s.name)+'</h1><p>Тестовий профіль. Публікація доступна лише після випуску гри. Випуск почне нову сесію.</p>'+go('До пакета в CRM','returnBuild')
+if(view==='profile'&&s.returned)h='<h1>'+esc(s.name)+'</h1><p>Організатор повернув досьє на доопрацювання. Перегляньте біографію.</p>'+go('Редагувати біографію','editBio')
+if(!s.released)h='<div class="eyebrow">Попередній перегляд · Тестові дані</div>'+h
+if(s.loaded)dock='<div class="dock">'+[['journal','Журнал'],[s.finished?'progress':'scan',s.finished?'Підсумки':'Сканер'],[s.saved?'profile':s.finished?'progress':'finish',s.saved?'Персонаж':s.finished?'Збереження':'Завершити']].filter(([k],i)=>!(i===2&&k==='progress')).map(([k,v])=>b(v,k,view===k?'on':'')).join('')+'</div>'
+return '<div class="stage"><div class="device"><div class="top"><span class="brand">M.A.R.S.</span>'+(s.finished?'ПІСЛЯ ГРИ':s.loaded?'● ОФЛАЙН':'ПІДГОТОВКА')+'</div>'+hero+'<div class="inner">'+(note?'<div role="status" class="inset">'+note+'</div>':'')+h+'</div>'+dock+'</div><div class="desc">Демо · Мережа, сканування та збереження імітуються.</div></div>'
+}
+function site(){
+return '<div class="stage"><div class="dossier"><div class="top"><span class="brand">M.A.R.S.</span>ЕНЦИКЛОПЕДІЯ / ПЕРСОНАЖІ</div>'+(s.approved?'<div class="cover"><div class="eyebrow">Особова справа · 0074</div><h1>'+esc(s.name)+'</h1></div><div class="inner"><div class="eyebrow">Біографія</div><p>'+esc(s.bio)+'</p><div class="eyebrow space">Участь в іграх</div><div class="item">Сектор 7 · '+esc(s.title)+'</div></div>':'<div class="inner"><h1>Публічного досьє ще немає</h1><p>Профіль з’явиться за згодою гравця після схвалення організатором.</p>'+go(s.requested?'Заявка в CRM':'На телефон гравця',s.requested?'players':'phone')+'</div>')+'</div></div>'
+}
+function draw(){
+$('bar').innerHTML='<small>ПРОТОТИП</small>'+[['crm','Організатор'],['phone','Телефон'],['site','Сайт']].map(([a,t])=>b(t,a,role===a?'on':'')).join('')+b('↻ Спочатку','reset','reset')
+$('app').innerHTML=role==='crm'?crm():role==='phone'?phone():site()
+$('print').innerHTML=sticker()
+note=''
+}
+function modify(){s.built=false;s.loaded=false;s.scanned=false;s.finished=false;s.saved=false;s.requested=false;s.approved=false;s.name='Хорт';s.bio=start().bio}
+document.onchange=e=>{
+const el=e.target
+if(el.id==='place'){s.place=el.value;return}
+if(el.id==='share')s.share=el.checked
+else if(el.dataset.i!==undefined)s.files[el.dataset.i][2]=el.value
+else if(el.id==='media'){
+ for(const file of el.files){
+ const k={audio:'AUD',video:'VID',image:'IMG'}[file.type.split('/')[0]]
+ if(!k)continue
+ const u=URL.createObjectURL(file);urls.push(u);s.files.push([k,file.name,'qr','',u])
+ }
+}else return
+modify();draw()
+}
+document.onclick=e=>{
+const a=e.target.closest('button')?.dataset.a
+if(!a)return
+if(a==='print')return window.print()
+if(a==='reset'){reset();role='crm';view='files'}
+else if(a==='crm'){role='crm';view='files'}
+else if(a==='site')role='site'
+else if(a==='phone'){role='phone';view=s.saved?'profile':s.finished?'progress':s.loaded?'journal':'install'}
+else if(a==='players'){role='crm';view='players'}
+else if(a==='create'){const title=$('title').value.trim(),text=$('intro').value.trim();if(!title)return $('title').focus();reset();s.title=title;s.files=text?[['TXT','Вступ','start',text]]:[];view='files'}
+else if(a==='add'){const t=$('text').value.trim();if(!t)return $('text').focus();modify();s.files.push(['TXT',t.slice(0,32),'qr',t])}
+else if(a==='assemble')s.built=true
+else if(a==='returnBuild'){role='crm';view='build'}
+else if(a==='release'){if(s.loaded&&!confirm('Тестовий прогрес буде очищено для нової сесії. Випустити гру в демо?'))return;s.released=true;s.loaded=s.scanned=s.finished=s.saved=s.requested=s.approved=false;s.name='Хорт';s.bio=start().bio}
+else if(a==='load'){s.loaded=true;view='journal'}
+else if(a==='unlock'){s.scanned=true;view='found'}
+else if(a==='invalid')note='Ця мітка з іншої гри. Журнал не змінився.'
+else if(a.startsWith('open-')){index=Number(a.slice(5));view='entry'}
+else if(a==='sent'){note='Напарник отримав копію · Демо';view='journal'}
+else if(a==='end'){s.finished=true;view='progress'}
+else if(a==='verify'){if($('pin').value==='123456')view='choose';else note='Невірний код. Спробуйте ще раз.'}
+else if(a==='save'||a==='saveNew'){
+ if(a==='saveNew'){if(!$('name').value.trim())return $('name').focus();s.name=$('name').value.trim();s.bio=$('bio').value.trim()}
+ s.saved=true;view='profile'
+}
+else if(a==='request'&&s.released)s.requested=true
+else if(a==='resubmit'){s.bio=$('revision').value.trim();s.returned=false;s.requested=true;view='profile'}
+else if(a==='approve')s.approved=true
+else if(a==='reject'){s.requested=false;s.returned=true}
+else view=a
+draw();window.scrollTo(0,0)
+}
+if(role==='phone')s.built=s.released=true
+draw()
+</script></html>
