@@ -3,14 +3,13 @@
 .free{--plate:url(boards/free.png);--paper:#e2cda9;--ink:#281709;--mark:#832e1c;--type:Consolas,"Courier New",monospace}
 .bandit{--plate:url(boards/bandit.png);--paper:#1b1714;--ink:#f8e5c8;--mark:#da4834;--type:"Bahnschrift Condensed","Arial Narrow",sans-serif}
 .stage:has(.rig){background:radial-gradient(ellipse at 50% 0,#413a32,#171615 75%);min-height:100dvh}
-.stage .device.pda.rig{position:relative;display:block;background:var(--plate) no-repeat;border:0;border-radius:6%/3%;box-shadow:0 15px 32px #000a;color:var(--ink);font-family:var(--type);width:min(100%,470px);height:min(900px,calc(100dvh - 98px));min-height:580px;max-width:none}
-@media(min-width:560px){.stage.land .device.pda.rig{width:min(100%,1100px);height:min(640px,58vw,calc(100dvh - 98px));min-height:340px;border-radius:3%/6%}}
+.stage .device.pda.rig{position:relative;display:flex;flex-direction:column;background:var(--paper);border:0;border-radius:12px;box-shadow:0 15px 32px #000a;color:var(--ink);font-family:var(--type);width:min(100%,470px);height:min(900px,calc(100dvh - 98px));min-height:580px;max-width:none}
+@media(min-width:560px){.stage.land .device.pda.rig{width:min(100%,1100px);height:min(640px,58vw,calc(100dvh - 98px));min-height:340px;border-radius:12px}}
 @media(max-width:1000px),(max-height:540px){.stage:has(.rig) .device.pda.rig{width:100%;height:100vh;height:100dvh;min-height:0;border-radius:0}}
-.rig .glass,.stage .rig .dock{position:absolute;overflow:hidden}
-.rig .glass{background:var(--paper);border-radius:12px;display:flex;flex-direction:column;box-shadow:inset 0 0 14px #0004,0 0 0 2px #111;isolation:isolate;container-type:size}
+.rig .glass{background:var(--paper);flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;isolation:isolate;container-type:size}
 .rig .glass:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,#fff1,transparent 34%),repeating-linear-gradient(0deg,#00000007 0 1px,transparent 1px 3px)}
 .chem .rig .glass{background-color:#eef8ff;background-image:linear-gradient(#8db9e51c 1px,transparent 1px),linear-gradient(90deg,#8db9e51c 1px,transparent 1px);background-size:12px 12px}
-.free .rig .glass{background:radial-gradient(#f6e8cf,#dac39e);box-shadow:inset 0 0 18px #49290f88}
+.free .rig .glass{background:radial-gradient(#f6e8cf,#dac39e);box-shadow:inset 0 0 18px #49290f22}
 .stage .pda.rig .top{min-height:0;display:flex;flex:none;gap:12px;align-items:center;padding:9px 5%;background:transparent;color:var(--ink);border-bottom:1px solid currentColor;font:700 16px/1.1 var(--type);letter-spacing:.03em}
 .stage .rig .top strong,.stage .rig time{font:inherit;color:inherit}
 .rig .top span{white-space:nowrap}
@@ -27,16 +26,12 @@
 .stage.free .rig .pageBody button.primary{color:#251507;background:#d9af62;border:2px solid}
 .rig .pageBody .label{display:block}
 .stage .rig .pageBody button:active{filter:brightness(.8);outline:3px solid var(--mark)}
-.stage .pda.rig .dock{margin:0;display:flex;gap:0;padding:0;border:0;background:var(--paper);flex-direction:row;border-radius:8px}
 .stage .pda.rig.horizontal .dock{flex-direction:column}
-.stage .pda.rig .dock button{background:transparent;color:var(--ink);border:1px solid #97877170;border-radius:0;flex:1 1 0%;padding:0;min-width:0;min-height:0;font:700 14px/1 var(--type);text-transform:uppercase;box-shadow:none}
 .stage .rig .dock button.on{color:var(--mark);box-shadow:inset 0 -4px var(--mark)}
-.stage .pda.rig.hard .dock,.stage .pda.rig.hard .dock button[data-a]{background:transparent;border:0;color:transparent;font-size:0;gap:0}
-.stage .rig.hard .dock svg{display:none}
-.stage .rig.hard .dock button.on{box-shadow:inset 0 -4px var(--tone)}
-.stage .rig.hard .dock button:active{background:#fff4}
 .stage .rig .dock button:focus-visible{outline:3px solid var(--tone);outline-offset:-5px}
-.rig .missionArt,.rig .evidence{background-image:var(--plate);background-repeat:no-repeat}
+.rig .missionArt>div,.rig .evidence{background-image:var(--plate);background-repeat:no-repeat}
+.rig .missionArt{position:relative;overflow:hidden}
+.rig .missionArt>div{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
 .rig[data-view=quest] .liveArea{display:flex;flex-direction:column}
 .rig[data-view=quest] .pageBody{display:flex;flex-direction:column;gap:14px;padding:4%;flex:1;min-height:min-content}
 .rig .missionArt{flex:1 0 88px;min-height:0}
@@ -51,7 +46,6 @@
 .free .rig .orders,.bandit .rig .orders{display:contents}
 .free .rig .orders h1,.bandit .rig .orders h1{order:-1;border-bottom:3px solid var(--mark);padding-bottom:6px;margin:0}
 .free .objective,.bandit .objective{border-top:1px solid;padding-top:4px}
-.rig.tight .brief{display:none}
 .rig.tight[data-view=quest] .pageBody{gap:6px}
 .rig.horizontal[data-view=quest] .pageBody{display:grid;grid-template-columns:40% 1fr;grid-template-rows:1fr auto;padding:2%;gap:10px}
 .rig.horizontal .missionArt{grid-row:1/3;grid-column:1}
@@ -80,11 +74,6 @@
 .free .rig .modulePanel{--tone:#653a16}
 .stage .rig .modulePanel .exitTool{color:var(--ink)}
 @container (max-width:330px){.rig .records .icon{display:none}.rig .records .evidence{width:24%;height:42px}}
-.stage.chem .pda.rig.hard .dock button[data-a=scan]{background:none!important;color:transparent}
-.rig .keyCover,.rig .tape{position:absolute;display:grid;place-items:center;overflow:hidden}
-.rig .keyCover{background:#1c1b19;color:#d6ccbb;border:3px solid #514737;border-radius:10px;box-shadow:inset 0 0 14px #000;font:bold 18px monospace;letter-spacing:3px}
-.rig.horizontal .keyCover{writing-mode:vertical-rl}
-.rig .tape{background:linear-gradient(5deg,#bc945d,#edd1a3);transform:rotate(-3deg);box-shadow:0 1px 5px #0008;color:#321c10;font:italic 800 15px "Segoe Print",cursive;white-space:nowrap;text-overflow:ellipsis;display:block;text-align:center;align-content:center;padding-inline:2px}
 .stage .rig[data-view=quest] .pageBody .primary{display:flex;align-items:center;justify-content:center;gap:12px}
 .rig .pageBody .primary svg{flex:none}
 .stage .rig .records .icon{background:none;border:0;color:currentColor;min-width:24px;line-height:0;align-self:center;padding:0}
@@ -104,8 +93,6 @@
 .stage .rig .pageBody .inset{color:var(--ink);background:#8882}
 .stage .rig .pageBody .wide{margin-top:8px}
 .stage .rig .pageBody :is(input,textarea){width:100%;max-width:100%}
-.stage .rig:not(.hard) .dock button[data-a]{background:var(--paper);color:var(--ink)}
-.stage .rig:not(.hard) .dock button.on{color:var(--mark)}
 .stage .rig .dock button[data-a]:focus-visible{outline:3px solid var(--mark);outline-offset:-4px}
 .stage .rig .modulePanel .exitTool{background:var(--paper)}
 .stage .rig.horizontal:is([data-view=entry],[data-view=scan],[data-view=install],[data-view=receive]) .pageBody{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:10px 4%;align-content:center;align-content:safe center}
@@ -125,7 +112,6 @@
 .stage .rig .pageBody .station{display:none}
 .stage .rig .pageBody .records h2:not(:first-of-type):last-of-type{margin-top:8px}
 .stage .rig.horizontal:not(.smallPanel) .records h1{font-size:32px}
-.stage .rig:not(.hard).horizontal .dock button{font-size:13px}
 .stage .rig.tight:not(.horizontal) .dock button{font-size:12px}
 body:has(.launch),body:has(.pickAgain){background:#171615;color:#eee6d7}
 .launch{max-width:700px;margin:auto;padding:6vh 16px}
@@ -137,3 +123,84 @@ body:has(.launch),body:has(.pickAgain){background:#171615;color:#eee6d7}
 .launch button:hover,.pickAgain:hover{color:#121212;background:#efbd79}
 .pickAgain{display:block;margin:12px auto}
 @media(max-width:530px){.launch article{grid-template-columns:1fr 1fr}.launch h2{grid-column:1/-1}}
+/* The phone itself is the enclosure. The app owns the entire safe area. */
+.stage .device.pda.rig{
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);
+ container-type:size
+}
+.stage .device.pda.rig.horizontal{flex-direction:row;padding-bottom:env(safe-area-inset-bottom,0px)}
+.stage .device.pda.rig .dock{
+ position:static;display:flex;flex:none;flex-direction:row;
+ gap:8px;padding:10px 10px max(10px,env(safe-area-inset-bottom));
+ background:var(--paper);border:none;border-top:1px solid color-mix(in srgb,var(--ink) 30%,transparent)
+}
+.stage .device.pda.rig.horizontal .dock{
+ flex-direction:column;width:clamp(96px,14vw,128px);border:none;
+ border-left:1px solid color-mix(in srgb,var(--ink) 30%,transparent);padding:8px
+}
+.stage .device.pda.rig .dock button[data-a]{
+ background:transparent;color:var(--ink);min-width:0;min-height:68px;
+ padding:4px 0;border:0;box-shadow:none;font:700 15px/1.05 var(--type);
+ flex:1 1 0;gap:6px;border-radius:5px;display:flex;align-items:center;justify-content:center
+}
+.stage .device.pda.rig .dock button.on{
+ background:color-mix(in srgb,var(--mark) 12%,var(--paper));color:var(--mark);
+ box-shadow:inset 0 -3px var(--mark)
+}
+.stage .device.pda.rig .dock button[data-a=scan]{
+ color:var(--paper);background:var(--mark);box-shadow:none
+}
+.stage.bandit .device.pda.rig .dock button[data-a=scan]{background:#ac2720;color:#fff1dc}
+.stage.free .device.pda.rig .dock button[data-a=scan]{background:#e7b85c;color:#31180e;border:2px solid}
+.stage.chem .device.pda.rig .dock button[data-a]{border-radius:14px}
+.stage.ghost .device.pda.rig .dock button[data-a],.stage.bandit .device.pda.rig .dock button[data-a]{text-transform:uppercase;letter-spacing:.03em;border-radius:2px}
+.stage .device.pda.rig.horizontal .dock button[data-a]{min-height:64px}
+.stage .device.pda.rig .dock button[data-a]:active{transform:scale(.96);filter:brightness(.82)}
+.stage .device.pda.rig .top{padding:14px 5%;gap:10px;font-size:17px}
+.stage .rig .top svg{color:var(--mark);width:26px;height:26px}
+.stage.free .rig .top strong{background:#eacc97;color:#39291e;transform:rotate(-2deg);padding:4px 10px;border:0;font:italic 700 16px Consolas,monospace}
+.stage .rig .orders .brief{color:var(--ink);opacity:.9;font-size:17px;line-height:1.35;margin:0}
+.stage .rig .orders h1{margin-bottom:12px;letter-spacing:.005em}
+.stage .rig .orders .objective{font-size:clamp(18px,5.9cqw,25px);line-height:1.35;padding-block:5px}
+.stage .rig .orders .objective:last-of-type{margin-bottom:10px}
+.stage .rig[data-view=quest] .missionArt{min-height:78px;flex:1 1 auto;max-height:98cqw}
+.stage.chem .rig[data-view=quest] .missionArt{max-height:105cqw}
+.stage .rig[data-view=quest] .pageBody{justify-content:center;gap:14px;padding:5%}
+.stage .rig.horizontal[data-view=quest] .pageBody{
+ display:grid;grid-template-columns:43% minmax(0,1fr);grid-template-rows:1fr auto;gap:10px 20px;padding:2.5%;align-items:center
+}
+.stage .rig.horizontal[data-view=quest] .missionArt{align-self:stretch;max-height:none}
+.stage .rig.horizontal[data-view=quest] .orders .objective{font-size:19px}
+.stage .rig.horizontal .pageBody:has(.records){padding:10px 3%}
+.stage .rig.horizontal .records h2{margin-top:6px}
+.stage .rig .records button.item{margin-block:4px}
+.stage .rig.horizontal .records button.item{margin-block:2px}
+.stage .rig .records .icon{display:block}
+.stage .rig[data-view=quest].tight .pageBody{gap:6px;padding:3%}
+.stage .rig.tight .orders .brief{font-size:15px}
+.stage .rig.tight .orders .objective{margin:0;padding-block:2px}
+.stage .rig.tight .orders h1{margin-bottom:4px}
+.stage .rig.tight .orders .objective:last-of-type{margin-bottom:3px}
+.stage .rig.smallPanel .top{padding:5px 3%}
+.stage .rig.smallPanel .orders .brief{font-size:14px}
+.stage .rig.smallPanel .pageBody:has(.records){padding:3px 2%}
+@container (max-height:340px){
+ .stage .device.pda.rig.horizontal .dock{gap:4px;padding:4px}
+ .stage .rig.horizontal .orders .brief{display:block;font-size:14px;line-height:1.22}
+}
+@container (max-width:370px){
+ .stage .device.pda.rig .dock{gap:4px;padding-inline:5px}
+ .stage .device.pda.rig .dock button[data-a]{font-size:13px}
+ .stage .rig .top{padding:8px 3%;gap:6px;font-size:15px}
+}
+@media(max-width:1000px),(max-height:540px){
+ body:has(.rig){background:#171615}
+ .stage:has(.rig){padding:0}
+ .stage .device.pda.rig{border-radius:0}
+ .stage .rig .modulePanel{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+.stage .device.pda.rig:not(.horizontal) .dock{width:100%}
+.stage .device.pda.rig.horizontal .dock{align-items:stretch}
+.stage .device.pda.rig.horizontal .dock button[data-a]{min-width:64px}
+.stage .rig.horizontal.tight .orders .brief{display:block}
+.stage .rig .glass{position:relative}
