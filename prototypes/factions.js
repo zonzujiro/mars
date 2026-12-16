@@ -12,7 +12,6 @@ function skin(){
  const stage=document.querySelector('.stage'),d=stage.querySelector('.device')
  stage.classList.add(faction)
  stage.style.setProperty('--surround',surround)
- stage.style.setProperty('--art','url('+artwork[faction]+')')
  d.querySelector('.brand').innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="'+mark+'"/></svg>'+title
  const inner=d.querySelector('.inner')
  if(view==='quest'){

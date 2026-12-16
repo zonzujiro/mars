@@ -51,11 +51,18 @@
  .land .pda .inner h2{font-size:24px}
  .land .pda .inner p{margin-bottom:14px}
 }
-@media(max-width:1000px){
+@media(max-width:1000px),(max-height:540px) and (orientation:landscape){
  .stage:has(.pda){padding:0;background:#11191c}
  .stage:has(.pda) .rotate{display:none}
- .stage .device.pda{max-width:none;height:100dvh;min-height:0}
+ .stage .device.pda{max-width:none;height:100vh;height:100dvh;min-height:0}
  .stage .pda .dock button{font-size:14px}
+}
+.stage .pda .dock button{overflow-wrap:anywhere}
+.stage .pda .dock{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.land .pda .dock{padding-right:max(14px,env(safe-area-inset-right))}
+@media(max-height:320px) and (min-width:560px){
+ .land .pda .dock{padding-block:8px;gap:10px;overflow-y:auto}
+ .land .pda .dock button{flex-shrink:0;flex-basis:64px}
 }
 @media(max-width:369px){.stage .pda .dock{padding:10px}.stage .pda .dock button{font-size:13px}}
 @media(min-width:560px) and (max-width:720px){.land .pda .panorama{display:none}.land .pda .bodyGrid{grid-template-columns:1fr}}
