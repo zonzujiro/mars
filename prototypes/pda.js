@@ -97,9 +97,13 @@ function pda(){
   inner.querySelector('.station')?.remove()
   if(!s.finished)inner.querySelector('[data-a=scan]')?.remove()
  }
- fitObserver=new ResizeObserver(()=>fitDisplay(d))
- fitObserver.observe(d)
- requestAnimationFrame(()=>{if(d.isConnected)fitDisplay(d)})
+ if(s.joined&&s.team!=null&&d.closest('.stage').classList.contains(faction)){
+  mountTerminal(d,inner)
+ }else{
+  fitObserver=new ResizeObserver(()=>fitDisplay(d))
+  fitObserver.observe(d)
+  requestAnimationFrame(()=>{if(d.isConnected)fitDisplay(d)})
+ }
  if(phoneOnly){
   $('bar').innerHTML=''
   d.closest('.stage').insertAdjacentHTML('beforeend','<div class="utility"><button type="button" id="restartPreview">Нова сесія</button></div>')
