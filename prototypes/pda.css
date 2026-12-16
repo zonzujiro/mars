@@ -66,3 +66,57 @@
 }
 @media(max-width:369px){.stage .pda .dock{padding:10px}.stage .pda .dock button{font-size:13px}}
 @media(min-width:560px) and (max-width:720px){.land .pda .panorama{display:none}.land .pda .bodyGrid{grid-template-columns:1fr}}
+.stage .pda .dock button[data-a=journal]{order:3}
+.stage .pda.dense .inner .item{padding:6px 10px;gap:8px}
+.stage .pda.dense .inner .item small{display:block;font-size:14px;line-height:1.15;margin:1px 0}
+.stage .pda.dense .inner p.space{margin:0}
+.stage .pda.dense .inner p.space small{font-size:14px}
+.stage .pda.dense[data-view=journal] .inner h1{font-size:20px;margin:0}
+.stage .pda.dense[data-view=journal] .inner>.eyebrow{display:none}
+.stage .pda.minimal[data-view=scan] .label{display:none}
+@media(min-width:560px){
+ .land .pda:is([data-view=journal],[data-view=found],[data-view=register],[data-view=scan]) .panorama{display:none}
+ .land .pda:is([data-view=journal],[data-view=found],[data-view=register],[data-view=scan]) .bodyGrid{grid-template-columns:1fr}
+ .land .pda:is([data-view=journal],[data-view=found],[data-view=register],[data-view=scan]) .inner{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-content:center;align-content:safe center;padding:8px 3%}
+ .land .pda:is([data-view=journal],[data-view=found],[data-view=register],[data-view=scan]) .inner button{margin:0}
+ .land .pda .inner>:is(.inset,.space){grid-column:1/-1}
+ .land .pda[data-view=register] .inner label{grid-column:1/-1}
+ .land .pda[data-view=register] .inner p{margin:0;font-size:15px}
+ .land .pda[data-view=register] .inner label+p{display:none}
+ .land .pda[data-view=register] .inner .eyebrow{grid-column:1/-1;margin:0}
+ .land .pda[data-view=scan] .inner>.label{grid-column:1;grid-row:1/5;margin:0;padding:4px;align-self:center}
+ .land .pda[data-view=scan] .inner .qr{width:min(125px,100%);margin:4px auto}
+ .land .pda[data-view=found] .inner p{display:none}
+ .land .pda[data-view=journal] .inner h1{grid-row:1;grid-column:1}
+ .land .pda:is([data-view=journal],[data-view=found]) .inner .item{height:auto;padding:6px 8px;gap:6px;line-height:1.15;font-size:16px;align-items:center}
+ .land .pda .inner .item .icon{min-width:30px;padding:6px 2px;font-size:12px}
+ .land .pda .inner .item small{display:block;font-size:14px;line-height:1.15;margin-top:3px}
+ .land .pda[data-view=register] .inner input{width:100%;grid-column:1/-1}
+}
+.stage .pda .inner{display:flex;flex-direction:column}
+.stage .pda .inner>*{flex-shrink:0}
+.stage .pda:not(:has(.dock)) .inner>button:first-of-type{margin-top:auto}
+.stage .pda .inner label input{display:block;width:100%}
+.stage .pda .inner p.space{margin:6px 0 0;line-height:1.15}
+.stage .pda.short .inner{padding:10px 5%}
+.stage .pda.short .inner p{margin-bottom:10px;line-height:1.32}
+.stage .pda.short .inner :is(h1,h2){font-size:23px;margin-bottom:8px}
+.stage .pda.short .inner .step{padding-block:10px}
+.stage .pda.short .inner .eyebrow{margin-bottom:6px}
+.stage .pda.short .top{padding-block:9px}
+.stage .pda.dense .inner p{font-size:16px}
+.stage .pda.dense .inner .step small{margin-top:2px}
+.stage .pda.dense .inner button{margin-block:4px}
+.stage .pda.dense .inner .qr{width:min(124px,100%)}
+@media(max-width:559px),(orientation:portrait){
+ .stage .pda.short .panorama{height:106px}
+ .stage .pda.short .panorama strong{font-size:25px;margin-top:3px}
+ .stage .pda.dense .panorama{height:58px}
+ .stage .pda.dense .panorama div{width:90%;bottom:20%}
+ .stage .pda.dense .panorama small{display:none}
+ .stage .pda.minimal .panorama{height:auto;padding:5px 5%;background:none}
+ .stage .pda.minimal .panorama div{position:static;width:100%}
+ .stage .pda.minimal .panorama :is(svg),.stage .pda.minimal .panorama:after{display:none}
+ .stage .pda.minimal .panorama strong{font-size:19px}
+ .stage .pda.dense .dock button{min-height:66px}
+}

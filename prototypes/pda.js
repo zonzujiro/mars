@@ -3,7 +3,23 @@ function pdaClock(){
  if(clock)clock.textContent=new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})
 }
 setInterval(pdaClock,10000)
+let fitObserver
+function fitDisplay(d){
+ const grid=d.querySelector('.bodyGrid'), inner=d.querySelector('.inner')
+ const overflow=()=>grid.scrollHeight>grid.clientHeight+1||inner.scrollHeight>inner.clientHeight+1
+ d.classList.remove('short','dense','minimal')
+ for(const level of ['short','dense','minimal']){
+  if(!overflow())break
+  d.classList.add(level)
+ }
+}
 function horizon(){
+ if(s.joined&&faction==='chem')return `<svg class="lab" viewBox="0 0 210 200" aria-hidden="true">
+ <g stroke="#459bbb" fill="none"><circle cx="120" cy="95" r="79" stroke-dasharray="2 5"/><circle cx="120" cy="95" r="62" opacity=".4"/>
+ <path d="M120 0V200M20 95H210" opacity=".34"/>
+ <path d="M65 95L92 48H146L173 95L146 142H92ZM92 48L67 5M146 142L174 191M173 95H210M65 95H10" stroke-width="2"/></g>
+ <g fill="#086791"><circle cx="65" cy="95" r="9"/><circle cx="146" cy="142" r="7"/><circle cx="92" cy="48" r="6"/></g>
+ <circle cx="173" cy="95" r="11" fill="#20b39e"/></svg>`
  const trees=Array.from({length:96},(_,i)=>{
   const x=i*5,h=9+(i*37%29)+Math.max(0,65-x*.45)
   return '<use href="#fir" transform="translate('+x+' '+(200-h+Math.round(Math.sin(i*.2)*8))+') scale('+(h/50).toFixed(2)+')"/>'
@@ -23,6 +39,7 @@ function horizon(){
  </svg>`
 }
 function pda(){
+ fitObserver?.disconnect()
  if(role!=='phone')return
  const d=document.querySelector('.device'),inner=d.querySelector('.inner'),left=d.querySelector('.bodyGrid').firstElementChild
  d.classList.add('pda')
@@ -39,6 +56,23 @@ function pda(){
  top.innerHTML=badge+'<strong>'+(s.joined?esc(s.call):'M.A.R.S.')+'</strong><span>'+(s.joined?teams[s.team]:'Польовий термінал')+'</span><time class="pdaTime"></time>'
  pdaClock()
  const story=view==='quest'
+ d.dataset.view=view
+ if(view==='register'&&s.team==null){
+  inner.querySelector('h1').remove()
+  inner.querySelector('.eyebrow').textContent=s.title+' · Реєстрація'
+  inner.querySelector('p').textContent='Угруповання визначає перепустка.'
+  inner.querySelector('.space small').textContent='Демо · Камера вимкнена. Для CRM введіть код вручну.'
+ }
+ if(view==='journal'){
+  inner.querySelector('[data-a=scan]')?.remove()
+  if(!s.finished)inner.querySelector('p')?.remove()
+ }
+ if(['found','entry'].includes(view))inner.querySelector('[data-a=journal]')?.remove()
+ if(view==='scan'){
+  inner.querySelector('small').remove()
+  inner.querySelector('h1').textContent='Мітка R-07'
+ }
+ if(view==='install')inner.querySelector('h2').remove()
  left.className='panorama'
  left.innerHTML=horizon()+'<div><small>СЕКТОР 07</small><strong>'+esc(story?'Зникла зміна':s.title)+'</strong></div>'
  if(!story&&!['register','install','manual','receive'].includes(view))left.classList.add('compact')
@@ -46,6 +80,9 @@ function pda(){
   inner.querySelector('.station')?.remove()
   if(!s.finished)inner.querySelector('[data-a=scan]')?.remove()
  }
+ fitObserver=new ResizeObserver(()=>fitDisplay(d))
+ fitObserver.observe(d)
+ requestAnimationFrame(()=>{if(d.isConnected)fitDisplay(d)})
  if(phoneOnly){
   $('bar').innerHTML=''
   d.closest('.stage').insertAdjacentHTML('beforeend','<div class="utility"><button type="button" id="restartPreview">Нова сесія</button></div>')
