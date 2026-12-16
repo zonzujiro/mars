@@ -35,7 +35,7 @@ main{width:min(1220px,93vw);margin-top:32px}#editor{grid-template-columns:minmax
 :is(.ProseMirror,#formatted) blockquote{border-left:3px solid #e8ab4d;padding-left:1em;margin:1em 0;font-style:italic}
 @media(max-width:580px){#formatBar{display:grid;grid-template-columns:repeat(4,1fr)}#formatBar button{padding:0 3px;font-size:13px;min-width:0;min-height:44px}#formatBar button:nth-child(2),#formatBar button:nth-child(3){grid-column:span 1}#formatBar button:nth-child(3){font-size:12px}.ProseMirror{font-size:17px}}
 @media(max-width:410px){#formatBar{grid-template-columns:.9fr 1.2fr 1.5fr 1fr}#formatBar button{font-size:12px;padding:0}}
-</style>
+.trend{.metrics{display:grid;grid-template-columns:repeat(3,1fr);background:#1a201b;color:white;padding:20px 0}.metrics button{color:white;border-radius:0;text-align:left;padding:0 8%;font-weight:400}.metrics button:hover{background:#282e28}.metrics button+button{border-left:1px solid #424840}.metrics b{font-size:40px;display:block;line-height:1.4}.metrics [aria-pressed=false]{opacity:.52}.metrics [aria-pressed=false] i{background:transparent!important}.metrics small{color:#c2c9bf}i{display:inline-block;width:11px;height:11px;background:var(--c);border:2px solid var(--c);margin-right:7px;border-radius:50%}.row{margin:29px 0 9px}label,.muted,.keys{font-size:14px;color:#58635b}input{accent-color:#386c52;vertical-align:middle}input[type=checkbox]{width:17px;height:17px}label{cursor:pointer}.graph{position:relative;outline-offset:4px;touch-action:pan-y}svg{display:block;width:100%;overflow:visible}svg text{font:13px Plex,sans-serif;fill:#646d65}.keys{justify-content:start;gap:20px}.tip{position:absolute;pointer-events:none;top:8px;background:#1b211c;color:#fff;padding:12px 15px;border-radius:8px;width:195px;box-shadow:0 6px 18px #0002;font-size:14px}.tip div{display:flex;justify-content:space-between;margin-top:6px}.tip small{color:#bec7bf}.tip b{font-variant-numeric:tabular-nums}section+section{border-top:1px solid #d8dbd3;margin-top:22px}.muted{margin:10px 0}.date{margin-left:auto;font-size:14px;color:#546056}@media(max-width:620px){main{padding:18px 14px}h1{font-size:32px}h2{font-size:21px}header small{font-size:11px}nav{gap:1px}button{font-size:13px;padding:10px 8px}.date{width:100%;margin-top:7px}.metrics button{font-size:12px;padding:0 5%}.metrics b{font-size:27px}.metrics i{width:8px;height:8px;margin-right:4px}.metrics small{font-size:11px}.metrics{padding:14px 0}svg text{font-size:11px}.row{margin-top:20px}.tip{width:170px;font-size:12px}} .metrics button{display:block;background:transparent;min-width:0;border:0;border-radius:0} .row{display:flex;justify-content:space-between;flex-wrap:wrap} svg{height:auto;max-width:none;stroke:none;stroke-width:1} label{display:flex;align-items:center;gap:6px} .metrics b{overflow-wrap:anywhere} } #datePick input{max-width:45%;min-width:0} #datePick{margin:12px 0} #stats .row{flex-wrap:wrap}</style>
 <div popover id="sections" role="group" aria-label="Розділ статті"></div><header></header><main><section id="stats" hidden></section><section id="editor"><div class="sheet"><div class="eyebrow" id="crumb"></div><button id="hint" style="font-size:13px;color:#745527;background:#fff6e2;margin:6px 0;padding:0 10px">Торкніться назви або тексту, щоб редагувати</button><textarea id="title" aria-label="Назва" placeholder="Додайте назву" rows="1"></textarea><div role="group" aria-label="Форматування" id="formatBar"></div><div id="body"></div></div><aside></aside></section><section id="library" hidden><div class="row"><h1>Матеріали</h1><button class="primary push" data-act="create">＋ Створити</button></div><input id="search" type="search" placeholder="Пошук за назвою або текстом"><div id="tabs" class="row"></div><div id="list"></div></section><section id="preview" hidden></section></main><footer></footer><dialog><div class="head row"><h2></h2><button class="push" data-act="close" aria-label="Закрити">✕</button></div><div id="panel"></div></dialog><div hidden id="toast"></div>
 <script>
 /*WRITER*/
@@ -224,25 +224,86 @@ function audiencePanel(d){
  }).join('')
  return '<div class="ranks audience"><section><h2>Аудиторія за період</h2>'+summary+'<small>Повторні — ті, хто вже заходив до початку вибраного періоду. Кожен браузер враховано один раз.</small></section><section><h2>Повернення за весь час</h2>'+chart+'<small>Скільки нових відвідувачів зайшли знову протягом наступних 1, 7 або 30 днів. Враховано лише повні дні після першого візиту.</small></section></div>'
 }
+
+let customFrom='',customTo='',chartResize
+async function fetchStats(value,seq){
+ for(let i=0;i<80&&seq===requestNumber;i++){
+  const res=await fetch('/api/stats?range='+encodeURIComponent(value),{cache:'no-store'})
+  if(!res.ok)throw Error()
+  if(res.status!==202)return res.json()
+  if(seq===requestNumber&&!$('#report .trend'))$('#report').textContent='Оновлюємо історію відвідувань…'
+  await new Promise(resolve=>setTimeout(resolve,400))
+ }
+ throw Error()
+}
+function mountGraphs(d,seq){
+ const $=id=>document.getElementById(id),day=86400000,fmt=(d,year=false)=>new Date(d*day).toISOString().slice(0,10).split('-').reverse().slice(0,year?3:2).join('.'),iso=d=>new Date(d*day).toISOString().slice(0,10)
+ const names=['Унікальні','Сеанси','Перегляди'],ink=['#287348','#4867bb','#bc7210'],light=['#83d6a0','#9cb8ff','#ffbf55'],enabled=[true,true,true]
+ const first=Date.parse(d.start)/day,n=Date.parse(d.last)/day-first+1
+ const series=r=>Array.from({length:n},(_,i)=>{
+  const a=r.days.find(x=>x.day===iso(Date.parse(r.start)/day+i))
+  return a&&!a.unavailable?[a.visitors,a.sessions,a.views,a.newVisitors,a.returningVisitors]:null
+ })
+ const data=series(d),compare=$('compare')
+ let previous=null,prev=[]
+ compare.disabled=iso(first-n)<d.trackingStart
+ compare.onchange=async()=>{
+  if(!compare.checked){previous=null;return render()}
+  compare.disabled=true
+  try{
+   previous=await fetchStats(iso(first-n)+'_'+iso(first-1),seq)
+   if(seq!==requestNumber)return
+   prev=series(previous);render()
+  }catch{compare.checked=false;previous=null;if(seq===requestNumber)$('trendHint').textContent='Не вдалося порівняти періоди.'}
+  finally{compare.disabled=false}
+ }
+ function render(){
+  const total=(a,k)=>(a===data?d:previous)?.[['visitors','sessions','views'][k]]
+ $('metrics').innerHTML=names.map((name,k)=>{let v=total(data,k),dif=Math.round((v/total(prev,k)-1)*100);return '<button aria-pressed="'+enabled[k]+'" style="--c:'+light[k]+'"><i></i>'+name+'<b style="color:var(--c)">'+v+'</b>'+(!!previous&&Number.isFinite(dif)?'<small>'+(dif>0?'+':'')+dif+'% за період</small>':'')+'</button>'}).join('')
+ Array.from($('metrics').children).forEach((b,k)=>b.onclick=()=>{if(enabled[k]&&enabled.filter(Boolean).length===1)return;enabled[k]=!enabled[k];render();$('metrics').children[k].focus({preventScroll:true})})
+ $('trendHint').textContent=!!previous?'Пунктир — '+fmt(first-n,true)+' — '+fmt(first-1,true):'Натисніть на показник угорі, щоб приховати або показати його лінію.'
+ if(compare.disabled&&!previous)$('trendHint').textContent='Облік із 15.12.2026. Для порівняння потрібен повний попередній період.'
+ function plot(el,bars){
+ let W=el.clientWidth,H=bars?151:223,L=42,R=W-21,step=(R-L)/(bars?n:Math.max(1,n-1)),X=i=>n===1?(L+R)/2:L+step*(i+(bars?.5:0)),max=Math.ceil(Math.max(1,...data.concat(!!previous&&!bars?prev:[]).filter(Boolean).map(a=>bars?a[0]:Math.max(...a.slice(0,3).filter((_,k)=>enabled[k]))))/4)*4,Y=v=>H-(H-16)*v/max
+ let s='<svg viewBox="0 0 '+W+' '+(H+39)+'">',txt=(x,y,t,a='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'">'+t+'</text>'
+ for(let i=0;i<=4;i++){let v=max*i/4,y=Y(v);s+='<path stroke="#d9ddd5" d="M'+L+' '+y+'H'+R+'"/>'+txt(L-8,y+4,v,'end')}
+ let labels=Math.min(n,Math.max(2,Math.min(11,Math.floor((R-L)/38)+1)))
+ for(let l=0;l<labels;l++){let i=Math.round(l*(n-1)/Math.max(1,labels-1)),d=first+i;s+=txt(X(i),H+18,n<=7?['Нд','Пн','Вт','Ср','Чт','Пт','Сб'][new Date(d*day).getUTCDay()]:fmt(d));if(n<=7)s+=txt(X(i),H+34,fmt(d))}
+ if(bars)data.forEach((a,i)=>{if(!a)return;let w=Math.min(55,step*.59);[3,4].forEach(k=>{let t=k===3?a[3]:a[0];s+='<rect x="'+(X(i)-w/2)+'" y="'+Y(t)+'" width="'+w+'" height="'+(Y(0)-Y(a[k]))+'" fill="'+(k===3?'#407453':'#e5a434')+'"/>'})})
+ else for(let old of (!!previous?[true,false]:[false]))names.forEach((name,k)=>{if(!enabled[k])return;let a=old?prev:data;s+='<polyline points="'+a.map((r,i)=>r?X(i)+','+Y(r[k]):'').join(' ')+'" fill="none" stroke="'+ink[k]+'" stroke-linejoin="round" '+(old?'stroke-width="1.8" stroke-dasharray="5 5" opacity=".5"':'stroke-width="2.8"')+'/>';if(n<16||a.filter(Boolean).length===1)a.forEach((r,i)=>{if(r)s+='<circle cx="'+X(i)+'" cy="'+Y(r[k])+'" r="4" stroke="'+ink[k]+'" stroke-width="2.5" fill="#f8f7f2"/>'})})
+ el.innerHTML=s+'<path class="cursor" stroke="#596557" stroke-dasharray="3 3"/></svg><div class="tip" role="status" hidden></div>'
+ let tip=el.lastChild,line=el.querySelector('.cursor'),index=n-1
+ function show(i){index=Math.max(0,Math.min(n-1,i));let x=X(index),old=!bars&&!!previous;line.setAttribute('d','M'+x+' 8V'+H);tip.hidden=false;tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x>W/2?x-tip.offsetWidth-10:x+10))+'px';if(!data[index]){tip.textContent=fmt(first+index,true)+' · Немає даних';return}tip.innerHTML=fmt(first+index,true)+(old?' <small> / '+fmt(first+index-n)+'</small>':'')+(bars?['Нові','Повторні']:names).map((label,k)=>{let j=bars?k+3:k;return '<div><span>'+label+'</span><b>'+data[index][j]+(old?' <small>/ '+prev[index][j]+'</small>':'')+'</b></div>'}).join('')}
+ function hide(){tip.hidden=true;line.removeAttribute('d')}
+ el.onpointermove=el.onpointerdown=e=>show(Math.round((e.clientX-el.getBoundingClientRect().left-X(0))/step));el.onpointerleave=e=>{if(e.pointerType==='mouse')hide()};el.onblur=hide;el.onkeydown=e=>{if(e.key==='Escape')hide();if(e.key.startsWith('Arrow')){e.preventDefault();show(index+(e.key==='ArrowLeft'?-1:1))}}
+ }
+ plot($('traffic'),false);plot($('audience'),true)
+}
+ chartResize=()=>{if(seq===requestNumber&&$('traffic')?.clientWidth)render()}
+ render()
+}
+window.addEventListener('resize',()=>chartResize?.())
+
 async function stats(){
  const seq=++requestNumber
  $('#library').hidden=true
  const el=$('#stats')
  el.hidden=false
- el.innerHTML='<div class="row">'+btn('library','back','Матеріали')+'<button data-act="stats" class="push line">Оновити</button></div><h1>Статистика</h1><div class="row">'+['today','week','month'].map((v,i)=>btn('range:'+v,'',['Сьогодні','7 днів','Цей місяць'][i],v===range?'active':'')).join('')+'</div><div id="report" aria-live="polite">Завантаження…</div>'
+ el.innerHTML='<div class="row">'+btn('library','back','Матеріали')+'<button data-act="stats" class="push line">Оновити</button></div><h1>Статистика</h1><div class="row">'+['today','week','days30','days90','month','custom'].map((v,i)=>btn('range:'+v,'',['Сьогодні','7 днів','30 днів','90 днів','Цей місяць','Свій період'][i],v===range?'active':'')).join('')+'</div><div id="datePick" hidden><input type="date" aria-label="Початок"> — <input type="date" aria-label="Кінець"> <button id="applyDates">Показати</button></div><div id="report" aria-live="polite">Завантаження…</div>'
+ const picker=$('#datePick'),[from,to]=picker.querySelectorAll('input')
+ picker.hidden=range!=='custom'
+ const now=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kyiv'}).format(new Date())
+ from.max=to.max=now
+ from.min=to.min='2026-12-15'
+ from.value=customFrom||now.slice(0,8)+'01'
+ if(from.value<from.min)from.value=from.min
+ to.value=customTo||now
+ $('#applyDates').onclick=()=>{customFrom=from.value;customTo=to.value;stats()}
+ if(!picker.hidden&&(!from.value||!to.value||!from.checkValidity()||!to.checkValidity()||from.value>to.value||Date.parse(to.value)-Date.parse(from.value)>=180*86400000)){
+  $('#report').textContent='Виберіть від 1 до 180 днів з 15.12.2026 до сьогодні.';return
+ }
  try{
- let res
- do{
-  res=await fetch('/api/stats?range='+range,{cache:'no-store'})
-  if(seq!==requestNumber)return
-  if(res.status===202){
-   $('#report').textContent='Оновлюємо історію відвідувань…'
-   await new Promise(resolve=>setTimeout(resolve,1200))
-  }
- }while(res.status===202&&seq===requestNumber)
- if(seq!==requestNumber)return
- if(!res.ok)throw Error()
- const d=await res.json()
+ const d=await fetchStats(picker.hidden?range:from.value+'_'+to.value,seq)
  if(seq!==requestNumber)return
  const labels={index:'Головна',article:'Стаття',timeline:'Хроніка',encyclopedia:'Енциклопедія',artifacts:'Артефакти',rules:'Правила',map:'Мапа',games:'Ігри','game-4':'Гра 4',factions:'Фракції',chatgpt:'ChatGPT',claude:'Claude',about:'Про гру',gemini:'Gemini',perplexity:'Perplexity',copilot:'Copilot',direct:'Прямі або невідомі',google:'Google',telegram:'Telegram',instagram:'Instagram',facebook:'Facebook',other:'Інші',mobile:'Мобільні',desktop:'Комп’ютери'}
  for(const x of Object.values(data)){
@@ -254,8 +315,8 @@ async function stats(){
  }
  for(const key of Object.keys(d.agents||{}))labels[key]=key
  const rank=(title,items)=>'<section><h2>'+title+'</h2>'+(Object.entries(items).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>'<div class="metric"><span>'+esc(labels[k]||'Інший матеріал')+'</span><b>'+n+'</b></div>').join('')||'<small>Немає даних</small>')+'</section>'
- const max=Math.max(1,...d.days.map(x=>x.visitors))
- $('#report').innerHTML='<p><small>Відлік з 15.12.2026 за київським часом · Статистика ввімкнена за замовчуванням. Відвідувачів, які відмовилися від обліку, не враховано. Організаторів, які ввійшли в редакцію, не враховано.</small></p><div class="totals">'+[['Унікальні',d.visitors],['Сеанси',d.sessions],['Перегляди',d.views]].map(([k,n])=>'<div>'+k+'<strong>'+n+'</strong></div>').join('')+'</div><small>Один браузер рахуємо один раз за період. Після 30 хв без активності починається новий сеанс.</small>'+audiencePanel(d)+'<h2>Відвідувачі за днями</h2><div class="bars">'+d.days.filter(x=>x.day>='2026-12-15').map((x,i)=>'<div title="'+x.day+' · '+x.visitors+'"><b>'+x.visitors+'</b><i style="height:'+Math.round(110*x.visitors/max)+'px"></i><small>'+x.day.slice(-2)+'</small></div>').join('')+'</div><div class="ranks">'+rank('Сторінки за переглядами',d.page)+rank('Відкриття подій',d.event)+rank('Прослуховування',d.audio)+rank('Переходи з ШІ',d.referrals||{chatgpt:0,claude:0})+rank('Перше джерело відвідувача',d.sources)+rank('Пристрої',d.devices)+rank('Запити пошукових роботів',d.agents||{})+'</div><p>Роботів визначаємо за назвою, яку вони повідомляють. Запит не означає, що сервіс процитував сайт.</p><a href="https://search.google.com/search-console">Google Search Console</a> · <a href="https://www.bing.com/webmasters/">Bing Webmaster Tools</a>'
+ $('#report').innerHTML='<div class="trend"><p class="muted">'+[d.start,d.last].map(x=>x.split('-').reverse().join('.')).join(' — ')+' · Київ</p><div class="metrics" id="metrics"></div><section><div class="row"><h2>Відвідуваність за днями</h2><label><input type="checkbox" id="compare"> Порівняти з попереднім періодом</label></div><div class="muted" id="trendHint">Натисніть на показник угорі, щоб приховати або показати його лінію.</div><div class="graph" tabindex="0" id="traffic" aria-label="Відвідуваність. Стрілками ліворуч і праворуч виберіть день."></div></section><section><div class="row"><h2>Хто заходить на сайт</h2><div class="keys"><span><i style="--c:#407453"></i>Нові</span><span><i style="--c:#e5a434"></i>Повторні</span></div></div><div class="graph" tabindex="0" id="audience" aria-label="Нові та повторні відвідувачі за днями"></div></section></div><small>Облік із 15.12.2026. Дні без обліку залишено порожніми. Один браузер рахуємо раз за період. На графіку повторних візитів враховано всіх, хто заходив до відповідного дня. Після 30 хв без активності починається новий сеанс. Організаторів, які ввійшли в редакцію, та відвідувачів, які відмовилися від обліку, не враховано.</small>'+audiencePanel(d)+'<div class="ranks">'+rank('Сторінки за переглядами',d.page)+rank('Відкриття подій',d.event)+rank('Прослуховування',d.audio)+rank('Переходи з ШІ',d.referrals||{chatgpt:0,claude:0})+rank('Перше джерело відвідувача',d.sources)+rank('Пристрої',d.devices)+rank('Запити пошукових роботів',d.agents||{})+'</div><p>Роботів визначаємо за назвою, яку вони повідомляють. Запит не означає, що сервіс процитував сайт.</p><a href="https://search.google.com/search-console">Google Search Console</a> · <a href="https://www.bing.com/webmasters/">Bing Webmaster Tools</a>'
+ mountGraphs(d,seq)
  }catch{if(seq===requestNumber)$('#report').textContent='Не вдалося завантажити статистику. Спробуйте оновити.'}
 }
 

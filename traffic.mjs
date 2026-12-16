@@ -96,37 +96,62 @@ function audienceMetrics(history,visitors,start,end,sessions){
 }
 async function traffic(bucket,range){
  const today=dayKey(Date.now()),end=Date.parse(today)
- const count=range==='today'?1:range==='week'?7:Number(today.slice(-2))
- const days=Array.from({length:count},(_,i)=>new Date(end-(count-i-1)*86400000).toISOString().slice(0,10))
+
+ const custom=/^(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)$/.exec(range)
+ const last=custom?Date.parse(custom[2]):end
+ const count=custom?(last-Date.parse(custom[1]))/dayMs+1:({today:1,week:7,days30:30,days90:90,month:Number(today.slice(-2))})[range]
+ if(!Number.isInteger(count)||count<1||count>180||last>end||custom&&(isoDay(last)!==custom[2]||isoDay(Date.parse(custom[1]))!==custom[1]))return error('Range',400)
+ const start=last-(count-1)*dayMs
  const history=await audienceHistory(bucket,end)
  if(!history)return json({building:true},202)
+ // Cache closed fortnights privately to bound storage reads on long queries.
+ const block=14*dayMs
+ async function readDay(time){
+  return Promise.all([0,1,'agents'].map(async n=>(await bucket.get(trafficKey(isoDay(time),n)))?.json()))
+ }
+ const days=[]
+ for(let time=Math.max(start,firstTrafficDay);time<=last;){
+  const base=time-(time-firstTrafficDay)%block
+  if(count>30&&base+block<=end-dayMs){
+   const key='traffic/blocks/v1/'+isoDay(base),cached=await bucket.get(key)
+   if(!cached){
+    const rows=[]
+    for(let i=0;i<14;i+=2)rows.push(...await Promise.all([readDay(base+i*dayMs),readDay(base+(i+1)*dayMs)]))
+    await bucket.put(key,JSON.stringify(rows))
+    return json({building:true},202)
+   }
+   const rows=await cached.json()
+   for(;time<base+block&&time<=last;time+=dayMs)days.push([time,rows[(time-base)/dayMs]])
+  }else{
+   days.push([time,await readDay(time)])
+   time+=dayMs
+  }
+ }
+ if(start>=end||last<end-dayMs)observeDay(history,[await (await bucket.get(trafficKey(isoDay(end-dayMs),0)))?.json(),await (await bucket.get(trafficKey(isoDay(end-dayMs),1)))?.json()],end-dayMs)
  const result={agents:{},referrals:Object.fromEntries(aiSources.map(x=>[x,0])),days:[],page:{},event:{},audio:{},sources:{},devices:{},visitors:0,sessions:0,views:0}
  const visitors=new Set(),sessions=new Set()
- const dates=count===1?[isoDay(end-dayMs),today]:days
- for(let i=0;i<dates.length;i+=2){
-  const batch=await Promise.all(dates.slice(i,i+2).map(day=>Promise.all((day<days[0]?[0,1]:[0,1,'agents']).map(async n=>(await bucket.get(trafficKey(day,n)))?.json()))))
-  for(const [offset,parts] of batch.entries()){
-   const date=dates[i+offset]
-   if(date<days[0]){observeDay(history,parts,Date.parse(date));continue}
+ Object.assign(result,{start:isoDay(start),last:isoDay(last),today,trackingStart:isoDay(firstTrafficDay)})
+ for(const [time,parts] of days){
+   const date=isoDay(time),dailySessions=new Set()
    for(const [k,n] of Object.entries(parts.pop()||{}))add(result.agents,k,n)
    if(Date.parse(date)>=end-dayMs)observeDay(history,parts,Date.parse(date))
-   const row={day:date,visitors:0,views:0}
+   const row={day:date,newVisitors:0,returningVisitors:0,visitors:0,views:0}
    for(const p of parts.filter(Boolean)){
     for(const [key,[source,device]] of Object.entries(p.visitors)){
-     row.visitors++
+     row.visitors++;row[history[key][0]<time?"returningVisitors":"newVisitors"]++
      if(!visitors.has(key)){visitors.add(key);add(result.sources,source);add(result.devices,device)}
     }
     for(const key of aiSources)add(result.referrals,key,p.referrals?.[key]||0)
-    for(const key of Object.keys(p.sessions))sessions.add(key)
+    for(const key of Object.keys(p.sessions)){sessions.add(key);dailySessions.add(key)}
     for(const type of ['page','event','audio'])for(const [key,n] of Object.entries(p[type])){
      add(result[type],key,n)
      if(type==='page')row.views+=n
     }
    }
-   result.views+=row.views;result.days.push(row)
-  }
+   row.sessions=dailySessions.size;result.views+=row.views;result.days.push(row)
  }
+ for(let t=Math.min(last,firstTrafficDay-dayMs);t>=start;t-=dayMs)result.days.unshift({day:isoDay(t),unavailable:true})
  result.visitors=visitors.size;result.sessions=sessions.size
- Object.assign(result,audienceMetrics(history,visitors,Date.parse(days[0]),end,result.sessions))
+ Object.assign(result,audienceMetrics(history,visitors,start,end,result.sessions))
  return json(result)
 }
