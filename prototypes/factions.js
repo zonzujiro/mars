@@ -5,11 +5,30 @@ const factions={
  free:['Вільні','Маяк','Польові нотатки','Завдання','Щоденник','Спостереження','Що сталося на посту?','З Маяка чули уривок передачі. Для експедиції варто звірити його із записом рації в черговій кімнаті.','#4d685e','M5 21H19M8 21L10 10H14L16 21M8 10H16V6L12 3L8 6ZM2 5L6 7M22 5L18 7M2 11L6 9M22 11L18 9']
 }
 let faction=Object.hasOwn(factions,location.hash.slice(1))?location.hash.slice(1):'ghost'
+let previewTeam=null
 function skin(){
+ if(!s.joined||view==='register')previewTeam=null
  if(role!=='phone'||s.team==null||view==='register'||view==='manual')return
- faction=Object.keys(factions)[s.team]
+ const team=previewTeam??s.team
+ faction=Object.keys(factions)[team]
  const [title,base,unit,tasks,log,type,objective,story,surround,mark]=factions[faction]
  const stage=document.querySelector('.stage'),d=stage.querySelector('.device')
+ const picker=document.createElement('select')
+ picker.id='previewTeam'
+ picker.setAttribute('aria-label','Угруповання для перегляду')
+ picker.title='Змінює лише вигляд демо'
+ teams.forEach((name,i)=>picker.add(new Option(name,i,false,i===team)))
+ picker.onchange=()=>{
+  const inputs=[...d.querySelectorAll('input,textarea')].map(el=>[el.id,el.value])
+  const scroll=d.querySelector('.liveArea')?.scrollTop||0
+  previewTeam=Number(picker.value)
+  draw()
+  for(const [id,value] of inputs)if(id&&$(id))$(id).value=value
+  const area=document.querySelector('.liveArea')
+  if(area)area.scrollTop=scroll
+  $('previewTeam').focus({preventScroll:true})
+ }
+ stage.querySelector('.rotate').append(picker)
  stage.classList.add(faction)
  stage.style.setProperty('--surround',surround)
  d.querySelector('.brand').innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="'+mark+'"/></svg>'+title

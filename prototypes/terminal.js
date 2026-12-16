@@ -54,7 +54,7 @@ function mountTerminal(d,inner){
  grid.querySelector('.panorama').remove()
  grid.className='liveArea'
  inner.className='pageBody'
- top.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+factions[faction][9]+'"/></svg><span>'+teams[s.team].toUpperCase()+'</span><strong>'+esc(s.call.toUpperCase())+'</strong><time class="pdaTime"></time>'
+ top.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+factions[faction][9]+'"/></svg><span>'+teams[previewTeam??s.team].toUpperCase()+'</span><strong>'+esc(s.call.toUpperCase())+'</strong><time class="pdaTime"></time>'
  pdaClock()
  if(dock){
   const labels={quest:factions[faction][3],scan:'Сканер',journal:'Журнал',modules:'Модулі'}

@@ -113,7 +113,7 @@ if(view==='register'){
  h='<h1>Код перепустки</h1><p>Введіть код під QR на картці організатора.</p><input id="passcode" aria-label="Код перепустки" placeholder="XXXXXX">'+go('Перевірити код','checkPass')+b('Назад','register','wide')
 }else if(view==='install'){
 hero='<div class="cover"><div class="eyebrow">Сектор 7 · Версія 1.0</div><h1>'+esc(s.title)+'</h1></div>'
-h='<div class="eyebrow">Перепустку прийнято</div><h2>'+esc(s.call)+' · '+teams[s.team]+'</h2><p>Угруповання призначено. Завантажте гру або отримайте її на місці.</p>'+go('Завантажити гру','load',!locked())+b('Отримати без інтернету','receive','wide',!locked())+b('Змінити позивний','register','wide')+(!locked()?'<p>Пакет ще не готовий.</p>':'')
+h='<div class="eyebrow">Перепустку прийнято</div><h2>'+esc(s.call)+' · '+teams[previewTeam??s.team]+'</h2><p>Угруповання призначено. Завантажте гру або отримайте її на місці.</p>'+go('Завантажити гру','load',!locked())+b('Отримати без інтернету','receive','wide',!locked())+b('Змінити позивний','register','wide')+(!locked()?'<p>Пакет ще не готовий.</p>':'')
 }else if(view==='receive'){
 h='<div class="eyebrow">Локальна передача · Демо</div><h1>Отримати гру</h1><p>Наведіть сканер на QR відправника.</p>'+go('Зчитати QR та отримати','load')+b('Назад','install','wide')
 }else if(view==='quest'){
@@ -136,19 +136,19 @@ h='<div class="eyebrow">Обмін · Імітація</div><h1>Передати
 }else if(view==='finish'){
 h='<div class="eyebrow">Кінець гри</div><h1>Завершити гру?</h1><p>Усі відкриті матеріали залишаться, навіть якщо ви ще не встигли їх переглянути.</p>'+go('Так, завершити','end')+b('Повернутися','journal','wide')
 }else if(view==='progress'){
-h='<div class="eyebrow">Гру завершено</div><h1>'+esc(s.title)+'</h1><div class="inset">'+esc(s.call)+' · '+teams[s.team]+'</div><p>'+(s.saved?'Приватну історію збережено · Демо':'Прогрес на телефоні. Коли з’явиться інтернет, збережіть історію у своєму профілі.')+'</p>'+(!s.saved?go('Зберегти онлайн','login'):go('Профіль персонажа','profile'))+b('Відкрити журнал','journal','wide')
+h='<div class="eyebrow">Гру завершено</div><h1>'+esc(s.title)+'</h1><div class="inset">'+esc(s.call)+' · '+teams[previewTeam??s.team]+'</div><p>'+(s.saved?'Приватну історію збережено · Демо':'Прогрес на телефоні. Коли з’явиться інтернет, збережіть історію у своєму профілі.')+'</p>'+(!s.saved?go('Зберегти онлайн','login'):go('Профіль персонажа','profile'))+b('Відкрити журнал','journal','wide')
 }else if(view==='login'){
 h='<div class="eyebrow">Вхід · Демо</div><h1>Ваш обліковий запис</h1><p>Пошта для входу залишається приватною.</p><div class="inset">player@example.com</div>'+go('Отримати код · Демо','code')
 }else if(view==='code'){
 h='<h1>Підтвердіть вхід</h1><p>Демо-код <b>123456</b>. Листи не надсилаються.</p><input id="pin" aria-label="Код" inputmode="numeric" maxlength="6" placeholder="000000">'+go('Підтвердити','verify')
 }else if(view==='choose'){
-h='<div class="eyebrow">Приватний архів</div><h1>'+esc(s.call)+'</h1><p>'+teams[s.team]+' · '+esc(s.title)+'</p>'+go('Зберегти приватно','save')+b('Додати біографію','character','wide')
+h='<div class="eyebrow">Приватний архів</div><h1>'+esc(s.call)+'</h1><p>'+teams[previewTeam??s.team]+' · '+esc(s.title)+'</p>'+go('Зберегти приватно','save')+b('Додати біографію','character','wide')
 }else if(view==='character'){
 h='<h1>'+esc(s.call)+'</h1><label>Біографія<textarea id="bio" maxlength="400" rows="4"></textarea></label>'+go('Створити й зберегти приватно','saveNew')
 }else if(view==='editBio'){
 h='<h1>Зміни до досьє</h1><label>Біографія<textarea rows="6" id="revision" maxlength="400">'+esc(s.bio)+'</textarea></label>'+go('Подати повторно','resubmit')+b('Назад','profile','wide')
 }else if(view==='profile'){
-h='<div class="eyebrow">Приватну історію збережено</div><h1>'+esc(s.name)+'</h1><p>'+esc(s.bio)+'</p><div class="inset">Участь · '+esc(s.title)+'<br>'+teams[s.team]+'</div>'+(s.approved?go('Переглянути досьє','site'):s.requested?'<p>Заявка на розгляді.</p>'+(phoneOnly?'':go('До розгляду в CRM','players')):'<p>Досьє приховане. На сайті можна показати позивний, біографію та назву гри. Архів залишиться приватним.</p>'+b('Подати досьє на публікацію','request','wide'))+b('До журналу','journal','wide')
+h='<div class="eyebrow">Приватну історію збережено</div><h1>'+esc(s.name)+'</h1><p>'+esc(s.bio)+'</p><div class="inset">Участь · '+esc(s.title)+'<br>'+teams[previewTeam??s.team]+'</div>'+(s.approved?go('Переглянути досьє','site'):s.requested?'<p>Заявка на розгляді.</p>'+(phoneOnly?'':go('До розгляду в CRM','players')):'<p>Досьє приховане. На сайті можна показати позивний, біографію та назву гри. Архів залишиться приватним.</p>'+b('Подати досьє на публікацію','request','wide'))+b('До журналу','journal','wide')
 }
 if(view==='profile'&&!s.released)h='<h1>'+esc(s.name)+'</h1><p>Тестовий профіль. Публікація доступна лише після випуску гри. Випуск почне нову сесію.</p>'+(phoneOnly?'':go('До пакета в CRM','returnBuild'))
 if(view==='profile'&&s.returned)h='<h1>'+esc(s.name)+'</h1><p>Організатор повернув досьє на доопрацювання. Перегляньте біографію.</p>'+go('Редагувати біографію','editBio')

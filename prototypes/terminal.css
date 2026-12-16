@@ -204,6 +204,8 @@ body:has(.launch),body:has(.pickAgain){background:#171615;color:#eee6d7}
 .stage .device.pda.rig.horizontal .dock button[data-a]{min-width:64px}
 .stage .rig.horizontal.tight .orders .brief{display:block}
 .stage .rig .glass{position:relative}
+.rotate #previewTeam{width:auto;min-width:180px;min-height:64px;margin:0 0 0 10px;padding:10px 18px;border:1px solid var(--tone);border-radius:12px;background:#243137;color:#f5f9f9;font:600 17px "Segoe UI",sans-serif;cursor:pointer;color-scheme:dark}
+.rotate #previewTeam:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
 /* A shallow inset around the phone's usable surface. The engraved edge
    moves to the left in landscape, clear of the thumb controls. */
