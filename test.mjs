@@ -29,6 +29,14 @@ assert.equal((await call('/api/editor',req)).status,409)
 assert.equal((await call('/api/content',null,{}).then(r=>r.text())).includes('private'),false)
 assert.equal((await call('/api/editor',{...req,action:'publish',rev:2})).status,200)
 assert.equal((await call('/api/content',null,{}).then(r=>r.json())).live[item.id].body,'private')
+function checkFonts(html){
+ const css=readFileSync('dist/client/typography.css','utf8')
+ assert(html.includes(css))
+ assert.equal(css.match(/font-display: block/g)?.length,8)
+ const links=[...html.matchAll(/<link rel="preload" as="font" href="([^"]+)" type="font\/woff2" crossorigin>/g)]
+ assert.equal(new Set(links.map(m=>m[1])).size,4)
+ for(const m of links)assert(css.includes(m[1])&&m[1].endsWith('-wght-normal.woff2'))
+}
 const publishedHome=await (await call('/')).text()
 {
  const typography=readFileSync('dist/client/typography.css','utf8')
@@ -45,7 +53,7 @@ const publishedHome=await (await call('/')).text()
  for(const who of [{},auth]){
   const page=await call('/organizer',null,who)
   assert.equal(page.status,200)
-  assert((await page.text()).includes(typography))
+  checkFonts(await page.text())
  }
 }
 assert.doesNotMatch(publishedHome,/data-release=|Оновлення сайту|Попередні оновлення/)
@@ -199,7 +207,7 @@ for(const [css] of timelineHtml.matchAll(/<style>[\s\S]*?<\/style>/g)){
 }
 const sitemap=async()=>await (await call('/sitemap.xml')).text()
 const urls=[...(await sitemap()).matchAll(/<loc>https:\/\/mars\.kyiv\.ua([^<]+)<\/loc>/g)].map(m=>m[1]);assert.equal(urls.length,Object.keys(state.live).length+9)
-for(const path of urls){const r=await call(path);assert.equal(r.status,200,path);const html=await r.text();assert(html.includes('rel="stylesheet" href="/typography.css"'),path);assert(html.includes('rel="canonical" href="https://mars.kyiv.ua'+path+'"'),path);JSON.parse(html.split('application/ld+json">')[1].split('</script>')[0])}
+for(const path of urls){const r=await call(path);assert.equal(r.status,200,path);const html=await r.text();checkFonts(html);assert(html.includes('rel="canonical" href="https://mars.kyiv.ua'+path+'"'),path);JSON.parse(html.split('application/ld+json">')[1].split('</script>')[0])}
 assert.equal((await call('/index.html')).status,301)
 assert((await (await call('/entry-nepal')).text()).includes('Непал'))
 for(const id of ['38','note12','entry-khors.html','artifact-11',item.id]){

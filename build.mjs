@@ -5,7 +5,11 @@ mkdirSync('dist/server',{recursive:true})
 cpSync('public',dest,{recursive:true})
 rmSync(dest+'entries.js',{force:true})
 // Organizer responses only allow inline styles. Keep their font rules in sync with public pages.
-const organizerTemplate=file=>text(file).replace('<style>',()=>'<style>\n'+text('public/typography.css'))
+const typography=text('public/typography.css')
+// Start body and heading downloads during HTML parsing. Keep italics and mono on demand.
+const preload=[...typography.matchAll(/url\("([^"]+-wght-normal\.woff2)"\)/g)]
+ .map(([,url])=>'<link rel="preload" as="font" href="'+url+'" type="font/woff2" crossorigin>').join('')
+const organizerTemplate=file=>text(file).replace('<style>',()=>preload+'<style>\n'+typography)
 const editor=organizerTemplate('editor.html').replace('/*WRITER*/',()=>text('writer.bundle.js')+'\n'+text('format.js'))
 new Function(editor.split('<script>')[1].split('</script>')[0])
 const migration=JSON.parse(text('migration-v2.json'))
@@ -17,7 +21,7 @@ write(dest+'content.js',client)
 write(dest+'player.css',text('public/player.css')+'\n'+text('format.css'))
 const load='<link rel="stylesheet" href="/player.css"><script src="/content.js"></script>'
 for(const file of readdirSync('public').filter(f=>f.endsWith('.html'))){
- let s=text('public/'+file).replace('<title>','<link rel="stylesheet" href="/typography.css"><title>')
+ let s=text('public/'+file).replace('<title>',()=>preload+'<style>'+typography+'</style><title>')
  if(file==='timeline.html')s=s.replace('<script>',load+'<script>marsContent.then(()=>{').replace('</script></html>','})</script></html>')
  else if(file==='encyclopedia.html')s=s.replace('<script src="entries.js"></script>',load)
  else if(['index.html','article.html','artifacts.html','factions.html','map.html','game-4.html'].includes(file))s=s.replace('</body>',load+'</body>')
