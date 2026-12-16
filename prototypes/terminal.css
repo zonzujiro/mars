@@ -204,3 +204,36 @@ body:has(.launch),body:has(.pickAgain){background:#171615;color:#eee6d7}
 .stage .device.pda.rig.horizontal .dock button[data-a]{min-width:64px}
 .stage .rig.horizontal.tight .orders .brief{display:block}
 .stage .rig .glass{position:relative}
+
+/* A shallow inset around the phone's usable surface. The engraved edge
+   moves to the left in landscape, clear of the thumb controls. */
+.stage .device.pda.rig{
+ --lip:clamp(7px,2.4vw,12px);
+ --rail:clamp(32px,min(12vw,6.4dvh),57px);
+ --foot:8px;
+ padding:max(var(--rail),env(safe-area-inset-top)) max(var(--lip),env(safe-area-inset-right)) max(var(--foot),env(safe-area-inset-bottom)) max(var(--lip),env(safe-area-inset-left));
+ background:#161311
+}
+.stage .device.pda.rig.horizontal{
+ --lip:7px;--rail:clamp(30px,10dvh,52px);
+ padding:max(var(--lip),env(safe-area-inset-top)) max(var(--foot),env(safe-area-inset-right)) max(var(--lip),env(safe-area-inset-bottom)) max(var(--rail),env(safe-area-inset-left))
+}
+.rig .rim{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;background:#171411}
+.rig.horizontal .rim{transform:rotate(-90deg) translateX(-100%)}
+.rig .rim i{position:absolute;background-image:var(--plate);background-repeat:no-repeat}
+.rig .rim i:first-child{inset:0 0 auto;height:calc(var(--rail) + 5px);box-shadow:inset 0 -4px 5px #000a}
+.rig .rim i:nth-child(2),.rig .rim i:nth-child(3){top:var(--rail);bottom:0;width:calc(var(--lip) + 6px)}
+.rig .rim i:nth-child(2){left:0}
+.rig .rim i:nth-child(3){right:0}
+.rig .rim i:last-child{inset:auto 0 0;height:var(--foot)}
+.rig .rim b{position:absolute;left:49%;top:18%;height:75%;width:38%;background:linear-gradient(178deg,#edcd9c,#c59d67);color:#302016;font:italic bold 14px/1.8 monospace;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:center;transform:rotate(-3deg)}
+.stage .rig .glass,.stage .rig .dock{position:relative;z-index:1}
+.stage .rig .glass{border-radius:9px 9px 0 0;box-shadow:0 0 0 2px #090908, inset 0 2px 6px #0004;overflow:hidden}
+.stage .rig.horizontal .glass{border-radius:9px 0 0 9px}
+.stage .device.pda.rig .dock{padding:8px;border-radius:0 0 8px 8px;box-shadow:0 2px 0 2px #090908}
+.stage .device.pda.rig.horizontal .dock{border-radius:0 8px 8px 0;box-shadow:2px 0 0 2px #090908}
+.stage .device.pda.rig .dock button[data-a]{border:1px solid color-mix(in srgb,var(--ink) 24%,transparent);box-shadow:inset 0 1px #fff2,0 2px 1px #0003}
+.stage .device.pda.rig .dock button.on{box-shadow:inset 0 -3px var(--mark)}
+.stage .device.pda.rig .dock button[data-a]:active{box-shadow:inset 0 2px 5px #0007}
+@media(max-width:370px){.stage .device.pda.rig .dock{gap:4px;padding:5px}}
+@media(max-height:340px){.stage .device.pda.rig.horizontal .dock{gap:4px;padding:4px}}

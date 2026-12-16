@@ -3,17 +3,37 @@ const boardData={}
 const plateUrls={}
 const tooling={
  ghost:{
+  rim:[[46,41,449,60],[32,120,15,765],[505,120,16,765],[47,911,446,24]],
   art:[66,264,416,306], photos:[[801,417,200,85],[801,516,200,86],[800,654,201,78]]},
  chem:{
+  rim:[[43,37,464,72],[30,140,26,648],[485,150,22,640],[65,963,420,20]],
   art:[93,349,361,384],photos:[[691,443,136,67],[683,530,151,57],[701,668,137,63]]},
  free:{
+  rim:[[48,38,423,88],[30,150,26,640],[484,145,17,642],[61,961,402,18]],
   art:[82,254,380,341],photos:[[1094,483,191,55],[1091,550,191,58],[1097,694,196,60]]},
  bandit:{
+  rim:[[46,30,445,87],[40,143,17,640],[481,149,15,635],[57,810,422,16]],
   art:[85,284,378,255],photos:[[711,438,195,67],[711,526,195,64],[711,683,195,75]]}
 }
 function imageWindow(el,[x,y,w,h]){
  el.style.backgroundSize=153600/w+'% '+102400/h+'%'
  el.style.backgroundPosition=100*x/(1536-w)+'% '+100*y/(1024-h)+'%'
+}
+function fitRim(d,spec){
+ const rim=document.createElement('div')
+ rim.className='rim'
+ rim.setAttribute('aria-hidden','true')
+ for(const rect of spec.rim){
+  const panel=document.createElement('i')
+  imageWindow(panel,rect)
+  rim.append(panel)
+ }
+ if(faction==='free'&&s.call.toUpperCase()!=='ХОРТ'){
+  const tape=document.createElement('b')
+  tape.textContent=s.call.toUpperCase()
+  rim.firstChild.append(tape)
+ }
+ d.append(rim)
 }
 function mountTerminal(d,inner){
  const spec=tooling[faction], stage=d.closest('.stage')
@@ -25,6 +45,7 @@ function mountTerminal(d,inner){
   stage.style.setProperty('--plate','url('+plateUrls[faction]+')')
  }
  d.classList.add('rig')
+ fitRim(d,spec)
  const dock=d.querySelector('.dock'),grid=d.querySelector('.bodyGrid'),top=d.querySelector('.top')
  const lcd=document.createElement('section')
  lcd.className='glass'
@@ -96,6 +117,9 @@ function mountTerminal(d,inner){
  function position(){
   const land=stage.classList.contains('land')&&innerWidth>=560
   d.classList.toggle('horizontal',land)
+  const rim=d.querySelector('.rim')
+  rim.style.width=(land?d.clientHeight:d.clientWidth)+'px'
+  rim.style.height=(land?d.clientWidth:d.clientHeight)+'px'
   d.classList.toggle('smallPanel',lcd.clientHeight<320)
   d.classList.toggle('tight',lcd.clientHeight<540||lcd.clientWidth<285)
   d.classList.toggle('micro',lcd.clientHeight<280)
