@@ -128,7 +128,7 @@ body:has(.launch),body:has(.pickAgain){background:#171615;color:#eee6d7}
  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);
  container-type:size
 }
-.stage .device.pda.rig.horizontal{flex-direction:row;padding-bottom:env(safe-area-inset-bottom,0px)}
+.stage .device.pda.rig.horizontal{flex-direction:row}
 .stage .device.pda.rig .dock{
  position:static;display:flex;flex:none;flex-direction:row;
  gap:8px;padding:10px 10px max(10px,env(safe-area-inset-bottom));
@@ -213,13 +213,20 @@ body:has(.launch),body:has(.pickAgain){background:#171615;color:#eee6d7}
  --lip:clamp(7px,2.4vw,12px);
  --rail:clamp(32px,min(12vw,6.4dvh),57px);
  --foot:8px;
- padding:max(var(--rail),env(safe-area-inset-top)) max(var(--lip),env(safe-area-inset-right)) max(var(--foot),env(safe-area-inset-bottom)) max(var(--lip),env(safe-area-inset-left));
+ --aperture:max(var(--rail),env(safe-area-inset-top)) max(var(--lip),env(safe-area-inset-right)) max(var(--foot),env(safe-area-inset-bottom)) max(var(--lip),env(safe-area-inset-left));
+ padding:var(--aperture);
  background:#161311
 }
 .stage .device.pda.rig.horizontal{
  --lip:7px;--rail:clamp(30px,10dvh,52px);
- padding:max(var(--lip),env(safe-area-inset-top)) max(var(--foot),env(safe-area-inset-right)) max(var(--lip),env(safe-area-inset-bottom)) max(var(--rail),env(safe-area-inset-left))
+ --aperture:max(var(--lip),env(safe-area-inset-top)) max(var(--foot),env(safe-area-inset-right)) max(var(--lip),env(safe-area-inset-bottom)) max(var(--rail),env(safe-area-inset-left))
 }
+.stage .device.pda.rig .modulePanel{
+ inset:var(--aperture);border-radius:9px;box-shadow:0 0 0 2px #090908,inset 0 2px 6px #0004;
+ padding-block:12px
+}
+.stage.free .rig .modulePanel .moduleChoices button{background:#edd6ac;color:#281709;border-color:#725337}
+.stage .rig .modulePanel .moduleChoices button{border-width:1px}
 .rig .rim{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;background:#171411}
 .rig.horizontal .rim{transform:rotate(-90deg) translateX(-100%)}
 .rig .rim i{position:absolute;background-image:var(--plate);background-repeat:no-repeat}
