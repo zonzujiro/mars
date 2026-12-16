@@ -30,6 +30,24 @@ assert.equal((await call('/api/content',null,{}).then(r=>r.text())).includes('pr
 assert.equal((await call('/api/editor',{...req,action:'publish',rev:2})).status,200)
 assert.equal((await call('/api/content',null,{}).then(r=>r.json())).live[item.id].body,'private')
 const publishedHome=await (await call('/')).text()
+{
+ const typography=readFileSync('dist/client/typography.css','utf8')
+ for(const family of ['Oswald','IBM Plex Sans','IBM Plex Mono']){
+  const faces=[...typography.matchAll(/@font-face\s*\{([^}]+)\}/g)].map(m=>m[1]).filter(css=>css.includes(family))
+  assert(faces.some(css=>css.includes('U+0400-045F')&&css.includes('U+0490-0491')),family+' Ukrainian alphabet')
+  assert(faces.some(css=>css.includes('U+0000-00FF')),family+' Latin alphabet')
+ }
+ for(const [,url] of typography.matchAll(/url\(["']?([^"')]+)["']?\)/g)){
+  assert.match(url,/^\/fonts\/[a-z0-9-]+\.woff2$/)
+  assert.equal(readFileSync('dist/client'+url).toString('ascii',0,4),'wOF2',url)
+ }
+ // Check both sign-in and editor responses under their inline-only style policy.
+ for(const who of [{},auth]){
+  const page=await call('/organizer',null,who)
+  assert.equal(page.status,200)
+  assert((await page.text()).includes(typography))
+ }
+}
 assert.doesNotMatch(publishedHome,/data-release=|Оновлення сайту|Попередні оновлення/)
 assert(!publishedHome.includes('editor@example.test'))
 {
@@ -181,7 +199,7 @@ for(const [css] of timelineHtml.matchAll(/<style>[\s\S]*?<\/style>/g)){
 }
 const sitemap=async()=>await (await call('/sitemap.xml')).text()
 const urls=[...(await sitemap()).matchAll(/<loc>https:\/\/mars\.kyiv\.ua([^<]+)<\/loc>/g)].map(m=>m[1]);assert.equal(urls.length,Object.keys(state.live).length+9)
-for(const path of urls){const r=await call(path);assert.equal(r.status,200,path);const html=await r.text();assert(html.includes('rel="canonical" href="https://mars.kyiv.ua'+path+'"'),path);JSON.parse(html.split('application/ld+json">')[1].split('</script>')[0])}
+for(const path of urls){const r=await call(path);assert.equal(r.status,200,path);const html=await r.text();assert(html.includes('rel="stylesheet" href="/typography.css"'),path);assert(html.includes('rel="canonical" href="https://mars.kyiv.ua'+path+'"'),path);JSON.parse(html.split('application/ld+json">')[1].split('</script>')[0])}
 assert.equal((await call('/index.html')).status,301)
 assert((await (await call('/entry-nepal')).text()).includes('Непал'))
 for(const id of ['38','note12','entry-khors.html','artifact-11',item.id]){
@@ -337,7 +355,7 @@ createServer(async(req,res)=>{
  const path=resolve('dist/client','.'+(u.pathname==='/'?'/index.html':u.pathname))
  if(!path.startsWith(resolve('dist/client')))throw Error()
  const data=readFileSync(path)
- res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html;charset=utf-8','.webp':'image/webp'})[extname(path)]||'application/octet-stream')
+ res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html;charset=utf-8','.webp':'image/webp','.woff2':'font/woff2'})[extname(path)]||'application/octet-stream')
  res.end(data)
  }catch{res.writeHead(404);res.end()}
 }).listen(port,'127.0.0.1')

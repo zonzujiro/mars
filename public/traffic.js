@@ -41,13 +41,13 @@
   }catch{}
  }
  const bar=document.createElement('div')
- bar.style.cssText='position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(92vw,580px);box-sizing:border-box;padding:16px;background:#20241e;color:#f6efdf;border:1px solid #615841;z-index:9999;font:16px/1.45 system-ui;box-shadow:0 6px 30px #0006'
+ bar.style.cssText='position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(92vw,580px);box-sizing:border-box;padding:16px;background:#20241e;color:#f6efdf;border:1px solid #615841;z-index:9999;font:16px/1.45 var(--text);box-shadow:0 6px 30px #0006'
  const info=document.createElement('div')
  bar.append(info)
  bar.append(document.createElement('br'))
  for(const [label,value] of [['Увімкнути','yes'],['Вимкнути','no'],['Закрити',null]]){
   const b=document.createElement('button')
-  b.textContent=label;b.style.cssText='background:none;color:#ffbe57;border:0;padding:0;margin:8px 22px 0 0;font:600 16px system-ui;min-height:44px;cursor:pointer'
+  b.textContent=label;b.style.cssText='background:none;color:#ffbe57;border:0;padding:0;margin:8px 22px 0 0;font:600 16px var(--text);min-height:44px;cursor:pointer'
   b.dataset.value=value||''
   b.onclick=()=>{
    bar.remove()
@@ -61,7 +61,7 @@
  }
  const settings=document.createElement('button')
  settings.textContent='Статистика відвідувань'
- settings.style.cssText='display:block;margin:8px auto;background:none;border:none;color:#c4beae;cursor:pointer;font:14px system-ui;text-decoration:underline;min-height:44px'
+ settings.style.cssText='display:block;margin:8px auto;background:none;border:none;color:#c4beae;cursor:pointer;font:14px var(--text);text-decoration:underline;min-height:44px'
  function update(){
   const enabled=storage.getItem(choice)!=='no'
   settings.textContent='Статистика відвідувань · '+(enabled?'увімкнено':'вимкнено')
