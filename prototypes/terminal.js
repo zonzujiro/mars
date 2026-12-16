@@ -170,13 +170,14 @@ function mountTerminal(d,inner){
   const list=document.createElement('section')
   list.className='records'
   list.innerHTML='<h1>'+esc(header)+'</h1>'
-  const groups=new Map()
+  const scans=new Map(),initial=new Map()
   for(const row of entries){
    const f=s.files[Number(row.dataset.a.slice(5))]
+   const groups=f[2]==='qr'?scans:initial
    const title=linkFor(f)||(f[2]==='start'?'Вступ':'Зв’язок невідомий')
    if(!groups.has(title))groups.set(title,[])
    groups.get(title).push(row)
-   row.querySelector('small').textContent=s.opened.has(f)?'Відкрито':'Нове'
+   row.querySelector('small').textContent=({IMG:'Зображення',AUD:'Аудіо',VID:'Відео',TXT:'Текст'}[f[0]]||f[0])+' · '+(s.opened.has(f)?'Відкрито':'Нове')
    const icon=row.querySelector('.icon')
    const mark={IMG:'M3 3H21V21H3ZM3 17L9 10L14 15L17 12L21 16',AUD:'M2 10V14M6 6V18M10 2V22M14 8V16M18 5V19M22 10V14',VID:'M2 5H15V19H2ZM15 10L22 6V18L15 14Z',TXT:'M4 2H15L20 7V22H4ZM8 11H16M8 15H16M8 19H13'}
    icon.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="'+(mark[f[0]]||mark.TXT)+'"/></svg>'
@@ -187,14 +188,24 @@ function mountTerminal(d,inner){
     imageWindow(photo,spec.photos[idx])
     row.prepend(photo)
    }
-   row.setAttribute('aria-label',f[1]+' · '+title+' · '+(s.opened.has(f)?'Відкрито':'Нове'))
+   row.setAttribute('aria-label',f[1]+' · '+title+' · '+row.querySelector('small').textContent)
   }
-  for(const [title,rows] of groups){
-   const label=document.createElement('h2')
-   label.textContent=title
-   list.append(label,...rows)
+  for(const groups of [scans,initial]){
+   if(groups===initial&&!groups.size)continue
+   const section=document.createElement('section')
+   section.className=groups===scans?'scanLibrary':'startLibrary'
+   section.innerHTML='<h2>'+(groups===scans?'Матеріали з QR-міток':'Матеріали на старті')+'</h2>'
+   if(!groups.size){
+    section.innerHTML+='<p>'+(s.finished?'Під час гри міток не зчитано.':'Поки що порожньо. Перепустка реєструє гравця. Щоб отримати матеріали, зчитайте ігрову мітку.')+'</p>'
+    if(!s.finished)section.insertAdjacentHTML('beforeend',go('Зчитати ігрову мітку · Демо','unlock'))
+   }
+   for(const [title,rows] of groups){
+    const label=document.createElement('h3')
+    label.textContent=title
+    section.append(label,...rows)
+   }
+   list.append(section)
   }
-  if(!entries.length)list.insertAdjacentHTML('beforeend','<p>Записів ще немає.</p>')
   const status=inner.querySelector('[role=status]')
   inner.replaceChildren(list,...rest)
   if(status)inner.prepend(status)

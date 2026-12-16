@@ -330,3 +330,8 @@ body:has(.launch),body:has(.pickAgain){background:#171615;color:#eee6d7}
 .stage.neutral .rig.horizontal.smallPanel .pageBody.onboard button{font-size:16px;padding-inline:4px}
 .stage.neutral .rig.horizontal.smallPanel .pageBody.onboard{padding-block:3px;gap:4px}
 .stage.neutral .rig.horizontal.smallPanel .pageBody.onboard h1{font-size:21px}
+.stage .rig .records section h3{color:var(--ink);font:600 16px/1.2 var(--type);margin:8px 0 4px}
+.stage .rig .records section h2{margin-top:14px;font-size:18px}
+.stage .rig .records .startLibrary{border-top:1px solid #8887;margin-top:18px}
+.stage .rig .records .scanLibrary p{margin:10px 0;line-height:1.35}
+.stage .rig.horizontal .records section h3{margin:4px 0}
