@@ -1,3 +1,11 @@
+// The fourth lane begins at the rescue marker and changes colour at the rename.
+function chronicleRails(event,rails){
+ if(event.period==='До гри 1'||event.period==='Гра 1'||event.period==='Між іграми 1 і 2')
+  return rails.filter(style=>!style.startsWith('--x:3;'))
+ if(event.period!=='Гра 2')return rails
+ return rails.map(style=>style.startsWith('--x:3;')?
+  '--x:3;--c:#bd895e;top:'+(event.id==='10'?'30px':'0')+';bottom:0':style)
+}
 function renderChronicle(events,periods,node,link,paragraphs,photo){
  const main=document.querySelector('main')
  if(events.length)document.getElementById('chronicle-index')?.remove()
@@ -25,7 +33,7 @@ function renderChronicle(events,periods,node,link,paragraphs,photo){
     row.id='e'+e.id
     row.dataset.lanes=lanes.map(n=>n===2.5?'s':Number.isInteger(n)?n:'').join('')
     const rails=e.rails||colors.map((c,i)=>'--x:'+i+';--c:'+color(i)+';top:0;bottom:0')
-    for(const style of rails){const rail=node('i','','rail');rail.style.cssText=style;row.append(rail)}
+    for(const style of chronicleRails(e,rails)){const rail=node('i','','rail');rail.style.cssText=style;row.append(rail)}
     section.append(row)
    }
    previous=minor?null:{row,order:e.order}

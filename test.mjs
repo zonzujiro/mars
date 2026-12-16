@@ -138,6 +138,13 @@ const aboutHtml=await (await call('/about')).text()
 const questions=JSON.parse(aboutHtml.split('application/ld+json">')[1].split('</script>')[0]).mainEntity
 assert.equal(questions.length,12)
 for(const q of questions)assert(aboutHtml.split('<article>')[1].includes(q.name+'</h3><p>'+q.acceptedAnswer.text))
+const railsFor=new Function(readFileSync('chronicle.js','utf8')+';return chronicleRails')()
+const fourth=id=>railsFor(state.live[id],state.live[id].rails).filter(s=>s.startsWith('--x:3;'))
+assert.deepEqual(fourth('8'),[])
+assert.deepEqual(fourth('10'),['--x:3;--c:#bd895e;top:30px;bottom:0'])
+assert.deepEqual(fourth('11'),['--x:3;--c:#bd895e;top:0;bottom:0'])
+assert.equal(fourth('16').length,2)
+assert(fourth('16')[1].includes('#b6d79b;top:30px'))
 const timelineHtml=await (await call('/timeline')).text()
 for(const [css] of timelineHtml.matchAll(/<style>[\s\S]*?<\/style>/g)){
  assert.doesNotMatch(css,/(?:^|[{},])\s*(?:strong|em|b|h2)\s*[,{]/)
