@@ -35,6 +35,63 @@ function fitRim(d,spec){
  }
  d.append(rim)
 }
+function orderDone(id){
+ return id==='shift'?s.scanned:questFiles(id).every(f=>s.opened.has(f))
+}
+function orderStatus(id){
+ const done=s.completed?s.completed.has(id):orderDone(id)
+ return done?'✓ Виконано':s.finished?'Не завершено':'● Активне'
+}
+function orderList(inner,spec){
+ inner.className+=' orderList'
+ inner.innerHTML='<h1>'+factions[faction][3]+'</h1>'
+ for(const id of knownOrders()){
+  const row=document.createElement('button')
+  row.dataset.a=id==='shift'?'quest':'briefing'
+  row.className='orderCard'
+  row.innerHTML='<i></i><span><small>'+orderStatus(id)+'</small><b>'+questLabel[id]+'</b></span>›'
+  const recent=questFiles(id).filter(f=>s.opened.has(f))
+  if(recent.length){
+   const hint=document.createElement('em')
+   hint.textContent='Відкрито · '+recent.map(f=>f[1]).join(', ')
+   row.querySelector('span').append(hint)
+  }
+  if(id==='shift')imageWindow(row.firstChild,spec.art)
+  else{
+   row.firstChild.style.backgroundImage='none'
+   row.firstChild.innerHTML='<svg viewBox="0 0 48 36" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 2H29L36 9V34H12ZM29 2V9H36M17 14H31M17 20H31M17 26H25"/></svg>'
+  }
+  inner.append(row)
+ }
+}
+function orderFiles(inner,id,spec){
+ const files=questFiles(id)
+ const block=document.createElement('section')
+ block.className='orderFiles'
+ for(const opened of [true,false]){
+  const rows=files.filter(f=>s.opened.has(f)===opened)
+  if(!opened&&!rows.length)continue
+  const group=document.createElement('section')
+  group.className=opened?'opened':'unopened'
+  group.innerHTML='<h2>'+(opened?'Відкриті матеріали':'Знайдено · ще не відкрито')+'</h2>'
+  if(!rows.length)group.insertAdjacentHTML('beforeend','<p>Ви ще не відкривали матеріалів цього завдання.</p>')
+  for(const f of rows){
+   const btn=document.createElement('button')
+   btn.dataset.a='open-'+s.files.indexOf(f)
+   const type={IMG:'Зображення',TXT:'Текст',AUD:'Аудіо',VID:'Відео'}[f[0]]||f[0]
+   btn.innerHTML='<span><small>'+esc(type)+'</small><b>'+esc(f[1])+'</b></span>›'
+   const photo=spec.photos[['IMG','AUD','VID'].indexOf(f[0])]
+   if(photo&&!f[4]){
+    const thumb=document.createElement('i')
+    imageWindow(thumb,photo)
+    btn.prepend(thumb)
+   }
+   group.append(btn)
+  }
+  block.append(group)
+ }
+ inner.append(block)
+}
 function mountTerminal(d,inner){
  const spec=tooling[faction], stage=d.closest('.stage')
  if(boardData[faction]){
@@ -63,11 +120,20 @@ function mountTerminal(d,inner){
    key.setAttribute('aria-label',label)
    key.title=label
    key.lastChild.textContent=label
-   if(['found','entry','linked'].includes(view)&&key.dataset.a==='journal')key.classList.add('on')
+   if(key.dataset.a==='quest'){
+    key.dataset.a='quests'
+    key.classList.toggle('on',['quest','quests','briefing'].includes(view))
+   }
+   if(['found','entry'].includes(view)&&key.dataset.a==='journal')key.classList.add('on')
   }
  }
+ if(view==='quests')orderList(inner,spec)
+ if(view==='briefing'){
+  inner.classList.add('orderDetail')
+  inner.innerHTML='<div class="orders"><h1>Інструктаж</h1><p>Ознайомтеся з повідомленням перед виходом.</p></div>'
+  orderFiles(inner,'brief',spec)
+ }
  if(view==='quest'){
-  const action=inner.querySelector('[data-a=linked]')
   const story=inner.querySelector('p').textContent
   inner.innerHTML='<div class="missionArt"></div><div class="orders"><h1>Зникла зміна</h1><div class="objective">'+(s.scanned?'☑':'☐')+' Знайти рацію</div><div class="objective">'+(s.scanned?'☑':'☐')+' Зчитати мітку рації</div></div>'
   imageWindow(inner.querySelector('.missionArt'),spec.art)
@@ -75,13 +141,13 @@ function mountTerminal(d,inner){
   detail.className='brief'
   detail.textContent=story
   inner.querySelector('.orders').append(detail)
-  if(action)inner.append(action)
-  else if(s.finished||s.scanned)inner.insertAdjacentHTML('beforeend',go('Журнал','journal'))
+  inner.classList.add('orderDetail')
+  orderFiles(inner,'shift',spec)
  }
- if(['journal','found','linked'].includes(view)){
+ if(['journal','found'].includes(view)){
   const entries=[...inner.querySelectorAll('button.item')]
   const rest=[...inner.querySelectorAll('button:not(.item)')]
-  const header=view==='journal'?'Польовий архів':view==='found'?'Рація · R-07':questLabel.shift
+  const header=view==='journal'?'Польовий архів':'Рація · R-07'
   const list=document.createElement('section')
   list.className='records'
   list.innerHTML='<h1>'+esc(header)+'</h1>'
@@ -91,7 +157,7 @@ function mountTerminal(d,inner){
    const title=linkFor(f)||(f[2]==='start'?'Вступ':'Зв’язок невідомий')
    if(!groups.has(title))groups.set(title,[])
    groups.get(title).push(row)
-   row.querySelector('small').remove()
+   row.querySelector('small').textContent=s.opened.has(f)?'Відкрито':'Нове'
    const icon=row.querySelector('.icon')
    const mark={IMG:'M3 3H21V21H3ZM3 17L9 10L14 15L17 12L21 16',AUD:'M2 10V14M6 6V18M10 2V22M14 8V16M18 5V19M22 10V14',VID:'M2 5H15V19H2ZM15 10L22 6V18L15 14Z',TXT:'M4 2H15L20 7V22H4ZM8 11H16M8 15H16M8 19H13'}
    icon.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="'+(mark[f[0]]||mark.TXT)+'"/></svg>'
@@ -102,7 +168,7 @@ function mountTerminal(d,inner){
     imageWindow(photo,spec.photos[idx])
     row.prepend(photo)
    }
-   row.setAttribute('aria-label',f[1]+' · '+title)
+   row.setAttribute('aria-label',f[1]+' · '+title+' · '+(s.opened.has(f)?'Відкрито':'Нове'))
   }
   for(const [title,rows] of groups){
    const label=document.createElement('h2')

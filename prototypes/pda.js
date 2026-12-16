@@ -51,7 +51,7 @@ function pda(){
  }
  if(s.saved){
   d.querySelector('.dock [data-a=quest]')?.remove()
-  if(view==='journal')inner.insertAdjacentHTML('beforeend',b('Переглянути завдання','quest','wide'))
+  if(view==='journal')inner.insertAdjacentHTML('beforeend',b('Переглянути завдання','quests','wide'))
  }
  for(const el of d.querySelectorAll('.dock button')){
   el.insertAdjacentHTML('afterbegin','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="'+keys[el.dataset.a]+'"/></svg>')

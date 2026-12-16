@@ -34,7 +34,7 @@ if(output.endsWith('MARS-Phone.html')){
   const archive=btn.hasAttribute('data-archive')
   layout=innerWidth<=1000||landscape.matches?'auto':archive?'landscape':'portrait'
   s.team=s.issued=Number(btn.dataset.demo);s.call='Хорт';joinGame()
-  s.loaded=true;s.scanned=archive;view=archive?'journal':'quest'
+  previewOrders(archive)
   $('app').hidden=false;launch.remove();draw();window.scrollTo(0,0)
   const back=document.createElement('button')
   back.className='pickAgain';back.textContent='Усі термінали';back.onclick=()=>location.reload()
@@ -48,7 +48,7 @@ if(selected){
  const team=boards.indexOf(selected)
  const demo=(mode,archive)=>src.replace("let layout='auto'","let layout='"+mode+"'")
   .replace('const defaultTeam=0','const defaultTeam='+team)
-  .replace('if(role===\'phone\'){s.built=s.released=true;s.issued=defaultTeam}',"if(role==='phone'){s.built=s.released=true;s.team=s.issued=defaultTeam;s.call='Хорт';joinGame();s.loaded=true;s.scanned="+archive+";view='"+(archive?'journal':'quest')+"'}")
+  .replace('if(role===\'phone\'){s.built=s.released=true;s.issued=defaultTeam}',"if(role==='phone'){s.built=s.released=true;s.team=s.issued=defaultTeam;s.call='Хорт';joinGame();previewOrders("+archive+")}")
  const save=(name,data)=>fs.writeFileSync(path.join(path.dirname(output),name+'.html'),data)
  for(const mode of ['portrait','landscape']){
   const page=demo(mode,mode==='landscape')
