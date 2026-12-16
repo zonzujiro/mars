@@ -1,0 +1,54 @@
+.bar:empty{display:none}
+.stage:has(.pda){background:radial-gradient(ellipse at 50% 15%,#343a37,#101314 79%);min-height:100dvh}
+.device.pda{--signal:#bbef92;--base:#101e19;--panel:#1f362a;--ink:#e0f1df;--quiet:#a4bfae;--press:#10211a;--edge:#375141;--radius:2px;--shell:#42483f;--glass:repeating-linear-gradient(transparent 0 3px,#0000000d 3px 4px),linear-gradient(115deg,#ffffff06,transparent 50%),var(--base);max-width:414px;border-radius:28px;padding:0 14px 8px;border:2px solid #151715;background:linear-gradient(90deg,#11151188,transparent 4% 96%,#06090799),linear-gradient(#ffffff12,transparent 13%,#0002 85%,#0007),var(--shell);box-shadow:inset 0 2px 2px #ffffff4f,inset 0 -3px 2px #000b,0 14px 30px #0005;font:15px/1.4 'Segoe UI',sans-serif}
+.chem .pda{--signal:#ffcb5d;--base:#191b19;--panel:#383122;--ink:#faf1ce;--quiet:#cdbc94;--edge:#564e34;--shell:#424547}
+.bandit .pda{--signal:#ff8c66;--base:#231713;--panel:#412821;--ink:#ffe9cf;--quiet:#d5aa93;--edge:#644032;--shell:#473834}
+.free .pda{--signal:#19604d;--base:#dde4c9;--panel:#c4d0b2;--ink:#152f25;--quiet:#3c5d4b;--edge:#9daa90;--press:#f1ffe9;--shell:#67634e}
+.bezel,.grip{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:13px 0;color:#e3e3d5;text-shadow:0 1px 1px black;font:700 12px Consolas,monospace;letter-spacing:2px}
+.bezel span,.grip span{font-size:10px;color:#cdcfc4}
+.bezel i,.grip i{width:13px;height:13px;border:2px solid #151816;border-radius:100%;background:linear-gradient(135deg,#67685f 42%,#171817 43% 58%,#68695d 59%);box-shadow:0 1px 1px #ffffff55}
+.vents{background:repeating-linear-gradient(90deg,#161a17 0 3px,transparent 3px 7px);height:11px;width:66px;box-shadow:0 1px #ffffff20}
+.bezel em{height:6px;width:6px;border-radius:50%;background:#b8fb88;box-shadow:0 0 6px #9dda72}
+.pda .top{gap:10px;border:4px solid #111412;border-bottom:0;border-radius:9px 9px 0 0;background:var(--signal);color:var(--press);padding:7px 11px;font:bold 13px Consolas,monospace}
+.unit{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:1px}
+.pda .status{font-size:11px}.pda .status i{display:inline-block;width:21px;height:10px;vertical-align:middle;border:1px solid;padding:1px;background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 4px) content-box}
+.pda .bodyGrid{border:4px solid #111412;border-top:0;border-radius:0 0 9px 9px;background:var(--glass);overflow:hidden}
+.pda .readout{padding:13px 16px;border-bottom:1px solid var(--edge);color:var(--signal);background:linear-gradient(90deg,color-mix(in srgb,var(--signal) 7%,transparent) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--signal) 7%,transparent) 1px,transparent 1px);background-size:17px 17px}
+.pda .channel,.pda .station{font:600 12px/1.4 Consolas,monospace;text-transform:uppercase;letter-spacing:.7px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;color:var(--signal)}
+.pda .instrument{display:block;width:100%;height:97px;margin:6px auto;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--signal) 22%,transparent))}
+.pda .subject{font:700 18px/1.15 Consolas,monospace;letter-spacing:1px;text-transform:uppercase;overflow-wrap:anywhere}
+.pda .inner,.free .pda .inner{background:none;padding:16px}
+.stage .pda h1,.stage .pda h2{font:700 22px/1.15 Consolas,monospace;text-transform:uppercase;letter-spacing:-.5px;color:var(--ink)}
+.pda .inner label{font:600 13px Consolas,monospace;text-transform:uppercase}
+.pda .inner input{font:18px Consolas,monospace;margin-top:7px;color:var(--ink);border:1px solid var(--signal);border-radius:0}
+.pda input::placeholder{color:var(--quiet)}
+.pda .inner .primary{font:700 15px Consolas,monospace;text-transform:uppercase;box-shadow:none;border-radius:2px}
+.pda .inner .primary:before{content:'▶  '}
+.pda .inner p.space{margin:12px 0 0;line-height:1.25}
+.pda .inner small{font-size:13px}
+.stage .pda .dock{gap:7px;background:none;border:0;padding:12px 0 6px}
+.stage .pda .dock button{background:linear-gradient(#454944,#252827);border:1px solid #101210;border-radius:7px;box-shadow:inset 0 1px #ffffff38,0 3px #111411,0 4px #ffffff30;min-width:0;display:grid;place-items:center;gap:4px;font:600 11px/1.2 'Segoe UI',sans-serif;padding:9px 1px;color:#e5e6dc}
+.stage .pda .dock button.on{background:linear-gradient(#202420,#383e37);color:#ffd18a;box-shadow:inset 0 2px 3px #0009,0 1px #fff3}
+.stage .pda .dock button[data-a=scan]{background:linear-gradient(#edaf56,#d7832d);color:#251e16}
+.stage .pda .dock button:active{transform:translateY(2px)}
+.utility{text-align:center}.utility button{color:#d4d6ce;border:none;background:none;font-size:13px}
+@media(min-width:560px){
+ .land .device.pda{max-width:896px;height:450px;display:grid;grid-template-columns:minmax(0,1fr) 94px;grid-template-rows:auto auto minmax(0,1fr);padding:0 14px 14px}
+ .land .pda .bezel{grid-column:1/-1;padding:9px 0}.land .pda .top,.land .pda .bodyGrid{grid-column:1}
+ .land .pda .readout{display:flex;flex-direction:column;justify-content:space-between;min-width:0;border:0;border-right:1px solid var(--edge);overflow:auto}
+ .land .pda .instrument{height:auto;min-height:52px}
+ .land .pda .dock,.land .pda .grip{grid-column:2;grid-row:2/4;display:flex;flex-direction:column;padding:0 0 3px 10px;gap:8px}
+ .land .pda .dock button{width:100%;align-content:center;padding:2px}
+ .land .grip span{writing-mode:vertical-rl}
+ .land .pda:not(:has(.dock)){grid-template-columns:minmax(0,1fr) 34px}
+}
+@media(max-width:559px){
+ .stage:has(.pda){padding:0}.device.pda{border-radius:16px;padding-inline:9px;min-height:96dvh}
+ .pda .bezel{padding:10px 2px}.pda .instrument{height:80px}
+ .stage .pda .dock{gap:4px}.stage .pda .dock button{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:560px){
+ .stage:has(.pda){padding:0}.land .device.pda{height:100dvh;max-width:none;padding:0 8px 9px;border-radius:14px;grid-template-columns:minmax(0,1fr) 80px}
+ .land .pda .bezel{padding:5px 0}.land .pda .inner{padding:10px 13px}.land .pda .dock{gap:5px;padding-left:6px}
+ .land .pda .inner h2{font-size:17px}.land .pda .inner p{font-size:14px}
+}
