@@ -97,7 +97,7 @@ function pda(){
   inner.querySelector('.station')?.remove()
   if(!s.finished)inner.querySelector('[data-a=scan]')?.remove()
  }
- if(s.joined&&s.team!=null&&d.closest('.stage').classList.contains(faction)){
+ if(d.closest('.stage').classList.contains(faction)){
   mountTerminal(d,inner)
  }else{
   fitObserver=new ResizeObserver(()=>fitDisplay(d))

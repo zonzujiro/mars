@@ -62,7 +62,7 @@ function renderRoute(){
  (s.requested&&!s.approved&&!s.returned?demoButton('Демо · Схвалено','approve')+demoButton('Демо · На доопрацювання','reject'):'')+
  '</section><footer>Усі QR, передача, мережа й сайт імітуються. '+(persistent?'Дані демо залишаються в цьому браузері. «Нова сесія» стирає їх.':'Сховище недоступне. Прогрес діє до перезавантаження.')+'</footer>'
  if(view==='manual'&&$('passcode'))$('passcode').placeholder=codes[s.issued]
- if($('issuedPass'))$('issuedPass').onchange=e=>{s.issued=Number(e.target.value);renderRoute()}
+ if($('issuedPass'))$('issuedPass').onchange=e=>{s.issued=Number(e.target.value);draw()}
  $('previewTeam')?.remove()
  if(role==='phone'){
   const utility=document.querySelector('.utility')

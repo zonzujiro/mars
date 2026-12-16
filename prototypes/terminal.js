@@ -30,7 +30,7 @@ function fitRim(d,spec){
  }
  if(faction==='free'&&s.call.toUpperCase()!=='ХОРТ'){
   const tape=document.createElement('b')
-  tape.textContent=s.call.toUpperCase()
+  tape.textContent=s.call.toUpperCase()||'M.A.R.S.'
   rim.firstChild.append(tape)
  }
  d.append(rim)
@@ -111,7 +111,17 @@ function mountTerminal(d,inner){
  grid.querySelector('.panorama').remove()
  grid.className='liveArea'
  inner.className='pageBody'
- top.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+factions[faction][9]+'"/></svg><span>'+teams[previewTeam??s.team].toUpperCase()+'</span><strong>'+esc(s.call.toUpperCase())+'</strong><time class="pdaTime"></time>'
+ const title=s.team==null&&s.issued==null?'M.A.R.S.':factions[faction][0].toUpperCase()
+ top.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+factions[faction][9]+'"/></svg><span>'+title+'</span><strong>'+esc(s.joined?s.call.toUpperCase():'ДЕМО')+'</strong><time class="pdaTime"></time>'
+ if(!s.loaded){
+  inner.classList.add('onboard')
+  if(view==='register'&&s.team==null){
+   inner.querySelector('.eyebrow').textContent='Перепустка організатора'
+   inner.querySelector('.eyebrow').insertAdjacentHTML('afterend','<h1>'+esc(s.title)+'</h1>')
+   inner.querySelector('.space')?.remove()
+  }
+  inner.insertAdjacentHTML('afterbegin','<div class="missionArt"></div>')
+ }
  pdaClock()
  if(dock){
   const labels={quest:factions[faction][3],scan:'Сканер',journal:'Журнал',modules:'Модулі'}
