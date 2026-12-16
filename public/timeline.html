@@ -147,8 +147,53 @@ body:has(dialog[open]){overflow:hidden}
 .node strong::before{content:"";position:absolute;inset:-20px 0 100%}
 .node em,.node b{z-index:1}
 dialog .note-art{display:block;width:100%;height:clamp(100px,23vh,190px);object-fit:cover;margin:18px 0}
-</style><div class="mast" id="top"><a class="brand" href="index.html"><span class="brand-mark">▥</span> М.А.Р.С.</a><nav aria-label="Розділи сайту"><a class="current" href="timeline.html">Хроніка</a><a href="factions.html">Фракції</a><a href="map.html">Мапа</a><a href="artifacts.html">Артефакти</a><a href="rules.html">Правила</a><a href="encyclopedia.html">Енциклопедія</a></nav></div><header><h1>Хроніка Сектору</h1></header><div id="dock"><button id="extras" role="switch" aria-checked="true"><svg class="story-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>Історії Сектору</button><div id="keys" role="group" aria-label="Підсвітити події фракції"><button aria-pressed="false" style="--c:#ff8877">Хіміки</button><button aria-pressed="false" style="--c:#70b8ff">Привиди</button><button aria-pressed="false" style="--c:#eac076">Бандити</button><button aria-pressed="false" style="--c:#b6d79b">Вільні</button></div></div><main></main><div id="tip" hidden></div><footer><div class="wrap utility-row"><a class="brand" href="index.html">М.А.Р.С.</a><a href="#top">До початку ↑</a></div></footer><script>
+</style><div class="mast" id="top"><a class="brand" href="index.html"><span class="brand-mark">▥</span> М.А.Р.С.</a><nav aria-label="Розділи сайту"><a class="current" href="timeline.html">Хроніка</a><a href="factions.html">Фракції</a><a href="map.html">Мапа</a><a href="artifacts.html">Артефакти</a><a href="rules.html">Правила</a><a href="encyclopedia.html">Енциклопедія</a></nav></div><header><h1>Хроніка Сектору</h1></header><div class="modes" role="group" aria-label="Вигляд хроніки" hidden><button>Схема</button><button>Стрічка</button></div><div id="dock"><button id="extras" role="switch" aria-checked="true"><svg class="story-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>Історії Сектору</button><div id="keys" role="group" aria-label="Підсвітити події фракції"><button aria-pressed="false" style="--c:#ff8877">Хіміки</button><button aria-pressed="false" style="--c:#70b8ff">Привиди</button><button aria-pressed="false" style="--c:#eac076">Бандити</button><button aria-pressed="false" style="--c:#b6d79b">Вільні</button></div></div><main></main><div id="tip" hidden></div><footer><div class="wrap utility-row"><a class="brand" href="index.html">М.А.Р.С.</a><a href="#top">До початку ↑</a></div></footer><script>
 const all=s=>Array.from(document.querySelectorAll(s)),rows=all('.row'),keys=all('#keys button')
+const jump=document.createElement('select')
+jump.setAttribute('aria-label','Перейти до періоду')
+const headings=all('main section h2[id]')
+for(const h of headings)jump.add(new Option(h.id.startsWith('between')?h.querySelector('small').textContent:h.firstChild.textContent,h.id))
+jump.onchange=()=>{
+ const target=document.getElementById(jump.value)
+ history.replaceState(null,'','#'+target.id)
+ target.scrollIntoView({behavior:"instant"})
+}
+document.querySelector('#dock').prepend(jump)
+function currentPeriod(){
+ const bottom=document.querySelector('#dock').getBoundingClientRect().bottom+24
+ const h=headings.filter(el=>!el.parentElement.hidden&&el.getBoundingClientRect().top<=bottom).at(-1)||headings.find(el=>!el.parentElement.hidden)
+ if(h)jump.value=h.id
+}
+window.addEventListener('scroll',currentPeriod,{passive:true})
+const modes=all('.modes button')
+function syncFeed(){
+ const list=document.body.classList.contains('list-mode')
+ for(const [i,h] of headings.entries()){
+  const chapter=h.parentElement
+  chapter.hidden=false
+  const empty=list&&![...chapter.querySelectorAll('.read-event')].some(el=>getComputedStyle(el).display!=='none')
+  chapter.hidden=empty
+  jump.options[i].hidden=empty
+  jump.options[i].disabled=empty
+ }
+ all('.read-event audio').forEach(a=>{if(!a.closest('details').getClientRects().length)a.pause()})
+ currentPeriod()
+}
+function viewMode(list){
+ document.body.classList.toggle('list-mode',list)
+ syncFeed()
+ document.querySelector('#keys').setAttribute('aria-label',list?'Фільтр за фракцією':'Підсвітити події фракції')
+ modes.forEach((b,i)=>b.setAttribute('aria-pressed',i===Number(list)))
+}
+document.querySelector('.modes').hidden=false
+modes.forEach((b,i)=>b.onclick=()=>{
+ viewMode(Boolean(i))
+ try{localStorage.setItem('mars:view',String(i))}catch{}
+})
+let preferred
+try{preferred=localStorage.getItem('mars:view')}catch{}
+if(new URLSearchParams(location.search).get('view')==='feed')preferred='1'
+viewMode(!/^#(story|note|e\d)/.test(location.hash)&&(preferred==null?matchMedia('(max-width:680px)').matches:preferred==='1'))
 // Keep the title and marker together when the outer lane has too little room.
 const layout=new ResizeObserver(entries=>{
  for(const {target} of entries){
@@ -175,7 +220,9 @@ function hideTip(){
 extras.onclick=()=>{
  const off=extras.getAttribute('aria-checked')==='true'
  extras.setAttribute('aria-checked',!off)
+ document.body.classList.toggle('hide-stories',off)
  dots.forEach(dot=>dot.hidden=off)
+ syncFeed()
  hideTip()
 }
 all('.minor,.node').forEach(dot=>{
@@ -233,6 +280,8 @@ window.addEventListener('scroll',hideTip)
 window.addEventListener('resize',hideTip)
 function highlight(i){
  dots.forEach(dot=>dot.classList.toggle('muted',i>=0&&!dot.dataset.lane.includes(i)))
+ all('.read-event').forEach(el=>el.classList.toggle('quiet',i>=0&&!el.dataset.lanes.split(',').includes(String(i))))
+ syncFeed()
  focusLane=i
  keys.forEach((k,j)=>{k.classList.toggle('dim',i>=0&&j!==i);k.setAttribute('aria-pressed',j===i)})
  rows.forEach(r=>r.classList.toggle('dim',i>=0&&r.dataset.lanes&&!r.dataset.lanes.includes(i)))
@@ -245,7 +294,7 @@ function dismiss(){
  if(location.hash===('#'+active.id))history.replaceState(null,'',location.href.split('#')[0])
  active=null
  document.body.style.overflow=''
- all('.mast,header,#dock,main,footer').forEach(el=>el.inert=false)
+ all('.mast,header,.modes,#dock,main,footer').forEach(el=>el.inert=false)
  restoring=true
  origin.focus({preventScroll:true})
  restoring=false
@@ -255,7 +304,7 @@ function show(a){
  active=document.querySelector(a.hash);window.marsOpen?.(active.id)
  active.style.display='flex'
  document.body.style.overflow='hidden'
- all('.mast,header,#dock,main,footer').forEach(el=>el.inert=true)
+ all('.mast,header,.modes,#dock,main,footer').forEach(el=>el.inert=true)
  active.querySelector('article').scrollTop=0
  active.querySelector('.close').focus({preventScroll:true})
 }
@@ -276,4 +325,6 @@ function fromHash(){
 }
 window.addEventListener('hashchange',fromHash)
 fromHash()
+if(headings.some(h=>'#'+h.id===location.hash))document.getElementById(location.hash.slice(1)).scrollIntoView({behavior:"instant"})
+currentPeriod()
 </script></html>

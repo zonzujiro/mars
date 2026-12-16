@@ -27,7 +27,8 @@ if(Object.hasOwn(routes,section))location.replace(routes[section]+'.html');
         <div class="hero-copy">
           <p class="kicker"><span></span> Страйкбольна рольова гра</p>
           <h1 id="hero-title">Закритий<br>сектор<span class="period">.</span></h1>
-          <p class="hero-desc">Після аварії ізольована промзона стала територією чотирьох фракцій. Тут виконують завдання, торгують знахідками й вирішують, кому довіряти.</p>
+          <p class="hero-desc">Після аварії промзону відрізали від світу. Ви обираєте одну з чотирьох фракцій, виконуєте завдання й домовляєтеся з іншими гравцями. Від ваших рішень залежить, що станеться в наступній грі.</p>
+          <nav class="start-path" aria-label="Перша гра"><a href="#first-game">Як проходить гра</a><a href="/factions">Обрати фракцію</a><a href="/rules">Правила</a></nav>
           <section class="radio-section" id="radio" aria-labelledby="radio-title">
             <h2 id="radio-title">Сектор FM</h2>
             <div class="radio-playback">
@@ -51,6 +52,27 @@ if(Object.hasOwn(routes,section))location.replace(routes[section]+'.html');
           <video id="cover-loop" data-src="./assets/cover-anomaly-loop.mp4" muted loop playsinline preload="none" aria-hidden="true" hidden></video>
           <button class="button media-toggle cover-toggle" id="cover-toggle" type="button" aria-label="Відтворити анімацію обкладинки" hidden><span aria-hidden="true"></span></button>
         </div>
+      </div>
+    </section>
+    <section class="wrap first-game" id="first-game" aria-labelledby="first-title">
+      <div class="encounter">
+        <div class="key-scene">
+          <h2 id="first-title">Вперше в Секторі?</h2>
+          <p>В ангарі ви знаходите ключ від лабораторії. У рації тріск. Хтось чув, як ви відчинили двері.</p>
+        </div>
+        <div class="receiver">
+          <h3>Кого викличете по рації?</h3>
+          <div class="base-picker" role="group" aria-label="Фракції Сектору">
+            <a style="--team:#ff8877" href="/entry-chemist#dress" data-base="Цитадель" data-line="Зразки вціліли?" data-reply="А журнал є? Подивимось, чому вони зупинились. Може, до ліків їм одного кроку забракло." data-story="Ми знаємо, чим ризикуємо. Але як пояснити людині, яка чекає на ліки, що ми мали шанс і навіть не спробували?">Хіміки</a>
+            <a style="--team:#70b8ff" href="/entry-ghost#dress" data-base="Адмінка" data-line="Що там у журналі?" data-reply="Якщо є прізвища, зачитай. Знайдемо тих, хто це затіяв, і з’ясуємо, кому ще загрожує небезпека." data-story="Привиди йдуть по сліду до кінця, щоб уберегти людей від наслідків дослідів М.А.Р.С. Джерело загрози беруть під контроль, а якщо треба — знищують.">Привиди</a>
+            <a style="--team:#eac076" href="/entry-bandits#dress" data-base="Бар на Околицях" data-line="Скільки хочеш за ключ?" data-reply="У Барі вже двоє питають про ті двері. Приходь увечері, хай поторгуються." data-story="Троє колишніх Привидів заснували Бандитів. У Лиса свої правила — грабувати багатих і роздавати бідним. Тобто собі.">Бандити</a>
+            <a style="--team:#b6d79b" href="/entry-free#dress" data-base="Маяк" data-line="Тобі компанія потрібна?" data-reply="Я знаю коротку дорогу від Маяка. Підемо разом — знахідки навпіл. Хочеш сам — тримай мапу." data-story="Вільні тримаються за свою незалежність. На Маяку немає командира. З ким іти й кому довіряти, кожен вирішує сам.">Вільні</a>
+          </div>
+          <div class="base-info" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="next-game"><p><strong>Хочете зіграти?</strong> Як зареєструватися, дивіться в анонсі конкретної гри. Умови щоразу можуть змінюватися.</p>
+        <nav aria-label="Перед грою"><a href="/about">Про гру й FAQ</a><a href="/rules">Правила</a><a href="/map">Мапа</a></nav>
       </div>
     </section>
     <section class="wrap recent"><div class="result">

@@ -67,6 +67,62 @@ function renderChronicle(events,periods,node,link,paragraphs,photo){
     if(e.photo||e.img){const img=node('img','','scene');img.src=e.photo||e.img;img.alt='';article.append(img)}
     article.append(body)
    }
+   const item=node('details','','read-event'+(minor?' read-story':''))
+   item.dataset.lanes=lanes.join(',')
+   item.style.setProperty('--accent',first===last?color(first):'#edbc70')
+   const summary=node('summary'),graph=node('div','','branches')
+   graph.setAttribute('aria-hidden','true')
+   for(const style of chronicleRails(e,e.rails||colors.map((c,i)=>'--x:'+i+';--c:'+color(i)+';top:0;bottom:0'))){
+    const line=node('i')
+    line.style.cssText=style
+    graph.append(line)
+   }
+   if(first!==last){
+    const join=node('b')
+    join.style.cssText='--x:'+first+';width:'+((last-first)*16)+'px;background:'+gradient
+    graph.append(join)
+   }
+   for(const n of lanes){
+    const point=node('em','',n===1.5?'sector-mark':'')
+    point.style.cssText='--x:'+n+';--c:'+color(n)
+    if(e.kind==='story')point.classList.add('square')
+    graph.append(point)
+   }
+   const label=node('div','','event-label')
+   const metaLabel=node('small')
+   if(minor)metaLabel.append(dot.querySelector('svg').cloneNode(true))
+   e.groups.forEach((g,i)=>{
+    if(i)metaLabel.append(' · ')
+    const name=node('span',g)
+    name.style.color=g==='Дикі'?'#d8a77e':color(lane(g))
+    metaLabel.append(name)
+   })
+   label.append(metaLabel,node('strong',e.title))
+   if(!minor){
+    const lead=e.body.split('\n')[0]
+    label.append(node('p',lead.length>120?lead.slice(0,120).replace(/\s+\S*$/,'')+'…':lead))
+    if(e.photo||e.img){
+     const pic=node('img')
+     pic.alt='';pic.loading='lazy';pic.src=e.photo||e.img
+     summary.append(pic)
+    }
+   }
+   summary.append(label)
+   const full=node('div','','event-full')
+   summary.prepend(graph)
+   item.append(summary,full)
+   item.ontoggle=()=>{
+    if(!item.open){full.querySelectorAll('audio').forEach(a=>a.pause());return}
+    if(full.childElementCount)return
+    window.marsOpen?.(box.id)
+    const copy=paragraphs(e)
+    full.append(...copy)
+    recordings(e,copy)
+    const more=node('a','Сторінка події')
+    more.href='/event-'+encodeURIComponent(e.id)
+    full.append(more)
+   }
+   section.append(item)
    row.append(dot);document.body.append(box)
    const meta=[between&&caption,period.id,e.meta,!between&&caption.match(/\d{2}\.\d{2}\.\d{4}/)?.[0],e.groups.join(' / ')].filter(Boolean).join(' · ')
    body.append(node('small',meta))

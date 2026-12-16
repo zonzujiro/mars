@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,statSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {resolve,extname} from 'node:path'
 const worker=(await import('./dist/server/index.js')).default
@@ -29,6 +29,9 @@ assert.equal((await call('/api/editor',req)).status,409)
 assert.equal((await call('/api/content',null,{}).then(r=>r.text())).includes('private'),false)
 assert.equal((await call('/api/editor',{...req,action:'publish',rev:2})).status,200)
 assert.equal((await call('/api/content',null,{}).then(r=>r.json())).live[item.id].body,'private')
+const publishedHome=await (await call('/')).text()
+assert.doesNotMatch(publishedHome,/data-release=|Оновлення сайту|Попередні оновлення/)
+assert(!publishedHome.includes('editor@example.test'))
 {
  const getState=()=>call('/api/editor').then(r=>r.json())
  let s=await getState()
@@ -124,6 +127,14 @@ for(const [id,row] of Object.entries(snapshot.live)){
   assert.deepEqual({...actual,format:undefined,body:row.body},{...row,format:undefined})
   const normalized=t=>t.replace(/[\s.:]/g,'')
   let text=actual.body
+  if(['entry-ghost.html','entry-chemist.html'].includes(id)){
+   const previous=plan[id][1].map(c=>typeof c==='string'?c:row.body.slice(...c))
+   const ghost=id.includes('ghost')
+   assert(actual.body.includes(ghost?'беруть її джерело під контроль':'Чому ми продовжуємо досліди'))
+   for(const [i,line] of previous.entries())if(!(ghost?[4,6,7]:[6]).includes(i))assert(actual.body.includes(line))
+   assert.deepEqual(actual.body.split('\n').map(l=>l.length),actual.format.map(([,runs])=>runs.reduce((n,[len])=>n+len,0)))
+   text=previous.join('\n')
+  }
   for(const cut of plan[id][1])if(typeof cut==='string')text=text.replace(cut+'\n','')
   assert.equal(normalized(text),normalized(id==='30'?row.body.replace('Головне управління МСОП наказало','МСОП надав наказ'):row.body))
  }else assert.deepEqual(actual,row)
@@ -145,7 +156,26 @@ assert.deepEqual(fourth('10'),['--x:3;--c:#bd895e;top:30px;bottom:0'])
 assert.deepEqual(fourth('11'),['--x:3;--c:#bd895e;top:0;bottom:0'])
 assert.equal(fourth('16').length,2)
 assert(fourth('16')[1].includes('#b6d79b;top:30px'))
+const previewHome=await (await call('/')).text()
+assert(previewHome.includes('href="#first-game">Як проходить гра'))
+assert(previewHome.includes('Вперше в Секторі?'))
+assert.equal(previewHome.match(/data-story="[^"]+"/g)?.length,4)
+for(const [,path] of previewHome.matchAll(/href="([^"]+)#dress" data-base/g)){
+ const article=await (await call(path)).text()
+ assert(article.includes('id="dress"'),path)
+}
+assert(!previewHome.includes('Знайомство із Сектором'))
+assert(previewHome.includes('в анонсі конкретної гри'))
+const ghosts=await (await call('/entry-ghost')).text()
+assert(ghosts.includes('У хроніці')&&ghosts.includes('/event-10')&&ghosts.includes('/entry-nepal'))
+assert.equal(ghosts.match(/<h3>Гра 2<\/h3>/g)?.length,1)
+assert(ghosts.includes('episode side-story')&&ghosts.includes('class="journey" style="--ink:#70b8ff"'))
+assert(!ghosts.includes('/event-16"'))
 const timelineHtml=await (await call('/timeline')).text()
+assert(timelineHtml.includes('Вигляд хроніки'))
+assert(timelineHtml.includes('Стрічка')&&timelineHtml.includes('Перейти до періоду'))
+new Function(timelineHtml.split('<script>').at(-1).split('</script>')[0])
+assert(timelineHtml.includes('header,.modes,#dock'))
 for(const [css] of timelineHtml.matchAll(/<style>[\s\S]*?<\/style>/g)){
  assert.doesNotMatch(css,/(?:^|[{},])\s*(?:strong|em|b|h2)\s*[,{]/)
 }
@@ -282,12 +312,26 @@ files.clear()
 if(process.argv.includes('--serve')){
 const port=Number(process.env.MARS_TEST_PORT||36782)
 const origin='http://127.0.0.1:'+port
+for(const alias of (process.env.MARS_PREVIEW_ALIASES||'').split(',').filter(Boolean).map(Number)){
+ createServer((req,res)=>{
+  res.writeHead(307,{Location:origin+req.url,'Cache-Control':'no-store'})
+  res.end()
+ }).listen(alias,'127.0.0.1')
+}
 createServer(async(req,res)=>{
+ res.setHeader('Cache-Control','no-store')
  try{
  const chunks=[];for await(const chunk of req)chunks.push(chunk)
  const u=new URL(req.url,origin)
+ if(u.pathname==='/phone'){
+  res.setHeader('Content-Type','text/html;charset=utf-8')
+  res.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>М.А.Р.С. · Мобільна хроніка</title><style>body{margin:0;display:grid;place-items:center;height:100dvh;background:#080a09}iframe{width:min(390px,100vw);height:min(844px,100dvh);border:0;outline:1px solid #434339}</style><iframe title="Хроніка" src="/timeline?view=feed#game-4"></iframe>')
+  return
+ }
  if(!extname(u.pathname)||['.html','.xml','.txt'].includes(extname(u.pathname))&&!['/games.html'].includes(u.pathname)||u.pathname.startsWith('/api/')||u.pathname.startsWith('/media/')||u.pathname==='/organizer'){
- const r=await worker.fetch(new Request(u,{method:req.method,headers:{...req.headers,...(req.headers['x-public']?{}:auth)},body:chunks.length?Buffer.concat(chunks):undefined}),env)
+ const revision=statSync('dist/server/index.js').mtimeMs
+ const current=(await import('./dist/server/index.js?build='+revision)).default
+ const r=await current.fetch(new Request(u,{method:req.method,headers:{...req.headers,...(req.headers['x-public']?{}:auth)},body:chunks.length?Buffer.concat(chunks):undefined}),env)
  res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));return
  }
  const path=resolve('dist/client','.'+(u.pathname==='/'?'/index.html':u.pathname))

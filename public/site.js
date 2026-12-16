@@ -320,3 +320,38 @@ function setupCoverMotion(video, button) {
 setupCoverMotion(get("cover-loop"), get("cover-toggle"));
 
 }
+
+{
+ const picker=document.querySelector('.base-picker')
+ if(picker){
+  const info=document.querySelector('.base-info')
+  for(const link of [...picker.children]){
+   const button=document.createElement('button')
+   button.type='button'
+   button.style.cssText=link.style.cssText
+   button.textContent=link.textContent
+   button.setAttribute('aria-pressed','false')
+   const panel=document.createElement('div')
+   panel.style.cssText=link.style.cssText
+   const signal=document.createElement('b')
+   signal.textContent=link.textContent+' / '+link.dataset.base
+   const voice=document.createElement('blockquote')
+   const line=link.dataset.line
+   voice.textContent='«'+line+(/[?!]$/.test(line)?' ':'. ')+link.dataset.reply+'»'
+   const story=document.createElement('p')
+   story.textContent=link.dataset.story
+   const historyLink=document.createElement('a')
+   historyLink.href=link.pathname
+   historyLink.textContent='Історія фракції'
+   link.textContent='Дрескод'
+   panel.append(signal,voice,story,historyLink,link.cloneNode(true))
+   info.append(panel)
+   button.onclick=()=>{
+    for(const other of picker.children)other.setAttribute('aria-pressed',String(other===button))
+    for(const other of info.children)other.inert=other!==panel
+   }
+   link.replaceWith(button)
+  }
+  picker.firstElementChild.click()
+ }
+}

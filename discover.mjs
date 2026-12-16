@@ -10,7 +10,7 @@ const intro=[
 ]
 const faq=[
  ['З чого почати, якщо я вперше в Секторі?','Перегляньте правила й описи фракцій. Коли визначитеся з угрупованням, перевірте його дрескод і знайдіть на мапі свою базу та Бар. Щоб дізнатися, що відбувається зараз, почніть з останніх подій у хроніці.','/rules#section-1','Як влаштована гра'],
- ['Як зареєструватися на гру?','Реєстрацію проводять організатори окремо від сайту. Дату збору, місце зустрічі та умови участі уточнюйте в них перед конкретною грою.'],
+ ['Як зареєструватися на гру?','Порядок реєстрації може змінюватися від гри до гри. Перевірте анонс тієї гри, на яку хочете потрапити.'],
  ['Які є фракції й де їхні бази?','Привиди базуються в Адмінці, Хіміки — у Цитаделі, Бандити — в Барі на Околицях, а Вільні — на Маяку. Там же, на базі Вільних, працює Мобільна наукова експедиція.','/factions','Історія та дрескод фракцій'],
  ['Що означають кольори на мапі?','Зеленим позначено бази фракцій, жовтим — ігрову територію. У червону зону заходити заборонено. Мапу можна збільшити на телефоні або завантажити у форматі PDF для друку.','/map','Мапа Сектору'],
  ['Де шукати інформацію про завдання?','У Барі Лиса зазвичай можна зустріти Інформатора. Підказки трапляються й у сховках. Документ, ключ або частина мапи можуть підказати, де продовжити пошуки.','/encyclopedia','Енциклопедія Сектору'],
@@ -35,6 +35,25 @@ function metadata(page,path,name,desc,details={},img){
  const graph={'@context':'https://schema.org','@type':'WebPage',url,name,description,inLanguage:'uk',isPartOf:{'@type':'WebSite',name:'М.А.Р.С.',url:rootURL+'/'},...details}
  const head='<title>'+esc(name)+' · М.А.Р.С.</title><link rel="canonical" href="'+esc(url)+'"><meta name="description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:title" content="'+esc(name)+'"><meta property="og:description" content="'+esc(description)+'">'+(img?'<meta property="og:image" content="'+esc(new URL(img,rootURL).href)+'">':'')+'<script type="application/ld+json">'+JSON.stringify(graph).replaceAll('<','\\u003c')+'</script>'
  return page.replace(/<title>.*?<\/title>/,()=>head)
+}
+function eventTrail(events,focus){
+ if(!events.length)return ''
+ const colors={'Привиди':'#70b8ff','Хіміки':'#ff8877','Бандити':'#eac076','Вільні':'#b6d79b','Дикі':'#bd895e','Спокій':'#c6a7e9'}
+ const tint=g=>Object.hasOwn(colors,g)?colors[g]:'#efbc70'
+ const book='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>'
+ const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
+ const chapters=Object.entries(Object.groupBy(events,e=>e.period)).map(([period,items])=>{
+  const cards=items.map(e=>{
+   const minor=e.kind==='minor',img=e.photo||e.img
+   const groups=(e.groups||[]).filter(g=>g!==focus).map(g=>'<span style="color:'+tint(g)+'">'+escapeText(g)+'</span>').join(' · ')
+   const art=!minor&&img?'<img loading="lazy" alt="" src="'+escapeText(img)+'">':''
+   return '<a class="episode'+(minor?' side-story':'')+'" href="'+escapeText(route(e))+'">'+
+    '<i aria-hidden="true">'+(minor?book:'')+'</i>'+art+'<div><strong>'+escapeText(e.title)+'</strong>'+
+    (groups?'<small>'+groups+'</small>':'')+'</div>'+arrow+'</a>'
+  }).join('')
+  return '<section class="chapter"><h3>'+escapeText(period)+'</h3>'+cards+'</section>'
+ })
+ return '<section class="journey" style="--ink:'+tint(focus)+'"><h2>У хроніці</h2>'+chapters.join('')+'</section>'
 }
 async function discover(request,env,ctx){
  const url=new URL(request.url),path=url.pathname.replace(/\/$/,'').replace(/\.html$/,'')||'/'
@@ -65,9 +84,16 @@ async function discover(request,env,ctx){
   const links=o=>[...(o.links||[]),...(o.inline||[]).map(a=>a[0])]
   const related=e?rows.filter(o=>o!==e&&(links(e).includes(o.id)||links(o).includes(e.id))):[]
   const img=e?.photo||e?.img
-  const body=e?renderBody(e,id=>live[id]?Object.assign(element('a'),{href:route(live[id])}):null,{createElement:element}).join('')+(e.properties?'<p>'+esc(e.properties)+'</p>':'')+(e.dress?'<h2 id="dress">Дрескод</h2><p>'+esc(e.dress)+'</p>':'')+(e.extra||'')+(e.audio||[]).map(a=>'<p class="fallback">'+esc(a.title)+'</p><audio controls preload="none" src="'+esc(a.src)+'"></audio>').join('')+(e.source?'<small>'+esc(e.source)+'</small>':''):aboutBody()
-  const aside=e?related.map(anchor).join(''):'<a href="/rules">Правила</a><a href="/factions">Фракції</a><a href="/map">Мапа</a><a href="/timeline">Хроніка</a>'
-  const markup='<article><div class="kicker">'+esc(e?.groups?.join(' · ')||cat)+'</div><h1>'+esc(name)+'</h1>'+(img?'<img style="max-width:100%;max-height:420px" src="'+esc(img)+'" alt="'+esc(name)+'">':'')+body+(e?.artifact?'<p><a href="/artifacts#'+esc(e.id)+'">Відкрити в каталозі</a></p>':'')+'</article><aside>'+(aside?'<p class="kicker">Пов’язані матеріали</p>'+aside:'')+'</aside>'
+  const body=e?renderBody(e,id=>live[id]?Object.assign(element('a'),{href:route(live[id])}):null,{createElement:element}).join('')+(e.properties?'<p>'+esc(e.properties)+'</p>':'')+(e.dress||e.extra?.includes('class="looks"')?'<h2 id="dress">Дрескод</h2>'+(e.dress?'<p>'+esc(e.dress)+'</p>':''):'')+(e.extra||'')+(e.audio||[]).map(a=>'<p class="fallback">'+esc(a.title)+'</p><audio controls preload="none" src="'+esc(a.src)+'"></audio>').join('')+(e.source?'<small>'+esc(e.source)+'</small>':''):aboutBody()
+  const faction={'entry-ghost.html':['Привиди','«Привид»'],'entry-chemist.html':['Хіміки','«Х.І.М.І.К.»'],'entry-bandits.html':['Бандити','Бар на Околицях'],'entry-free.html':['Вільні','Маяк'],'entry-wilds.html':['Дикі'],'entry-peace.html':['Спокій']}[e?.id]
+  const people=faction?.[1]?rows.filter(o=>o.cat==='people'&&o.group===faction[1]):[]
+  const events=e?.cat?rows.filter(o=>o.period&&(related.includes(o)||faction&&o.groups?.includes(faction[0]))):[]
+  const rank=p=>Number(p.match(/\d+/)?.[0]||0)+(p.startsWith('Між')?.5:0)
+  events.sort((a,b)=>rank(a.period)-rank(b.period))
+  const trail=(people.length?'<section class="trail"><h2>'+esc(faction[1])+' · персонажі та групи</h2>'+people.map(anchor).join('')+'</section>':'')+
+   eventTrail(events,faction?.[0])
+  const aside=e?related.filter(o=>!events.includes(o)&&!people.includes(o)).map(anchor).join(''):'<a href="/rules">Правила</a><a href="/factions">Фракції</a><a href="/map">Мапа</a><a href="/timeline">Хроніка</a>'
+  const markup='<article><div class="kicker">'+esc(e?.groups?.join(' · ')||cat)+'</div><h1>'+esc(name)+'</h1>'+(img?'<img style="max-width:100%;max-height:420px" src="'+esc(img)+'" alt="'+esc(name)+'">':'')+body+trail+(e?.artifact?'<p><a href="/artifacts#'+esc(e.id)+'">Відкрити в каталозі</a></p>':'')+'</article><aside>'+(aside?'<p class="kicker">Пов’язані матеріали</p>'+aside:'')+'</aside>'
   page=page.replace(/<article>[\s\S]*?<\/aside>/,()=>markup).replace('encyclopedia.html?cat=people">Персонажі',()=>esc(parent)+'">'+esc(cat)).replace('<script src="/content.js"></script>','')
   const data=e?{'@type':'Article',headline:name,articleBody:e.body,articleSection:cat,about:[e.title,...(e.groups||[])].map(name=>({'@type':'Thing',name})),mentions:related.map(o=>({'@type':'Thing',name:o.title,url:rootURL+route(o)}))}:{'@type':'FAQPage',mainEntity:faq.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))}
   if(!e)page=page.replace(/<div class="tools">[\s\S]*?<\/form><\/div>/,'').replace(/<article><div class="kicker">[^<]+<\/div>/,'<article>')
