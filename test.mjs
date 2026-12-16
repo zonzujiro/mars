@@ -29,6 +29,58 @@ assert.equal((await call('/api/editor',req)).status,409)
 assert.equal((await call('/api/content',null,{}).then(r=>r.text())).includes('private'),false)
 assert.equal((await call('/api/editor',{...req,action:'publish',rev:2})).status,200)
 assert.equal((await call('/api/content',null,{}).then(r=>r.json())).live[item.id].body,'private')
+{
+ const getState=()=>call('/api/editor').then(r=>r.json())
+ let s=await getState()
+ assert.equal(s.credits['30'].origin,'agent')
+ const credit=()=>s.credits[item.id]
+ assert.equal(credit().author.email,env.MARS_EDITOR_EMAIL)
+ assert(credit().published.at)
+ const publishTime=credit().published.at
+ async function change(action,who,itemData=item,via){
+  const res=await call('/api/editor',{action,id:item.id,item:itemData,via,rev:s.rev,author:'fake'},who)
+  assert.equal(res.status,200)
+  s=await res.json()
+ }
+ const draft={...item,title:'Second edit',author:'fake',publishedAt:'fake'}
+ await change('save',second,draft)
+ assert.equal(credit().draft.actor.email,env.MARS_SECOND_EDITOR_EMAIL)
+ assert.equal(credit().published.at,publishTime)
+ const draftStamp=credit().draft
+ await change('publish',auth,draft)
+ assert.deepEqual(credit().live,draftStamp)
+ assert.equal(credit().author.email,env.MARS_EDITOR_EMAIL)
+ assert.equal(credit().published.actor.email,env.MARS_EDITOR_EMAIL)
+ assert.equal(credit().firstPublished.at,publishTime)
+ await change('save',auth,item,'agent')
+ assert.equal(credit().draft.actor.kind,'agent')
+ assert.equal(credit().draft.actor.email,env.MARS_EDITOR_EMAIL)
+ await change('discard',auth)
+ assert.deepEqual(credit().live,draftStamp)
+ assert(!credit().draft)
+ await change('unpublish',second)
+ assert.deepEqual(credit().draft,draftStamp)
+ await change('publish',second,draft)
+ assert.deepEqual(credit().live,draftStamp)
+ for(const path of ['/api/content','/entry-new-1234567890123','/sitemap.xml']){
+  const response=await call(path,null,{})
+  assert.equal(response.status,200)
+  assert.doesNotMatch(await response.text(),/example\.test|credits|fake/)
+ }
+ await change('delete',auth)
+ assert(!credit())
+ await change('save',second,item,'agent')
+ assert.equal(credit().author.kind,'agent')
+ assert(!credit().published)
+ const period={id:'Гра 8',label:'Гра 8'}
+ await change('period',auth,period)
+ assert(!s.credits[period.id].published)
+ const event={id:'new-1234567890124',period:period.id,kind:'major',groups:['Привиди'],body:'Test',title:'Test'}
+ await change('publish',second,event)
+ assert.equal(s.credits[period.id].published.actor.email,env.MARS_SECOND_EDITOR_EMAIL)
+ assert.equal(s.credits[period.id].author.email,env.MARS_EDITOR_EMAIL)
+ console.log('Private authorship, agent credit, draft edits and publication history passed')
+}
 console.log('Access, isolation, stale writes and publication passed')
 files.clear()
 
@@ -140,11 +192,16 @@ assert.equal(updated.live['entry-sever.html'].body,'Concurrent edit')
 assert(updated.live['entry-nepal.html'].format.some(([tag])=>tag==='blockquote'))
 assert.deepEqual(await editor(),updated)
 const first={...updated,readingVersion:1,live:{...updated.live,'28':snapshot.live['28']}}
+first.drafts['28']={...snapshot.live['28'],title:'Manual draft'}
+const manual={actor:{kind:'organizer',email:env.MARS_EDITOR_EMAIL},at:new Date().toISOString()}
+first.credits['28'].draft=manual
 await env.BUCKET.put('organizer/state-v2.json',JSON.stringify(first))
 const secondPass=await editor()
 assert.deepEqual(secondPass.live['entry-nepal.html'],first.live['entry-nepal.html'])
 assert(secondPass.live['28'].format.some(([tag])=>tag==='h3'))
 assert.deepEqual(secondPass.drafts,first.drafts)
+assert.deepEqual(secondPass.credits['28'].draft,manual)
+assert.equal(secondPass.credits['28'].live.actor.kind,'agent')
 assert.deepEqual(await editor(),secondPass)
 assert.deepEqual(await files.get('organizer/backups/before-reading-70.json').json(),oldState)
 console.log('Formatted drafts, public rendering data and validation passed')

@@ -11,9 +11,52 @@ async function applyReading(state){
   const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
   if(hash!==expected)continue
   const body=cuts.map(c=>typeof c==='string'?c:row.body.slice(...c)).join('\n')
-  state.live[id]={...row,body,format}
+  const revised={...row,body,format}
+  if(state.credits)recordRevision(state,revised,row,agentActor,true,true)
+  state.live[id]=revised
  }
  state.readingVersion=readingPlans.length
+}
+// Private credits stay separate from public records, including unpublished revisions.
+const agentActor={kind:'agent'}
+const stamp=(actor,at=new Date().toISOString())=>({actor,at})
+const imported=()=>({origin:'agent',author:null})
+function equivalent(a,b){
+ if(a===b)return true
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false
+ const keys=Object.keys(a)
+ return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equivalent(a[k],b[k]))
+}
+async function ensureCredits(state){
+ if(state.credits)return
+ const baseline={live:{...initial.live}}
+ await applyReading(baseline)
+ const credits=state.credits={}
+ for(const id of new Set([...Object.keys(state.live),...Object.keys(state.drafts),...Object.keys(state.offline)])){
+  const published=state.live[id]||state.offline[id]
+  const record=credits[id]=initial.live[id]?imported():{}
+  if(published&&equivalent(published,baseline.live[id])){
+   record.live=stamp(agentActor,null)
+   record.published=record.live
+  }
+  if(state.drafts[id]&&equivalent(state.drafts[id],published))record.draft=record.live
+ }
+ for(const period of state.periods){
+  const original=initial.periods.find(p=>p.id===period.id)
+  credits[period.id]=original?imported():{}
+ }
+}
+function recordRevision(state,row,previous,actor,publish,liveOnly=false){
+ const id=row.id
+ const record=state.credits[id]??={author:actor,created:true}
+ const now=stamp(actor)
+ const edit=equivalent(previous,row)?(state.drafts[id]?record.draft:record.live):now
+ if(publish){
+  record.live=edit
+  record.published=now
+  if(record.created&&!record.firstPublished)record.firstPublished=now
+  if(!liveOnly)delete record.draft
+ }else record.draft=edit
 }
 async function load(bucket){
  let obj=await bucket.get(stateKey)
@@ -34,6 +77,7 @@ async function load(bucket){
  if(state.schema!==2)throw Error('Unexpected content schema')
  if((state.readingVersion||0)<readingPlans.length){
   const original=JSON.stringify(state)
+  await ensureCredits(state)
   await applyReading(state)
   state.rev++
   await bucket.put('organizer/backups/before-reading-'+(state.rev-1)+'.json',original,{onlyIf:{etagDoesNotMatch:'*'}})
@@ -170,13 +214,22 @@ async function handle(request,env,ctx){
  }
  if(path==='/api/content')return json({live:Object.fromEntries(Object.entries(state.live).map(([id,e])=>[id,{...e,links:e.links?.filter(k=>state.live[k])}])),periods:state.periods.filter(p=>Object.values(state.live).some(e=>e.period===p.id))})
  if(path!=='/api/editor')return error('Метод недоступний',405)
+ await ensureCredits(state)
  if(get)return json(state)
  const msg=await request.json().catch(()=>null)
  if(!msg)return error('Некоректний запит')
  if(msg.rev!==state.rev)return error('Є новіші зміни. Оновіть сторінку.',409)
+ // Agent-assisted submissions retain the authenticated account for accountability.
+ const visibleBefore=new Set(Object.values(state.live).map(e=>e.period))
+ const actor={kind:msg.via==='agent'?'agent':'organizer',email}
  if(msg.action==='renamePeriod'){
   const p=state.periods.find(p=>p.id===msg.item?.id)
   if(!p||!text(msg.item.label,140)||!(msg.item.label===p.id||msg.item.label.startsWith(p.id+' · ')))return error('Перевірте назву')
+  if(p.label!==msg.item.label){
+   const record=state.credits[p.id]??={}
+   record.live=stamp(actor)
+   if(visibleBefore.has(p.id))record.published=record.live
+  }
   p.label=msg.item.label
  }else if(msg.action==='period'){
   const p=msg.item
@@ -184,25 +237,38 @@ async function handle(request,env,ctx){
   let pair=p.id.match(/^Між іграми ([1-9]\d{0,3}) і (\d+)$/)
   if(!/^Гра [1-9]\d{0,3}$/.test(p.id)&&!(pair&&Number(pair[1])+1===Number(pair[2])))return error('Перевірте номер гри')
   if(state.periods.some(x=>x.id===p.id))return error('Період уже існує')
+  const now=stamp(actor)
+  state.credits[p.id]={author:actor,live:now,created:true}
   state.periods.push({id:p.id,label:p.label})
  }else if(['unpublish','delete','discard'].includes(msg.action)){
   const id=msg.id
   if(!validId(id))return error('Запис не знайдено',404)
   const published=state.live[id]
+  const credit=state.credits[id]
   if(msg.action==='discard'){
+   if(credit){
+    if(state.offline[id])credit.draft=credit.live
+    else if(!published)delete state.credits[id]
+    else delete credit.draft
+   }
    if(state.offline[id])state.drafts[id]=state.offline[id]
    else delete state.drafts[id]
   }else if(msg.action==='unpublish'){
    if(!published)return error('Запис не опубліковано')
+   if(!state.drafts[id])credit.draft=credit.live
    state.offline[id]=published
    state.drafts[id]??=published
 
    delete state.live[id]
   }else{
    if(!published&&!state.drafts[id])return error('Запис не знайдено',404)
+   delete state.credits[id]
    for(const collection of [state.live,state.drafts,state.offline]){
     delete collection[id]
-    for(const e of Object.values(collection))if(e.links)e.links=e.links.filter(k=>k!==id)
+    for(const e of Object.values(collection))if(e.links?.includes(id)){
+     e.links=e.links.filter(k=>k!==id)
+     state.credits[e.id][collection===state.drafts?'draft':'live']=stamp(actor)
+    }
    }
 
   }
@@ -212,10 +278,17 @@ async function handle(request,env,ctx){
   if(!row||!['save','publish'].includes(msg.action))return error('Перевірте поля запису')
   for(const a of row.audio||[])if(!await bucket.head(a.src.slice(7)))return error('Запис не знайдено')
   if(row.photo&&!await bucket.head('photos/'+row.photo.slice(7)))return error('Фото не знайдено')
+  recordRevision(state,row,state.drafts[row.id]||state.live[row.id],actor,msg.action==='publish')
   if(msg.action==='publish'){delete state.offline[row.id];state.live[row.id]=row;delete state.drafts[row.id]}
   else state.drafts[row.id]=row
  }
  state.rev++
+ for(const id of new Set(Object.values(state.live).map(e=>e.period))){
+  if(!id||visibleBefore.has(id))continue
+  const credit=state.credits[id]
+  credit.published=stamp(actor)
+  if(credit.created)credit.firstPublished??=credit.published
+ }
  const result=await bucket.put(stateKey,JSON.stringify(state),{onlyIf:obj?{etagMatches:obj.etag}:{etagDoesNotMatch:'*'}})
  return result?json(state):error('Є новіші зміни. Оновіть сторінку.',409)
 }
