@@ -180,6 +180,7 @@ skin()
 pda()
 rotate()
 $('print').innerHTML=sticker()
+ window.renderRoute?.()
 note=''
 }
 function modify(){clearRegistration();s.built=false;s.loaded=false;s.scanned=false;s.finished=false;s.saved=false;s.requested=false;s.approved=false;}
@@ -234,7 +235,7 @@ else if(a==='readPass'||a==='manual'){
 else if(a==='checkPass'){
  const input=$('passcode').value.trim().toUpperCase().replace(/^MARS:DEMO:/,'')
  const i=codes.indexOf(input)
- if(i<0||(!phoneOnly&&i!==s.issued))note='Невірний код перепустки.'
+ if(i<0||((!phoneOnly||$('route'))&&i!==s.issued))note='Невірний код перепустки.'
  else{s.team=i;joinGame()}
 }
 else if(a==='crm'){role='crm';view='registration'}
@@ -252,7 +253,7 @@ else if(a.startsWith('open-')){
  if(!visible().includes(s.files[next]))return
  index=next;s.opened.add(s.files[index]);view='entry'
 }
-else if(a==='sent'){note='Напарник отримав копію · Демо';view='journal'}
+else if(a==='sent'){s.shared=true;note='Напарник отримав копію · Демо';view='journal'}
 else if(a==='end'){s.completed=new Set(knownOrders().filter(orderDone));s.finished=true;view='progress'}
 else if(a==='verify'){if($('pin').value==='123456')view='choose';else note='Невірний код. Спробуйте ще раз.'}
 else if(a==='save'||a==='saveNew'){

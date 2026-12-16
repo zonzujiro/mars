@@ -20,6 +20,11 @@ const src=read('index.html')
   .replace(/let layout=.*/,"let layout='auto'")
 fs.writeFileSync(output,src)
 if(output.endsWith('MARS-Phone.html')){
+ const play=src
+  .replace('<main id="app">','<section id="route"></section><main id="app">')
+  .replace('</html>',()=>'<style>'+read('journey.css')+'</style><script>'+read('journey.js')+'</script></html>')
+  .replace("if(phoneOnly)runSequence('boot',()=>{})",'')
+ fs.writeFileSync(path.join(path.dirname(output),'MARS-Play.html'),play)
  const gallery=src.replace("if(phoneOnly)runSequence('boot',()=>{})",`
  const launch=document.createElement('section')
  launch.className='launch'

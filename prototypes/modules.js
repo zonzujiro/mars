@@ -11,7 +11,7 @@ function overlay(){
  panel.setAttribute('role','dialog')
  panel.setAttribute('aria-modal','true')
  panel.setAttribute('aria-labelledby','toolTitle')
- const outside=[...d.children,...document.querySelectorAll('#bar,.rotate,.utility')].filter(el=>!el.inert)
+ const outside=[...d.children,...document.querySelectorAll('#bar,.rotate,.utility,#route')].filter(el=>!el.inert)
  for(const child of outside)child.inert=true
  panel.addEventListener('keydown',e=>{
   if(e.key!=='Tab')return

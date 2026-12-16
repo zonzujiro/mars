@@ -1,0 +1,45 @@
+.journey{background:radial-gradient(ellipse at 65% 25%,#34332d,#121514 74%);color:#f5ecda;min-height:100dvh;display:grid;grid-template-columns:minmax(310px,355px) minmax(0,1fr);max-width:1550px;margin:auto}
+.journey #bar{display:none}
+.journey .dossier .cover{background:linear-gradient(0deg,#101510f5,transparent 92%),var(--factory) center 74%/cover}
+.journey .dossier .inner{padding:20px}
+.journey .dossier .inner button{display:none}
+.journey .dossier>button{width:calc(100% - 40px);margin:0 20px 20px}
+.journey #app{min-width:0}
+.journey .stage,.journey .stage:has(.rig),.journey .stage:has(.pda){background:transparent;min-height:0}
+.journey .stage .desc{display:none}
+#route{padding:32px 22px 22px 32px;align-self:center}
+#route .journeyKicker,#route section small{font:700 13px/1.3 monospace;letter-spacing:.09em;color:#ffc477;text-transform:uppercase}
+#route h1{font:700 36px/1.15 "Segoe UI",sans-serif;letter-spacing:-1px;margin:8px 0 24px}
+#route ol{list-style:none;padding:0;margin:0 0 28px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#route li{font-size:13px;color:#aaa99e;border-top:3px solid #535750;padding-top:6px}
+#route li.now{border-color:#ffbc63;color:#ffcd8a}
+#route li.past{border-color:#98bf9a;color:#c1dabf}
+#route section{border-left:2px solid #edad62;padding-left:18px}
+#route h2{font:700 24px/1.15 "Segoe UI",sans-serif;color:inherit;margin:8px 0}
+#route p{font:17px/1.45 "Segoe UI",sans-serif;color:#dddcd1;margin:12px 0}
+#route label{color:#e5dfd1}
+#route button,#route select,.journey .dossier button{display:block;margin:8px 0;width:100%;min-height:64px;font-size:17px;background:#313733;border:1px solid #666a62;color:#faf2e4;border-radius:8px;white-space:normal}
+#route button:first-of-type{background:#f6bc71;color:#22190e;font-weight:700}
+#route footer{margin:22px 0 0;font-size:14px;color:#bbbcb4}
+.journey .outcomes{list-style:none;padding:0;font-weight:600}
+.journey .rotate{display:none}
+.journey .utility{margin:8px auto}
+.journey .stage .device.pda{height:calc(100dvh - 98px);max-height:900px}
+.journey .stage .device.pda.rig{height:calc(100dvh - 98px)}
+.journey .stage.land .device.pda.rig{height:min(590px,calc(100dvh - 90px))}
+.journey .dossier{overflow-wrap:anywhere}
+@media(max-width:1000px),(max-height:540px){
+ .journey{display:flex;flex-direction:column}
+ .journey #app{order:-1}
+ .journey .stage:has(.pda),.journey .stage:has(.rig){padding:0}
+ .journey .stage .device.pda,.journey .stage .device.pda.rig,.journey .stage.land .device.pda.rig{height:calc(100dvh - 64px);max-height:none}
+ .journey #route{width:min(100%,540px);padding:16px 22px 24px}
+ .journey .utility{margin:0;display:flex;align-items:center;justify-content:space-around}
+ .journey .utility button{background:none;border:0;color:#f1c384}
+ .journey .utility button:last-child{color:#bcbfb6;font-size:14px}
+ .journey #route section{padding-left:14px}
+ .journey #route h1{font-size:26px;margin-bottom:12px}
+ .journey #route ol{margin-bottom:14px}
+}
+@media(min-width:1001px) and (min-height:541px){.journey .utility .showGuide,#route .returnGame{display:none}}
+@media(max-height:390px){.journey .stage.land .device.pda.rig{height:100dvh}}
