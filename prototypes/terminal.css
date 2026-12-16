@@ -314,3 +314,19 @@ body:has(.launch),body:has(.pickAgain){background:#171615;color:#eee6d7}
 .stage .rig.tight:not(.horizontal) .onboard .missionArt{min-height:0}
 .stage .rig.tight:not(.horizontal) .onboard p{font-size:14px}
 .stage .rig.tight:not(.horizontal) .onboard h1{font-size:21px}
+.stage.neutral{--plate:url(boards/neutral.png);--paper:#11100f;--ink:#f3e7d1;--mark:#f3e7d1;--tone:#f3e7d1;--type:"Bahnschrift Condensed","Arial Narrow",sans-serif}
+.stage.neutral .rig .glass{border-radius:10px}
+.stage.neutral .rig .pageBody.onboard{gap:14px;padding:5%}
+.stage.neutral .rig .pageBody.onboard h1{display:block;border-bottom:1px solid;padding-bottom:10px;font-size:clamp(24px,9cqw,40px)}
+.stage.neutral .rig .pageBody.onboard button{font:700 21px var(--type);letter-spacing:.045em;text-transform:uppercase;border:2px solid var(--ink)}
+.stage.neutral .rig .pageBody.onboard button.primary{display:flex;align-items:center;justify-content:center;gap:15px;background:var(--ink);color:var(--paper)}
+.stage.neutral .rig .pageBody.onboard input{border:2px solid var(--ink);background:#100f0d}
+.stage.neutral .rig .pageBody.onboard .missionArt{max-height:92cqw}
+.stage.neutral .rig.horizontal .pageBody.onboard{padding:8px 3% 8px 55%;gap:10px}
+.stage.neutral .rig.horizontal .pageBody.onboard .missionArt{width:51%;height:100%;left:0;top:0;max-height:none}
+.stage.neutral .rig.tight .pageBody.onboard{gap:6px}
+.stage.neutral .rig.horizontal.tight .pageBody.onboard h1{font-size:26px;padding-bottom:5px}
+.stage.neutral .rig.horizontal .pageBody.onboard button{font-size:18px}
+.stage.neutral .rig.horizontal.smallPanel .pageBody.onboard button{font-size:16px;padding-inline:4px}
+.stage.neutral .rig.horizontal.smallPanel .pageBody.onboard{padding-block:3px;gap:4px}
+.stage.neutral .rig.horizontal.smallPanel .pageBody.onboard h1{font-size:21px}

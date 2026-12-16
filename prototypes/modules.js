@@ -65,6 +65,7 @@ function runSequence(id,done,replay=false){
   transfer:['Отримання пакета','Пакет гри','<path d="M-88 34V65H88V34M-88 -34V-65H88V-34"/>'+Array.from({length:9},(_,i)=>'<rect class="packet" style="animation-delay:'+(-i*.1)+'s" x="'+(i*19-82)+'" y="-28" width="12" height="56" fill="currentColor"/>').join('')],
   scan:['Перевірка мітки','QR · R-07','<path stroke-width="5" d="M-68 -36V-68H-36M68 -36V-68H36M-68 36V68H-36M68 36V68H36"/><path stroke-width="10" d="M-42 -42H-16V-16H-42ZM16 -42H42V-16H16ZM-42 16H-16V42H-42ZM14 13H30V28H44M12 44H27"/><path class="beam" stroke-width="5" d="M-86 0H86"/>']
  }
+ if(id==='issue')stages.issue=['Перепустку прийнято',teams[s.team].toUpperCase(),'<circle class="sweep" r="80" stroke-width="4" stroke-dasharray="32 6 3 6"/><path transform="translate(-60 -60) scale(5)" stroke-width="1.5" d="'+factions[faction][9]+'"/>']
  const [label,title,art]=stages[id]
  const duration=replay?2100:id==='scan'?650:1100
  panel.classList.add('sequence')

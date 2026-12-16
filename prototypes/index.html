@@ -205,6 +205,7 @@ const toggle=e.target.closest('[data-layout]')
 if(toggle){layout=toggle.dataset.layout;rotate();return}
 const a=e.target.closest('button')?.dataset.a
 if(!a)return
+const entering=!s.joined&&['readPass','checkPass'].includes(a)
 if(role==='phone'&&a==='modules')return showModules()
 if(role==='phone'&&['load','unlock'].includes(a)){
  const next=a==='load'?'transfer':'scan'
@@ -266,6 +267,7 @@ else if(a==='approve')s.approved=true
 else if(a==='reject'){s.requested=false;s.returned=true}
 else view=a
 draw();window.scrollTo(0,0)
+if(entering&&s.joined)runSequence('issue',()=>{})
 }
 const defaultTeam=0
 if(orientationSample||phoneOnly){role='phone';view='register';s.issued=defaultTeam}

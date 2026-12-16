@@ -2,6 +2,9 @@
 const boardData={}
 const plateUrls={}
 const tooling={
+ neutral:{
+  rim:[[22,32,416,43],[11,112,8,800],[442,112,8,800],[39,986,379,8]],
+  art:[23,84,415,425]},
  ghost:{
   rim:[[46,41,449,60],[32,120,15,765],[505,120,16,765],[47,911,446,24]],
   art:[66,264,416,306], photos:[[801,417,200,85],[801,516,200,86],[800,654,201,78]]},
@@ -111,13 +114,19 @@ function mountTerminal(d,inner){
  grid.querySelector('.panorama').remove()
  grid.className='liveArea'
  inner.className='pageBody'
- const title=s.team==null&&s.issued==null?'M.A.R.S.':factions[faction][0].toUpperCase()
+ if(faction==='neutral')top.remove()
+ else{
+ const title=factions[faction][0].toUpperCase()
  top.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+factions[faction][9]+'"/></svg><span>'+title+'</span><strong>'+esc(s.joined?s.call.toUpperCase():'ДЕМО')+'</strong><time class="pdaTime"></time>'
+ }
  if(!s.loaded){
   inner.classList.add('onboard')
   if(view==='register'&&s.team==null){
-   inner.querySelector('.eyebrow').textContent='Перепустка організатора'
-   inner.querySelector('.eyebrow').insertAdjacentHTML('afterend','<h1>'+esc(s.title)+'</h1>')
+   inner.querySelector('.eyebrow').outerHTML='<h1>Вхід у сектор</h1>'
+   inner.querySelector('label').firstChild.textContent='Позивний'
+   inner.querySelector('input').placeholder=''
+   inner.querySelector('p').remove()
+   inner.querySelector('[data-a=readPass]').innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg> Сканувати QR'
    inner.querySelector('.space')?.remove()
   }
   inner.insertAdjacentHTML('afterbegin','<div class="missionArt"></div>')
@@ -207,7 +216,7 @@ function mountTerminal(d,inner){
    const photo=art.firstElementChild
    const width=contain?w*scale:art.clientWidth,height=contain?h*scale:art.clientHeight
    const focalX=['ghost','bandit','free'].includes(faction) ? .75 : .5
-   const focalY=faction==='bandit' ? .15 : .35
+   const focalY=faction==='neutral'?0:faction==='bandit' ? .15 : .35
    photo.style.width=width+'px'
    photo.style.height=height+'px'
    photo.style.backgroundSize=1536*scale+'px '+1024*scale+'px'

@@ -9,7 +9,12 @@ let previewTeam=null
 function skin(){
  if(!s.joined||view==='register')previewTeam=null
  if(role!=='phone')return
- const team=previewTeam??s.team??s.issued??0
+ if(!s.joined||s.team==null){
+  faction='neutral'
+  document.querySelector('.stage').classList.add(faction)
+  return
+ }
+ const team=previewTeam??s.team
  faction=Object.keys(factions)[team]
  const [title,base,unit,tasks,log,type,objective,story,surround,mark]=factions[faction]
  const stage=document.querySelector('.stage'),d=stage.querySelector('.device')

@@ -4,7 +4,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8')
 const phoneOnly=!output.endsWith('Studio.html')
 const picture=file=>'url(data:image/webp;base64,'+fs.readFileSync(path.join(assets,file),'base64')+')'
 const cover=phoneOnly?'none':'var(--operator)'
-const boards=['ghost','chem','bandit','free']
+const boards=['ghost','chem','bandit','free','neutral']
 const selected=process.argv[4]
 fs.mkdirSync(path.join(path.dirname(output),'Faction-views'),{recursive:true})
 const src=read('index.html')
