@@ -23,7 +23,12 @@ write(dest+'player.css',text('public/player.css')+'\n'+text('format.css'))
 const load='<link rel="stylesheet" href="/player.css"><script src="/content.js"></script>'
 for(const file of readdirSync('public').filter(f=>f.endsWith('.html'))){
  let s=branded('public/'+file).replace('<title>',()=>preload+'<style>'+typography+'</style><title>')
- if(file==='timeline.html')s=s.replace('<script>',load+'<script>marsContent.then(()=>{').replace('</script></html>','})</script></html>')
+ if(file==='timeline.html')s=s.replace('<script>',load+'<script>Promise.resolve(window.marsContent).finally(window.finishChronicleLoad).then(()=>{if(!window.marsContent)return;')
+  .replace('<main>',`<script>
+  window.finishChronicleLoad=()=>document.documentElement.classList.remove('loading-chronicle')
+  document.documentElement.classList.add('loading-chronicle')
+  setTimeout(window.finishChronicleLoad,16000)
+  </script><main>`).replace('</script></html>','})</script></html>')
  else if(file==='encyclopedia.html')s=s.replace('<script src="entries.js"></script>',load)
  else if(['index.html','article.html','artifacts.html','factions.html','map.html','game-4.html'].includes(file))s=s.replace('</body>',load+'</body>')
  s=s.replace(/<\/head>|<body\b|<title>/i,m=>'<script defer src="/traffic.js"></script>'+m)
