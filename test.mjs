@@ -207,7 +207,7 @@ for(const [css] of timelineHtml.matchAll(/<style>[\s\S]*?<\/style>/g)){
 }
 const sitemap=async()=>await (await call('/sitemap.xml')).text()
 const urls=[...(await sitemap()).matchAll(/<loc>https:\/\/mars\.kyiv\.ua([^<]+)<\/loc>/g)].map(m=>m[1]);assert.equal(urls.length,Object.keys(state.live).length+9)
-for(const path of urls){const r=await call(path);assert.equal(r.status,200,path);const html=await r.text();checkFonts(html);assert(html.includes('rel="canonical" href="https://mars.kyiv.ua'+path+'"'),path);JSON.parse(html.split('application/ld+json">')[1].split('</script>')[0])}
+for(const path of urls){const r=await call(path);assert.equal(r.status,200,path);const html=await r.text();checkFonts(html);if(html.includes('class="brand-mark"'))assert(html.includes('<span class="brand-mark">'+readFileSync('compass.svg','utf8').trim()+'</span>'),path);assert(html.includes('rel="canonical" href="https://mars.kyiv.ua'+path+'"'),path);JSON.parse(html.split('application/ld+json">')[1].split('</script>')[0])}
 assert.equal((await call('/index.html')).status,301)
 assert((await (await call('/entry-nepal')).text()).includes('Непал'))
 for(const id of ['38','note12','entry-khors.html','artifact-11',item.id]){
