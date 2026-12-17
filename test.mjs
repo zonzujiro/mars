@@ -197,6 +197,13 @@ assert(ghosts.includes('У хроніці')&&ghosts.includes('/event-10')&&ghost
 assert.equal(ghosts.match(/<h3>Гра 2<\/h3>/g)?.length,1)
 assert(ghosts.includes('episode side-story')&&ghosts.includes('class="journey" style="--ink:#70b8ff"'))
 assert(!ghosts.includes('/event-16"'))
+for(const path of ['/','/artifacts']){
+ const html=await (await call(path)).text()
+ const grid=html.split('id="artifact-grid">')[1].split('</ul>')[0]
+ assert(grid.includes('<a href="/artifact-11"><img width="490" height="350"'))
+ assert(grid.includes('src="/assets/artifact-12.webp"'))
+ assert.equal(grid.match(/loading="eager"/g)?.length||0,path==='/'?0:4)
+}
 const timelineHtml=await (await call('/timeline')).text()
 assert(timelineHtml.indexOf('classList.add(\'loading-chronicle\')')>0)
 assert(timelineHtml.indexOf('loading-chronicle')<timelineHtml.indexOf('id="chronicle-index"'))

@@ -31,7 +31,7 @@ window.addEventListener("resize", () => { if (mapDialog.open) setZoom(zoom); });
 }
 if(get("artifact-dialog")) window.marsContent.then(({live})=>{
 const items=Object.values(live).filter(e=>e.artifact).sort((a,b)=>(a.order??999)-(b.order??999))
-if(items.length)get("artifact-grid").replaceChildren()
+const grid=get("artifact-grid")
 const artifactNames=items.map(e=>e.title)
 const modelTypes=new Map(items.flatMap((e,i)=>e.model?[[i,e.model]]:[]))
 const itemDialog = get("artifact-dialog");
@@ -42,7 +42,7 @@ const backPhoto = get("back-photo");
 const modelHelp = get("model-help");
 let selectedItem = null;
 let modelRequest = 0;
-const itemSource = index=>items[index].photo||items[index].img||'assets/anomaly.webp';
+const itemSource = index=>items[index].photo||items[index].img||'/assets/anomaly.webp';
 const normalize = (value) => value.toLocaleLowerCase("uk").replace(/[‘’ʼ']/g, "").trim();
 
 function showPhoto() {
@@ -77,23 +77,34 @@ function showItem(index) {
   itemDialog.showModal();
 }
 
-const cards = artifactNames.map((name, index) => {
-  const card = document.createElement("li");
-  const button = document.createElement("button");
-  button.type = "button";
-  const image = new Image();
-  image.src = itemSource(index);
-  image.loading = "lazy";
-  image.decoding = "async";
-  image.alt = "";
-  const caption = document.createElement("span");
-  caption.textContent = name;
-  button.append(image, caption);
-  button.addEventListener("click", () => showItem(index));
-  card.append(button);
-  get("artifact-grid").append(card);
-  return card;
-});
+// Keep the server-rendered images alive while attaching dialog controls.
+const existing=new Map(Array.from(grid.children,li=>[li.firstElementChild.getAttribute('href'),li]))
+const cards = items.map((item,index)=>{
+  const href='/artifact-'+item.id.replace(/^artifact-/,'')
+  const card=existing.get(href)||document.createElement('li')
+  if(!card.firstElementChild){
+    const link=document.createElement('a')
+    link.href=href
+    const image=new Image(490,350)
+    image.alt=''
+    image.loading='lazy'
+    image.decoding='async'
+    link.append(image,document.createElement('span'))
+    card.append(link)
+  }
+  const link=card.firstElementChild,image=link.querySelector('img')
+  if(image.getAttribute('src')!==itemSource(index))image.src=itemSource(index)
+  link.querySelector('span').textContent=item.title
+  link.setAttribute('aria-haspopup','dialog')
+  link.addEventListener('click',event=>{
+    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button)return
+    event.preventDefault()
+    showItem(index)
+  })
+  return card
+})
+if(!items.length&&grid.children.length)return
+if(grid.children.length!==cards.length||cards.some((card,i)=>grid.children[i]!==card))grid.replaceChildren(...cards)
 
 function openLinkedArtifact(){
  const i=items.findIndex(e=>e.id===location.hash.slice(1))

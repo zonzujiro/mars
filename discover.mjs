@@ -93,7 +93,7 @@ async function discover(request,env,ctx){
   const trail=(people.length?'<section class="trail"><h2>'+esc(faction[1])+' · персонажі та групи</h2>'+people.map(anchor).join('')+'</section>':'')+
    eventTrail(events,faction?.[0])
   const aside=e?related.filter(o=>!events.includes(o)&&!people.includes(o)).map(anchor).join(''):'<a href="/rules">Правила</a><a href="/factions">Фракції</a><a href="/map">Мапа</a><a href="/timeline">Хроніка</a>'
-  const markup='<article><div class="kicker">'+esc(e?.groups?.join(' · ')||cat)+'</div><h1>'+esc(name)+'</h1>'+(img?'<img style="max-width:100%;max-height:420px" src="'+esc(img)+'" alt="'+esc(name)+'">':'')+body+trail+(e?.artifact?'<p><a href="/artifacts#'+esc(e.id)+'">Відкрити в каталозі</a></p>':'')+'</article><aside>'+(aside?'<p class="kicker">Пов’язані матеріали</p>'+aside:'')+'</aside>'
+  const markup='<article><div class="kicker">'+esc(e?.groups?.join(' · ')||cat)+'</div><h1>'+esc(name)+'</h1>'+(img?'<img style="max-width:100%;max-height:420px'+(e.artifact?';width:min(100%,588px);aspect-ratio:7/5;object-fit:contain':'')+'" src="'+esc(img)+'" alt="'+esc(name)+'">':'')+body+trail+(e?.artifact?'<p><a href="/artifacts#'+esc(e.id)+'">Відкрити в каталозі</a></p>':'')+'</article><aside>'+(aside?'<p class="kicker">Пов’язані матеріали</p>'+aside:'')+'</aside>'
   page=page.replace(/<article>[\s\S]*?<\/aside>/,()=>markup).replace('encyclopedia.html?cat=people">Персонажі',()=>esc(parent)+'">'+esc(cat)).replace('<script src="/content.js"></script>','')
   const data=e?{'@type':'Article',headline:name,articleBody:e.body,articleSection:cat,about:[e.title,...(e.groups||[])].map(name=>({'@type':'Thing',name})),mentions:related.map(o=>({'@type':'Thing',name:o.title,url:rootURL+route(o)}))}:{'@type':'FAQPage',mainEntity:faq.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))}
   if(!e)page=page.replace(/<div class="tools">[\s\S]*?<\/form><\/div>/,'').replace(/<article><div class="kicker">[^<]+<\/div>/,'<article>')
@@ -106,7 +106,16 @@ async function discover(request,env,ctx){
  })
  if(path==='/timeline')page=page.replace('<main></main>',()=>'<main><div id="chronicle-index">'+periods.filter(p=>rows.some(o=>o.period===p.id)).map(p=>'<h2>'+esc(p.label)+'</h2>'+rows.filter(o=>o.period===p.id).map(o=>'<p>'+anchor(o)+'</p>').join('')).join('')+'</div></main>')
  if(path==='/encyclopedia')page=page.replace(/<div id="results">[\s\S]*?<\/div><hr>/,()=>'<div id="results">'+Object.entries(categoriesPublic).map(([key,title])=>'<h2>'+title+'</h2><div class="shelf">'+rows.filter(o=>o.cat===key&&!o.artifact).map(anchor).join('')+'</div>').join('')+'</div><hr>')
- if(path==='/artifacts')page=page.replace('id="artifact-grid"></ul>',()=>'id="artifact-grid">'+rows.filter(o=>o.artifact).map(o=>'<li>'+anchor(o)+'</li>').join('')+'</ul>')
+ if(path==='/'||path==='/artifacts'){
+  const catalog=rows.filter(o=>o.artifact)
+  const cards=catalog.map((o,i)=>{
+   const src=esc(o.photo||o.img||'/assets/anomaly.webp')
+   const loading=path==='/artifacts'&&i<4?'eager':'lazy'
+   return '<li><a href="'+esc(route(o))+'"><img width="490" height="350" loading="'+loading+'" decoding="async" src="'+src+'" alt=""><span>'+esc(o.title)+'</span></a></li>'
+  }).join('')
+  page=page.replace('id="artifact-grid"></ul>',()=>'id="artifact-grid">'+cards+'</ul>')
+   .replace('id="artifact-count" role="status"></span>',()=> 'id="artifact-count" role="status">'+(catalog.length?catalog.length+' з '+catalog.length:'Збігів немає')+'</span>')
+ }
  return reply(page)
 }
 

@@ -23,6 +23,7 @@ write(dest+'player.css',text('public/player.css')+'\n'+text('format.css'))
 const load='<link rel="stylesheet" href="/player.css"><script src="/content.js"></script>'
 for(const file of readdirSync('public').filter(f=>f.endsWith('.html'))){
  let s=branded('public/'+file).replace('<title>',()=>preload+'<style>'+typography+'</style><title>')
+ if(file==='index.html'||file==='artifacts.html')s=s.replace('href="styles.css"','href="styles.css?catalog=2"').replace('src="site.js"','src="site.js?catalog=2"')
  if(file==='timeline.html')s=s.replace('<script>',load+'<script>Promise.resolve(window.marsContent).finally(window.finishChronicleLoad).then(()=>{if(!window.marsContent)return;')
   .replace('<main>',`<script>
   window.finishChronicleLoad=()=>document.documentElement.classList.remove('loading-chronicle')
