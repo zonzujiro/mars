@@ -23,6 +23,7 @@ write(dest+'player.css',text('public/player.css')+'\n'+text('format.css'))
 const load='<link rel="stylesheet" href="/player.css"><script src="/content.js"></script>'
 for(const file of readdirSync('public').filter(f=>f.endsWith('.html'))){
  let s=branded('public/'+file).replace('<title>',()=>preload+'<style>'+typography+'</style><title>')
+ s=s.replace('<nav aria-label="Розділи сайту">','<nav aria-label="Розділи сайту"><a href="/about">Про гру</a>')
  if(file==='index.html'||file==='artifacts.html')s=s.replace('href="styles.css"','href="styles.css?catalog=2"').replace('src="site.js"','src="site.js?catalog=2"')
  if(file==='timeline.html')s=s.replace('<script>',load+'<script>Promise.resolve(window.marsContent).finally(window.finishChronicleLoad).then(()=>{if(!window.marsContent)return;')
   .replace('<main>',`<script>
@@ -40,7 +41,7 @@ for(const file of readdirSync('public').filter(f=>f.endsWith('.html'))){
 write(dest+'search.js','marsContent.then(()=>{\n'+text('public/search.js')+'\n})')
 
 const templates={}
-const pages={index:['Закритий сектор','Страйкбольна рольова гра М.А.Р.С. Правила, фракції, мапа й результати ігор.'],timeline:['Хроніка Сектору','Події ігор та історії фракцій Сектору від аварії до останньої гри.'],artifacts:['Артефакти','Каталог артефактів Сектору та їхніх властивостей.'],encyclopedia:['Енциклопедія','Персонажі, угруповання, локації й досліди Сектору.'],rules:['Правила гри','Правила участі у страйкбольній рольовій грі М.А.Р.С.'],map:['Мапа Сектору','Локації та межі ігрового Сектору.'],factions:['Фракції','Угруповання Сектору й вимоги до одягу учасників.'],'game-4':['Гра 4','Події 13 грудня 2026 року в Секторі.'],article:[]}
+const pages={index:['Закритий сектор — сюжетний страйкбол під Києвом','Зона зі світу S.T.A.L.K.E.R. дісталася М.А.Р.С. Дізнайтеся, як проходить рольова гра під Києвом, оберіть фракцію та перегляньте хроніку Сектору.'],timeline:['Хроніка Сектору','Події ігор та історії фракцій Сектору від аварії до останньої гри.'],artifacts:['Артефакти','Каталог артефактів Сектору та їхніх властивостей.'],encyclopedia:['Енциклопедія','Персонажі, угруповання, локації й досліди Сектору.'],rules:['Правила гри','Правила участі у страйкбольній рольовій грі М.А.Р.С.'],map:['Мапа Сектору','Локації та межі ігрового Сектору.'],factions:['Фракції','Угруповання Сектору й вимоги до одягу учасників.'],'game-4':['Гра 4','Події 13 грудня 2026 року в Секторі.'],article:[]}
 const discovery=text('discover.mjs')
 const meta=new Function(discovery.replace('PUBLIC_TEMPLATES','{}')+'\nreturn metadata')()
 for(const [key,[title,desc]] of Object.entries(pages)){
@@ -50,7 +51,7 @@ for(const [key,[title,desc]] of Object.entries(pages)){
  templates[path]=title?meta(s,path,title,desc):s
  rmSync(file)
 }
-templates['/about']=templates['/article']
+templates['/about']=templates['/article'].replace('<a href="/about">Про гру</a>','<a href="/about" class="current" aria-current="page">Про гру</a>')
 for(const file of readdirSync(dest))if(/^entry-.*\.html$/.test(file))rmSync(dest+file)
 write('dist/server/index.js',server+'\n'+text('format.js')+'\n'+discovery.replace('PUBLIC_TEMPLATES',()=>JSON.stringify(templates)))
 

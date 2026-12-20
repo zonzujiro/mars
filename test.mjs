@@ -173,7 +173,9 @@ async function act(action,id,item){
 }
 const aboutHtml=await (await call('/about')).text()
 const questions=JSON.parse(aboutHtml.split('application/ld+json">')[1].split('</script>')[0]).mainEntity
-assert.equal(questions.length,12)
+assert.equal(questions.length,14)
+assert(aboutHtml.includes('aria-current="page">Про гру</a>'))
+assert(questions.some(q=>q.acceptedAnswer.text.includes('сталкерстрайк')))
 for(const q of questions)assert(aboutHtml.split('<article>')[1].includes(q.name+'</h3><p>'+q.acceptedAnswer.text))
 const railsFor=new Function(readFileSync('chronicle.js','utf8')+';return chronicleRails')()
 const fourth=id=>railsFor(state.live[id],state.live[id].rails).filter(s=>s.startsWith('--x:3;'))
@@ -184,6 +186,10 @@ assert.equal(fourth('16').length,2)
 assert(fourth('16')[1].includes('#b6d79b;top:30px'))
 const previewHome=await (await call('/')).text()
 assert(previewHome.includes('href="#first-game">Як проходить гра'))
+assert(previewHome.includes('Сюжетний страйкбол під Києвом'))
+assert(previewHome.includes('<nav aria-label="Розділи сайту"><a href="/about">Про гру</a>'))
+assert.match(previewHome, /<meta name="description" content="[^"]*S\.T\.A\.L\.K\.E\.R\./)
+assert.match(previewHome, /Сектор став частиною Зони[^<]+<\/p>\s*<h3>Кого викличете/)
 assert(previewHome.includes('Вперше в Секторі?'))
 assert.equal(previewHome.match(/data-story="[^"]+"/g)?.length,4)
 for(const [,path] of previewHome.matchAll(/href="([^"]+)#dress" data-base/g)){
