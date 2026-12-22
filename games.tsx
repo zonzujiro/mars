@@ -1,15 +1,8 @@
 import {useEffect,useRef,useState} from 'react'
 import {Transfer} from './transfer'
 import {invalid,type Info} from './contracts/package'
-import {install,load,listGames,conflict,type Package} from './packages/files'
-export type Game=Info & {map:string,audio:string}
+import {install,load,listGames,conflict,media,releaseMedia,type Game,type Package} from './packages/files'
 const active='mars.active-game'
-function media({bytes,info}:Package):Game{
-  const start=74+new DataView(bytes).getUint32(70)
-  const file=new Blob([bytes])
-  return {...info,map:URL.createObjectURL(file.slice(start,start+info.mapBytes,'image/png')),
-    audio:URL.createObjectURL(file.slice(start+info.mapBytes,undefined,'audio/mpeg'))}
-}
 export function Library({children}:{children:(game:Game|null,open:(offer?:string)=>void)=>React.ReactNode}){
   const [game,select]=useState<Game|null>(null)
   const [list,setList]=useState<Info[]>([])
@@ -18,7 +11,7 @@ export function Library({children}:{children:(game:Game|null,open:(offer?:string
   const [error,setError]=useState('')
   const input=useRef<HTMLInputElement>(null)
   const [transfer,connect]=useState<ArrayBuffer|string|null>(null)
-  useEffect(()=>()=>{if(game){URL.revokeObjectURL(game.map);URL.revokeObjectURL(game.audio)}},[game])
+  useEffect(()=>()=>{if(game)releaseMedia(game)},[game])
   useEffect(()=>{
     (async()=>{
       const id=localStorage.getItem(active)

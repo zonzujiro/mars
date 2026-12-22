@@ -1,23 +1,68 @@
-import {empty,type Run} from '../domain/pilot.ts'
+import { empty, type Run } from '../domain/pilot.ts'
 
-const key=(id:string)=>'mars.pilot.'+id.toLowerCase()
-export function restore(id:string):Run{
-  try{
-    const raw=JSON.parse(localStorage.getItem(key(id))||'null')
-    if(!raw)return empty
-    const r=raw.version===1||raw.version===undefined?raw:null
-    if(!r||typeof r.call!=='string'||![0,1,2,3,4].includes(r.team)||
-      ![0,1,2].includes(r.phase)||typeof r.finished!=='boolean')return empty
-    const flag=(value:unknown)=>value===true
-    return {...(typeof r.session==='string'?{session:r.session}:{}),call:r.call,team:r.team,phase:r.phase,finished:r.finished,brief:flag(r.brief),
-      reported:flag(r.reported),receivedFirst:flag(r.receivedFirst),receivedSecond:flag(r.receivedSecond)}
-  }catch{return empty}
+export function simulationKey(code: string, session: string | undefined, sandbox: boolean) {
+  return 'mars.simulation.' + code + '.' + (session || 'legacy') + (sandbox ? '.sandbox' : '')
 }
-export function persist(id:string,run:Run){
-  localStorage.setItem(key(id),JSON.stringify({version:1,...run}))
+
+function decode(value: string | null): Run {
+  if (value === null) return empty
+  const raw = JSON.parse(value)
+  const r = raw.version === 1 || raw.version === undefined ? raw : null
+  if (
+    !r ||
+    typeof r.call !== 'string' ||
+    ![0, 1, 2, 3, 4].includes(r.team) ||
+    ![0, 1, 2].includes(r.phase) ||
+    typeof r.finished !== 'boolean'
+  )
+    throw Error('Unsupported progress')
+  const flag = (value: unknown) => value === true
+  return {
+    ...(typeof r.session === 'string' ? { session: r.session } : {}),
+    call: r.call,
+    team: r.team,
+    phase: r.phase,
+    finished: r.finished,
+    brief: flag(r.brief),
+    reported: flag(r.reported),
+    receivedFirst: flag(r.receivedFirst),
+    receivedSecond: flag(r.receivedSecond)
+  }
 }
-export function clearSimulation(code:string,session='legacy'){
-  for(const suffix of ['','.sandbox']){
-    localStorage.removeItem('mars.simulation.'+code+'.'+session+suffix)
+
+// One handle per mounted game. A fallback screen must never overwrite an
+// unreadable save or progress updated by a different tab since this mount.
+export function openProgress(id: string, open = () => localStorage) {
+  const key = 'mars.pilot.' + id.toLowerCase()
+  let observed: string | null | undefined
+  let initial: Run = empty
+  try {
+    const raw = open().getItem(key)
+    initial = decode(raw)
+    observed = raw
+  } catch {}
+  return {
+    initial,
+    unavailable: observed === undefined,
+    persist(run: Run) {
+      const storage = open()
+      const current = storage.getItem(key)
+      if (current !== observed && !(observed === undefined && current === null)) return false
+      const next = JSON.stringify({ version: 1, ...run })
+      storage.setItem(key, next)
+      observed = next
+      return true
+    },
+    clearSimulation(session?: string) {
+      let complete = true
+      for (const sandbox of [false, true]) {
+        try {
+          open().removeItem(simulationKey(id, session, sandbox))
+        } catch {
+          complete = false
+        }
+      }
+      return complete
+    }
   }
 }

@@ -1,5 +1,7 @@
 # Mobile UX acceptance
 
+Block the field bundle in the production preview. Check that the fallback shows the objective, offers retry and still allows scanner, journal and package access. Complete a scan, restore the bundle and retry with a malformed simulation snapshot. Check that the investigation remains advanced and the unreadable simulation is preserved. See `tests/recovery.test.mjs`.
+
 On the embedded simulation page, toggle Старт and Пауза without navigating away and check the button after each click. Verify the live tactical navigation only after the rehearsal frame has been replaced. In package transfer, check both QR directions, receipt and independent verification on the receiving device. The synthetic Chromium camera test exercises that flow without measuring phone camera or radio performance.
 
 During a trade rehearsal, check the seller invoice, buyer scan, payment and receipt in both relay modes. After restoring the example, verify that the seller can start a fresh handoff. The command tests also cover replacing a character or starting a new round after payment.

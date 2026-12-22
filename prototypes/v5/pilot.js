@@ -4,17 +4,21 @@ import './pilot.css'
 // progress writes cross the boundary. Simulation events only request navigation.
 export function connectPilot(){
  const frame=window.frameElement
- if(!frame?.dataset.participation)return null
+ if(!frame?.dataset.storageKey)return null
  const data=frame.dataset
  const simulating=data.mode==='simulation'
  document.body.classList.toggle('simulating',simulating)
  const routes={'Сканер':'scan','Журнал':'journal','Завдання фракції':'quest'}
  const open=route=>frame.dispatchEvent(new CustomEvent('pilot-route',{detail:route}))
  return {
-  storageKey:'mars.simulation.'+data.participation+(simulating?'.sandbox':''),
+  storageKey:data.storageKey,
   name:data.call,team:data.team,code:data.code,
   discoveries:()=>JSON.parse(data.discoveries),
   simulating,
+  ready(){
+    document.getElementById('pilotPanel').dataset.ready='true'
+    frame.dispatchEvent(new Event('pilot-ready'))
+  },
   get objective(){return data.objective},
   opened:()=>data.page!=='home',
   open,

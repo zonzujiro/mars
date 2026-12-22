@@ -1,4 +1,4 @@
-import {decode,maxBytes} from './contracts/package.ts'
+import {decode,maxBytes,signatureBytes,headerOffset,magic} from './contracts/package.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import {generateKeyPairSync,sign,createPublicKey} from 'node:crypto'
@@ -17,10 +17,10 @@ if(process.argv[2]==='--init'){
   const header=Buffer.from(JSON.stringify({...info,mapBytes:map.length}))
   const size=Buffer.alloc(4)
   size.writeUInt32BE(header.length)
-  if(74+header.length+map.length+audio.length>maxBytes)throw Error('Pilot package exceeds 64 MiB')
-  const body=Buffer.concat([Buffer.from('MARS01'),size,header,map,audio])
-  const envelope=new Uint8Array(64+body.length)
-  envelope.set(body,64)
+  if(headerOffset+header.length+map.length+audio.length>maxBytes)throw Error('Pilot package exceeds 64 MiB')
+  const body=Buffer.concat([Buffer.from(magic),size,header,map,audio])
+  const envelope=new Uint8Array(signatureBytes+body.length)
+  envelope.set(body,signatureBytes)
   decode(envelope.buffer)
   const pem=fs.readFileSync(key)
   if(createPublicKey(pem).export({format:'jwk'}).x!==JSON.parse(fs.readFileSync('pack-key.json')).x)throw Error('Pilot signing key mismatch')

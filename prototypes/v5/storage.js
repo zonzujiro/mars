@@ -1,3 +1,22 @@
+function validSave(data) {
+  const p = data?.p
+  return (
+    typeof p?.name === 'string' &&
+    typeof p.team === 'string' &&
+    [p.log, p.alerts, p.widgets, p.items, p.seen, data.archive ?? []].every(Array.isArray) &&
+    p.log.every((event) => typeof event?.t === 'string') &&
+    (data.archive ?? []).every((entry) => entry && Array.isArray(entry.log))
+  )
+}
+function validLayouts(data) {
+  return (
+    data &&
+    typeof data === 'object' &&
+    !Array.isArray(data) &&
+    Object.values(data).every((layout) => Array.isArray(layout?.order))
+  )
+}
+
 // Resolve localStorage inside the guard. Access to the property itself can fail.
 export function bindStorage({ key, flow }, open = () => window.localStorage) {
   const layoutKey = 'mars.v5.layouts.1',
@@ -14,8 +33,14 @@ export function bindStorage({ key, flow }, open = () => window.localStorage) {
       return fallback
     }
     try {
-      return name === modeKey ? value === 'on' : (JSON.parse(value) ?? fallback)
+      if (name === modeKey) return value === 'on'
+      if (value === null) return fallback
+      const data = JSON.parse(value)
+      if (name === key ? validSave(data) : validLayouts(data)) return data
+      unread.add(name)
+      return fallback
     } catch {
+      unread.add(name)
       return fallback
     }
   }

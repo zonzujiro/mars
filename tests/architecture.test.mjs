@@ -81,3 +81,11 @@ test('storage, commands, views and transport keep their dependency direction', (
       for (const dep of imports) assert.ok(!/^(react|ui\/)|\.tsx$/.test(dep), file + ' -> ' + dep)
   }
 })
+
+test('package offsets and media resources stay outside React', () => {
+  for (const [file, { names }] of graph) {
+    if (file !== 'games.tsx') continue
+    for (const name of ['DataView', 'createObjectURL', 'revokeObjectURL'])
+      assert.ok(!names.has(name), file + ' uses ' + name)
+  }
+})

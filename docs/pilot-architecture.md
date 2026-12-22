@@ -8,12 +8,12 @@ The React host owns registration, installed games and the active investigation. 
 | --- | --- |
 | `contracts/package.ts` | MARS01 envelope, metadata and media boundary checks shared by the publisher and reader |
 | `pack.mjs` | Read local publisher inputs, validate before signing, emit the signed package |
-| `packages/files.ts` | Verify origin on import and load, compare payloads, install in IndexedDB |
+| `packages/files.ts` | Verify origin on import and load, compare payloads, install in IndexedDB and create or release game media from decoded boundaries |
 | `contracts/link.ts` and `infrastructure/assembly.ts` | LINK offer/answer envelope and bounded binary message assembly |
 | `infrastructure/peer.ts` | WebRTC peer lifetime, signaling, backpressure, cancellation and acknowledgement |
 | `transfer.tsx` | QR presentation, scanner and transfer status |
 | `domain/pilot.ts` | Passes, original scans, shared evidence, reports, finish and reset |
-| `infrastructure/progress.ts` | Decode legacy and version 1 local snapshots, save by game ID, clean up simulation records |
+| `infrastructure/progress.ts` | Own the per-game progress handle, snapshot decoding, simulation namespaces and cleanup |
 | `ui/usePilot.ts` | Route decisions, service worker status, notices and persistence before UI transitions |
 | `ui/screens.tsx` | Player screens including the scanner, journal and investigation |
 | `ui/Field.tsx` and `prototypes/v5/pilot.js` | Adapt the host to the v5 field instrument |
@@ -40,6 +40,12 @@ The React host owns registration, installed games and the active investigation. 
 Run `npm test` with Node 24 and Playwright Chromium after configuring the local art export described in the README. The build uses the shared v5 bundler, explicit visual modules and the allowlist in `field.mjs`. It writes the embedded runtime to ignored `public/field/`. The host service worker caches the compiled field files for offline play. The playground keeps its own separate build and service worker.
 
 The signed package still describes a two-stage investigation. Wallets, sensor readings, character lifecycle, tactical map content and role changes are simulated. They have no authority over package verification, scan credit or final reports. Migrating those mechanics to event-backed implementations will require their own contracts.
+
+## Failure recovery
+
+The host passes the selected simulation storage key to the iframe. The field signals readiness after its first successful draw. If loading finishes without a ready panel or startup stalls for 15 seconds, the React host keeps the investigation, scanner, journal and package library accessible. Retry remounts the field without resetting the investigation.
+
+The progress handle compares the stored value with the last value observed by this mount before saving. If an existing record could not be read or another tab has since changed it, the player is prompted to reload. This check cannot make simultaneous localStorage writes atomic. A failed simulation cleanup is reported separately from a committed reset.
 
 ## Simulation state
 

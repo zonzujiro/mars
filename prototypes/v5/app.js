@@ -160,6 +160,7 @@ function mount() {
   pilot?.mount(draw, syncHistory, () => store.read().page)
   draw()
   if (pilot?.simulating && !flow) go('Симуляція')
+  pilot?.ready()
   setInterval(() => {
     const now = Date.now(),
       seconds = Math.floor((now - lastTick) / 1000)

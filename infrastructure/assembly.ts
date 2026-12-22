@@ -1,4 +1,4 @@
-const limit = 64 * 1024 * 1024
+import {minBytes,maxBytes} from '../contracts/package.ts'
 
 // The first message declares a byte count. Only a complete frame sequence
 // may be acknowledged and forwarded to the package verifier.
@@ -8,7 +8,7 @@ export function createAssembly() {
     count = 0
   return (data: unknown) => {
     if (!total) {
-      if (typeof data !== 'string' || !/^\d{1,8}$/.test(data) || +data < 80 || +data > limit)
+      if (typeof data !== 'string' || !/^\d{1,8}$/.test(data) || +data < minBytes || +data > maxBytes)
         throw Error('Invalid package length')
       total = +data
       return

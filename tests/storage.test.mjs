@@ -1,3 +1,4 @@
+import { fresh } from '../prototypes/v5/simulation/characters.js'
 import { execute } from '../prototypes/v5/commands.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -17,7 +18,10 @@ test('per-game storage shares only preferences and blocks scene writes', () => {
     open = () => db
   const live = bindStorage({ key: 'one' }, open),
     other = bindStorage({ key: 'two' }, open)
-  live.save({ name: 'Test' }, [])
+  live.save(
+    fresh(() => 1, 'Test'),
+    []
+  )
   assert.equal(other.load(), null)
   live.saveTactical(true)
   live.saveLayouts({ free: { order: ['money'] } })
@@ -71,7 +75,7 @@ test('storage failure keeps the character and layout intact and clears the warni
 
 test('a failed read cannot overwrite an existing character with the fallback fixture', () => {
   const db = memory()
-  const prior = JSON.stringify({ p: { name: 'Original' }, archive: [] })
+  const prior = JSON.stringify({ p: fresh(() => 1, 'Original'), archive: [] })
   db.setItem('game', prior)
   let blocked = true
   const storage = bindStorage({ key: 'game' }, () => {
@@ -98,4 +102,23 @@ test('tactical action uses the mounted preferences adapter', () => {
   })
   assert.equal(next.tactical, true)
   assert.equal(db.getItem('mars.v5.tactical'), 'on')
+})
+
+test('invalid simulation and layout records are never replaced by demo defaults', () => {
+  const db = memory()
+  db.setItem('game', '{}')
+  db.setItem('mars.v5.layouts.1', '{"free":{}}')
+  const storage = bindStorage({ key: 'game' }, () => db)
+  assert.equal(storage.load(), null)
+  assert.deepEqual(storage.layouts(), {})
+  assert.equal(
+    storage.save(
+      fresh(() => 1),
+      []
+    ),
+    false
+  )
+  assert.equal(storage.saveLayouts({}), false)
+  assert.equal(db.getItem('game'), '{}')
+  assert.equal(db.getItem('mars.v5.layouts.1'), '{"free":{}}')
 })

@@ -1,7 +1,8 @@
 import {Field} from './ui/Field'
-import {useEffect,useState} from 'react'
+import {useCallback,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Library,type Game} from './games'
+import {Library} from './games'
+import type {Game} from './packages/files'
 import '@fontsource-variable/oswald'
 import '@fontsource-variable/roboto-condensed'
 import './ui/terminal.css'
@@ -16,6 +17,8 @@ function Clock(){
   return <time>{now.toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}</time>
 }
 function App(props:{game:Game|null,library:(offer?:string)=>void}){
+  const [fallback,setFallback]=useState(false)
+  const failField=useCallback(()=>setFallback(true),[])
   const pilot=usePilot(props)
   const {game,page,notice,run,team,phase,finished,view,share,go,open,intro,radio,photo,firstType,secondType}=pilot
   const [size,resize]=useState([innerWidth,innerHeight])
@@ -38,7 +41,7 @@ function App(props:{game:Game|null,library:(offer?:string)=>void}){
       {icon(dest==='post'?(game?'M2 10V14M6 6V18M10 2V22M14 8V16M18 5V19M22 10V14':icons.photo):dest==='radio'&&game?icons.photo:icons.text)}
       <span>{name}<small>{subtitle}</small></span>›
     </button>
-  const active=['quest','tasks'].includes(page)?'tasks':['radio','post','brief'].includes(page)?'journal':page
+  const active=['home','quest','tasks'].includes(page)?'tasks':['radio','post','brief'].includes(page)?'journal':page
   const dock=(dest:'tasks'|'scan'|'journal'|'modules',name:string)=>
     <button data-a={dest} className={active===dest?'on':''} aria-pressed={active===dest}
       onClick={()=>go(dest)}>{icon(icons[dest])}{name}</button>
@@ -53,7 +56,7 @@ function App(props:{game:Game|null,library:(offer?:string)=>void}){
     view==='register'?<Screens.Register pilot={pilot} art={art}/>:
     view==='scan'?<Screens.Scan pilot={pilot}/>:
     view==='tasks'?<Screens.Tasks pilot={pilot} task={task} art={art}/>:
-    view==='quest'?<Screens.Quest pilot={pilot} art={art} questFiles={questFiles}/>:
+    (view==='quest'||view==='home')?<Screens.Quest pilot={pilot} art={art} questFiles={questFiles}/>:
     view==='report'&&report?<Screens.Report pilot={pilot}/>:
     view==='share'?<Screens.Share pilot={pilot}/>:
     view==='journal'?<Screens.Journal pilot={pilot} item={item}/>:
@@ -62,7 +65,7 @@ function App(props:{game:Game|null,library:(offer?:string)=>void}){
     view==='device'||view==='boot'?<Screens.Device pilot={pilot}/>:
     <Screens.Reader pilot={pilot} shareButton={shareButton} report={report}/>
 
-  if(team&&!finished)return <Field pilot={pilot}>
+  if(team&&!finished&&!fallback)return <Field pilot={pilot} onFailure={failField}>
     {notice&&<p role="alert">{notice}</p>}
     {screen}
   </Field>
@@ -78,6 +81,10 @@ function App(props:{game:Game|null,library:(offer?:string)=>void}){
         {!!team&&<header className="top">{icon(emblems[team])}<span>{factions[team]}</span><strong>{run.call}</strong><Clock/></header>}
         <div className="liveArea" key={view}>
           <div className={'pageBody '+(view==='register'?'onboard':view==='tasks'?'orderList':view==='quest'?'orderDetail':'')}>
+            {fallback&&!!team&&!finished&&<div role="alert">
+              Не вдалося відкрити панель КПК. Гра доступна в базовому режимі.
+              <button onClick={()=>setFallback(false)}>Повторити запуск КПК</button>
+            </div>}
             {notice&&<p role="alert">{notice}</p>}
             {screen}
           </div>

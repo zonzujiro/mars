@@ -1,19 +1,20 @@
 import {useEffect,useState} from 'react'
 import {Capacitor} from '@capacitor/core'
 import {isLink} from '../contracts/link'
-import type {Game} from '../games'
+import type {Game} from '../packages/files'
 import {interact,submitReport,finishOrReset,type Evidence,type Run} from '../domain/pilot'
-import {restore,persist,clearSimulation} from '../infrastructure/progress'
+import {openProgress} from '../infrastructure/progress'
 export type Page='home'|'quest'|'scan'|'tasks'|'journal'|'brief'|'radio'|'post'|'report'|'share'|'modules'|'finish'|'boot'|'device'
 const native=Capacitor.isNativePlatform()
 export function usePilot({game,library}:{game:Game|null,library:(offer?:string)=>void}){
   const code=game?.id??'P1'
-  const [run,setRun]=useState(()=>restore(code))
+  const [progress]=useState(()=>openProgress(code))
+  const [run,setRun]=useState(progress.initial)
   const [answer,setAnswer]=useState('')
   const [call,setCall]=useState('')
   const [page,show]=useState<Page>(run.team&&!run.finished?'home':'quest')
   const [back,returnTo]=useState<Page>('quest')
-  const [notice,message]=useState('')
+  const [notice,message]=useState(progress.unavailable?'Не вдалося прочитати прогрес. Перевірте сховище й перезавантажте КПК.':'')
   const [offline,status]=useState(native?'APK · Офлайн':'Перевірка офлайн-доступу…')
   const {team,phase,finished}=run
   const [sharing,share]=useState<Evidence>('radio')
@@ -25,7 +26,7 @@ export function usePilot({game,library}:{game:Game|null,library:(offer?:string)=
   },[])
   function go(p:Page){message('');show(p)}
   function save(r:Run,p:Page){
-    try{persist(code,r)}
+    try{if(!progress.persist(r)){message('Прогрес недоступний або змінений. Перезавантажте КПК.');return}}
     catch{message('Немає доступу до сховища. Прогрес не збережено.');return}
     setRun(r);go(p);return true
   }
@@ -54,7 +55,7 @@ export function usePilot({game,library}:{game:Game|null,library:(offer?:string)=
   function reset(){
     if(save(finishOrReset(run),'journal')){
       setCall('');setAnswer('')
-      if(run.finished)clearSimulation(code,run.session)
+      if(run.finished&&!progress.clearSimulation(run.session))message('Не вдалося очистити дані попередньої симуляції.')
     }
   }
   function reportChoice(i:number){

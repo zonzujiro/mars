@@ -1,5 +1,7 @@
 # M.A.R.S. mobile interaction design
 
+If the embedded instrument cannot start, retain the host investigation screens and show a retry button. Preserve the active character and game progress. Never expose playground controls as the live dashboard.
+
 Both simulator surfaces show the action available now. Starting the clock must immediately show Пауза, and pausing it must immediately show Старт. Leaving a camera sheet cancels its pending request. A camera permission failure keeps manual code entry available.
 
 During a trade rehearsal, switching phones keeps each actor's own history. Starting a new character or round clears the previous invoice and receipt. Restoring the trade example starts again on the seller's phone.
