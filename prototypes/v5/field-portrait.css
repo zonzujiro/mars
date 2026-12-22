@@ -1,6 +1,6 @@
 body.tactical #phone :is(.fieldName,.fieldPage,.fieldEdit,.fieldHint,.fieldSensor){display:none}
-/* Ghost keeps its normal PDA colors across both tactical orientations. */
-body.tactical[data-skin=ghost] #phone section{
+/* Both graphite factions share the warm palette in either orientation. */
+body.tactical:is([data-skin=ghost],[data-skin=bandit]) #phone section{
  --base:var(--v4-base);--band:var(--base);--panel:var(--base);--ink:var(--base);
  --tone:var(--v4-panel);--well:var(--tone);--control:var(--tone);--line:#3e3e3c;
  --ivory:var(--v4-ink);--dim:var(--v4-soft);--muted:var(--dim);

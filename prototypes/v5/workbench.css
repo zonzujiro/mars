@@ -1,5 +1,5 @@
 /* Normal display adapted from v4/home.css. The casing and game state belong to v5. */
-#phone .workbench,#phone.homeV4,body.tactical[data-skin=ghost] #phone{
+#phone .workbench,#phone.homeV4,body.tactical:is([data-skin=ghost],[data-skin=bandit]) #phone{
  --v4-panel:#262624;--v4-soft:#cec8bb;--v4-tint:#ffb638;--v4-ink:#f5e8d1;--v4-ok:#70c69e;
  --v4-base:#151413;
 }
@@ -59,7 +59,7 @@
 [data-skin=bandit] #phone .workbench{--uniform:url(./factionkit3.webp);--outpost:url(./posts3.webp)}
 
 /* The workbench also wraps standalone readings on other screens. */
-[data-skin=chem] #phone.homeV4 .workbench:has(.tiles){
+:is([data-skin=chem],[data-skin=free]) #phone.homeV4 .workbench:has(.tiles){
  --v4-panel:#19252b;--v4-soft:#ccd3da;--v4-tint:#52deed;--v4-ink:#f4f6f8;--v4-ok:#71e2ba;
  font-variant-numeric:tabular-nums;
  & .line button.name{color:var(--v4-ink)}
@@ -67,18 +67,53 @@
  & :is(.homeFace,.fieldOrder){border-color:#30434b;border-radius:11px}
  & .fieldOrder{background:linear-gradient(90deg,#181e24 18%,#181e2490),var(--outpost) center/cover}
  & .fieldOrder .faceTitle{color:#84e5ef}
+ & .reading+.reading{--v4-bar:#ffc16a}
+}
+[data-skin=chem] #phone.homeV4 .workbench:has(.tiles){
  & .fieldOrder strong{font:700 23px/1.17 var(--v4-reading)}
  & .status .readings{flex-direction:column;gap:12px}
  & .status .reading{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;font-size:15px;color:var(--v4-ink)}
  & .status .reading b{font:650 15px/1.2 var(--v4-reading);color:var(--v4-bar,var(--v4-ok))}
  & .status .reading i{grid-column:1/-1;height:6px}
- & .reading+.reading{--v4-bar:#ffc16a}
 }
-[data-skin=chem] #phone.homeV4:has(article .workbench:not([inert]) .tiles){
+:is([data-skin=chem],[data-skin=free]) #phone.homeV4:has(article .workbench:not([inert]) .tiles){
  & :is(article,#bar,nav){background:var(--chem-background,#0c1419);color:#f4f6f8}
  & nav{--chem-background:#121f25;box-shadow:inset 0 1px #30434b}
  & nav button{color:#bbc3ca}
  & nav button.active{color:#52deed}
+}
+
+body.previewLandscape:not(.previewFixed) #phone.moduleV4{--preview-height:390px}
+@media (max-height:360px){
+ body:not(.previewLandscape) #phone.moduleV4{--portrait-gutter:16px}
+}
+@container pda (orientation:landscape) and (min-width:560px) and (max-height:560px){
+ #phone.moduleV4 section:has(nav:not(:empty)){
+  & nav{box-shadow:inset 1px 0 #ffffff20}
+  & nav button.active{background:none;box-shadow:inset 3px 0 currentColor}
+  & article>.workbench:has(>.tiles){
+   --short-edge:clamp(320px,var(--preview-height,100dvh),430px);
+   --card-width:calc(var(--short-edge) - 2 * var(--portrait-gutter,20px));
+   --cell:calc((var(--card-width) - 16px) / 2);
+   display:grid;gap:10px 16px;justify-content:center;
+   /* On compact phones pair the default shortcuts beside the two wide cards. */
+   &:has(>.tiles>[data-tile=goal].wide:first-child + [data-tile=money]:not(.wide) + [data-tile=docs]:not(.wide):last-child){grid-auto-flow:row dense}
+   max-width:calc(2 * var(--card-width) + 16px);margin-inline:auto;
+   grid-template-columns:repeat(auto-fill,var(--cell));
+   & >:not(.status,.tiles){grid-column:1/-1}
+   & >.line{margin:0}
+   & >.tiles{display:contents}
+   & .wide{grid-column:span 2}
+   & .status{margin:0}
+   & .reading b{font-size:clamp(22px,calc(var(--short-edge) * .076),32px)}
+   & .fieldOrder{height:100%}
+  }
+ }
+ @container pda (max-height:360px){
+  body.previewFixed #phone.moduleV4 section{
+   --portrait-gutter:16px
+  }
+ }
 }
 
 

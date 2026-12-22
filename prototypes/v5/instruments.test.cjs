@@ -24,20 +24,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  for(const team of ['free','ghost','chem','bandit']){
  await click('lab','team:'+team)
  await shot(team)
- const ghost=team==='ghost'
+ const ghost=team==='ghost'||team==='bandit'
  assert.equal(await p.locator('nav button.active').evaluate(el=>getComputedStyle(el).color),ghost?'rgb(255, 189, 80)':'rgb(85, 143, 255)')
  assert.equal(await p.locator('article').evaluate(el=>getComputedStyle(el).backgroundColor),ghost?'rgb(21, 20, 19)':'rgb(18, 22, 26)')
  if(ghost){
   assert.equal(await p.locator('#bar .fieldName').evaluate(el=>getComputedStyle(el).color),'rgb(255, 182, 56)')
   await click('go:Журнал')
-  await shot('ghost-journal')
+  await shot(team+'-journal')
   await click('back')
   await p.setViewportSize({width:844,height:390})
-  await shot('ghost-landscape')
+  await shot(team+'-landscape')
   assert.equal(await p.locator('nav button.active').evaluate(el=>getComputedStyle(el).color),'rgb(255, 189, 80)')
   await p.setViewportSize({width,height:width===320?680:844})
   await click('edit')
-  await shot('ghost-editor')
+  await shot(team+'-editor')
   await click('close')
  }
  if(mode==='tactical')assert.ok(await p.locator('article .readout').evaluateAll(items=>items.every(e=>getComputedStyle(e).borderRadius==='0px'&&getComputedStyle(e).boxShadow==='none')))

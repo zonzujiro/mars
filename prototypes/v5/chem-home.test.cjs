@@ -18,9 +18,10 @@ const dir=process.argv[2]
   await tap('team:'+team)
   await shot(team)
   const color=sel=>p.locator(sel).first().evaluate(el=>getComputedStyle(el).color)
-  const accent=team==='chem'?'rgb(82, 222, 237)':'rgb(255, 182, 56)'
+  const cool=team==='chem'||team==='free'
+  const accent=cool?'rgb(82, 222, 237)':'rgb(255, 182, 56)'
   assert.equal(await color('.workbench [data-do=edit]'),accent)
-  assert.equal(await color('#phone nav button.active'),team==='chem'?accent:'rgb(255, 189, 80)')
+  assert.equal(await color('#phone nav button.active'),cool?accent:'rgb(255, 189, 80)')
  }
  const readings=p.locator('.status .reading')
  const [hp,dose]=await readings.evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()))

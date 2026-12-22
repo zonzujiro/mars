@@ -14,14 +14,48 @@ const dir=process.argv[2],live=dir.startsWith('https:')
   await p.locator('nav button').first().waitFor()
   assert.deepEqual(await p.locator('header a:visible').allTextContents(),['КПК v4','Сценарії користувача'])
   assert.equal(await p.locator('header button:visible').count(),0)
+  const sizes=p.locator('#previewSizes button')
+  const widths=()=>p.locator('.workbench [data-tile]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.tile,n.offsetWidth]))
+  const portrait=[]
+  for(let i=1;i<=4;i++){
+   await sizes.nth(i).click()
+   portrait.push(await widths())
+  }
   await rotate.click()
+  for(let i=1;i<=4;i++){
+   await sizes.nth(i).click()
+   await shot('normal-'+await sizes.nth(i).innerText())
+   assert.deepEqual(await widths(),portrait[i-1])
+   assert.equal(await p.locator('nav').evaluate(n=>getComputedStyle(n).flexDirection),'column')
+   assert.ok(await p.locator('article').evaluate(el=>el.scrollWidth<=el.clientWidth))
+   await click('flip:money')
+   assert.deepEqual(await widths(),portrait[i-1])
+   await click('flip:money')
+  }
+  for(const team of ['ghost','bandit','chem','free']){
+   await click('team:'+team)
+   await p.locator('#phone').screenshot(process.env.PREVIEW?{path:process.env.PREVIEW+'normal-'+team+'.png'}:{})
+   const color=await p.locator('nav .active').evaluate(n=>getComputedStyle(n).color)
+   assert.equal(color,['chem','free'].includes(team)?'rgb(82, 222, 237)':'rgb(255, 189, 80)')
+  }
+  await sizes.first().click()
   assert.equal((await p.locator('#phone').boundingBox()).height,390)
   await shot('normal')
   await rotate.click()
+  for(const [i,[width,height]] of [[320,568],[375,667],[390,844],[430,932]].entries()){
+   await p.setViewportSize({width,height})
+   await p.waitForFunction(w=>document.querySelector('#phone').offsetWidth===w,width)
+   assert.deepEqual(await widths(),portrait[i])
+   await p.setViewportSize({width:height,height:width})
+   await p.waitForFunction(h=>document.querySelector('#phone').offsetHeight===h-44,width)
+   assert.deepEqual(await widths(),portrait[i])
+   assert.equal(await p.locator('nav').evaluate(n=>getComputedStyle(n).flexDirection),'column')
+   await shot('phone-'+height)
+  }
+  await p.setViewportSize({width:1440,height:900})
   await click('tactical')
   await shot('portrait')
   const original=await p.locator('.embedded').elementHandle()
-  const sizes=p.locator('#previewSizes button')
   for(const horizontal of [false,true]){
    if(horizontal)await rotate.click()
    for(const [i,[w,h]] of [[320,568],[375,667],[390,844],[430,932]].entries()){
