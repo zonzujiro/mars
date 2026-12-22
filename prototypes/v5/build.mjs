@@ -26,7 +26,7 @@ for(const team of ['free','ghost','chem','bandit']){
  fs.writeFileSync(f,PNG.sync.write(out))
  }
 }
-for(const font of ['oswald','roboto-condensed','exo-2'])fs.copyFileSync('node_modules/@fontsource-variable/'+font+'/LICENSE',dest+'/'+font+'-LICENSE.txt')
+for(const font of ['oswald','roboto','roboto-condensed','exo-2'])fs.copyFileSync('node_modules/@fontsource-variable/'+font+'/LICENSE',dest+'/'+font+'-LICENSE.txt')
 fs.copyFileSync('prototypes/v5/Caveat-LICENSE.txt',dest+'/Caveat-LICENSE.txt')
 const icons=[192,512].map(size=>{
  const pic=new PNG({width:size,height:size})

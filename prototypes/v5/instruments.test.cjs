@@ -24,11 +24,27 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  for(const team of ['free','ghost','chem','bandit']){
  await click('lab','team:'+team)
  await shot(team)
+ const ghost=team==='ghost'
+ assert.equal(await p.locator('nav button.active').evaluate(el=>getComputedStyle(el).color),ghost?'rgb(255, 189, 80)':'rgb(85, 143, 255)')
+ assert.equal(await p.locator('article').evaluate(el=>getComputedStyle(el).backgroundColor),ghost?'rgb(21, 20, 19)':'rgb(18, 22, 26)')
+ if(ghost){
+  assert.equal(await p.locator('#bar .fieldName').evaluate(el=>getComputedStyle(el).color),'rgb(255, 182, 56)')
+  await click('go:Журнал')
+  await shot('ghost-journal')
+  await click('back')
+  await p.setViewportSize({width:844,height:390})
+  await shot('ghost-landscape')
+  assert.equal(await p.locator('nav button.active').evaluate(el=>getComputedStyle(el).color),'rgb(255, 189, 80)')
+  await p.setViewportSize({width,height:width===320?680:844})
+  await click('edit')
+  await shot('ghost-editor')
+  await click('close')
+ }
  if(mode==='tactical')assert.ok(await p.locator('article .readout').evaluateAll(items=>items.every(e=>getComputedStyle(e).borderRadius==='0px'&&getComputedStyle(e).boxShadow==='none')))
- assert.deepEqual(await p.locator('article [data-tile]').evaluateAll(els=>els.map(e=>e.dataset.tile)),['hp','goal',...pair])
+ assert.deepEqual(await p.locator('article [data-tile]').evaluateAll(els=>els.map(e=>e.dataset.tile)),['map','hp','goal','time',...pair])
  assert.equal(await p.locator('article .art,article .readout img').count(),0)
  assert.equal(await p.locator('article .gauges:visible strong').count(),3)
- assert.equal(await p.locator('article .readout .turn').count(),1+pair.filter(k=>!['map','gear'].includes(k)).length)
+ assert.equal(await p.locator('article .readout .turn').count(),2)
  assert.equal(await p.locator('article').evaluate(a=>a.scrollWidth>a.clientWidth),false)
  if(team==='chem')await click('edit','toggle:dose','saveLayout')
  if(team==='chem')assert.equal(await p.locator('[data-tile=dose]').evaluate(e=>getComputedStyle(e,'::before').content),'none')
@@ -36,7 +52,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  if(team==='bandit')assert.equal(await p.locator('.stock b').count(),2)
  for(const k of ['hp',...pair]){
  const flip=p.locator('[data-do="flip:'+k+'"]')
- if(['gear','map'].includes(k)){assert.equal(await flip.count(),0);continue}
+ if(['gear','map','docs'].includes(k)){assert.equal(await flip.count(),0);continue}
  const el=p.locator('[data-tile="'+k+'"]')
  const before=await el.innerText()
  const height=(await el.boundingBox()).height
@@ -49,7 +65,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await shot(team+'-back')
  assert.equal(await p.locator('article .gauges:visible').count(),0)
  }
- await click('edit','toggle:time','previewLayout')
+ await click('edit','toggle:time','toggle:time','previewLayout')
  await shot('editor')
  await click('saveLayout')
  await p.reload()

@@ -1,5 +1,11 @@
 # КПК v5 playground
 
+### Offline Ukraine check
+
+In Tactical mode, open Шари мапи → Перевіряти GPS. The browser supplies the location. The app compares a recent fix locally and saves only the switch preference. A point outside Ukraine triggers a possible spoofing warning. This cannot detect spoofing to another Ukrainian location. A poor fix near the border can also trigger the warning.
+
+`ukraine.json` is the Polygon geometry extracted from [geoBoundaries UKR ADM0, 2017, UKR-ADM0-60985579](https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/UKR/ADM0/geoBoundaries-UKR-ADM0.geojson), rounded to seven decimal places. Source © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Wambacher via geoBoundaries. The extracted database is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
 Use Node 24 and FFmpeg. Run from MARS with the existing v4 demo workspace as the argument.
 
     node prototypes/v5/build.mjs /path/to/MARS-demo

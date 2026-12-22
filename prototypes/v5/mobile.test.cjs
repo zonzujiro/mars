@@ -94,7 +94,7 @@ const live=dir.startsWith('https://')
  await check('receipt')
  await click('close','request')
  await check('payment')
- await click('close','go:Мапа')
+ await click('close',...(tactical?['go:Модулі']:[]),'go:Мапа')
  const capture=async name=>{
  if(tactical){
  const boxes=await p.locator('#phone :is(.playback button,.scannerActions .shutter svg,.apps button>span,.mission small,.entry,.momentBody,.quickBar button,.arrangeItem):visible').evaluateAll(els=>els.filter(e=>{

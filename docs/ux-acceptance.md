@@ -11,6 +11,9 @@ From the repository root, use Node 24, Playwright with Chromium, and a fresh bui
     node prototypes/v5/keyboard.test.cjs /path/to/MARS-demo/v5-demo
     node prototypes/v5/instruments.test.cjs /path/to/MARS-demo/v5-demo
     node prototypes/v5/chem-home.test.cjs /path/to/MARS-demo/v5-demo
+    node prototypes/v5/field-map.test.cjs /path/to/MARS-demo/v5-demo
+    node prototypes/v5/field-portrait.test.cjs /path/to/MARS-demo/v5-demo
+    node prototypes/v5/rotation.test.cjs /path/to/MARS-demo/v5-demo
 
 The second command also accepts the public HTTPS URL for deployment verification. The suite covers all four factions, narrow portrait phones, landscape and the desktop simulator. It checks open surfaces, viewport containment, hit targets, overflow, focus and navigation. Extend it when adding a surface type. The original regression is opening Аномалія from Персонаж and dimming the entire playground.
 

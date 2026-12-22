@@ -21,6 +21,10 @@ import './spacing.css'
 import './revival.css'
 import './legacy.css'
 import './surfaces.css'
+import '@fontsource-variable/roboto'
+import './awareness.css'
+import './field-portrait.css'
+import {locationCheck} from './location.js'
 const lookKey='mars.v5.appearance'
 document.body.dataset.look='stalker'
 // An empty string is the existing explicit opt-out. A missing key is a first visit.
@@ -32,6 +36,12 @@ function applyLook(enabled){
  document.body.classList.remove('lab')
 }
 const $=q=>document.querySelector(q),screen=$('article'),modal=$('dialog')
+const rotation=$('#rotatePreview')
+rotation.onclick=()=>{
+ const landscape=document.body.classList.toggle('previewLandscape')
+ rotation.setAttribute('aria-pressed',String(landscape))
+}
+const gps=locationCheck(screen)
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const b=(a,l,c='')=>'<button class="'+c+'" data-do="'+esc(a)+'">'+l+'</button>'
 const tag=x=>'<small>'+x+'</small>',line=(x,y)=>'<div class="line">'+x+y+'</div>',grid=x=>'<div class="grid">'+x+'</div>'
@@ -39,7 +49,7 @@ const list=(a,f)=>a.map(f).join(''),sym=(n,paint=n)=>insignia(paint,icon(symbols
 // Presenting a code is a sheet action. Swiping cycles through destinations only.
 let exchangeDock=false
 try{exchangeDock=localStorage.getItem('mars.v5.exchangeDock')==='on'}catch{}
-const nav=['Стан','Мапа','Сканер','Модулі'],teams=['free','ghost','chem','bandit'],roles=['Гравець','Керівник','Торговець','Організатор']
+const dock=()=>tactical?['Стан','Сканер','Модулі']:['Стан','Мапа','Сканер','Модулі'], teams=['free','ghost','chem','bandit'],roles=['Гравець','Керівник','Торговець','Організатор']
 const type={hp:'Персонаж',cash:'Гаманець',doc:'Знахідка',scan:'Сканування',team:'Фракція',award:'Досягнення',goal:'Завдання',kit:'Спорядження'}
 const signs={hp:'heart',cash:'trade',doc:3,scan:2,team:'base',award:'suit',goal:'quest',kit:'pack'}
 const docs={POST:['Журнал чергового','Останній сеанс обірвався о 04:10. Копію сховано за дверима лабораторії.',10],LAB:['Протокол № 17','Зразок передано на базу. Керівник чекає на протокол для звірки.',12],CAMP:['Знімок табору','На звороті олівцем написано «Побачимось біля Маяка».',21]}
@@ -346,6 +356,7 @@ function desk(){
 }
 function launcher(){
  const entries=[['Персонаж','heart'],['Гаманець','wallet'],['Журнал',3],['Спорядження','pack'],['Досягнення','badge'],['Завдання фракції','quest'],['Хронологія','time']]
+ if(tactical)entries.splice(1,0,['Мапа',1])
  const tools=(role===1?b('go:Керування фракцією',symTeam()+'Керування фракцією ›','row'):'')+(merchant()?b('go:Торгівля',sym('trade')+'Торгівля ›','row'):'')+(role===3?b('go:Майстер гри',sym('settings')+'Майстер гри ›','row'):'')
  return b('go:Профіль',picture(0)+avatar()+'<span>'+tag(teamName(p.team))+'<strong>'+esc(p.name)+'</strong></span>›','profileLaunch')+tools+
  '<div class="apps">'+list(entries.filter(([,i])=>role!==2||i!=='quest'),([t,i])=>b('go:'+t,'<span>'+sym(i)+'</span>'+t))+'</div>'+
@@ -401,7 +412,8 @@ function journal(entries=p.log.filter(e=>e.k==='doc')){
  return '<div class="feed">'+(list(entries,e=>{
  const photo=e.img?'<img src="./chronicle-'+e.img+'.jpeg" alt="">':''
  const meta=clock(e.time)+' · '+(e.clip?'Аудіо':photo?'Фото':e.k==='scan'?'Скан':'Текст')
- return '<div class="finding">'+b('event:'+e.id,photo+'<span>'+tag(meta)+'<strong>'+esc(e.t)+' ›</strong><span class="excerpt">'+esc(e.detail)+'</span></span>','entry')+(e.clip?player():'')+'</div>'
+ const symbol=tactical?icon(e.clip?'M2 12h4l2-7 4 14 3-12 2 5h5':photo?'M2 3h20v18H2zM2 16l6-6 5 5 4-4 5 5M16 7h1v1h-1z':'M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8'):''
+ return '<div class="finding">'+b('event:'+e.id,photo+'<span>'+symbol+tag(meta)+'<strong>'+esc(e.t)+' ›</strong><span class="excerpt">'+esc(e.detail)+'</span></span>','entry')+(e.clip?player():'')+'</div>'
  })||tag('Скануйте QR, щоб додати фото, аудіо чи документ.'))+'</div>'
 }
 // Historical demo entries reconcile to the fixture's opening wallet. Never replay payments.
@@ -560,7 +572,19 @@ if(!layouts[p.team]&&!['map,money,goal','map,docs,goal','dose,docs,goal','money,
  if(!flow)try{localStorage.setItem(layoutKey,JSON.stringify(layouts))}catch{}
 }
 const roleWidget=()=>role===1?'leader':role===3?'master':null
-const preset=()=>({order:role===2?['trade','money','docs']:roleWidget()?[roleWidget(),...widgetDefaults]:widgetDefaults.slice(),sizes:{},sides:{}})
+const baseLayout=()=>({order:role===2?['trade','money','docs']:roleWidget()?[roleWidget(),...widgetDefaults]:widgetDefaults.slice(),sizes:{},sides:{}})
+function preset(){
+ const config=baseLayout()
+ if(tactical){
+  config.order.splice(config.order.indexOf('money'),0,'time')
+  config.sizes.time=2
+ }
+ return withFieldMap(config)
+}
+function withFieldMap(config){
+ if(!tactical||config.fieldMap)return config
+ return {...config,fieldMap:true,order:config.order.includes('map')?config.order:['map',...config.order]}
+}
 let tactical=false
 try{tactical=localStorage.getItem('mars.v5.tactical')==='on'}catch{}
 const tacticalSwitch=()=>'<button class="row skinSwitch" data-do="tactical" aria-pressed="'+tactical+'">Тактичний режим<span aria-hidden="true"></span></button>'
@@ -569,7 +593,7 @@ const availableWidget=k=>['leader','master'].includes(k)?k===roleWidget():k!=='g
 const layout=()=>{
  const personal=layouts[(tactical?'field-':'')+p.team]
  const config=layouts[layoutId()]||(roleWidget()&&personal?{...personal,order:[roleWidget(),...personal.order]}:preset())
- return {...config,order:config.order.filter(availableWidget)}
+ return withFieldMap({...config,order:config.order.filter(availableWidget)})
 }
 const exposure=e=>e.k==='hp'&&(e.hazard&&e.detail.startsWith('Доза')||e.detail.startsWith('Доза +'))
 function visibleEvent(e,index){
@@ -579,16 +603,26 @@ function visibleEvent(e,index){
 const exposureHistory=()=>p.log.filter(visibleEvent).filter(exposure)
 const impacts=()=>p.log.filter(visibleEvent).filter(personalImpact)
 function recentEvents(size){
+ if(tactical){
+  const events=p.log.filter(visibleEvent).slice(0,size)
+  return '<span class="fieldEvents">'+(list(events,e=>{
+   const change=e.before!=null&&e.after!=null?e.after-e.before:null
+   const dose=e.k==='hp'&&(e.hazard?e.t.match(/ · (\+\d+%)$/):e.detail?.match(/^Доза (\+\d+%)/))?.[1]
+   const amount=change!=null?(change>0?'+':'')+change+'%':e.amount!=null?signed(e.amount):dose||''
+   const name=e.k==='team'?teamName(e.team):change!=null||dose?e.t.split(' · ')[0]:e.t
+   return '<span><time>'+clock(e.time).slice(0,5)+'</time><span>'+esc(name)+'</span><b>'+esc(amount)+'</b></span>'
+  })||'Поки немає записів')+'</span>'
+ }
  const entries=p.log.filter(visibleEvent).slice(0,size).map(e=>({
   ...e,t:e.before!=null?e.t.split(' · ')[0]+' · '+e.before+' → '+e.after+'%':e.k==='team'?teamName(e.team):e.t
  }))
  return miniHistory(entries,size)
 }
-const twoFaces=k=>{
+const twoFaces=(k,size=1)=>{
  switch(k){
  case 'hp':return !!p.offline||p.log.some(personalImpact)
  case 'money':return p.log.some(e=>e.k==='cash')
- case 'docs':return journalPreviews().length>1
+ case 'docs':return (!tactical||size>1)&&journalPreviews().length>1
  case 'dose':return exposureHistory().length>0
  case 'profile':case 'award':return !tactical
  default:return false
@@ -634,8 +668,13 @@ function discoveryPreview(e){
  return '<strong>'+esc(e.t)+'</strong><span class="docCaption">'+(e.unread?'<em>Нове</em> · ':'')+esc(caption)+'</span>'
 }
 function pointChart(point){return '<span class="chart"><span style="background-image:url('+terrainTexture()+');transform:translate(-'+(point?.[1]??50)+'%,-'+(point?.[2]??50)+'%)"></span>'+(point?'<i></i>':'')+'</span>'}
+const sensorLabel=()=>p.offline?'Датчик · офлайн':p.sensor||demoScanner()?'Датчик · '+battery()+'%':'Без датчика'
 function readout(k,size){
- const full=size===3,flip=twoFaces(k)&&!full,reverse=flip&&back[k]
+ if(k==='docs'&&size===1){
+  const label='<span class="instrumentLabel">'+icon('M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8')+widgets.docs+'</span>'
+  return '<div data-tile="docs" class="tile readout journalShortcut">'+b('go:'+widgets.docs,label,'dial')+'</div>'
+ }
+ const full=size===3,flip=twoFaces(k,size)&&!full,reverse=flip&&back[k]
  const when=e=>clock(e.time).slice(0,5)
  const values=(value,caption)=>'<strong>'+esc(value)+'</strong>'+tag(esc(caption))
  const history=(rows,empty,limit=2)=>rows.length?miniHistory(rows,limit):tag(empty)
@@ -647,7 +686,7 @@ function readout(k,size){
   label='Персонаж';iconName='person';other='Останні впливи'
   const readings=[['Здоров’я',hp,'heart'],['Доза',rad,'dose'],['Захист',p.suit,'suit']]
   front='<span class="gauges">'+list(readings,([name,v,icon])=>'<span>'+tag(sym(icon)+name)+'<strong>'+v+'<em>%</em></strong><i style="--reading:'+v+'%"></i></span>')+'</span>'+
-   tag(p.offline?'Останні дані · '+clock(p.offline):p.suit?'Комбінезон':'Без костюма')
+   '<small class="fieldSensor">'+sensorLabel()+'</small>'+(!p.offline&&p.suit?'<small class="equippedLabel">Комбінезон</small>':tag(p.offline?'Останні дані · '+clock(p.offline):'Без костюма'))
   rear=latestImpacts()
   break
  }
@@ -683,18 +722,19 @@ function readout(k,size){
   rear=history(docs.slice(1),'Немає попередніх',size)
   break
  case 'time':
-  iconName='time';front=recentEvents(full?5:size+1);break
+  label='Останні події';iconName='time';front=recentEvents(full?5:2);break
  case 'goal':{
   const n=step()
   label=n===3?'Завдання виконано':'Завдання · Крок '+(n+1);iconName='quest'
-  front='<strong>'+esc(goal())+'</strong><span class="ticks" aria-hidden="true">'+'<i></i>'.repeat(n)+(n===3?'':'<i class="current"></i>')+'</span>'
+  const instruction=['Відскануйте QR біля рації.','Відскануйте QR на оригіналі протоколу.','Передайте протокол № 17 керівнику фракції.'][n]
+  front='<strong>'+esc(goal())+'</strong>'+(instruction?'<small class="fieldHint">'+instruction+'</small>':'')+'<span class="ticks" aria-hidden="true">'+'<i></i>'.repeat(n)+(n===3?'':'<i class="current"></i>')+'</span>'
   break
  }
  default:return ''
  }
  const dest=k==='hp'||k==='dose'?'Персонаж':widgets[k]
  const header=t=>'<span class="instrumentLabel">'+sym(iconName)+esc(t)+'</span>'
- const body=header(reverse?other:label)+(reverse?rear:front)+(full&&rear&&twoFaces(k)?header(other)+rear:'')
+ const body=header(reverse?other:label)+(reverse?rear:front)+(full&&rear&&twoFaces(k,size)?header(other)+rear:'')
  const reserve=flip?'<span class="dial reserveFace" inert aria-hidden="true">'+header(reverse?label:other)+(reverse?front:rear)+'</span>':''
  return '<div data-tile="'+k+'" class="tile readout '+(size>1||k==='goal'?'wide ':'')+(k==='hp'?'status ':'')+(k==='goal'?'assignment ':'')+(full?'extended ':'')+(reverse?'turned':'')+'">'+
  b('go:'+dest,body,'dial')+reserve+(flip?b('flip:'+k,'<span aria-label="'+esc(reverse?label:other)+'">'+sym('swap')+'</span>','turn'):'')+widgetAudio(k,reverse)+'</div>'
@@ -703,6 +743,7 @@ function widget(k,config=layout()){
  if(k==='master')return role===3?masterWidget():''
  if(k==='leader')return role===1?commandWidget():''
  if(k==='trade')return merchant()?tradeWidget():''
+ if(tactical&&k==='map')return atlas(true)
  if(tactical)return readout(k,config.sizes[k]||1)
  if(k==='goal')return '<div class="wide assignment" data-tile="goal">'+missionCard(true)+'</div>'
  const size=config.sizes[k]||1,wide=size>1
@@ -753,11 +794,11 @@ function editor(where=0,preview=false){
  const cards=list(order,(k,i)=>'<div class="arrangeItem" data-order="'+k+'"><div class="line">'+
  '<button class="grip" aria-label="Перетягнути '+widgets[k]+'">≡</button><strong>'+widgets[k]+'</strong>'+
  '<button data-do="up:'+k+'" aria-label="Перемістити вище · '+widgets[k]+'">↑</button><button data-do="down:'+k+'" aria-label="Перемістити нижче · '+widgets[k]+'">↓</button><button class="link" data-do="toggle:'+k+'" aria-label="Прибрати · '+widgets[k]+'">×</button>'+'</div>'+
- (['goal','trade','leader','master'].includes(k)?'':line(b('size:'+k,['1×1','2×1','2×2'][(sizes[k]||1)-1]),!twoFaces(k)?'':sizes[k]===3?tag('Обидва боки'):flip(k,'Старт')) )+'</div>')
+ ((tactical&&k==='map')||['goal','trade','leader','master'].includes(k)?'':line(b('size:'+k,['1×1','2×1','2×2'][(sizes[k]||1)-1]),!twoFaces(k,sizes[k])?'':sizes[k]===3?tag('Обидва боки'):flip(k,'Старт')) )+'</div>')
  const gallery=list(Object.keys(widgets).filter(k=>availableWidget(k)&&(k!=='trade'||merchant())&&!order.includes(k)&&(!tactical||!['award','profile'].includes(k))),k=>b('toggle:'+k,sym(({master:'settings',leader:'base',trade:'trade',map:'layers',money:'wallet',gear:'pack',dose:'dose',goal:'quest',profile:'person',time:'time',docs:3,award:'badge'})[k])+'<span>'+widgets[k]+'</span>+','galleryChoice'))
  const state=back
  back=sides
- const mock=preview?'<div inert class="workbench">'+statusCard()+'<div class="tiles">'+list(order,k=>widget(k,draft))+'</div></div>':''
+ const mock=preview?'<div inert class="workbench">'+dashboard(draft)+'</div>':''
  back=state
  inputSheet('<div class="layoutEdit">'+line(title('Віджети'),tag(teamName(p.team)))+
  line(b('previewLayout',preview?'До редагування':'Переглянути','link'),b('saveLayout','Зберегти','primary'))+
@@ -819,10 +860,15 @@ function homeAlert(){
  b('notices',noticeText(entries[0])+'<i>›</i>','noticeLine')+'</div>':''
  return alertsView() + stack
 }
+function dashboard(config,alerts=''){
+ const leading=tactical&&config.order[0]==='map'
+ const rest=leading?config.order.slice(1):config.order
+ return (leading?atlas(true):'')+alerts+statusCard()+'<div class="tiles">'+list(rest,k=>widget(k,config))+'</div>'
+}
 function home(){
- const status=statusCard()
- return '<div class="'+(tactical?'':'workbench')+'">'+line(b('go:Профіль',symTeam()+teamName(p.team)+' · '+esc(p.name),'link name'),b('edit',sym('settings')+' Змінити','link'))+
- homeAlert()+status+'<div class="tiles">'+list(layout().order,k=>widget(k))+'</div></div>'
+ const status=dashboard(layout(),homeAlert())
+ return '<div class="'+(tactical?'fieldHome':'workbench')+'">'+line(b('go:Профіль',symTeam()+teamName(p.team)+' · '+esc(p.name),'link name'),b('edit',sym('settings')+' Змінити','link'))+
+ status+'</div>'
 }
 const symTeam=(t=p.team)=>icon(factions[t][9])
 const points=[['Адмінка',16,24,1],['Цитадель',74,19,1],['Околиці',17,78,1],['Маяк',79,81,1],['Міст',69,33,4],['Торговець',68,64,3],['Бункер',49,46,2],['Антена',43,31,4],['Стежка',14,49,4],['Схованка',31,60,4]]
@@ -831,19 +877,47 @@ let layer=0,marked=-1
 function choiceRow(action,glyph,label,on,sub=''){
  return '<button class="sheetOption" data-do="'+action+'" aria-pressed="'+on+'">'+glyph+'<span>'+esc(label)+(sub?tag(esc(sub)):'')+'</span>'+(on?icon('M4 12l5 5L20 6'):'')+'</button>'
 }
-function atlas(){
- return '<div class="atlas"><div class="viewport"><div class="land" style="--scale:'+zoom+';background-image:url('+terrainTexture()+');width:'+zoom*100+'%;height:'+zoom*100+'%">'+
- list(points,([n,x,y,t],i)=>layer&&layer!==t?'':'<div style="left:'+x+'%;top:'+y+'%">'+b('point:'+i,sym(['','base','shelter','trade','quest'][t],({'Міст':'bridge','Антена':'antenna','Стежка':'trail','Схованка':'cache'})[n])+'<span>'+n+'</span>',marked===i?'marked':'')+'</div>')+
- '</div></div><small class="legend">07　/　'+layers[layer]+' · без GPS</small><button class="layers" aria-label="Шари мапи" data-do="layers">'+sym('layers')+'</button><div class="zoom"><button data-do="zoom" aria-label="Збільшити">+</button><button data-do="minus" aria-label="Зменшити">−</button></div></div>'
+// Preserve the requested center if the larger viewport clamps the scroll range.
+let fieldCenter=[.5,.5]
+const mapMoved=v=>v.scrollLeft!==v.initialLeft||v.scrollTop!==v.initialTop
+function restoreFieldCenter(view){
+ view.scrollTo(fieldCenter[0]*view.scrollWidth-view.clientWidth/2,fieldCenter[1]*view.scrollHeight-view.clientHeight/2)
+ view.initialLeft=view.scrollLeft
+ view.initialTop=view.scrollTop
+ view.mapWidth=view.clientWidth
+ view.mapHeight=view.clientHeight
+}
+function rememberFieldCenter(view){
+ if(view.clientWidth!==view.mapWidth||view.clientHeight!==view.mapHeight||!mapMoved(view))return
+ fieldCenter=[(view.scrollLeft+view.clientWidth/2)/view.scrollWidth,(view.scrollTop+view.clientHeight/2)/view.scrollHeight]
+ view.initialLeft=view.scrollLeft
+ view.initialTop=view.scrollTop
+}
+const mapResize=new ResizeObserver(entries=>{
+ for(const {target} of entries){
+  if(target.isConnected&&(target.clientWidth!==target.mapWidth||target.clientHeight!==target.mapHeight))restoreFieldCenter(target)
+ }
+})
+function mapSymbol(n,t){
+ if(tactical&&n==='Антена')return icon('M8 22l4-15 4 15M9 17h6M6 3q-5 5 0 10M18 3q5 5 0 10M9 5q-3 3 0 6M15 5q3 3 0 6')
+ if(tactical&&n==='Міст')return icon('M2 11h20M5 6v12M19 6v12M5 7q7 7 14 0M2 15h20')
+ return sym(['','base','shelter','trade','quest'][t],({'Міст':'bridge','Антена':'antenna','Стежка':'trail','Схованка':'cache'})[n])
+}
+function atlas(embedded=false){
+ const control=tactical&&embedded?'<button class="mapSwitch" data-do="go:Мапа" aria-label="Розгорнути мапу">'+icon('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7')+'</button>':''
+ return '<div '+(embedded?'class="atlas embedded wide" data-tile="map"':'class="atlas"')+'>'+control+'<div class="viewport"><div class="land" style="--scale:'+zoom+';background-image:url('+terrainTexture()+');width:'+zoom*100+'%;height:'+zoom*100+'%">'+
+ list(points,([n,x,y,t],i)=>layer&&layer!==t?'':'<div style="left:'+x+'%;top:'+y+'%">'+b('point:'+i,mapSymbol(n,t)+'<span>'+n+'</span>',[marked===i?'marked':'',tactical&&x<20?'westLabel':''].join(' ').trim())+'</div>')+
+ '</div></div><small class="legend">07　/　'+layers[layer]+(tactical?'':' · без GPS')+'</small>'+(tactical?'<small class="locationState" role="status">Без GPS</small>':'')+'<button class="layers" aria-label="Шари мапи" data-do="layers">'+sym('layers')+'</button><div class="zoom"><button data-do="zoom" aria-label="Збільшити">+</button><button data-do="minus" aria-label="Зменшити">−</button></div></div>'
 }
 function scaleMap(value,x,y){
- const v=$('.viewport'),land=$('.land')
+ const v=screen.querySelector('.viewport'),land=v?.querySelector('.land')
  if(!v)return
  const r=v.getBoundingClientRect(),cx=x==null?r.width/2:x-r.left,cy=y==null?r.height/2:y-r.top
  const u=(v.scrollLeft+cx)/land.offsetWidth,w=(v.scrollTop+cy)/land.offsetHeight
  zoom=Math.max(1,Math.min(3,value))
  land.style.setProperty('--scale',zoom);land.style.width=land.style.height=zoom*100+'%'
  v.scrollTo(u*land.offsetWidth-cx,w*land.offsetHeight-cy)
+ if(tactical){v.initialLeft=null;rememberFieldCenter(v)}
 }
 let pinch
 const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)
@@ -931,6 +1005,7 @@ function refocus(cmd){
  ;(target||screen).focus({preventScroll:true})
 }
 function draw(){
+ const nav=dock()
  const previousTop=screen.scrollTop,previousPage=screen.dataset.page
 
  if(flow)document.body.classList.add('rehearsal')
@@ -944,18 +1019,37 @@ function draw(){
  tape.firstChild.textContent=p.team==='free'?p.name:''
  $('#case').style.backgroundImage='url(./'+p.team+'-rail.png)'
  const compact=page==='Стан'&&!p.dead
- const readback=compact?(p.offline?'Датчик · офлайн':p.sensor||demoScanner()?'Датчик · '+battery()+'%':'Без датчика'):sym('heart')+(p.last?.hp??p.hp)+'% '+sym('dose')+(p.last?.rad??p.rad)+'%'
+ const readback=compact?sensorLabel():sym('heart')+(p.last?.hp??p.hp)+'% '+sym('dose')+(p.last?.rad??p.rad)+'%'
  $('#phone').classList.toggle('moduleV4',!tactical)
  $('#phone').classList.toggle('walletOpen',page==='Гаманець'&&p.started&&!p.closed&&!p.dead&&!p.ended)
  $('#phone').classList.toggle('homeV4',!tactical&&p.started&&!p.closed&&!p.dead&&!p.ended)
- $('#bar').innerHTML=b('go:Персонаж',readback,'link')+b('die','Мене вбили','die')+tag(clock(p.clock).slice(0,5))
+ const identity=tactical&&compact?b('go:Профіль',esc(p.name),'fieldName')+'<span class="fieldPage">/　Стан</span><button data-do="edit" class="fieldEdit" aria-label="Змінити">'+sym('settings')+'</button>':''
+ const fieldTitle=tactical&&p.started&&!p.closed&&!p.dead&&!p.ended&&['Мапа','Журнал'].includes(page)
+ const route=fieldTitle?(page==='Мапа'||trail.length?'<button class="fieldBack" data-do="back" aria-label="Назад">'+icon('M20 12H4M11 5l-7 7 7 7')+page+'</button>':'<strong class="fieldBack">'+page+'</strong>'):''
+ $('#bar').innerHTML=identity+route+b('go:Персонаж',readback,'link')+b('die','Мене вбили','die')+tag(clock(p.clock).slice(0,5))
  if(!p.started){role=3;page='Майстер гри'}
- const ox=$('.viewport')?.scrollLeft||0,oy=$('.viewport')?.scrollTop||0
+ const old=screen.querySelector('.viewport')
+ const ox=old?.scrollLeft||0,oy=old?.scrollTop||0
+ if(old?.closest('.fieldAtlas')){
+  rememberFieldCenter(old)
+  mapResize.unobserve(old)
+ }
  stopPlayers(screen)
- screen.innerHTML=p.closed?endScreen():p.dead?deathView():p.ended?farewell():(page==='Стан'?'':['Мапа','Сканер'].includes(page)?alertsView():alertsView()+line(!nav.includes(page)?b('back','‹ Назад','link'):'',title(page)))+pageHTML()
- $('.viewport')?.scrollTo(ox,oy)
+ screen.innerHTML=p.closed?endScreen():p.dead?deathView():p.ended?farewell():(page==='Стан'?'':fieldTitle||['Мапа','Сканер'].includes(page)?alertsView():alertsView()+line(!nav.includes(page)||page==='Журнал'&&trail.length?b('back','‹ Назад','link'):'',title(page)))+pageHTML()
+ const view=screen.querySelector('.viewport')
+ if(view&&tactical){
+  view.parentElement.classList.add('fieldAtlas')
+  restoreFieldCenter(view)
+  view.addEventListener('scroll',()=>rememberFieldCenter(view))
+  mapResize.observe(view)
+ }else view?.scrollTo(ox,oy)
+ gps.sync()
  connectPlayers(toast)
- $('nav').innerHTML=!p.started||p.closed||p.dead||p.ended?'':list(nav,(t,i)=>(i===3&&exchangeDock?b('present',sym('swap')+'Обмін'):'')+b('go:'+t,(!tactical?icon(paths[i===3?4:i]):sym(i===3?4:i))+t,page===t?'active':''))
+ $('nav').innerHTML=!p.started||p.closed||p.dead||p.ended?'':list(nav,(t,i)=>{
+  const glyph=tactical?sym({'Стан':0,'Сканер':2,'Модулі':'layers'}[t]):icon(paths[i===3?4:i])
+  const exchange=t==='Модулі'&&exchangeDock?b('present',sym('swap')+'Обмін'):''
+  return exchange+b('go:'+t,glyph+t,page===t?'active':'')
+ })
  if(focused&&!modal.open)refocus(focused)
  if(previousPage===page&&previousTop&&!p.dead)screen.scrollTop=previousTop
  screen.dataset.page=page
@@ -1433,6 +1527,9 @@ function alertsView(){
   return b('situation','<strong>'+when+'</strong><span>'+instruction+' ›</span>'+(extra?tag(esc(extra)):''),'warn live')
  }
  const guidance=page==='Стан'&&p.zone==='Радіація'&&!p.offline&&!p.wound&&!p.active&&!p.storm
+ if(tactical&&guidance&&signal()==='Радіація'){
+  return b('situation',icon('M12 3L2 21H22L12 3ZM12 9V14M12 17V18')+'<span>Радіація</span><span>'+radiationRate()+'</span><strong>Вийдіть із зони радіації</strong>','warn live fieldRadiation')
+ }
  return b('situation',signal()+(guidance?'<strong>Вийдіть із зони радіації</strong>':' ›'),'warn live')
 }
 function situation(){
@@ -1829,7 +1926,8 @@ function action(cmd){
  case 'point':return actionSheet(title(points[k][0])+tag(['База Привида','База Х.І.М.І.К.','База Бандитів','База Вільних','Переправа','Торгівля',p.sensorRules?'Захист від викиду':'За правилами полігону потрібна база','Орієнтир','Орієнтир','Орієнтир'][k])+(+k<4?b('base:'+['ghost','chem','bandit','free'][k],'Демо · прибути','primary'):k==='6'?b('shelter','Демо · увійти','primary'):'')+b('mark:'+k,marked===+k?'Зняти позначку':'Позначити на мапі','row'))
  case 'zoom':return scaleMap(zoom+.5)
  case 'minus':return scaleMap(zoom-.5)
- case 'layers':return actionSheet(title('Шари мапи')+list(layers,(t,i)=>choiceRow('layer:'+i,sym(['layers','base','shelter','trade','quest'][i]),t,i===layer)))
+ case 'layers':return actionSheet(title('Шари мапи')+list(layers,(t,i)=>choiceRow('layer:'+i,sym(['layers','base','shelter','trade','quest'][i]),t,i===layer))+(tactical?gps.option():''))
+ case 'checkUkraine':if(tactical)gps.toggle();break
  case 'layer':layer=+k;break
  case 'mark':marked=marked===+k?-1:+k;break
  case 'physical':return inputSheet(title('Фізична річ')+input('physical','Назва','',60)+b('addPhysical','Додати','primary'))
@@ -1913,9 +2011,13 @@ document.onpointerup=e=>{
  const dx=e.clientX-start[0],dy=e.clientY-start[1],[,,area,key,bar]=start;start=null
  if(skip||modal.open||p.dead||p.ended||p.closed||!p.started)return
  if(bar==='bar'&&dy>55&&dy>Math.abs(dx)*1.5){skip=true;return action('notices')}
+ const nav=dock()
  if(area==='NAV'&&dy< -55&&-dy>Math.abs(dx)*1.5){skip=true;return go('Модулі')}
  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*2&&!modal.open&&!p.dead&&!p.ended&&!p.closed){skip=true
- if(key&&key!=='goal')return !twoFaces(key)||layout().sizes[key]===3?undefined:action('flip:'+key)
+ if(key&&key!=='goal'){
+  const size=layout().sizes[key]
+  return !twoFaces(key,size)||size===3?undefined:action('flip:'+key)
+ }
  if(area==='NAV')return go(nav[(Math.max(0,nav.indexOf(page))+(dx<0?1:nav.length-1))%nav.length])
  if(page==='Сканер'&&demoScanner()&&e.target.closest('article'))return action(dx<0?'nextCode':'prevCode')
  if(!nav.includes(page)){if(dx>0&&trail.length)dismiss();return}

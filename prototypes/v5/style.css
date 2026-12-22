@@ -49,6 +49,18 @@ output{position:fixed;bottom:15%;left:50%;transform:translateX(-50%);background:
 .front .flip,button.flip{background:#0a1515a8;min-width:38px;min-height:38px;margin:4px}.front>small:first-of-type{margin-right:30px}header button:first-child{font-family:system-ui,sans-serif}#bar .link svg{width:17px}.tile.reverse .front{justify-content:center}.tile.reverse .front>small:first-of-type{margin-bottom:4px}
 #lab .grid button{padding:9px 4px;font-size:16px;gap:5px}
 @media(min-width:1001px) and (min-height:561px){header button{display:none}header:before{content:"КПК v5";color:#f5e6d0}header a:after{content:" · порівняти"}}
+#rotatePreview{display:none}
+@media (display-mode:browser) and (min-width:560px) and (min-height:561px){
+ header #rotatePreview{display:flex;align-items:center;gap:8px;padding:0 12px;min-height:36px;border:1px solid #eab97770;border-radius:6px;color:#f4c483;background:transparent}
+ header #rotatePreview[aria-pressed=true]{background:#eab977;color:#151413}
+ body.previewLandscape main{grid-template-columns:minmax(175px,255px) minmax(560px,844px) minmax(200px,330px);gap:12px;padding-inline:12px}
+ body.previewLandscape main #phone{max-width:844px;height:390px;padding:0;border-radius:9px}
+ body.previewLandscape main #case{display:none}
+}
+@media (display-mode:browser) and (560px <= width <= 1000px) and (min-height:561px){
+ body.previewLandscape main{display:grid;grid-template-columns:1fr;padding:0}
+ body.previewLandscape main #phone{width:100%}
+}
 .status{position:relative;display:block;width:100%;text-align:left;isolation:isolate;padding:20px 16px;overflow:hidden;background:linear-gradient(110deg,var(--tone),transparent 145%);border:1px solid #ffffff17}
 .status .face{position:absolute;right:0;top:0;height:100%;width:40%;mask-image:linear-gradient(90deg,transparent,#000 48%);z-index:-1}
 .status .stats{width:65%;margin:16px 0}.status .stats strong{font-size:clamp(29px,9vw,38px)}
@@ -144,7 +156,7 @@ dialog.codeEntry[open]{inset:0;animation:none;overflow-anchor:none}
 
 .modules .module{flex-direction:row;min-height:56px}.change{display:flex;gap:10px;align-items:center;font-size:28px;color:var(--accent)}
 .move{display:flex;gap:4px;flex:none}.sheetBody .line{margin-block:6px}.sheetBody .line .link{text-align:left}.sheetHead .close{padding-inline:8px;font-size:19px}article:focus{outline:none}
-article:has(.atlas){padding:0;display:flex;flex-direction:column;overflow:hidden}
+article:has(>.atlas){padding:0;display:flex;flex-direction:column;overflow:hidden}
 .atlas{flex:1;position:relative;min-height:0;isolation:isolate}
 .atlas .viewport{height:100%;border-radius:0;scrollbar-width:none;overscroll-behavior:contain}
 .atlas .land{min-height:455px;min-width:310px}

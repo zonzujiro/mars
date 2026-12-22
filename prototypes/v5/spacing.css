@@ -1,6 +1,6 @@
 
 #phone{--near:8px;--within:16px;--group:24px;--confirm:32px;--gutter:20px}
-#phone article:not(:has(.atlas,.scanner)){padding-inline:var(--gutter)}
+#phone article:not(:has(>.atlas,.scanner)){padding-inline:var(--gutter)}
 #phone .sheetBody:not(.codeEntry *){padding-inline:var(--gutter)}
 #phone dialog:not(.fullpage) .sheetBody>h2:first-child{margin:0 0 var(--near)}
 #phone .sheetBody>small{display:block;line-height:1.4}

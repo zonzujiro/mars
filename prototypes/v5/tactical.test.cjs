@@ -34,7 +34,7 @@ const assert=require('node:assert/strict')
  }
  await tap('request')
  await shot('request')
- assert.equal(await p.locator('dialog .primary').first().evaluate(e=>getComputedStyle(e).color),'rgb(144, 230, 168)')
+ assert.equal(await p.locator('dialog .primary').first().evaluate(e=>getComputedStyle(e).color),'rgb(131, 183, 255)')
  await tap('close','exchange')
  await shot('exchange')
  await tap('close')

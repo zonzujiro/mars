@@ -36,7 +36,7 @@ for(const width of [390,320,430]){
  await take('editor')
  for(const k of ['map','gear','dose','time','award','profile']){
  const add=button('toggle:'+k)
- if(await add.count())await add.click()
+ if(await add.count()&&!await p.locator('[data-order="'+k+'"]').count())await add.click()
  }
  await click('saveLayout')
  for(const k of ['money','docs','gear','dose','map','award','profile','time','hp']){
@@ -89,6 +89,7 @@ for(const width of [390,320,430]){
  }
  if(i===6)await inspect('profile','editProfile')
  }
+ if(mode==='tactical')await click('go:Модулі')
  await click('go:Мапа');await inspect('layers','layers');await inspect('point:0','point');await inspect('point:6','shelter')
  await click('go:Сканер');await inspect('samples','samples');await inspect('manual','manual')
  await click('go:Стан');await inspect('die','death')
@@ -116,6 +117,12 @@ for(const width of [390,320,430]){
  await p.reload()
  await p.locator('.tiles').waitFor()
  const audio=p.locator('[data-tile=docs]')
+ if(tactical){
+  assert.deepEqual(await audio.locator('button').allTextContents(),['Журнал'])
+  await audio.locator('button').tap()
+  assert.equal(await p.locator('.feed .playback button:visible').count(),1)
+  continue
+ }
  const height=async()=> (await audio.boundingBox()).height
  const before=await height()
  assert.equal(await audio.locator('.playback button:visible').count(),1)

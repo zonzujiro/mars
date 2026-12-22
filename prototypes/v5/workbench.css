@@ -1,9 +1,12 @@
 /* Normal display adapted from v4/home.css. The casing and game state belong to v5. */
-#phone .workbench,#phone.homeV4{
+#phone .workbench,#phone.homeV4,body.tactical[data-skin=ghost] #phone{
  --v4-panel:#262624;--v4-soft:#cec8bb;--v4-tint:#ffb638;--v4-ink:#f5e8d1;--v4-ok:#70c69e;
+ --v4-base:#151413;
+}
+#phone .workbench,#phone.homeV4{
  --v4-reading:"Exo 2 Variable",sans-serif;
 }
-#phone.homeV4 :is(article,nav,#bar){background:#151413;color:var(--v4-ink);border:0}
+#phone.homeV4 :is(article,nav,#bar){background:var(--v4-base);color:var(--v4-ink);border:0}
 #phone .workbench,#phone .workbench button,#phone.homeV4 :is(nav button,#bar button,#bar small){
  font:600 15px/1.22 var(--v4-reading);text-transform:none;letter-spacing:normal;text-shadow:none
 }

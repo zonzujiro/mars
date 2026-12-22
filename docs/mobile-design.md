@@ -6,13 +6,31 @@ The PDA is a Ukrainian-language, offline-first field instrument used one-handed 
 
 - The glass inside the PDA is the app viewport. On desktop, sidebars and version navigation belong to the playground. Keep app sheets, scrims, camera, feedback, keyboard handling and gestures inside the glass. In the installed app, hide lab chrome. Keep demo scenarios reachable separately in the browser.
 - Retain four dark faction identities through typography, casing, illustration, symbols and materials. Keep action locations, meaning and minimum contrast consistent. Use words or icons alongside color. Check Ukrainian text and long callsigns.
-- Keep Стан, Мапа, Сканер and Модулі in the dock. The demo can add Обмін for presenting QR codes in a sheet. Swipes move between destinations. Журнал remains available in Модулі.
+- Normal mode keeps Стан, Мапа, Сканер and Модулі in the dock. Tactical mode uses Стан, Сканер and Модулі. The demo can add Обмін for presenting QR codes in a sheet. Swipes follow the visible dock. Tactical Стан keeps a compact Журнал shortcut beside Гаманець. Журнал remains available in Модулі even when the player removes the shortcut.
 - Default Стан shows character, current faction objective and a square wallet beside Журнал. Every widget provides information before a tap. Preserve player edits per view and faction. Change content in place, including empty states. Only an in-flow notification may shift the stack down. Keep the map optional and QR scanning in the dock. Follow the [interaction baseline](pda-interaction-baseline.md).
 - Keep threats visible during navigation. Do not silently reveal hidden objectives, future steps, quest counts or secret relationships. Link history entries to the evidence, cause or receipt. Preserve separate character, wallet and discovery views of one history.
 
 In the browser playground, continue the Stalker top bezel with thin, non-interactive side rails matched to the same manufacturer and wear. Preserve the glass dimensions and keep the casing hidden with the demo chrome in standalone mode and short landscapes.
 
 ## Normal and tactical modes
+
+The browser demo header offers Альбомний режим when a horizontal phone preview fits. Toggle it in place without changing faction, display mode or screen. The tactical split follows the PDA display dimensions. Keep this control outside the installed PDA.
+
+Привид keeps its normal warm charcoal surfaces, cream text, amber controls and mint health in Tactical mode. Use warm gray for protection. Keep Tactical typography, layout, alerts and interactions across factions.
+
+The compact tactical Журнал shortcut is one button with a document icon, label and chevron. Open the feed from anywhere on the row. Keep previews, playback and flipping out of this shortcut, including when the newest record is audio.
+
+The tactical portrait map uses up to 62% of screen width in height on tall phones, with a shorter layout for compact displays. Keep the radiation exit instruction and live rate on one line where space allows. Keep shortcut heights stable across flips. On tactical Мапа and Журнал the back action and page title share the top bar with live readings, the death action and clock. Keep journal media types distinguishable with outline icons.
+
+In tactical portrait, combine the callsign, page, layout control, death action and time in one bar. The default Стан opens with the full-width map, followed by any live warning, telemetry and sensor, assignment, recent events and shortcuts. Respect saved widget order. Use Roboto at 12 px for metadata and navigation, 13 px for labels, 15 px for readings and 16 px for assignment titles. Compact spacing on short phones and omit embedded map labels where they would clip. Keep the detail views and flip controls accessible.
+
+On landscape phones at least 560 CSS px wide and at most 560 px tall, Tactical mode moves the dock to a 56 px right rail. On Стан the map takes 60% of the remaining width and the independently scrolling panel takes 40%. Size objective titles from the card width at 16–17 px. Compact both faces of the character widget, keep protection visible and use the sliders icon for editing. Keep missing suit and offline warnings. Removing the map gives the panel all available space. Expanding the map keeps the rail and status bar. Rotation preserves the current screen, layer, zoom and map center within the available scroll range.
+
+Both tactical maps offer an opt-in Перевіряти GPS switch in Шари мапи. Show a compact amber pin with an exclamation mark in the GPS status position, with an accessible possible spoofing label for a reported position outside Ukraine, including Crimea within Ukraine. Never infer spoofing from denial, missing or stale fixes. Stop location updates when the map is no longer visible. Keep phone positions off the fictional map and out of logs, storage and transfers.
+
+Модулі → Налаштування → Тактичний режим switches all factions to the same graphite surfaces, Roboto, blue actions, amber warnings and stacked readings. Keep the physical casing and faction identity. Show the active assignment as the emphasized record. New field layouts include Останні події from local history. Keep widget flips, equipment actions and the full-screen assignment.
+
+Tactical Стан starts with an interactive full-width map. Existing field layouts keep their saved order and get the map first if missing. A saved removal stays removed. The map can be reordered, with no flip or alternate size. Use the expand arrow or Модулі → Мапа to open the same map inside the PDA. Back returns to the caller. Keep the layer, marked point, zoom and center as far as viewport bounds permit. Map gestures pan and zoom locally. The offline satellite-style terrain is synthetic, with the existing demo landmarks, no GPS placement or inferred hazard areas.
 
 Normal Стан uses the v4 face structure, typography, spacing and continuous meters. Use a single dark surface for the character, the equipped uniform and a muted faction image for the objective. Keep amber controls and mint health. Respect the faction casing. The old instrument comparison switch is retired. Ignore its saved flag and keep player layouts available separately for normal and tactical modes.
 
