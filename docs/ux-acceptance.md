@@ -21,7 +21,7 @@ Run test.cjs, roles.cjs, lifecycle.cjs, field.test.cjs and exchange.cjs in the s
 
     node prototypes/v5/interaction.test.cjs /path/to/MARS-demo/v5-demo
 
-Compare the same layout before and during a warning and after a discovery. Check that the warning shifts the stack without changing widget sizes. Remove Journal, reopen it through Modules and check that returning restores the previous screen. Compare both dock settings with the same tasks and record errors and reach on a phone.
+Compare the same layout before and during a warning and after a discovery. Check that the warning shifts the stack without changing widget sizes. Remove Journal, reopen it through Modules and check that returning restores the previous screen. Verify that saved legacy switch values cannot disable STALKER or add Обмін to the dock.
 
 ## Visual and manual checks
 

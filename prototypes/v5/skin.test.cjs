@@ -46,20 +46,17 @@ for(const width of [390,320,430]){
  }
  await p.waitForSelector('.status')
  await p.locator('output').waitFor({state:'hidden'})
- const switchState=()=>p.locator('[data-do="stalker"]').getAttribute('aria-pressed')
- assert.equal(await switchState(),'true')
+ assert.equal(await p.locator('[data-do="stalker"]').count(),0)
  assert.equal(await p.locator('body').getAttribute('data-look'),'stalker')
- await lab('stalker')
+ await p.evaluate(()=>localStorage.setItem('mars.v5.appearance',''))
  await p.reload()
  await p.waitForSelector('.status')
- assert.equal(await switchState(),'false')
- assert.equal(await p.locator('body').getAttribute('data-look'),'')
+ assert.equal(await p.locator('body').getAttribute('data-look'),'stalker')
  const geometry=()=>p.locator('#phone section, #phone button, .tile').evaluateAll(nodes=>nodes.map(el=>{const {x,y,width,height}=el.getBoundingClientRect();return [el.dataset.do,x,y,width,height]}))
  for(const team of ['free','ghost','chem','bandit']){
  await lab('team:'+team)
  await p.evaluate(()=>document.fonts.ready)
  const first=await geometry(),player=await state()
- await lab('stalker');await p.evaluate(()=>document.fonts.ready)
  assert.equal(await p.locator('nav button svg:visible').count(),4)
  assert.ok(await p.evaluate(()=>[...document.fonts].some(f=>f.family.includes('Oswald')&&f.status==='loaded')))
  assert.deepEqual(await state(),player)
@@ -91,7 +88,6 @@ for(const width of [390,320,430]){
  await capture('stalker-desk'+role)
  }
  }
- await lab('stalker');await p.evaluate(()=>document.fonts.ready)
  assert.deepEqual(await geometry(),first)
  }
  assert.deepEqual(errors,[])

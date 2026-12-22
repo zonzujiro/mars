@@ -25,16 +25,7 @@ import '@fontsource-variable/roboto'
 import './awareness.css'
 import './field-portrait.css'
 import {locationCheck} from './location.js'
-const lookKey='mars.v5.appearance'
 document.body.dataset.look='stalker'
-// An empty string is the existing explicit opt-out. A missing key is a first visit.
-try{if(localStorage.getItem(lookKey)==='')document.body.dataset.look=''}catch{}
-function applyLook(enabled){
- document.body.dataset.look=enabled?'stalker':''
- try{localStorage.setItem(lookKey,document.body.dataset.look)}catch{}
- document.querySelector('[data-do="stalker"]').setAttribute('aria-pressed',String(enabled))
- document.body.classList.remove('lab')
-}
 const $=q=>document.querySelector(q),screen=$('article'),modal=$('dialog')
 const rotation=$('#rotatePreview')
 rotation.onclick=()=>{
@@ -46,9 +37,6 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const b=(a,l,c='')=>'<button class="'+c+'" data-do="'+esc(a)+'">'+l+'</button>'
 const tag=x=>'<small>'+x+'</small>',line=(x,y)=>'<div class="line">'+x+y+'</div>',grid=x=>'<div class="grid">'+x+'</div>'
 const list=(a,f)=>a.map(f).join(''),sym=(n,paint=n)=>insignia(paint,icon(symbols[n]||paths[n]||paths[3])),title=t=>'<h2>'+esc(t)+'</h2>'
-// Presenting a code is a sheet action. Swiping cycles through destinations only.
-let exchangeDock=false
-try{exchangeDock=localStorage.getItem('mars.v5.exchangeDock')==='on'}catch{}
 const dock=()=>tactical?['Стан','Сканер','Модулі']:['Стан','Мапа','Сканер','Модулі'], teams=['free','ghost','chem','bandit'],roles=['Гравець','Керівник','Торговець','Організатор']
 const type={hp:'Персонаж',cash:'Гаманець',doc:'Знахідка',scan:'Сканування',team:'Фракція',award:'Досягнення',goal:'Завдання',kit:'Спорядження'}
 const signs={hp:'heart',cash:'trade',doc:3,scan:2,team:'base',award:'suit',goal:'quest',kit:'pack'}
@@ -360,6 +348,7 @@ function launcher(){
  const tools=(role===1?b('go:Керування фракцією',symTeam()+'Керування фракцією ›','row'):'')+(merchant()?b('go:Торгівля',sym('trade')+'Торгівля ›','row'):'')+(role===3?b('go:Майстер гри',sym('settings')+'Майстер гри ›','row'):'')
  return b('go:Профіль',picture(0)+avatar()+'<span>'+tag(teamName(p.team))+'<strong>'+esc(p.name)+'</strong></span>›','profileLaunch')+tools+
  '<div class="apps">'+list(entries.filter(([,i])=>role!==2||i!=='quest'),([t,i])=>b('go:'+t,'<span>'+sym(i)+'</span>'+t))+'</div>'+
+ b('present',sym('swap')+'Обмін ›','row')+
  b('notices',bell+'Сповіщення　'+(pendingNotices().length||'')+' ›','row')+
  b('go:Налаштування',sym('settings')+'Налаштування　›','row')
 }
@@ -1047,8 +1036,7 @@ function draw(){
  connectPlayers(toast)
  $('nav').innerHTML=!p.started||p.closed||p.dead||p.ended?'':list(nav,(t,i)=>{
   const glyph=tactical?sym({'Стан':0,'Сканер':2,'Модулі':'layers'}[t]):icon(paths[i===3?4:i])
-  const exchange=t==='Модулі'&&exchangeDock?b('present',sym('swap')+'Обмін'):''
-  return exchange+b('go:'+t,glyph+t,page===t?'active':'')
+  return b('go:'+t,glyph+t,page===t?'active':'')
  })
  if(focused&&!modal.open)refocus(focused)
  if(previousPage===page&&previousTop&&!p.dead)screen.scrollTop=previousTop
@@ -1060,7 +1048,7 @@ function draw(){
  if(device.classList.contains('down')&&!down&&!p.closed&&!p.ended&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
   screen.animate([{opacity:.15},{opacity:1}],{duration:560})
  device.classList.toggle('down',down)
- $('#lab').innerHTML=tag('М.А.Р.С.　/　V5')+title('Майстерня КПК')+ '<a class="row" href="/guide/">Покроковий огляд ›</a>'+b('flows','Сценарії гри ›','row')+b('new','+ Ініціалізація','primary')+title('Вигляд фракції')+grid(list(teams,t=>b('team:'+t,symTeam(t)+teamName(t),p.team===t?'on':'')))+'<button class="row skinSwitch" data-do="stalker" aria-pressed="'+(document.body.dataset.look==='stalker')+'">Stalker<span aria-hidden="true"></span></button>'+tacticalSwitch()+'<button class="row skinSwitch" data-do="exchangeDock" aria-pressed="'+exchangeDock+'">Обмін на панелі<span aria-hidden="true"></span></button>'+title('Доступ у демо')+list(roles,(n,i)=>b('role:'+i,n,role===i?'on row':'row'))+'<p>Проведіть по картці для звороту, по нижній панелі — для зміни екрана. Утримуйте віджет для налаштувань.</p>'+b('reset','Відновити приклад','row')
+ $('#lab').innerHTML=tag('М.А.Р.С.　/　V5')+title('Майстерня КПК')+ '<a class="row" href="/guide/">Покроковий огляд ›</a>'+b('flows','Сценарії гри ›','row')+b('new','+ Ініціалізація','primary')+title('Вигляд фракції')+grid(list(teams,t=>b('team:'+t,symTeam(t)+teamName(t),p.team===t?'on':'')))+tacticalSwitch()+title('Доступ у демо')+list(roles,(n,i)=>b('role:'+i,n,role===i?'on row':'row'))+'<p>Проведіть по картці для звороту, по нижній панелі — для зміни екрана. Утримуйте віджет для налаштувань.</p>'+b('reset','Відновити приклад','row')
  $('#sim').innerHTML=tag('СЕКТОР 07　/　'+clock(p.clock))+title('Симулятор')+(down?b('jump',p.search?'Пропустити очікування':'+30 с','row'):'')+grid(list([['run',running?'Пауза':'Старт'],['tick','+1 хв'],['rad','Радіація +5'],['hit','Аномалія −10'],['safe','Чисто'],['storm','Викид'],['shelter','Укриття'],['heal','Лікування'],['reward','+500 ₴'],['bonus','Бонуси'],['samples','Скан QR'],['expelled','Виключення']],([k,n])=>b(k,n)))+envTools()+title('Перевірити')+grid(list(['Гаманець','Персонаж','Хронологія','Спорядження'],t=>b('go:'+t,t)))+(p.ended&&p.draft&&demoScanner()?b('demoActivate','Демо · активувати персонажа','row'):'')+'<p>Тестові дані. Платежі, повноваження й датчик змодельовані. Дані лишаються на пристрої.</p>'
  sceneControls()
  if(down)updateRevival()
@@ -1675,13 +1663,6 @@ function action(cmd){
  const [a,k]=cmd.split(':')
  if($('.layoutEdit')&&['saveLayout','previewLayout','defaultLayout','toggle','size','side','up','down'].includes(a))return adjustLayout(a,k)
  const identity=field('identity'),memberName=field('member'),group=modal.querySelector('input[name=group]:checked')?.value,serial=field('serial'),amount=readAmount('amount')
- if(a==='stalker')return applyLook(document.body.dataset.look!=='stalker')
- if(a==='exchangeDock'){
-  exchangeDock=!exchangeDock
-  try{localStorage.setItem('mars.v5.exchangeDock',exchangeDock?'on':'off')}catch{}
-  document.body.classList.remove('lab')
-  return draw()
- }
  if(a==='tactical'){
   tactical=!tactical
   try{if(!flow)localStorage.setItem('mars.v5.tactical',tactical?'on':'off')}catch{}

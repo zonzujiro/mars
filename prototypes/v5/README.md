@@ -22,11 +22,11 @@ The lab opens with a synthetic character. Use Ініціалізація to star
 
 ## Display
 
-Normal Стан ports v4 home faces and continuous meters to the v5 gameplay state. Тактичний режим is the alternate panel. The old instrument comparison flag is ignored. Its saved layouts remain in local storage. Stalker controls visual styling and Обмін на панелі controls the optional dock action independently.
+Normal Стан ports v4 home faces and continuous meters to the v5 gameplay state. Тактичний режим is the alternate panel. The old instrument comparison flag is ignored. Its saved layouts remain in local storage. STALKER styling is always on.
 
 ## Utility dock
 
-Open Демо v5 and toggle Обмін на панелі to compare the four destinations with a fifth action for showing codes. Swiping skips the action. Journal is available through Модулі even after its widget is removed. Existing saved layouts take precedence over new defaults.
+Open Модулі → Обмін to show codes. Journal is available through Модулі even after its widget is removed. Existing saved layouts take precedence over new defaults.
 
 ## Field iteration
 
