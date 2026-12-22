@@ -14,6 +14,8 @@ test('production web pilot opens v5 offline and retains authentic progress after
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto(server.resolvedUrls.local[0])
   await page.getByText(/Готово офлайн/).waitFor()
+  // A cached redirect from /field/index.html breaks embedded navigation on Pages.
+  assert.equal(await page.evaluate(async()=> (await caches.match('/field/'))?.redirected),false)
   await page.getByLabel('Позивний').fill('Хорт')
   await page.getByText('Сканувати QR').click()
   await page.getByLabel('Код',{exact:true}).fill('MARS-P1-PASS-4')
