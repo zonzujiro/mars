@@ -16,18 +16,38 @@
   & nav button{width:100%;min-height:48px;font-size:12px;padding:2px 0;gap:2px}
   & article:has(.embedded){
    margin-left:var(--map-width);padding-inline:6px;
-   & .tiles{gap:6px;margin-top:4px}
+   --inset:8px;
+   --stack:8px;
+   --reading-gap:5px;
+   & .fieldHome>.line:first-child .name{padding-inline-start:var(--inset)}
+   & .tiles{gap:var(--stack);margin-top:var(--stack)}
+   & .tiles .readout .dial{padding-inline:var(--inset)}
+   & .fieldHome .tiles .readout.tile.journalShortcut button.dial{padding-left:var(--inset);min-height:44px}
+   & .fieldHome .tiles .readout.tile.journalShortcut button.dial .instrumentLabel{gap:6px}
+   & .fieldHome .tiles .readout.tile.journalShortcut button.dial .instrumentLabel svg{width:16px;height:16px}
+   & .tiles [data-tile=money]:not(.wide) .dial{padding-block:6px;min-height:44px;gap:5px}
+   & .tiles [data-tile=money]:not(.wide) .dial>strong{font-size:17px;letter-spacing:normal;margin:0}
+   & .tiles [data-tile=money]:not(.wide) .dial>small{font-size:12px}
+   & .tiles .readout[data-tile=time] .dial{padding-block:4px;gap:6px;min-height:0}
+   & .fieldEvents>span{grid-template-columns:40px minmax(0,1fr) auto;gap:8px}
    & .assignment{container-type:inline-size}
-   & .assignment .dial{padding:7px 6px;min-height:0;gap:4px}
+   & .assignment .dial{padding-block:var(--stack);min-height:0;gap:var(--reading-gap)}
    & .assignment .dial>strong{font-size:clamp(16px,5.8cqi,17px);line-height:1.15;max-width:100%;margin:0}
-   & .instrumentLabel{font-size:13px;min-height:18px;margin:0}
-   & .status .dial{padding:3px 5px;gap:3px}
-   & .status .gauges{gap:3px}
+   & .instrumentLabel{font-size:13px;min-height:18px;margin:0;gap:6px}
+   & .instrumentLabel svg{width:16px;height:16px}
+   & .fieldHome>:is(.line,.embedded)+.status{margin-top:0}
+   & .status .dial{padding:var(--reading-gap) var(--inset);gap:var(--reading-gap)}
+   & .status .gauges{gap:var(--reading-gap)}
    & .status .gauges>span{grid-template-columns:68px 1fr 38px;gap:5px}
    & .status .gauges strong{font-size:15px}
    & .status .gauges small{font-size:13px}
    & .status .gauges+.equippedLabel{display:none}
-   & .status .turn{top:-8px}
+   & .status .turn{top:calc(var(--reading-gap) - 13px)}
+   & .status .equippedLabel{font-size:12px;line-height:1.25}
+   @container pda (max-height:310px){
+    --stack:6px;
+    --reading-gap:3px;
+   }
    & .status .recentEffects{gap:4px}
    & .status .recentEffects>span{gap:2px 5px;font-size:13px;line-height:1.15}
    & .status .recentEffects b{font-size:13px}
