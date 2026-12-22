@@ -28,7 +28,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.waitForFunction(()=>!document.querySelector('video')&&!document.querySelector('#capture'))
  }
  const lab=(p,...xs)=>click(p,'lab',...xs)
- const sim=(p,...xs)=>click(p,'sim',...xs)
+ const sim=(p,...xs)=>click(p,'lab','sim',...xs)
  await lab(seller,'team:ghost')
  await lab(seller,'role:1','invite')
  await scan(buyer,await picture(seller));await click(buyer,'accept')

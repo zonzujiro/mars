@@ -14,7 +14,7 @@ In the browser playground, continue the Stalker top bezel with thin, non-interac
 
 ## Normal and tactical modes
 
-The browser demo header offers Альбомний режим when a horizontal phone preview fits. Toggle it in place without changing faction, display mode or screen. The tactical split follows the PDA display dimensions. Keep this control outside the installed PDA.
+The desktop demo header shows PDA versions and the user flows link. Майстерня КПК in the left sidebar offers Альбомний режим when a horizontal phone preview fits. Rotate the preview in place without changing faction, display mode or screen. Skip the transition for reduced motion. The tactical split follows the PDA display dimensions. Keep this control outside the installed PDA.
 
 Привид keeps its normal warm charcoal surfaces, cream text, amber controls and mint health in Tactical mode. Use warm gray for protection. Keep Tactical typography, layout, alerts and interactions across factions.
 

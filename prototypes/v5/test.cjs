@@ -13,7 +13,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mars.demo.v5.1')).p)
  async function click(...args){for(const x of args){
  const sel=x==='mock'?'[data-do^="mock:"]':'[data-do="'+x+'"]'
- if(width<=1000&&await p.locator('aside '+sel).count()&&!await p.locator(sel+':visible').count())await p.locator('[data-do="'+(await p.locator('#sim '+sel).count()?'sim':'lab')+'"]').click()
+ if(width<=1000&&await p.locator('aside '+sel).count()&&!await p.locator(sel+':visible').count()){
+  await p.locator('header [data-do="lab"]').click()
+  if(await p.locator('#sim '+sel).count())await p.locator('#lab [data-do="sim"]').click()
+ }
  await p.locator(sel+':visible').first().click()
  }}
  await p.waitForSelector('.tiles')

@@ -29,7 +29,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.waitForFunction(()=>!document.querySelector('video')&&!document.querySelector('#capture'))
  }
  const lab=(p,...xs)=>click(p,'lab',...xs)
- const sim=(p,...xs)=>click(p,'sim',...xs)
+ const sim=(p,...xs)=>click(p,'lab','sim',...xs)
  const shot=async(name,p=buyer)=>{
  await p.waitForTimeout(370)
  if(process.env.PREVIEW)await p.screenshot({path:process.env.PREVIEW+name+'.png',animations:'disabled'})

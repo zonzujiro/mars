@@ -28,9 +28,22 @@ import {locationCheck} from './location.js'
 document.body.dataset.look='stalker'
 const $=q=>document.querySelector(q),screen=$('article'),modal=$('dialog')
 const rotation=$('#rotatePreview')
-rotation.onclick=()=>{
- const landscape=document.body.classList.toggle('previewLandscape')
+rotation.onclick=async()=>{
+ const body=document.body,phone=$('#phone')
+ if(body.classList.contains('rotating'))return
+ const landscape=!body.classList.contains('previewLandscape')
+ const motion=!matchMedia('(prefers-reduced-motion:reduce)').matches
+ const turn=landscape?45:-45
+ const upright={transform:'none',opacity:1}
+ const tilted=angle=>({transform:'rotate('+angle+'deg) scale(.8)',opacity:.35})
+ body.classList.remove('lab','sim')
  rotation.setAttribute('aria-pressed',String(landscape))
+ body.classList.add('rotating')
+ try{
+  if(motion)await phone.animate([upright,tilted(turn)],{duration:180,easing:'ease-in'}).finished
+  body.classList.toggle('previewLandscape',landscape)
+  if(motion)await phone.animate([tilted(-turn),upright],{duration:240,easing:'ease-out'}).finished
+ }finally{body.classList.remove('rotating')}
 }
 const gps=locationCheck(screen)
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -1002,7 +1015,6 @@ function draw(){
  queueMicrotask(syncHistory)
  if((page==='Керування фракцією'&&role!==1)||(page==='Майстер гри'&&role!==3)||(page==='Торгівля'&&role!==2&&p.team!=='bandit'))page='Модулі'
  document.body.dataset.skin=p.team
- document.querySelector('header button:first-child').textContent='Демо v5'
  $('#case').style.setProperty('--rail','url(/'+p.team+'-bezel.webp)')
  const tape=$('#case .callsignTape')
  tape.firstChild.textContent=p.team==='free'?p.name:''
@@ -1048,7 +1060,7 @@ function draw(){
  if(device.classList.contains('down')&&!down&&!p.closed&&!p.ended&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
   screen.animate([{opacity:.15},{opacity:1}],{duration:560})
  device.classList.toggle('down',down)
- $('#lab').innerHTML=tag('М.А.Р.С.　/　V5')+title('Майстерня КПК')+ '<a class="row" href="/guide/">Покроковий огляд ›</a>'+b('flows','Сценарії гри ›','row')+b('new','+ Ініціалізація','primary')+title('Вигляд фракції')+grid(list(teams,t=>b('team:'+t,symTeam(t)+teamName(t),p.team===t?'on':'')))+tacticalSwitch()+title('Доступ у демо')+list(roles,(n,i)=>b('role:'+i,n,role===i?'on row':'row'))+'<p>Проведіть по картці для звороту, по нижній панелі — для зміни екрана. Утримуйте віджет для налаштувань.</p>'+b('reset','Відновити приклад','row')
+ $('#labTools').innerHTML='<a class="row" href="/guide/">Покроковий огляд ›</a>'+b('flows','Сценарії гри ›','row')+b('new','+ Ініціалізація','primary')+title('Вигляд фракції')+grid(list(teams,t=>b('team:'+t,symTeam(t)+teamName(t),p.team===t?'on':'')))+tacticalSwitch()+title('Доступ у демо')+list(roles,(n,i)=>b('role:'+i,n,role===i?'on row':'row'))+'<p>Проведіть по картці для звороту, по нижній панелі — для зміни екрана. Утримуйте віджет для налаштувань.</p>'+b('reset','Відновити приклад','row')
  $('#sim').innerHTML=tag('СЕКТОР 07　/　'+clock(p.clock))+title('Симулятор')+(down?b('jump',p.search?'Пропустити очікування':'+30 с','row'):'')+grid(list([['run',running?'Пауза':'Старт'],['tick','+1 хв'],['rad','Радіація +5'],['hit','Аномалія −10'],['safe','Чисто'],['storm','Викид'],['shelter','Укриття'],['heal','Лікування'],['reward','+500 ₴'],['bonus','Бонуси'],['samples','Скан QR'],['expelled','Виключення']],([k,n])=>b(k,n)))+envTools()+title('Перевірити')+grid(list(['Гаманець','Персонаж','Хронологія','Спорядження'],t=>b('go:'+t,t)))+(p.ended&&p.draft&&demoScanner()?b('demoActivate','Демо · активувати персонажа','row'):'')+'<p>Тестові дані. Платежі, повноваження й датчик змодельовані. Дані лишаються на пристрої.</p>'
  sceneControls()
  if(down)updateRevival()

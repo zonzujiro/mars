@@ -15,7 +15,7 @@ const dir=process.argv[2]
     await p.evaluate(()=>document.fonts.ready)
     if(process.env.PREVIEW)await p.locator('#phone section').screenshot({path:process.env.PREVIEW+width+'-'+name+'.png'})
    }
-   await tap('lab','team:chem','sim','rad')
+   await tap('lab','team:chem','lab','sim','rad')
    await p.locator('output').waitFor({state:'hidden'})
    await shot('dashboard')
    const dimensions=await p.evaluate(()=>{
