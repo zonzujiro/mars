@@ -4,6 +4,12 @@ Mobile companion for [M.A.R.S. LARP](https://chatgpt.com/space/page_6b05b9afc104
 
 **Status** · [P1 web pilot](https://mars-pda-pilot.pages.dev/) and Android Capacitor debug APK share one React/TypeScript application. After registration both P1 and imported games open the v5 field dashboard. See [pilot architecture](docs/pilot-architecture.md). The standalone playground remains available separately. Sharing rules and backup identity are open.
 
+## Engineering guides
+
+- [Architecture and execution flows](architecture.md)
+- [Package, progress and transfer contracts](docs/data-contracts.md)
+- [Android installation, release and offline verification](docs/release-and-testing.md)
+
 ## Field test P1
 
 Use synthetic callsigns only. On iPhone, open the web pilot in Safari, add to Home Screen and launch from there while online. Wait for “Готово офлайн” before disconnecting. On Android, install the test APK. The web app and APK each have independent progress.
