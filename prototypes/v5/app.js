@@ -418,12 +418,12 @@ function journalTransfer(e){
  const qrIcon=icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4M14 20h2M20 14h1')
  return '<button class="journalTransfer" data-do="'+esc(command)+'" aria-label="Передати через QR · '+esc(e.t)+'">'+qrIcon+'Передати через QR</button>'
 }
-function journal(entries,transfer=false){
+function journal(entries){
  return '<div class="feed">'+(list(entries,e=>{
  const photo=e.img?'<img src="./chronicle-'+e.img+'.jpeg" alt="">':''
  const meta=clock(e.time)+' · '+(e.clip?'Аудіо':photo?'Фото':e.k==='scan'?'Скан':'Текст')
  const symbol=tactical?icon(e.clip?'M2 12h4l2-7 4 14 3-12 2 5h5':photo?'M2 3h20v18H2zM2 16l6-6 5 5 4-4 5 5M16 7h1v1h-1z':'M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8'):''
- return '<div class="finding">'+b('event:'+e.id,photo+'<span>'+symbol+tag(meta)+'<strong>'+esc(e.t)+' ›</strong><span class="excerpt">'+esc(e.detail)+'</span></span>','entry')+(e.clip?player():'')+(transfer?journalTransfer(e):'')+'</div>'
+ return '<div class="finding">'+b('event:'+e.id,photo+'<span>'+symbol+tag(meta)+'<strong>'+esc(e.t)+' ›</strong><span class="excerpt">'+esc(e.detail)+'</span></span>','entry')+(e.clip?player():'')+'</div>'
  })||tag('Скануйте QR, щоб додати фото, аудіо чи документ.'))+'</div>'
 }
 // Historical demo entries reconcile to the fixture's opening wallet. Never replay payments.
@@ -533,7 +533,7 @@ function details(e,old=false,showTitle=true){
  (e.before!=null?'<strong class="change">'+sym('heart')+' '+e.before+'% → '+e.after+'%</strong>':'')+
  (e.amount!=null?'<h1>'+(e.amount>0?'+':'')+money(e.amount)+'</h1>':'')+'<p>'+esc(e.detail)+'</p>'+
  (e.via?tag(esc(e.via)):'')+
- (e.code&&!old&&!p.dead?b('share:'+e.code,'Передати через QR','primary'):'')
+ (old?'':journalTransfer(e))
 }
 function vitals(){
  return '<div class="stats">'+list([['Здоров’я',p.last?.hp??p.hp],['Доза',p.last?.rad??p.rad]],([t,n])=>'<span>'+tag(t)+'<strong>'+n+'%<span class="zoneMark" aria-hidden="true">'+n+'%</span></strong><meter min="0" max="100" value="'+n+'"></meter></span>')+'</div>'
@@ -996,7 +996,7 @@ function pageHTML(){
  case 'Стан':return home()
  case 'Мапа':return atlas()
  case 'Сканер':return scanner()
- case 'Журнал':return journal(p.log.filter(e=>e.k==='doc'),true)
+ case 'Журнал':return journal(p.log.filter(e=>e.k==='doc'))
  case 'Модулі':return launcher()
  case 'Персонаж':return dossier()
  case 'Гаманець':return wallet()
