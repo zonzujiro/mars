@@ -1,5 +1,5 @@
 /* Shared PDA controls. Scope away from the simulator and the device casing. */
-#phone.moduleV4 {--action-ink:#ffbd50}
+#phone.moduleV4 {--action-ink:var(--module-control,#ffbd50)}
 body.tactical #phone {--action-ink:var(--accent)}
 #phone .profileActions{display:flex;justify-content:space-around;margin:16px 0 24px}
 #phone .profileActions button,#phone dialog .sheetOption,#phone dialog .galleryChoice{
@@ -50,7 +50,7 @@ body.tactical #phone {--action-ink:var(--accent)}
  #phone .layoutEdit .arrangeItem .line strong{font-size:14px}
 }
 
-#phone.moduleV4 .layoutEdit>.line:nth-child(2){background:#151413}
+#phone.moduleV4 .layoutEdit>.line:nth-child(2){background:var(--module-paper,#151413)}
 #phone .sessionSummary{display:flex;flex-direction:column;gap:10px;padding:18px 0}
 #phone .sessionSummary strong{font-size:26px}
 #phone .sessionSummary small{display:flex;align-items:center;gap:8px}

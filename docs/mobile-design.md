@@ -46,7 +46,7 @@ Tactical Стан starts with an interactive full-width map. Existing field layo
 
 Normal Стан uses the v4 face structure, typography, spacing and continuous meters. Use a single dark surface for the character, the equipped uniform and a muted faction image for the objective. Keep amber controls and mint health. Respect the faction casing. The old instrument comparison switch is retired. Ignore its saved flag and keep player layouts available separately for normal and tactical modes.
 
-Вільні and Х.І.М.І.К. share blue graphite panels and cyan accents on normal Стан. Бандити and Привид share warm graphite and amber. For Х.І.М.І.К., stack health and dose beside the existing uniform, with mint health and amber dose. Retain the faction artwork, saved widget order, flip controls and dock gestures. Tap the objective to navigate to the existing full quest screen. Preserve each faction’s own illustrations and casing.
+Вільні and Х.І.М.І.К. share blue graphite panels and cyan accents across normal Стан, modules, navigation and action sheets. Бандити and Привид share warm graphite and amber. For Х.І.М.І.К., stack health and dose beside the existing uniform, with mint health and amber dose. Retain the faction artwork, saved widget order, flip controls and dock gestures. Tap the objective to navigate to the existing full quest screen. Preserve each faction’s own illustrations and casing.
 
 ## Choose a surface by the task
 

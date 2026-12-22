@@ -22,6 +22,20 @@ const dir=process.argv[2]
   const accent=cool?'rgb(82, 222, 237)':'rgb(255, 182, 56)'
   assert.equal(await color('.workbench [data-do=edit]'),accent)
   assert.equal(await color('#phone nav button.active'),cool?accent:'rgb(255, 189, 80)')
+  await tap('go:Модулі')
+  await shot(team+'-modules')
+  if(cool){
+   assert.equal(await color('#phone nav button.active'),accent)
+   assert.equal(await p.locator('#phone article').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(12, 20, 25)')
+   await tap('go:Гаманець')
+   assert.equal(await color('.walletActions button'),accent)
+   await tap('request')
+   await shot(team+'-request')
+   assert.equal(await p.locator('dialog[open] .moneyValue input').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(25, 37, 43)')
+   assert.equal(await p.locator('dialog[open] .primary').first().evaluate(el=>getComputedStyle(el).backgroundColor),accent)
+   await tap('close')
+  }
+  await tap('go:Стан')
  }
  const readings=p.locator('.status .reading')
  const [hp,dose]=await readings.evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()))
