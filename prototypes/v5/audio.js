@@ -1,12 +1,3 @@
-import './audio.css'
-let sample
-function recording(){
- return sample??=fetch('./radio0.mp3').then(async response=>{
-  if(!response.ok)throw Error('Recording unavailable')
-  const blob=await response.blob()
-  return {url:URL.createObjectURL(blob),bars:waveform(blob).catch(()=>'')}
- }).catch(error=>{sample=null;throw error})
-}
 const time=n=>new Date(Math.floor(n)*1000).toISOString().slice(14,19)
 async function waveform(blob){
  const bytes=await blob.arrayBuffer()
@@ -28,7 +19,16 @@ export function player(){
 export function stopPlayers(root){
  root.querySelectorAll('audio').forEach(a=>a.pause())
 }
-export function connectPlayers(toast){
+export function createPlayback(){
+let sample
+function recording(){
+ return sample??=fetch('./radio0.mp3').then(async response=>{
+  if(!response.ok)throw Error('Recording unavailable')
+  const blob=await response.blob()
+  return {url:URL.createObjectURL(blob),bars:waveform(blob).catch(()=>'')}
+ }).catch(error=>{sample=null;throw error})
+}
+return function connectPlayers(toast){
  for(const holder of document.querySelectorAll('.playback')){
  const [audio,btn,track,timer]=holder.children
  if(btn.onclick)continue
@@ -71,4 +71,5 @@ export function connectPlayers(toast){
  audio.onloadedmetadata=audio.ontimeupdate=audio.onplay=audio.onended=update
  update()
  }
+}
 }

@@ -11,3 +11,4 @@ dist/
 *.pem
 
 /prototypes/v5/undefined/
+/public/field/

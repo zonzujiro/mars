@@ -1,5 +1,11 @@
 # Mobile UX acceptance
 
+On the embedded simulation page, toggle Старт and Пауза without navigating away and check the button after each click. Verify the live tactical navigation only after the rehearsal frame has been replaced. In package transfer, check both QR directions, receipt and independent verification on the receiving device. The synthetic Chromium camera test exercises that flow without measuring phone camera or radio performance.
+
+During a trade rehearsal, check the seller invoice, buyer scan, payment and receipt in both relay modes. After restoring the example, verify that the seller can start a fresh handoff. The command tests also cover replacing a character or starting a new round after payment.
+
+For v5 session changes, run `node --test tests/simulation.test.mjs` and `npm test` before the standalone checks. Check that capturing a portrait keeps the editor open until save, organizer statistics list event categories with counts, and returning from rehearsal preserves the live investigation. Check both mobile modes.
+
 Run these checks whenever a player surface, shared component or its styles change. Cover every consumer of a shared interaction. Keep tests and screenshots synthetic.
 
 ## Automated checks
@@ -41,3 +47,7 @@ Run `node prototypes/v5/surfaces.test.cjs <built-v5-directory>` for both modes a
 Run node prototypes/v5/flows.test.cjs <built-v5-directory> for commit and cancellation in both modes at three widths. Check equipment quantities, health, physical records, membership and session state. Run field.test.cjs for addressed expulsion across two PDAs. Inspect the open confirmation, including the drag handle and cancel hit areas. The simulator may inject an emission immediately. The game-master action must show the consequence before starting the timer.
 
 Run node prototypes/v5/legacy.test.cjs <built-v5-directory> for cancelled and completed holds, archive after reload, tactical fallback, mismatched activation, two-PDA QR return and sensor continuity. Run revival.test.cjs separately for ordinary deaths.
+
+## Integrated pilot
+
+Run `PREVIEW=.local/pilot- npm test` with Node 24, Playwright Chromium and the media described in the README. Inspect the home, simulation, map, rejected scan, finish confirmation, QR, modules and report captures. The service worker test uses a production build on localhost with Chromium offline emulation. The import test uses a disposable publisher, browser-only verification key substitution and synthetic inputs. Check camera permission recovery, Back, installed launch and transfer on physical devices separately.

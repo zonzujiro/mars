@@ -1,0 +1,40 @@
+body.integrated>header,body.integrated main aside,body.integrated #case,
+.integrated.playing #phone :is(#bar,article),.integrated #pilotPanel[hidden]{display:none!important}
+body.integrated main{display:block;padding:0;height:calc(var(--view,100dvh) - env(safe-area-inset-top))}
+body.integrated main #phone{height:100%;max-width:520px;margin:auto;padding:0}
+.integrated #phone>section{border-radius:0}
+#pilotStrip{display:flex;flex:none;gap:3px;padding:3px;background:var(--base)}
+#pilotStrip button{min-width:0;overflow-wrap:anywhere;flex:auto;min-height:44px;padding:4px;font-size:14px;justify-content:center}
+#pilotStrip button:last-child{color:var(--accent);border:1px dashed currentColor}
+#pilotPanel{min-height:0;overflow:auto;flex:1;padding:12px;overflow-wrap:anywhere}
+#pilotPanel :is(button,input){min-height:44px;width:100%;margin:4px 0}
+#pilotPanel :is(video,img,canvas,audio){max-width:100%;max-height:38vh;object-fit:contain}
+#pilotPanel svg{width:24px;height:24px;flex:none}
+#pilotPanel .missionArt{display:none}
+#pilotPanel section{display:block;box-shadow:none;margin:12px 0}
+#pilotPanel .pilotChart{overflow:auto;max-height:45dvh}
+#pilotPanel .pilotChart img{max-width:none;max-height:none}
+#pilotPanel [role=alert]{border-left:3px solid var(--accent);padding:8px}
+#pilotPanel h1{font-size:1.5rem}
+#pilotPanel small{display:block}
+#pilotPanel form{display:block}
+#pilotPanel input{font-size:18px}
+.integrated:not(.simulating) #pilotStrip button:first-child,
+.simulating #pilotStrip button:nth-child(2),.simulating #pilotStrip button:nth-child(3){display:none}
+.simulating #pilotStrip{background:#6c3918}
+.simulating #pilotStrip:before{content:"ДЕМО";align-self:center;padding:4px;color:white;font-weight:bold}
+.integrated .gauges strong{white-space:nowrap}
+.integrated:not(.simulating) .fieldSensor:before{content:"Демо · "}
+#pilotStrip button[data-do="pilot:scan"],
+#pilotStrip button[data-do="pilot:library"]{display:none}
+.integrated:not(.simulating) section:has(nav:empty) #pilotStrip{flex-wrap:wrap}
+.integrated:not(.simulating) section:has(nav:empty) #pilotStrip button[data-do="pilot:scan"],
+.integrated:not(.simulating) section:has(nav:empty) #pilotStrip button[data-do="pilot:library"]{display:flex}
+.integrated:not(.simulating):not(.playing) article:not([data-page="Стан"]):not([data-page="Мапа"])::before{
+ content:"Демо · дані симуляції";display:block;font-size:14px;color:var(--accent);margin:6px 0
+}
+.integrated.playing:not(.simulating) section:has(nav:empty) #pilotStrip button:first-child{display:flex}
+.integrated:not(.playing) #revivalControls:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 10px;font-size:14px}
+#revivalControls button{min-height:44px;color:var(--accent)}
+.integrated.playing #revivalControls{display:none}
+.integrated:not(.playing):not(.simulating) section:has(#revivalControls:not([hidden])) #pilotStrip{display:none}

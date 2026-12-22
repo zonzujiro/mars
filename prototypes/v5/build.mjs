@@ -1,14 +1,12 @@
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import fs from 'node:fs'
-import {build} from 'vite'
 import {PNG} from 'pngjs'
 const dir=process.argv[2],dest=dir+'/v5-demo',old=dir+'/v4-public-standalone'
+import {tooling as tools} from './boards.mjs'
+import {bundle} from './bundle.mjs'
 const read=p=>fs.readFileSync('prototypes/'+p,'utf8')
-const between=(p,a,b)=>read(p).split(a)[1].split(b)[0]
-const toolkit='const tooling='+between('terminal.js','const tooling=','function imageWindow')
-const shared='const factions='+between('factions.js','const factions=','let faction')+toolkit+'const paths='+between('v4/ui.js','const paths=','const tabs=')+'const symbols='+between('v4/visual.js','const symbols=','const glyph')+'let mapTexture;function terrainTexture'+between('v4/visual.js','function terrainTexture','function marker')
-await build({root:'prototypes/v5',publicDir:false,plugins:[{name:'mars',transform(code,id){if(id.endsWith('/app.js'))return shared+'\nObject.assign(symbols,{'+between('v4/modules.js','Object.assign(symbols,{','\n})')+'\n})\n'+code}}],build:{outDir:dest,emptyOutDir:false,assetsDir:'bundle',rollupOptions:{output:{entryFileNames:'bundle/app.js',assetFileNames:'bundle/[name][extname]'}}}})
+await bundle(dest)
 for(const f of ['index.html','boards.js','illustrations.js'])fs.cpSync(old+'/'+f,dest+'/'+(f==='index.html'?'v4.html':f),{recursive:true})
 fs.writeFileSync(dest+'/v4.html',fs.readFileSync(dest+'/v4.html','utf8').replace('<body>','<style>#demoNav a,.previewSite{display:none!important}</style><body>').replace('<b>КПК v4</b>','<b>КПК v4</b><a style="display:block!important" href="/">КПК v5</a>'))
 for(const f of ['free-1.webp','ghost-1.webp','chemist-1.webp','bandit-1.webp','chronicle-4.jpeg','chronicle-16.jpeg','chronicle-12.jpeg','chronicle-21.jpeg','chronicle-10.jpeg','radio0.mp3'])fs.copyFileSync(old+'/media/'+f,dest+'/'+f)
@@ -16,7 +14,6 @@ fs.writeFileSync(dest+'/_headers','/*\n  Permissions-Policy: camera=(self), micr
 for(const [i,team] of ['ghost','bandit','chem','free'].entries()){
  fs.copyFileSync('prototypes/v5/bezel'+i+'.webp',dest+'/'+team+'-bezel.webp')
 }
-const tools=Function(toolkit+';return tooling')()
 for(const team of ['free','ghost','chem','bandit']){
  const f=dest+'/'+team+'-rail.png'
  if(!fs.existsSync(dest+'/'+team+'.jpg'))execFileSync(process.env.FFMPEG||'ffmpeg',['-loglevel','error','-i','prototypes/v3/illustrations/'+team+'.png','-q:v','3',dest+'/'+team+'.jpg'])
