@@ -50,7 +50,7 @@ body[data-skin][data-look=stalker] :is(#phone,dialog){
 }
 
 .zoneMark{display:none}
-[data-look=stalker] #phone nav button{line-height:16px}@media(max-width:370px){[data-look=stalker] #phone nav button{line-height:14px}}
+[data-look=stalker] #phone nav button{line-height:16px}@container pda (max-width:370px){[data-look=stalker] #phone nav button{line-height:14px}}
 /* Field photographs and equipment. Keep existing image boxes and SVG viewports. */
 [data-look=stalker] #phone{
  --post:url(./zone0.webp);--radio:url(./zone1.webp);--cash:url(./zone2.webp);--notes:url(./zone3.webp);

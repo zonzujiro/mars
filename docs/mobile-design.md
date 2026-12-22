@@ -14,6 +14,8 @@ In the browser playground, continue the Stalker top bezel with thin, non-interac
 
 ## Normal and tactical modes
 
+The demo sidebar offers Auto and 320 × 568, 375 × 667, 390 × 844 and 430 × 932 CSS px PDA previews. Keep the selected phone when rotating and swap its dimensions. Fit oversized previews to the available space and show the resulting scale without changing the selected layout width. Auto returns to the responsive preview.
+
 In the tactical landscape split, align readings, assignment text, events and shortcut labels 14 CSS px from the map edge. Use 8 px between widgets and 6 px on short displays. Keep the objective visible on the smallest phone.
 
 The desktop demo header shows PDA versions and the user flows link. Майстерня КПК in the left sidebar offers Альбомний режим when a horizontal phone preview fits. Rotate the preview in place without changing faction, display mode or screen. Skip the transition for reduced motion. The tactical split follows the PDA display dimensions. Keep this control outside the installed PDA.

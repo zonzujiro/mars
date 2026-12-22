@@ -4,7 +4,7 @@
 button.flip{min-width:44px;min-height:44px}
 .tile.large .front{min-height:232px}
 .tile .front,.task,.brief,.apps button,.quickBar button,.inventoryRow{overflow-wrap:anywhere;min-width:0}
-.tiles .front>strong{font-size:clamp(19px,5vw,24px);line-height:1.15;max-width:100%}
+.tiles .front>strong{font-size:clamp(19px,5cqw,24px);line-height:1.15;max-width:100%}
 .tile.reverse .front{background:linear-gradient(140deg,var(--tone),var(--base))}
 .tile .miniHistory{width:100%;display:grid;gap:8px;text-align:left}
 .miniHistory>span{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 7px;font-size:15px;line-height:1.2}
@@ -74,7 +74,7 @@ button.flip{min-width:44px;min-height:44px}
 .inbox .entry{flex:1;min-width:0}
 .brief small{display:block;font-size:14px;max-height:2.6em;overflow:hidden}
 
-@media(max-width:360px){.apps button{font-size:14px}.arrangeItem .line{gap:1px}.arrangeItem strong{font-size:14px}.quickBar button{font-size:14px}.tiles .front{padding:10px}}
+@container pda (max-width:360px){.apps button{font-size:14px}.arrangeItem .line{gap:1px}.arrangeItem strong{font-size:14px}.quickBar button{font-size:14px}.tiles .front{padding:10px}}
 
 .passCard>.line{justify-content:start}.passCard>.line small{margin-left:auto}.inbox .link{min-width:44px}.layoutEdit .arrangeItem button{min-width:44px}
 .episode summary:after{content:'+'}.episode[open] summary:after{content:'−'}.galleryChoice{width:100%;justify-content:flex-start;background:none;text-align:left}.galleryChoice span{flex:1}.galleryChoice svg{color:var(--accent)}

@@ -24,6 +24,8 @@ import './surfaces.css'
 import '@fontsource-variable/roboto'
 import './awareness.css'
 import './field-portrait.css'
+import './preview.css'
+import {resizePreview} from './preview.js'
 import {locationCheck} from './location.js'
 document.body.dataset.look='stalker'
 const $=q=>document.querySelector(q),screen=$('article'),modal=$('dialog')
@@ -42,6 +44,7 @@ rotation.onclick=async()=>{
  try{
   if(motion)await phone.animate([upright,tilted(turn)],{duration:180,easing:'ease-in'}).finished
   body.classList.toggle('previewLandscape',landscape)
+  resizePreview()
   if(motion)await phone.animate([tilted(-turn),upright],{duration:240,easing:'ease-out'}).finished
  }finally{body.classList.remove('rotating')}
 }
@@ -921,7 +924,9 @@ function atlas(embedded=false){
 function scaleMap(value,x,y){
  const v=screen.querySelector('.viewport'),land=v?.querySelector('.land')
  if(!v)return
- const r=v.getBoundingClientRect(),cx=x==null?r.width/2:x-r.left,cy=y==null?r.height/2:y-r.top
+ const r=v.getBoundingClientRect()
+ const cx=x==null?v.clientWidth/2:(x-r.left)*v.clientWidth/r.width
+ const cy=y==null?v.clientHeight/2:(y-r.top)*v.clientHeight/r.height
  const u=(v.scrollLeft+cx)/land.offsetWidth,w=(v.scrollTop+cy)/land.offsetHeight
  zoom=Math.max(1,Math.min(3,value))
  land.style.setProperty('--scale',zoom);land.style.width=land.style.height=zoom*100+'%'
@@ -1112,7 +1117,7 @@ function presentSheet(kind,html,full=false){
  close()
  origin=document.activeElement;oldScroll=screen.scrollTop
  $('output').hidden=true
- if(manual)$('#phone').style.setProperty('--entry-rail',$('#case').getBoundingClientRect().height+'px')
+ if(manual)$('#phone').style.setProperty('--entry-rail',$('#case').offsetHeight+'px')
  modal.dataset.flow=kind
  modal.className=overlay?'notificationOverlay':manual?'fullpage codeEntry':full?'fullpage':''
  modal.innerHTML='<div class="sheetHead">'+(full||overlay?'':'<button class="handle" aria-label="Змінити висоту" data-do="expand"></button>')+b('close',full?'‹ Назад':'×','close')+'</div><div class="sheetBody">'+html+'</div>'

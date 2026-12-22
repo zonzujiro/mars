@@ -38,7 +38,7 @@
 #phone .workbench .status.reverse .values{width:100%}
 #phone .workbench .readings{display:flex;gap:14px;margin-bottom:4px}
 #phone .workbench .reading{flex:1;min-width:0;color:var(--v4-soft);font-size:13px}
-#phone .workbench .reading b{font:750 clamp(22px,7.6vw,32px)/1.4 var(--v4-reading);color:var(--v4-ink);display:block}
+#phone .workbench .reading b{font:750 clamp(22px,7.6cqw,32px)/1.4 var(--v4-reading);color:var(--v4-ink);display:block}
 #phone .workbench .reading i{display:block;height:5px;background:linear-gradient(to right,var(--v4-bar,var(--v4-ok)) var(--n),#80808044 var(--n));border-radius:3px}
 #phone .workbench .reading+.reading{--v4-bar:var(--v4-tint)}
 #phone .workbench .fieldOrder{background:linear-gradient(95deg,#101211ed,#11131370),var(--outpost) center/cover;padding:0 14px 15px;flex-direction:column;align-items:stretch;justify-content:space-between;text-align:left;gap:10px}
@@ -51,7 +51,7 @@
 #phone .workbench .homeFace:has(.docPhoto) .faceTitle{color:white}
 #phone .workbench button:active{opacity:.72}
 #phone .workbench button:focus-visible{outline:2px solid var(--v4-tint);outline-offset:-3px}
-@media(max-width:355px){#phone .workbench .openFace{padding-inline:9px}#phone .workbench .faceTitle{font-size:13px}}
+@container pda (max-width:355px){#phone .workbench .openFace{padding-inline:9px}#phone .workbench .faceTitle{font-size:13px}}
 
 [data-skin=free] #phone .workbench{--uniform:url(./factionkit0.webp);--outpost:url(./posts0.webp)}
 [data-skin=ghost] #phone .workbench{--uniform:url(./factionkit1.webp);--outpost:url(./posts1.webp)}

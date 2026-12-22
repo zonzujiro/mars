@@ -44,7 +44,7 @@ body.tactical #phone {--action-ink:var(--accent)}
 #phone .workbench .sz1 .values:not(:has(.miniHistory)) small{line-height:1.2}
 #phone .workbench [data-tile=dose] meter{width:100%}
 #phone .workbench .sz1:has(.playback) .homeFace{aspect-ratio:auto;min-height:170px}
-@media(max-width:355px){
+@container pda (max-width:355px){
  #phone .workbench .sz1 .faceTitle{font-size:12px}
  #phone .layoutEdit .arrangeItem .line{gap:0}
  #phone .layoutEdit .arrangeItem .line strong{font-size:14px}
@@ -64,7 +64,7 @@ body.tactical #phone {--action-ink:var(--accent)}
 #phone .workbench .sz1 .homeFace:has(.miniHistory){min-height:136px}
 #phone .workbench .sz1 .values .docCaption{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #phone .workbench .sz1 .values strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#phone .workbench .sz1[data-tile=money] .values strong{font-size:clamp(19px,5.9vw,23px);font-variant-numeric:tabular-nums}
+#phone .workbench .sz1[data-tile=money] .values strong{font-size:clamp(19px,5.9cqw,23px);font-variant-numeric:tabular-nums}
 
 /* Size the shared track from both faces, including when text wraps. */
 #phone .workbench .slot .homeFace{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto}

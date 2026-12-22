@@ -60,7 +60,7 @@ body.tactical #phone dialog.notificationOverlay .noticeCenter .inbox{border-radi
 body.tactical #phone .noticeDeck .noticeLine{border-radius:0;background:#222d27}
 body.tactical #phone .noticeDeck:is(.depth2,.depth3):before,body.tactical #phone .noticeDeck.depth3:after{border-radius:0;background:#37453e}
 body.tactical #phone .noticeLine :is(svg,b,i){color:var(--accent)}
-@media(max-width:360px){#phone{--gutter:16px}#phone .noticeDeck .noticeLine{gap:8px;padding-inline:12px}}
+@container pda (max-width:360px){#phone section{--gutter:16px}#phone .noticeDeck .noticeLine{gap:8px;padding-inline:12px}}
 @media(max-height:500px){#phone{--confirm:20px;--group:16px;--within:12px}}
 
 #phone .notificationOverlay .sheetHead,#phone #bar{touch-action:none}
@@ -81,7 +81,7 @@ body.tactical #phone .noticeLine :is(svg,b,i){color:var(--accent)}
 
 #phone .moneyForm textarea{height:64px;resize:none}
 #phone .moneyForm textarea:focus{height:100px}
-@media(max-height:720px){
+@container pda (max-height:720px){
  #phone .sheetBody .moneyForm:has(textarea){gap:12px}
  #phone .moneyForm:has(textarea) h2 :is(.merch,.bottle){height:32px}
  #phone .sheetBody .moneyForm:has(textarea)>.primary{margin-top:20px}

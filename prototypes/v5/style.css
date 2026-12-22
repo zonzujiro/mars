@@ -43,7 +43,7 @@ dialog{border:none;border-radius:16px;padding:20px;background:var(--base);color:
 output{position:fixed;bottom:15%;left:50%;transform:translateX(-50%);background:#fae6bd;color:black;padding:12px;border-radius:12px;z-index:8}
 [hidden]{display:none!important}
 @media(max-width:1000px),(max-height:560px){main{display:block;padding:0}header{gap:16px;font-size:14px;height:44px}main{height:calc(100dvh - 44px)}#phone{height:100%;max-width:480px;margin:auto;padding:0}#case{margin:0;border-radius:0}section{border-radius:0}aside{display:none;position:fixed;inset:44px 0 0;background:#111b19;z-index:5;padding:18px;height:auto}.sim #sim,.lab #lab{display:block;max-height:none}.sim header button:last-child,.lab header button:first-child{text-decoration:underline}article{padding-inline:11px}}
-@media(max-width:370px){.tile strong{font-size:19px}.stats strong{font-size:25px}.front{padding:11px}nav button{font-size:12px}#bar{padding:0 6px;font-size:13px}.link{gap:4px}.entry{gap:7px}.grid{gap:6px}}
+@container pda (max-width:370px){.tile strong{font-size:19px}.stats strong{font-size:25px}.front{padding:11px}nav button{font-size:12px}#bar{padding:0 6px;font-size:13px}.link{gap:4px}.entry{gap:7px}.grid{gap:6px}}
 
 .close,.flip{z-index:3}.flip svg{display:block}.mapArt{background-size:cover}.art:after{background:linear-gradient(#030704e6,#0002 38%,#060907ef)}.front small,.front strong{text-shadow:0 1px 4px #000}.front>small:first-of-type{color:#fff}.front>small:last-child{opacity:1}#msg{color:#ffbd7a}dialog>small{padding-right:23px}
 .front .flip,button.flip{background:#0a1515a8;min-width:38px;min-height:38px;margin:4px}.front>small:first-of-type{margin-right:30px}header button:first-child{font-family:system-ui,sans-serif}#bar .link svg{width:17px}.tile.reverse .front{justify-content:center}.tile.reverse .front>small:first-of-type{margin-bottom:4px}
@@ -72,12 +72,12 @@ output{position:fixed;bottom:15%;left:50%;transform:translateX(-50%);background:
 }
 .status{position:relative;display:block;width:100%;text-align:left;isolation:isolate;padding:20px 16px;overflow:hidden;background:linear-gradient(110deg,var(--tone),transparent 145%);border:1px solid #ffffff17}
 .status .face{position:absolute;right:0;top:0;height:100%;width:40%;mask-image:linear-gradient(90deg,transparent,#000 48%);z-index:-1}
-.status .stats{width:65%;margin:16px 0}.status .stats strong{font-size:clamp(29px,9vw,38px)}
+.status .stats{width:65%;margin:16px 0}.status .stats strong{font-size:clamp(29px,9cqw,38px)}
 .status>small:first-of-type,.brief svg{color:var(--accent);opacity:1}
 .name{font-size:20px;color:inherit;text-align:left;max-width:60%}
 .tiles{margin:14px 0}.tiles:empty{display:none}
 .tile[data-tile=goal] .front{min-height:170px;padding:18px}
-.tile[data-tile=goal] strong{max-width:95%;font-size:clamp(22px,6vw,27px)}
+.tile[data-tile=goal] strong{max-width:95%;font-size:clamp(22px,6cqw,27px)}
 .brief{display:flex;width:100%;margin:10px 0;background:var(--tone);text-align:left}
 .brief span{flex:1;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .brief b{white-space:nowrap;color:var(--accent)}
@@ -85,7 +85,7 @@ output{position:fixed;bottom:15%;left:50%;transform:translateX(-50%);background:
 .flip,.notice button:last-child,#bar button{min-height:44px;min-width:44px}
 button.flip{min-width:44px;min-height:44px}
 #bar{position:relative}button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-@media(max-height:750px){.status{padding-block:10px}.status .stats{margin:6px 0}.tile[data-tile=goal] .front{min-height:130px}.tiles{margin:9px 0}}
+@container pda (max-height:750px){.status{padding-block:10px}.status .stats{margin:6px 0}.tile[data-tile=goal] .front{min-height:130px}.tiles{margin:9px 0}}
 .status.tile{padding:0;margin-top:8px;background:var(--tone)}
 .status .front{min-height:164px;gap:4px;justify-content:center}
 .status .stats{margin:6px 0;width:63%}
@@ -95,7 +95,7 @@ button.flip{min-width:44px;min-height:44px}
 .status .front>small:last-child{max-width:65%}
 .status.reverse .face{width:35%}
 .tiles{margin-top:12px;gap:12px}
-.tiles .front{min-height:clamp(136px,19dvh,175px)}
+.tiles .front{min-height:clamp(136px,19cqh,175px)}
 .assignment{grid-column:1/-1}
 .assignment h2{font-size:21px;margin:6px 0 11px}
 .task{width:100%;text-align:left;gap:12px;padding:10px;color:var(--accent);font-size:23px}
@@ -104,7 +104,7 @@ button.flip{min-width:44px;min-height:44px}
 .snippet{position:relative;isolation:isolate;width:65px;height:74px;border-radius:7px;overflow:hidden;flex:none}
 .snippet .art:after{background:#0001}
 .name{max-width:68%;font-size:17px}
-@media(max-width:365px),(max-height:735px){.tiles .front{min-height:127px}.status .front{min-height:139px}.status .stats strong{font-size:26px}.task strong{font-size:17px}.task{gap:8px}.snippet{width:53px;height:65px}.name{font-size:15px}.tiles{gap:8px}}
+@container pda (max-width:365px) or (max-height:735px){.tiles .front{min-height:127px}.status .front{min-height:139px}.status .stats strong{font-size:26px}.task strong{font-size:17px}.task{gap:8px}.snippet{width:53px;height:65px}.name{font-size:15px}.tiles{gap:8px}}
 .phase{padding:24px 12px;text-align:center}.phase h1{font-size:52px;letter-spacing:2px;margin:24px 0;color:var(--accent);font-variant-numeric:tabular-nums}
 .phase h2{font-size:29px}.phase small{margin:16px 0}
 .live{position:sticky;top:0;z-index:4;line-height:1.22;font-size:16px;min-height:44px;box-shadow:0 5px 16px #0004}
@@ -189,7 +189,7 @@ article:has(>.atlas){padding:0;display:flex;flex-direction:column;overflow:hidde
 .launch[data-do*="Хронологія"] small{margin-left:auto}
 .finding{background:var(--tone);border-radius:var(--radius);overflow:hidden;margin-bottom:13px}
 .feed .entry{display:block;margin:0;padding:0;background:none}
-.feed .entry img{width:100%;height:clamp(130px,21dvh,200px);object-fit:cover;display:block}
+.feed .entry img{width:100%;height:clamp(130px,21cqh,200px);object-fit:cover;display:block}
 .feed .entry>span{display:block;padding:15px}
 .feed .entry strong{font-size:21px}
 .excerpt{font-size:16px;font-weight:400;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:5px}
@@ -229,7 +229,7 @@ dialog.expanded[open]{max-height:94%}
 .pictured .outcome{font-weight:550}
 .timeline details[open] summary .momentBody:after{content:'−'}
 .timeline details>button{padding-left:15px}
-@media(max-width:355px){.momentBody{padding:13px}.momentBody strong{font-size:19px}.outcome{font-size:16px}}
+@container pda (max-width:355px){.momentBody{padding:13px}.momentBody strong{font-size:19px}.outcome{font-size:16px}}
 .recent>.line{margin:18px 0 8px}
 .recent h2{font-size:21px;margin:0}
 .recent .link{flex:none;min-width:54px}
@@ -240,7 +240,7 @@ dialog.expanded[open]{max-height:94%}
 .recent .excerpt{-webkit-line-clamp:2}
 .recent>small{display:block;margin:0 0 10px}.recent>.line{margin-bottom:4px}.recent>h2{margin:18px 0 6px}.recent>.feed{margin-top:8px}
 .identityCard{width:100%;padding:0;overflow:hidden;justify-content:start;text-align:left;gap:16px;background:linear-gradient(110deg,var(--tone),var(--base))}
-.identityCard .face{width:34%;height:clamp(112px,17dvh,150px);flex:none;object-position:center 16%}
+.identityCard .face{width:34%;height:clamp(112px,17cqh,150px);flex:none;object-position:center 16%}
 .identityCard>span{padding:10px 10px 10px 0;min-width:0}
 .identityCard strong{display:block;font:600 26px/1.2 var(--head);margin:4px 0 12px}
 .identityCard span span{color:var(--accent);font-size:16px}
@@ -258,7 +258,7 @@ dialog.expanded[open]{max-height:94%}
 .effects .entry strong,.gearSummary strong{display:block;margin:2px 0;font-size:19px}
 .gearSummary{justify-content:start;width:100%;text-align:left}
 .gearSummary svg{width:68px;color:var(--accent)}
-.mission{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(158px,23dvh,220px);border-radius:var(--radius);padding:17px;color:white;display:flex;flex-direction:column;justify-content:end}
+.mission{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(158px,23cqh,220px);border-radius:var(--radius);padding:17px;color:white;display:flex;flex-direction:column;justify-content:end}
 .mission .art{background-size:207% auto}
 .mission .art:after{background:linear-gradient(#0001,#08090adc 84%)}
 .mission h2{margin:5px 0 13px;font-size:25px;line-height:1.15}
@@ -314,9 +314,9 @@ article:has(.scanner){display:flex;flex-direction:column;padding:10px 14px}
 .liveFinder #capture:has(video){display:block}
 .liveFinder video{height:100%;max-height:none;margin:0}
 .liveFinder:not(:has(video)) .aim{display:none}
-@media(max-height:560px){.scanner{min-height:172px;display:grid;grid-template-columns:1fr 142px;grid-template-rows:1fr auto}.finder{grid-row:1/3}.picker{grid-column:2;grid-row:2;font-size:14px}.scannerActions{grid-column:2;grid-row:1;flex-wrap:wrap;padding:0;gap:4px}.scannerActions .shutter{order:-1;width:100%}.scannerActions .shutter svg{width:46px;height:46px;padding:7px}.scannerActions .aux{width:47%;font-size:13px}.picker button{min-width:44px}.sampleIndex{top:0}}
-.assignment .task.mission{align-items:stretch;text-align:left;width:100%;gap:0;min-height:clamp(145px,21dvh,205px);padding:16px;font-size:17px}
+@container pda (max-height:560px){.scanner{min-height:172px;display:grid;grid-template-columns:1fr 142px;grid-template-rows:1fr auto}.finder{grid-row:1/3}.picker{grid-column:2;grid-row:2;font-size:14px}.scannerActions{grid-column:2;grid-row:1;flex-wrap:wrap;padding:0;gap:4px}.scannerActions .shutter{order:-1;width:100%}.scannerActions .shutter svg{width:46px;height:46px;padding:7px}.scannerActions .aux{width:47%;font-size:13px}.picker button{min-width:44px}.sampleIndex{top:0}}
+.assignment .task.mission{align-items:stretch;text-align:left;width:100%;gap:0;min-height:clamp(145px,21cqh,205px);padding:16px;font-size:17px}
 .task.mission strong{font:650 24px/1.15 var(--head);margin:5px 0 14px}
 .task.mission small{font-size:15px;font-weight:550}
 .task.mission .art:after{background:linear-gradient(#0001,#05070680 38%,#040605ec 95%)}
-@media(max-width:365px),(max-height:735px){.assignment .task.mission{padding:13px;min-height:142px}.task.mission strong{font-size:21px}}
+@container pda (max-width:365px) or (max-height:735px){.assignment .task.mission{padding:13px;min-height:142px}.task.mission strong{font-size:21px}}

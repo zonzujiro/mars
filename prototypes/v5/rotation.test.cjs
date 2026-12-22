@@ -21,7 +21,25 @@ const dir=process.argv[2],live=dir.startsWith('https:')
   await click('tactical')
   await shot('portrait')
   const original=await p.locator('.embedded').elementHandle()
-  await rotate.click()
+  const sizes=p.locator('#previewSizes button')
+  for(const horizontal of [false,true]){
+   if(horizontal)await rotate.click()
+   for(const [i,[w,h]] of [[320,568],[375,667],[390,844],[430,932]].entries()){
+    const [width,height]=horizontal?[h,w]:[w,h]
+    await sizes.nth(i+1).click()
+    assert.equal(await sizes.nth(i+1).innerText(),String(width))
+    assert.deepEqual(await p.locator('#phone').evaluate(el=>[el.offsetWidth,el.offsetHeight]),[width,height])
+    assert.ok(await original.evaluate(el=>el.isConnected))
+    const rect=await p.locator('#phone').boundingBox()
+    assert.ok(rect.y>=44&&rect.y+rect.height<=901)
+    assert.equal(await p.locator('nav').evaluate(el=>getComputedStyle(el).flexDirection),horizontal?'column':'row')
+    await shot('size-'+width)
+   }
+  }
+  await p.setViewportSize({width:1024,height:720})
+  await p.waitForFunction(()=>document.querySelector('#phone').getBoundingClientRect().width<=610)
+  await shot('scaled')
+  await sizes.first().click()
   for(const width of [1440,1024,768,560]){
    await p.setViewportSize({width,height:900})
    await p.waitForFunction(()=>getComputedStyle(document.querySelector('nav')).flexDirection==='column')
