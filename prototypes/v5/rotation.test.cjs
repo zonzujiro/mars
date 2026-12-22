@@ -15,6 +15,22 @@ const dir=process.argv[2],live=dir.startsWith('https:')
   assert.deepEqual(await p.locator('header a:visible').allTextContents(),['КПК v4','Сценарії користувача'])
   assert.equal(await p.locator('header button:visible').count(),0)
   const sizes=p.locator('#previewSizes button')
+  await p.setViewportSize({width:2534,height:1258})
+  const panels=()=>p.locator('main>aside').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().left))
+  const auto=await panels()
+  assert.equal(auto.length,2)
+  for(let i=1;i<=4;i++){
+   await sizes.nth(i).click()
+   const fixed=await panels()
+   assert.ok(fixed.every((x,j)=>Math.abs(x-auto[j])<=2))
+  }
+  await sizes.nth(1).click()
+  await shot('ultrawide')
+  await rotate.click()
+  assert.ok((await panels()).every(x=>x>400&&x<2000))
+  await rotate.click()
+  await sizes.first().click()
+  await p.setViewportSize({width:1440,height:900})
   const widths=()=>p.locator('.workbench [data-tile]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.tile,n.offsetWidth]))
   const portrait=[]
   for(let i=1;i<=4;i++){

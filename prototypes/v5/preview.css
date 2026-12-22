@@ -7,10 +7,13 @@
  #previewSizes .sizeOptions{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
  #previewSizes button{margin:0;padding:0;min-width:0;min-height:40px;font-size:14px;justify-content:center;border-radius:7px}
  #previewSizes button[aria-pressed=true]{background:#eab977;color:#151817}
- body.previewFixed main{display:grid;grid-template-columns:minmax(180px,255px) minmax(430px,1fr) minmax(210px,330px);gap:16px;padding-inline:16px}
+ body.previewFixed main{display:grid;grid-template-columns:minmax(180px,255px) 430px minmax(210px,330px);gap:16px;padding-inline:16px}
+ @media (min-width:1160px){
+  body.previewFixed:not(.previewLandscape) main{gap:4vw}
+ }
  body.previewFixed.previewLandscape main{
   --side:calc((100% - 932px - 32px) / 2);
-  grid-template-columns:clamp(180px,var(--side),255px) minmax(0,1fr) clamp(210px,var(--side),330px)
+  grid-template-columns:clamp(180px,var(--side),255px) minmax(0,932px) clamp(210px,var(--side),330px)
  }
  body.previewFixed.previewLandscape aside{container:sidebar / inline-size}
  @container sidebar (width < 225px){
