@@ -1,8 +1,50 @@
 # MARS
 
-Android companion for [M.A.R.S. LARP](https://chatgpt.com/space/page_6b05b9afc1048191857fc9185fa79915). The pilot gives players an offline field journal for Sector 7.
+Mobile companion for [M.A.R.S. LARP](https://chatgpt.com/space/page_6b05b9afc1048191857fc9185fa79915). The pilot gives players an offline field journal for Sector 7.
 
-**Status** · Proposal only. The pilot is Android-only. The implementation stack, player-to-player sharing rules and backup identity are open. This repository has no application build yet.
+**Status** · [P1 web pilot](https://mars-pda-pilot.pages.dev/) and Android Capacitor debug APK share one React/TypeScript application. The HTML prototypes under `prototypes/` simulate the larger proposed experience. Sharing rules and backup identity are open.
+
+## Field test P1
+
+Use synthetic callsigns only. On iPhone, open the web pilot in Safari, add to Home Screen and launch from there while online. Wait for “Готово офлайн” before disconnecting. On Android, install the test APK. The web app and APK each have independent progress.
+
+1. Display or print the generated `.local/QR.html` on another device. Enter a callsign and scan one faction pass. Verify the matching interface. Manual input accepts the printed code if the camera fails.
+2. While offline, scan Пост first. Expect no reward. Scan Рація, reopen the app, then scan Пост. Check the task is complete and the journal contains a text entry and photo. Repeat a scan and verify no duplicate.
+3. Finish, reopen and check both finds. Only reset the test when ready to discard its local progress.
+
+P1 bundles one fixed synthetic scenario. Public test passes are plain identifiers and provide no authentication. Progress is a local snapshot in localStorage. Clearing storage or uninstalling can lose it. No CRM connection, private backup, separate event downloads, Bluetooth or real player data. Test camera, offline cold start, storage retention and screen rotation on actual devices before field use.
+
+## Importing pilot games
+
+Open **Пакети ігор** from registration or **Модулі**, then choose **Імпортувати .mars**. Select a file saved on the phone. Each verified game has its own callsign, pass and progress. Return to the library to switch games. Import separately into the Android app and browser. Storage may be lost if app data is removed or the browser evicts it. Keep a copy of the original package.
+
+The first portable format supports a two-stage investigation with a map, an audio recording and a final report. It is data only. The pilot accepts MARS01 packages up to 64 MiB signed by the pilot publisher. This verifies origin and integrity without encrypting the contents. A new game needs a unique uppercase alphanumeric ID and its own passes and markers. P1 is reserved. Different content under an installed ID is rejected.
+
+The publisher runs `node pack.mjs <private-input-directory> <output.mars>` with game.json matching the fields in games.tsx (mapBytes is generated), map.png, and archive.mp3. Keep all inputs outside public/, dist/ and Git. The signing key in .local/pilot-pack.pem is private and separate from Android signing. The existing public verification key is sufficient to build and play. Do not regenerate it for normal builds.
+
+## Sharing on site
+
+Open the installed app once online before departure. Keep both devices awake and on the same Wi-Fi or hotspot with peer traffic allowed. No internet relay is configured. Network isolation, browser permissions or blocked local discovery may prevent pairing.
+
+1. Sender opens **Пакети ігор → Передати** beside an installed package. P1 ships with the app. For the first copy, the organizer can use a laptop with a camera and a standalone sender built with `node sender.mjs <private.mars> <private-sender.html>`. That HTML contains the entire package. Keep it private.
+2. Recipient opens **Пакети ігор → Отримати гру за QR** and scans the sender’s live code. The sender selects **Зчитати QR-відповідь** and scans the recipient’s reply. A new pairing is required for each recipient. Only the signed file crosses the data channel. Check the installed title on the recipient, then use a registration pass. File import remains available if the local link fails.
+3. During play, open a discovered item and select **Поділитися за QR**. The other player scans it in the same installed game. The reference works without a network. Received copies do not award original marker credit. The second clue still requires the first marker. These are reusable pilot references, not secret credentials or evidence of physical presence.
+
+## Build
+
+Use Node 24. For Android use JDK 21, Android SDK platform 35 and build tools 35. Set JAVA_HOME and ANDROID_HOME for your installation.
+
+```sh
+npm ci
+npm run build
+# Host dist/ at the root of a dedicated HTTPS origin for the PWA.
+npm run android
+# android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+The build generates the test sheet and crops artwork from the prototype boards. The Android test ID is `ua.kyiv.mars.pilot`. Debug signing is for local tests only. Keep signing credentials outside Git. No production package ID or signing policy has been selected.
+
+Start with the [shared game domain model](docs/game-domain.md) for the proposed CRM, PDA and website rules, a worked example and open decisions.
 
 ## Proposed v1
 

@@ -1,0 +1,20 @@
+.instruments #phone article .tiles .tile:is([data-tile=docs],[data-tile=money]):not(.wide){
+ aspect-ratio:1;min-width:0;align-self:start;display:flex;flex-direction:column
+}
+.instruments #phone article .tiles .tile:is([data-tile=docs],[data-tile=money]):not(.wide)>:is(.front,.dial){
+ flex:1;min-height:0;width:100%
+}
+.docPhoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;filter:brightness(.48)}
+.docCaption,[data-tile=docs] strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.docCaption{font-size:15px;line-height:1.2}
+[data-tile=docs] .playback{margin:0 6px;min-width:0}
+[data-tile=docs] .playback small{display:none}
+#phone article .brief{padding:15px;font-size:18px;min-height:78px}
+
+#phone article:has(.status) .live{min-height:72px;padding:14px;font-size:18px}
+
+#phone .presentCodes .row{background:none;border:none;box-shadow:none;color:var(--accent);justify-content:space-between}
+#phone .presentCodes .row:after{content:'›'}
+#phone article:has(.status) .live strong{display:block;font-size:20px;line-height:1.18;margin-top:6px}
+#phone article:has(.status) .live:has(strong){display:block;text-align:left}
+.docCaption em{color:var(--accent);font-style:normal;font-weight:650}

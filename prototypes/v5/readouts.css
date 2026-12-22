@@ -1,0 +1,69 @@
+.instruments #phone .readout{
+ --metal:var(--unit,var(--accent));--sun:#efba67;
+ position:relative;border-radius:3px;background:linear-gradient(145deg,#ffffff08,transparent 80%),#161816;
+ box-shadow:inset 0 1px #ffffff20,inset 0 -1px #000,0 1px 2px #0008;isolation:isolate;
+ color:#f2eee4;min-width:0;display:flex;padding:0;overflow:hidden
+}
+.instruments #phone .readout .dial{
+ position:relative;width:100%;min-width:0;min-height:146px;display:flex;align-items:stretch;
+ flex-direction:column;justify-content:flex-start;gap:5px;text-align:left;
+ background:none;border:0;color:inherit;padding:12px;touch-action:pan-y;overflow-wrap:anywhere;
+ border-radius:0;font-variant-numeric:tabular-nums
+}
+.readout .dial>*{z-index:1}
+.readout .instrumentLabel{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--metal);margin-bottom:7px;min-height:22px}
+.readout:has(.turn) .instrumentLabel{margin-right:30px}
+.readout .instrumentLabel svg,.gauges svg{width:17px;height:17px;flex:none}
+.readout .dial strong{font:550 24px/1.13 'Roboto Condensed Variable',sans-serif}
+.readout .dial small{font:450 14px/1.2 'Roboto Condensed Variable',sans-serif;color:#c6c7bb}
+.readout .dial>.instrumentLabel+strong{margin-top:auto}
+.readout .turn{position:absolute;right:0;top:0;width:44px;height:44px;color:#bcbdb3;z-index:2;background:none}
+.readout .turn svg{display:block;width:18px;height:18px}
+.readout.turned .turn{color:var(--sun);transform:rotate(180deg)}
+.readout .dial .miniHistory{display:grid;gap:8px;font-size:15px}
+.readout .dial .miniHistory>span{display:flex;gap:4px;justify-content:space-between;flex-wrap:wrap}
+.readout .dial .miniHistory b{font:500 14px 'Roboto Condensed Variable';color:var(--metal)}
+.instruments #phone .readout.status .dial{min-height:166px;gap:10px;background:linear-gradient(110deg,#ffffff04,#0002)}
+.readout.status .instrumentLabel{margin-bottom:0}
+.readout .gauges{display:grid;gap:5%;grid-template-columns:repeat(3,minmax(0,1fr))}
+.gauges small{display:flex;align-items:center;gap:5px}
+.gauges svg{color:var(--metal)}
+.readout .gauges strong{display:block;margin:4px 0 8px;font:550 clamp(30px,9vw,40px)/1 'Oswald Variable',sans-serif}
+.gauges em{font:500 .56em 'Roboto Condensed Variable',sans-serif;color:#c5c4bb;margin-left:3px}
+.gauges i{display:block;height:8px;background:linear-gradient(90deg,var(--bar,#a4c0ac) var(--reading),#41413c 0);mask:repeating-linear-gradient(90deg,#000 0 8%,transparent 8% 10%)}
+.gauges>span:nth-child(2){--bar:var(--sun)}
+.gauges>span:last-child{--bar:#99afbd}
+.readout .impact{display:flex;gap:12px;font-size:16px;line-height:1.14}
+.impact time{color:var(--metal);font-size:14px}.impact small{display:block;margin-top:3px}
+.readout .dial .chart{position:absolute;inset:0;overflow:hidden;z-index:0}
+.chart>span{position:absolute;left:50%;top:44%;width:380%;aspect-ratio:6/7;background-size:100% 100%}
+.chart:after{content:'';position:absolute;inset:0;background:linear-gradient(#070908eb,transparent 42%,#040504ee 80%)}
+.chart i{position:absolute;left:50%;top:44%;z-index:1;width:12px;height:12px;transform:translate(-50%,-50%) rotate(45deg);background:#f8c665;border:2px solid #181510;box-shadow:0 0 0 1px #ffda8b,0 0 0 6px #f3b54733}
+.readout[data-tile=map] strong{margin-top:auto;text-shadow:0 1px 3px black}
+.readout[data-tile=map] .dial small{color:#fff}
+.readout[data-tile=money] .dial strong{font-size:clamp(23px,7vw,32px)}
+.instruments #phone .readout.assignment{border-left:3px solid var(--sun)}
+.instruments #phone .readout.assignment .dial{min-height:124px;gap:8px}
+.readout.assignment .instrumentLabel{color:var(--sun);margin-bottom:0}
+.readout.assignment .dial strong{font-weight:650;margin:0;max-width:96%}
+.ticks{display:flex;gap:5px;margin-top:auto}.ticks i{font:700 14px monospace;color:#a4c0ac}.ticks i:last-child{color:var(--sun)}
+.readout.extended .dial>.instrumentLabel:not(:first-child){margin-top:10px;padding-top:10px;border-top:1px solid #ffffff20}
+.instruments #phone .readout.extended .dial{min-height:218px}
+@media(max-width:355px),(max-height:735px){
+ .instruments #phone .readout .dial{min-height:124px;padding:10px}
+ .instruments #phone .readout.status .dial{min-height:141px;gap:7px}
+ .readout .dial strong{font-size:20px}
+ .readout .instrumentLabel{font-size:14px;gap:4px}
+ .readout .instrumentLabel svg{width:14px}
+ .readout .gauges strong{font-size:30px}
+ .instruments #phone .readout.assignment .dial{min-height:104px}
+}
+.instruments #phone .readout[data-tile=dose]::before{content:none}
+.readout .impact{margin:0;align-items:flex-start}
+.readout .stock{margin-top:auto;font-size:16px;display:grid;gap:6px}
+.readout .stock .line{font-variant-numeric:tabular-nums}
+.readout .ticks i{display:block;width:28px;height:4px;background:#94b59f}
+.readout .ticks i.current{background:var(--sun)}
+.readout[data-tile=map] .instrumentLabel{color:#f5ebd7;text-shadow:0 1px 2px #000}
+@media(max-height:735px){
+}

@@ -1,0 +1,13 @@
+.local/
+.wrangler/
+node_modules/
+dist/
+*.jks
+*.keystore
+*.apk
+*.aab
+.env*
+*.mars
+*.pem
+
+/prototypes/v5/undefined/

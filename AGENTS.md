@@ -3,3 +3,9 @@
 Use the [M.A.R.S. LARP Space](https://chatgpt.com/space/page_6b05b9afc1048191857fc9185fa79915) for game context (Space ID `page_space_14dc7308f11081919ad970e0d6ffeed9`). Check [Енциклопедія і розкриття лору](https://chatgpt.com/space/page_1fab3ee91a288191bd741df572b28473) before changing what players can discover. Distinguish proposed mechanics and test data from established lore.
 
 Keep unreleased event packs, organizer materials, private player data and unlock keys out of Git. Use synthetic fixtures for development and tests.
+
+## PDA design and review
+
+Before changing or reviewing player-facing UI, read [mobile design](docs/mobile-design.md), [UX acceptance](docs/ux-acceptance.md), the affected gameplay rules and the current implementation. These requirements apply to the pilot, prototypes and future versions. Carry forward accepted interactions and faction identities unless a user decision changes them. Record changes in the relevant design document and regression tests. A new feature or version does not reset prior decisions.
+
+Review each changed flow in context, including transient and failure states. For v5, run the mobile regression checks and affected gameplay tests described in the acceptance document. Inspect actual screenshots with overlays open. Report observed failures and distinguish emulator checks, simulations and physical-device evidence. Do not claim UX acceptance from viewport size or successful clicks alone.

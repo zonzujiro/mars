@@ -1,0 +1,38 @@
+#phone .stockChoice,.flowLink{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 4px;background:none;text-align:left;font:600 16px "Exo 2 Variable",sans-serif;color:var(--accent)}
+.stockChoice span,.flowLink span{flex:1;color:inherit}
+.flowLink span{text-align:right}
+#phone .sceneStep{display:flex;gap:10px;align-items:center;text-align:left;width:100%;background:#29332b;color:#f6e9d4;padding:14px;border-radius:12px}
+.sceneStep span{flex:1}.sceneStep small{color:#8bd3a8;margin-bottom:6px}
+#phone .ceremony{position:absolute;inset:0;background:linear-gradient(#101313af,#101313eb),var(--outpost) center/cover,#181817;display:grid;place-content:center;justify-items:center;color:#ffe1a0;z-index:50;animation:arrive 1.45s both;pointer-events:none}
+#phone .ceremony svg{width:100px;height:100px;margin-bottom:24px}
+#phone .ceremony h2{font:700 37px "Exo 2 Variable",sans-serif}
+@keyframes arrive{0%{opacity:0;transform:scale(1.06)}20%,72%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes rise{from{transform:translateY(90%);opacity:.5}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+.rehearsal #phone dialog[open]:not(.codeEntry){animation:rise .24s ease-out}
+.rehearsal .noticeDeck,.sceneSuccess,.sceneStep,.rehearsal .finding:first-child{animation:reveal .27s ease-out both}
+.sceneStep{animation-delay:.15s}
+}
+body.rehearsal>header{display:flex;gap:16px;align-items:center;justify-content:center}
+body.rehearsal>header:before{display:none}
+body.rehearsal>header button{display:block}
+.rehearsal main>aside{display:none}
+.rehearsal main{grid-template-columns:minmax(320px,428px)}
+.rehearsal #phone .guide button{width:100%;background:transparent;color:#ffc35d;min-height:46px}
+.rehearsal #phone .scannerActions:has([data-do=scanScene]){display:flex;justify-content:center}
+.rehearsal #phone .finder .paper{max-width:58%}
+
+.rehearsal>header a:after{display:none}
+#phone .inviteArt{padding:20px 0;text-align:center}
+#phone .inviteArt svg{width:58px;height:58px;color:#f4bc67;margin-bottom:10px}
+#phone .guide button{font:600 15px "Exo 2 Variable",sans-serif}
+#phone .stockChoice{box-shadow:none;border:0}
+#phone .stockChoice svg{color:#f4bc67}
+#phone .stockChoice span{color:#f5e8d1}
+.rehearsal #phone .picker{display:flex;justify-content:center}
+@media(prefers-reduced-motion:no-preference){
+.rehearsal .reading i{animation:fillReading .35s ease-out;transform-origin:left}
+.rehearsal .fieldOrder .current{animation:fillReading .45s ease-out;transform-origin:left}
+}
+@keyframes fillReading{from{transform:scaleX(.65)}to{transform:scaleX(1)}}

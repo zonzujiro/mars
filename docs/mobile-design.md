@@ -1,0 +1,111 @@
+# M.A.R.S. mobile interaction design
+
+The PDA is a Ukrainian-language, offline-first field instrument used one-handed during physical play. Optimize for a brief glance, a deliberate action and a quick return to play. Keep the interaction model consistent across roles and releases.
+
+## Player surface
+
+- The glass inside the PDA is the app viewport. On desktop, sidebars and version navigation belong to the playground. Keep app sheets, scrims, camera, feedback, keyboard handling and gestures inside the glass. In the installed app, hide lab chrome. Keep demo scenarios reachable separately in the browser.
+- Retain four dark faction identities through typography, casing, illustration, symbols and materials. Keep action locations, meaning and minimum contrast consistent. Use words or icons alongside color. Check Ukrainian text and long callsigns.
+- Keep Стан, Мапа, Сканер and Модулі in the dock. The demo can add Обмін for presenting QR codes in a sheet. Swipes move between destinations. Журнал remains available in Модулі.
+- Default Стан shows character, current faction objective and a square wallet beside Журнал. Every widget provides information before a tap. Preserve player edits per view and faction. Change content in place, including empty states. Only an in-flow notification may shift the stack down. Keep the map optional and QR scanning in the dock. Follow the [interaction baseline](pda-interaction-baseline.md).
+- Keep threats visible during navigation. Do not silently reveal hidden objectives, future steps, quest counts or secret relationships. Link history entries to the evidence, cause or receipt. Preserve separate character, wallet and discovery views of one history.
+
+In the browser playground, continue the Stalker top bezel with thin, non-interactive side rails matched to the same manufacturer and wear. Preserve the glass dimensions and keep the casing hidden with the demo chrome in standalone mode and short landscapes.
+
+## Normal and tactical modes
+
+Normal Стан uses the v4 face structure, typography, spacing and continuous meters. Use a single dark surface for the character, the equipped uniform and a muted faction image for the objective. Keep amber controls and mint health. Respect the faction casing. The old instrument comparison switch is retired. Ignore its saved flag and keep player layouts available separately for normal and tactical modes.
+
+For Х.І.М.І.К. only, normal Стан uses blue graphite panels and cyan action accents. Stack health and dose beside the existing uniform, with mint health and amber dose. Retain the faction artwork, saved widget order, flip controls and dock gestures. Tap the objective to navigate to the existing full quest screen. Tactical mode and other factions retain their existing styles.
+
+## Choose a surface by the task
+
+Manual scanner entry opens at the top of the glass and focuses the code field once. Keep the field and its value stable during keyboard resizing, including across short landscape breakpoints. Allow Enter and Перевірити to submit. Avoid repeated programmatic scrolling during keyboard animation.
+
+One faction quest occupies a single screen without tabs. Lead with the current objective, keep relevant evidence inline, and show recorded quest events below it when available. Show the current action and its clues first, then completed steps in ascending order with evidence. Keep unrelated previews exclusively in Журнал.
+
+Журнал is a single feed of discovered photos, recordings and documents. Keep QR actions in their owning modules and Хронологія. Use the same seekable waveform in the journal, quest previews and document sheets. Follow the audio clock, pause on dismissal, and respect reduced motion.
+
+The dock’s Сканер is the single player entry point for reading QR codes, including quest evidence, reports, membership invitations, IDs, payments and receipts. Keep outgoing codes with their source, including Показати звіт on the reporting step. The playground simulator is separate.
+
+Show the payee, reason and amount before explicit payment approval. Dismissal leaves balances unchanged. Гаманець offers Запит коштів and Обмін. Wallet and trader exchange share a two-way touch selector and a review step showing the debit, fee and net credit.
+
+In the Stalker demo, Привид and Бандити share the graphite housing. Вільні use a worn blue Х.І.М.І.К. housing with handwritten tape covering the manufacturer name. Keep the hexagon and sensor exposed. Use the current saved callsign, including after editing or switching factions. The label is decorative and never changes the player identity.
+
+| Purpose | Interaction |
+| --- | --- |
+| Brief feedback | Local inline status or short announcement with no blocking dialog |
+| Inspect a wallet operation, damage, equipment or a map marker | Inline disclosure or bottom sheet, with context visible behind it |
+| Confirm a payment or consequential action | Scoped sheet with explicit cost or consequence and a reachable cancel action. Dismissal never commits |
+| Read a document, edit a profile, use the camera | Full-height device screen with a clear Back action |
+| Death, revival or session completion | Dedicated state with the next permitted action |
+
+Avoid page-centered popups. Short sheets fit content. Longer sheets scroll internally. Support drag to expand or dismiss and equivalent tap actions. Keep dismissal available when content scrolls. Do not require a gesture, sound, color, network connection or hover as the only cue.
+
+Use platform Back to dismiss the current layer before leaving the current screen. Restore scroll and focus on return. Preserve form input during incidental redraws. Keep camera streams scoped to the active task. Respect safe areas, soft keyboards, reduced motion, visible focus and touch targets of at least 44 by 44 CSS pixels for primary actions. Simplify the choice without stripping useful context. Keep the map edge to edge with floating layers and zoom. Show journal evidence directly in stacked cards with photos, playable audio or text excerpts. Module shortcuts should convey live state or identity. Opening a wallet operation slides up a compact draggable receipt with the wallet still visible. Keep hover effects optional and pointer-specific.
+
+
+Chronology cards show the action and its recorded effect before opening details. Show faction transitions with both names, transaction reasons and recorded health changes. Preserve event-time values and distinguish demo actions.
+Keep a single primary card on character and quest screens. Use the saved portrait with vitals, and a faction illustration with the active objective. Progress shows completed steps and the current step only. Local tabs must support both taps and horizontal swipes. All roles share one phone frame.
+Keep protection, sensor state and effect history on the character screen. Avoid tabs for single readings and taps that repeat visible details. Use the scanner viewfinder for camera input, manual entry as fallback and swipeable examples only in demo mode.
+
+Tactical mode is a saved display preference under Налаштування and Демо v5. Preserve casing, faction presets and evidence. Use graphite, sage, condensed headings, monospaced labels and segmented meters. Keep a separate widget order per faction and restore normal Стан on exit.
+Group content with type and spacing. Keep wallet rows, module shortcuts, widget editing and role actions free of individual boxes, outlines or shadows. Leave the hardware silhouette untouched.
+Apply the tactical palette inside every screen and sheet. Keep outlined symbols, full-size touch targets, mint action text, underlined inputs and distinct danger states. Preserve evidence, map geometry and QR contrast.
+
+## Interactive rehearsals
+
+Launch Сценарії гри from the demo workshop. Each URL starts synthetic actors in memory with a separate game ID. Retry with Спочатку. The shop starts with a stock item, an editable title and price and, for secrets, a separate text field. The linked path simulates receipt delivery in one browser. The disconnected path presents the receipt to the seller scanner. A payment is credited once against an outstanding invoice. QR-only payloads are readable outside the UI. Use fictional data.
+
+Discovery opens a sheet with a journal destination and only an earned step update. Joining requires confirmation before the faction transition. Keep the casing tied to the selected faction. Use reduced-motion preferences. The radiation sequence starts at 45% and uses the simulator clock and existing damage rules.
+
+Trading is a standalone module. Traders have no faction quest, widget for it or quest progression. Scanned materials still enter their journal. This exception follows the trader role, not the ability to sell secrets. Trader dashboards include a full-width Торгівля widget with turnover, completed sales and open invoices. Use a separate layout for traders so switching roles preserves customization. Bandits may add the widget for information and custom sales. Maintain access through Модулі even if the widget is removed. Keep the catalog and sales in Trading, balances and money requests in Wallet.
+
+The demo links to a Ukrainian step-by-step walkthrough outside the PDA. Trading lists paid sales inline. Do not offer free item issuance or JSON export in Trading.
+
+Normal-mode modules and walkthroughs share v4 typography, left-aligned titles and amber controls. Keep the Wallet balance card, flat amber wallet-and-arrow and opposing-arrow actions, unboxed signed payments and receipt sheet. Use multiple reconciled synthetic credits and debits in the demo. Keep tactical controls flat.
+
+Wallet displays one digital balance, with no balance flip. Physical cash is handled by the players. Show exchange direction, fee and handover amount before confirmation. Record only the signed digital change, fee and resulting digital balance. Use condensed PDA lettering and open history rows.
+
+Use whitespace first. Group related content at 8 px, elements at 16 px and sections at 24 px. Allow 32 px before confirmations and 20 px at screen edges, with compact exceptions on narrow or short displays.
+Keep live threats independent from the dismissible in-flow stack. Collapse alerts on Стан. Log silently by default. Give each actionable or unexpected notice its own lock-screen card. Routine scans, spending, equipment, recovery and dose ticks stay in history. Notify for anomaly damage, incoming transfers, expulsion, game start, quest completion and achievements including their bonus. Keep the emission countdown and protection in one live warning, then send one all-clear. Summarize missed sensor changes once on reconnect. Preserve scroll position. Low sensor charge (10% in the simulator) and failed saves need persistent warnings. Keep all history. Swipe either way to dismiss a notification. Tap the stack, pull down from the bar or use Modules to open a floating notification overlay with full-display blur over the current PDA view. Keep the casing sharp and restore the underlying scroll position on dismissal. Individual close and Закрити всі only clear notifications.
+
+Ordinary death uses a full-glass faction scene. Keep the recorded time of death fixed. Show the search period, the eligible destination, then the continuous 30-second revival timer. Keep demo shortcuts outside the glass. Tactical mode skips the photograph. Respect reduced motion.
+
+Slide the notification center down from the top. Swipe up to close without clearing cards. Give scrolling priority in long lists and respect reduced motion. Keep routine base and shelter presence silent. Surface gameplay effects such as healing, protection during emissions and revival. Reserve warning styling for active hazards.
+
+Faction leaders have an editable roster widget with direct QR invitation and a roster preview. Preserve the player layout separately. Use faction base artwork in normal mode and omit photography in tactical mode. Count only locally registered faction members.
+
+Майстер гри uses an editable organizer widget with session status, local roster and active sensor counts and direct registration. Keep scenario controls reachable above the roster. Store this layout separately from the player and faction leader layouts.
+
+Use labeled tap choices with an explicit selected mark for game and map options. Reuse faction selection in initialization and registration, preserving who may choose. Keep profile actions unboxed, with icon and label. Check compact widget backs, editor controls, and open sheets at 320 px.
+
+Flipping a widget must preserve its height and the positions of adjacent widgets. Reserve room for the taller face at the current width.
+
+The faction quest shows completed steps in order followed by the current one. Each step has one advancing scan. Optional QR clues remain readable in the Journal and only link to a revealed step. Repeat scans do not duplicate clues in the sequence. In the demo POST accepts a copy, LAB requires the original, and the final scan confirms the leader’s acceptance. Demo Journal samples do not award progress.
+
+The main prototype starts on Стан with two completed objectives and four optional clues in the example character’s faction quest. Preserve existing quest progress. Newly initialized characters and the first-scan rehearsal start without this progress.
+
+Lead with the in-world task. Keep the report QR a secondary icon link for the handoff.
+
+Show complete status changes inline in chronology and equipment history. Expand grouped events only to reveal individual events. Preserve links to documents and receipts. List each credited discovery once, and each outgoing document code once. Show why an item cannot help before offering its use. Settings owns display and sound preferences. Profile and widget editing remain available directly on Стан.
+
+Widget flips leave the status bar and tap destination unchanged. Character shows recent timed effects on its back. Wallet, Journal and dosimeter use the back for recent transactions, earlier distinct materials and radiation exposure respectively. No empty flips. Map shows the marker or faction base, equipment shows inventory and chronology shows recent events directly. Profile and achievement backs show respawn and reward information. Dedicated role and objective widgets stay single-sided. Keep the same tap destinations in tactical mode.
+
+### Financial sheets
+
+Use one amount-first sheet for requests, stock, exchange and organizer bonuses. Keep the currency visible, use a numeric keyboard and require a deliberate action. Enter advances to the reason or dismisses the keyboard. Keep invalid drafts editable. Use the same review layout for payment and exchange, with 32 px before confirmation. Present QR codes, profile and camera explicitly full-screen. Field IDs never choose presentation.
+
+### Shared interactions
+
+Use actionSheet for choices, inputSheet for editable drafts, detailSheet for evidence and confirmSheet for a commitment. The shared presentation layer owns the close control, focus, gestures, error feedback and accessible title. Preserve dedicated full-height camera, manual entry, document, profile, QR and widget editing tasks and the notification overlay. Use actionBar for shortcuts and entityPreview for participant identity. History rows open evidence or a receipt only when there is additional content. Grouped records expand inline.
+
+Confirm before consuming equipment, removing a physical record, issuing an expulsion code, announcing an emission from the game master screen, leaving a faction, ending a character or closing a session. Show the consequence, an explicit verb and Скасувати. Cancelling has no gameplay effect. Simulator time and event injection remain separate shortcuts. A leader issues the addressed code only after confirmation. The receiver changes faction when that code is scanned.
+
+### Permanent retirement and re-entry
+
+Мене вбили always starts ordinary revival. Only the player retires a character via Модулі → Профіль → Завершити історію персонажа. Use a dedicated warning and continuous three-second hold. Cancel on early release, leaving the control, losing focus or hiding the app. Archive the portrait, faction, time and read-only history before leaving play. Keep the farewell atmospheric in normal mode and text-first in tactical mode.
+
+A new identity starts as Вільні by default. The master scans its request and issues a response for that draft and session. A browser simulator shortcut emulates the response. This local prototype does not authenticate the issuer. Keep the session, sensor and consumed-code history. Start fresh inventory, finances, discoveries and quest progress. No master approval for retirement.
+
+Farewell artwork follows the archived faction. Привид uses a misty radio forest, Х.І.М.І.К. a laboratory, Бандити a rail yard and Вільні a sunset trail. Keep a custom portrait if provided. Preserve the photo-free tactical view, casing, live labels and existing geometry. Verify with node prototypes/v5/farewell.test.cjs <built-v5-directory>.

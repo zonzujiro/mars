@@ -1,0 +1,81 @@
+/* Normal display adapted from v4/home.css. The casing and game state belong to v5. */
+#phone .workbench,#phone.homeV4{
+ --v4-panel:#262624;--v4-soft:#cec8bb;--v4-tint:#ffb638;--v4-ink:#f5e8d1;--v4-ok:#70c69e;
+ --v4-reading:"Exo 2 Variable",sans-serif;
+}
+#phone.homeV4 :is(article,nav,#bar){background:#151413;color:var(--v4-ink);border:0}
+#phone .workbench,#phone .workbench button,#phone.homeV4 :is(nav button,#bar button,#bar small){
+ font:600 15px/1.22 var(--v4-reading);text-transform:none;letter-spacing:normal;text-shadow:none
+}
+#phone.homeV4 nav button{font-size:14px;box-shadow:none;color:var(--v4-soft)}
+#phone.homeV4 nav button.active,#phone .workbench button[data-do=edit],#phone .workbench .name svg{color:var(--v4-tint)}
+#phone .workbench .name{color:var(--v4-ink)}
+#phone .workbench>.line{margin:6px 0 10px}
+#phone .workbench .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+#phone .workbench .slot{display:flex;min-width:0;isolation:isolate;background:none;box-shadow:none;padding:0;border:0;margin:0}
+#phone .workbench .wide{grid-column:1/-1}
+#phone .workbench :is(.fieldOrder,.homeFace){
+ position:relative;isolation:isolate;display:flex;width:100%;min-height:145px;overflow:hidden;
+ background:var(--v4-panel);color:var(--v4-ink);border-radius:14px;border:1px solid #ffffff14;box-shadow:none
+}
+#phone .workbench .homeFace{flex-direction:column}
+#phone .workbench .sz1 .homeFace{aspect-ratio:1;min-height:min-content}
+#phone .workbench .large .homeFace{min-height:266px}
+#phone .workbench :is(.openFace,.faceTurn){display:flex;align-items:center;min-height:44px;background:transparent;border:0;color:inherit;box-shadow:none;padding:0;margin:0}
+#phone .workbench .openFace{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;flex:1;padding:0 13px 14px;min-width:0;text-align:left}
+#phone .workbench .faceTitle{display:flex;align-items:center;gap:7px;min-height:44px;padding-right:32px;font-size:14px;color:var(--v4-soft)}
+#phone .workbench .faceTitle svg{width:18px;height:18px;color:var(--v4-tint)}
+#phone .workbench .faceTurn{position:absolute;right:0;top:0;justify-content:center;width:44px;color:var(--v4-tint)}
+#phone .workbench .faceTurn svg{width:20px;height:20px}
+#phone .workbench .values{display:flex;flex-direction:column;justify-content:end;gap:5px;flex:1;overflow-wrap:anywhere;font-size:14px;font-weight:550;line-height:1.3}
+#phone .workbench .values strong{font:700 18px/1.13 var(--v4-reading);text-transform:none}
+#phone .workbench [data-tile=money] .values strong{font-size:23px}
+#phone .workbench .uniform{position:absolute;right:4%;bottom:5%;width:34%;height:82%;background:var(--uniform) center/contain no-repeat;z-index:-1}
+#phone .workbench .status .values{width:63%}
+#phone .workbench .status.reverse .values{width:100%}
+#phone .workbench .readings{display:flex;gap:14px;margin-bottom:4px}
+#phone .workbench .reading{flex:1;min-width:0;color:var(--v4-soft);font-size:13px}
+#phone .workbench .reading b{font:750 clamp(22px,7.6vw,32px)/1.4 var(--v4-reading);color:var(--v4-ink);display:block}
+#phone .workbench .reading i{display:block;height:5px;background:linear-gradient(to right,var(--v4-bar,var(--v4-ok)) var(--n),#80808044 var(--n));border-radius:3px}
+#phone .workbench .reading+.reading{--v4-bar:var(--v4-tint)}
+#phone .workbench .fieldOrder{background:linear-gradient(95deg,#101211ed,#11131370),var(--outpost) center/cover;padding:0 14px 15px;flex-direction:column;align-items:stretch;justify-content:space-between;text-align:left;gap:10px}
+#phone .workbench .fieldOrder .faceTitle{color:#ffca74}
+#phone .workbench .fieldOrder strong{font:620 24px/1.16 "Oswald Variable",sans-serif;text-transform:none}
+#phone .workbench .fieldOrder .steps{display:flex;gap:5px;margin:5px 0 0;height:4px}
+#phone .workbench .fieldOrder .steps i{flex:1;background:var(--v4-ok);border-radius:3px}
+#phone .workbench .fieldOrder .steps .current{background:var(--v4-tint)}
+#phone .workbench .docPhoto{object-fit:cover}
+#phone .workbench .homeFace:has(.docPhoto) .faceTitle{color:white}
+#phone .workbench button:active{opacity:.72}
+#phone .workbench button:focus-visible{outline:2px solid var(--v4-tint);outline-offset:-3px}
+@media(max-width:355px){#phone .workbench .openFace{padding-inline:9px}#phone .workbench .faceTitle{font-size:13px}}
+
+[data-skin=free] #phone .workbench{--uniform:url(./factionkit0.webp);--outpost:url(./posts0.webp)}
+[data-skin=ghost] #phone .workbench{--uniform:url(./factionkit1.webp);--outpost:url(./posts1.webp)}
+[data-skin=chem] #phone .workbench{--uniform:url(./factionkit2.webp);--outpost:url(./posts2.webp)}
+[data-skin=bandit] #phone .workbench{--uniform:url(./factionkit3.webp);--outpost:url(./posts3.webp)}
+
+/* The workbench also wraps standalone readings on other screens. */
+[data-skin=chem] #phone.homeV4 .workbench:has(.tiles){
+ --v4-panel:#19252b;--v4-soft:#ccd3da;--v4-tint:#52deed;--v4-ink:#f4f6f8;--v4-ok:#71e2ba;
+ font-variant-numeric:tabular-nums;
+ & .line button.name{color:var(--v4-ink)}
+ & .line :is(button[data-do=edit],button.link svg){color:var(--v4-tint)}
+ & :is(.homeFace,.fieldOrder){border-color:#30434b;border-radius:11px}
+ & .fieldOrder{background:linear-gradient(90deg,#181e24 18%,#181e2490),var(--outpost) center/cover}
+ & .fieldOrder .faceTitle{color:#84e5ef}
+ & .fieldOrder strong{font:700 23px/1.17 var(--v4-reading)}
+ & .status .readings{flex-direction:column;gap:12px}
+ & .status .reading{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;font-size:15px;color:var(--v4-ink)}
+ & .status .reading b{font:650 15px/1.2 var(--v4-reading);color:var(--v4-bar,var(--v4-ok))}
+ & .status .reading i{grid-column:1/-1;height:6px}
+ & .reading+.reading{--v4-bar:#ffc16a}
+}
+[data-skin=chem] #phone.homeV4:has(article .workbench:not([inert]) .tiles){
+ & :is(article,#bar,nav){background:var(--chem-background,#0c1419);color:#f4f6f8}
+ & nav{--chem-background:#121f25;box-shadow:inset 0 1px #30434b}
+ & nav button{color:#bbc3ca}
+ & nav button.active{color:#52deed}
+}
+
+

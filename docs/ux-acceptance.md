@@ -1,0 +1,40 @@
+# Mobile UX acceptance
+
+Run these checks whenever a player surface, shared component or its styles change. Cover every consumer of a shared interaction. Keep tests and screenshots synthetic.
+
+## Automated checks
+
+From the repository root, use Node 24, Playwright with Chromium, and a fresh build from the current source. See [v5 build instructions](../prototypes/v5/README.md) for the demo assets. Set CHROME when Chromium is installed outside Playwright's standard location and PREVIEW to a writable screenshot path prefix outside Git.
+
+    node prototypes/v5/build.mjs /path/to/MARS-demo
+    node prototypes/v5/mobile.test.cjs /path/to/MARS-demo/v5-demo
+    node prototypes/v5/keyboard.test.cjs /path/to/MARS-demo/v5-demo
+    node prototypes/v5/instruments.test.cjs /path/to/MARS-demo/v5-demo
+    node prototypes/v5/chem-home.test.cjs /path/to/MARS-demo/v5-demo
+
+The second command also accepts the public HTTPS URL for deployment verification. The suite covers all four factions, narrow portrait phones, landscape and the desktop simulator. It checks open surfaces, viewport containment, hit targets, overflow, focus and navigation. Extend it when adding a surface type. The original regression is opening Аномалія from Персонаж and dimming the entire playground.
+
+Run test.cjs, roles.cjs, lifecycle.cjs, field.test.cjs and exchange.cjs in the same directory with the same argument for shared changes. Test offline reopening on HTTPS. If a prerequisite is unavailable, record the missing check and avoid claiming it passed.
+
+    node prototypes/v5/interaction.test.cjs /path/to/MARS-demo/v5-demo
+
+Compare the same layout before and during a warning and after a discovery. Check that the warning shifts the stack without changing widget sizes. Remove Journal, reopen it through Modules and check that returning restores the previous screen. Compare both dock settings with the same tasks and record errors and reach on a phone.
+
+## Visual and manual checks
+
+1. Inspect initial, open and dismissed states. Capture at least one populated interaction per changed screen. Check faction identity, legibility, hierarchy, clipping and the continued visibility of the simulator outside the glass.
+2. Exercise tap and gesture alternatives, browser or Android Back, focus restoration, scroll retention, keyboard-only operation and reduced motion. Verify overlays cannot activate the underlying PDA. Check that canceling a transaction has no side effects.
+3. Test empty and dense data, long Ukrainian strings, repeated events, errors, denied camera access, disconnection and recovery. Test persistent hazards while a different module is open. Check permission boundaries for each role.
+4. On actual installed Android and iOS builds, inspect the soft keyboard, safe areas, text enlargement, camera lifecycle, background resume, offline operation and real touch gestures. Check contrast in sunlight and reach with gloves. Record remaining hardware checks separately.
+5. Report which scenarios passed, which were simulated, known gaps and any change to accepted behavior. Preserve gameplay and data when correcting presentation.
+
+Repeat instruments.test.cjs with tactical as the argument after the demo path to check the saved tactical display.
+Run mobile.test.cjs with tactical after the path as well. Inspect forms, sheets, icons and action colors in each role.
+Run node prototypes/v5/tactical.test.cjs with the demo path to check all role screens and wallet sheet styling.
+
+Run `node prototypes/v5/surfaces.test.cjs <built-v5-directory>` for both modes at 320, 390 and 430 px. Inspect widget backs, module actions and open sheets with PREVIEW set to a screenshot path prefix. Verify that active options remain legible and that compact widgets fit.
+
+
+Run node prototypes/v5/flows.test.cjs <built-v5-directory> for commit and cancellation in both modes at three widths. Check equipment quantities, health, physical records, membership and session state. Run field.test.cjs for addressed expulsion across two PDAs. Inspect the open confirmation, including the drag handle and cancel hit areas. The simulator may inject an emission immediately. The game-master action must show the consequence before starting the timer.
+
+Run node prototypes/v5/legacy.test.cjs <built-v5-directory> for cancelled and completed holds, archive after reload, tactical fallback, mismatched activation, two-PDA QR return and sensor continuity. Run revival.test.cjs separately for ordinary deaths.

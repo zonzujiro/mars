@@ -63,7 +63,13 @@ function renderRoute(){
  '</section><footer>Усі QR, передача, мережа й сайт імітуються. '+(persistent?'Дані демо залишаються в цьому браузері. «Нова сесія» стирає їх.':'Сховище недоступне. Прогрес діє до перезавантаження.')+'</footer>'
  if(view==='manual'&&$('passcode'))$('passcode').placeholder=codes[s.issued]
  if($('issuedPass'))$('issuedPass').onchange=e=>{s.issued=Number(e.target.value);draw()}
- $('previewTeam')?.remove()
+ const picker=document.querySelector('#app #previewTeam')
+ if(picker){
+  const label=document.createElement('label')
+  label.textContent='Фракція · Перегляд у демо'
+  label.append(picker)
+  route.querySelector('section').before(label)
+ }
  if(role==='phone'){
   const utility=document.querySelector('.utility')
   if(!utility.querySelector('.showGuide'))utility.insertAdjacentHTML('afterbegin','<button class="showGuide">Підказка ↓</button>')

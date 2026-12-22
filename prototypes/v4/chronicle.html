@@ -1,0 +1,132 @@
+<style>
+.demoBar{display:flex;gap:16px;justify-content:center;align-items:center;background:#252820;color:#efbf7b;font:500 13px var(--text);padding:8px}
+.demoBar button,.demoBar a{font:inherit;color:inherit;background:none;border:0;text-decoration:underline;cursor:pointer;padding:7px 0}
+#private{max-width:740px;margin:auto}
+.views{display:block;font:500 13px/1.5 var(--text);color:#efbf7b;background:#141715}
+.accounts{margin:16px 0;border-block:1px solid #ffffff25}
+.accounts>summary{cursor:pointer;display:list-item;font:600 18px/1.4 var(--text);padding:12px 0;color:#efbf7b}
+.accounts .legend{color:#c7c5b8;font:400 14px/1.45 var(--text)}
+.witness p:last-of-type{padding:0;border:none;margin:10px 0;font:400 17px/1.5 var(--text)}
+.witness .by{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--c);font:500 13px var(--mono)}
+.witness{padding:14px;margin:12px 0;overflow-wrap:anywhere}
+@media(max-width:500px){.demoBar{gap:9px;font-size:12px}.witness{padding:10px}}
+.by{font:500 13px var(--mono);color:var(--c,#efb968)}.witness{padding:20px 24px;border-radius:6px;background:#202520;border-left:3px solid var(--c)}.witness p{font-size:19px;color:#f5f1e3}.witness audio,.witness video,.witness img{display:block;max-width:100%;max-height:380px;margin:12px auto 0}.witness .by img{margin:0;width:44px;height:44px;object-fit:cover;object-position:50% 10%;border-radius:50%}
+.by strong{font:600 18px var(--head);display:block}.by time{margin-left:auto}.witness .shot,.witness video,.witness audio{width:100%;border-radius:6px;background:#101312;color-scheme:dark}.witness .shot{object-fit:cover}.witness .by strong{font-size:16px}.witness .by time{font-size:11px}.witness .by{gap:6px}.witness .by img{width:32px;height:32px}.witness .by>span{flex:1}.witness audio{background:none}.accounts .legend{margin-bottom:8px}</style>
+<div class="demoBar"><a href="./index.html">← КПК v4</a><span>Демо · Гра 4</span><button id="mine" aria-pressed="false">Мої вибрані записи</button></div>
+<div id="private"><div id="status" role="status"></div><div id="personal"></div></div>
+<script>
+/*DATA*/
+/*RENDER*/
+const $=s=>document.querySelector(s)
+const safe=x=>String(x||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const colors={'Хіміки':'#ff8877','Привиди':'#70b8ff','Бандити':'#eac076','Вільні':'#b6d79b'}
+
+const groups=Object.keys(colors),portraits=['chemist','ghost','bandit','free']
+let personal=[],showMine=false
+const samples=[
+ ['28','09:12',1,'Сокіл','Аудіо','Коли «Браво» вийшли на зв’язок, я ще крутив ручку приймача. Зловив тільки радіо.',0],
+ ['28','09:14',3,'Верес','Фото','Почули про трьох біля вогнища. Черговий одразу пішов перевірити стежку.',21],
+ ['28','09:19',2,'Рись','Фото','З ангара я бачила двох. Третій, мабуть, пройшов за стіною.',16],
+ ['28','09:24',0,'Іскра','Нотатка','У блокноті навпроти «Воля» три риски. І лише одне ім’я — Злюка.'],
+ ['33','13:16',1,'Тінь','Відео','Спалах побачив раніше, ніж почув гул. Ось що встиг зняти.','anomaly'],
+ ['33','13:17',0,'Спектр','Відео','Я стояв на місці, а доза росла. Зберіг екран КПК.','chem'],
+ ['33','13:18',2,'Рись','Фото','Коли загуло, я притиснулася до цих дверей. Відчувала вібрацію щокою.',10],
+ ['33','13:20',3,'Гай','Аудіо','На Маяку сперечалися, чи зник сигнал. На моїй частоті ефір ще йшов.',1],
+ ['34','14:10',2,'Крук','Аудіо','На базу ми не пішли. Я лишився біля рації, ловив новини.',2],
+ ['34','14:12',3,'Верес','Відео','Поки керівниця експедиції була в дорозі, звіряли маршрут від Маяка.','free'],
+ ['34','14:15',1,'Сокіл','Фото','Дивився на підхід до бази. Вперше за день не довелося рахувати набої.',4],
+ ['34','14:18',0,'Іскра','Нотатка','Коли Карп відправив хлопців, я вперше подумала, що в нас є шанс.'],
+ ['34','14:20',0,'Спектр','Аудіо','Уривок ефіру, поки чекали на відповідь.',3],
+ ['34','14:23',1,'Тінь','Фото','У пошуках підказки повернулися до лабораторії. Тут уже хтось був.',12]
+]
+function demoRow([id,time,index,name,kind,caption,key]){
+ const group=groups[index],path='./media/'
+ const media=kind==='Нотатка'?'':kind==='Фото'?'<img loading="lazy" class="shot" alt="'+safe(caption)+'" src="'+path+'chronicle-'+key+'.jpeg">':
+ kind==='Аудіо'?'<audio controls preload="none" src="'+path+'radio'+key+'.mp3"></audio>':
+ '<video playsinline controls preload="none" poster="'+path+key+(key==='anomaly'?'.webp':'.jpg')+'"><source src="'+path+key+'.mp4" type="video/mp4"><source src="'+path+key+'.webm" type="video/webm"></video>'
+ return story('','<p>'+safe(caption)+'</p>'+media,colors[group]).replace('<div class="by">','<div class="by"><img alt="" src="'+path+portraits[index]+'-1.webp"><span><strong>'+name+' · '+group+'</strong>Демо · '+(kind==='Аудіо'?'Радіоефір · 0:16':kind)+'</span><time>'+time+'</time>')
+}
+document.addEventListener('play',e=>document.querySelectorAll('audio,video').forEach(m=>{if(m!==e.target)m.pause()}),true)
+function story(meta,body,color){
+ return '<div class="item" style="--c:'+color+'"><div class="witness"><div class="by">'+safe(meta)+'</div>'+body+'</div></div>'
+}
+function personalRow(n){
+ let html='<p>'+safe(n.text||n.title)+'</p>'
+ if(n.media||n.blob){
+  const url=URL.createObjectURL(n.media||n.blob)
+  urls.push(url)
+  html+=n.kind==='image'?'<img src="'+url+'" alt="Фото гравця">':n.kind==='video'?'<video playsinline controls src="'+url+'"></video>':'<audio controls src="'+url+'"></audio>'
+ }
+ return story('Моє свідчення · '+n.time+' · приватно',html,'#b6d79b')
+}
+const urls=[]
+function pauseInside(root){root.querySelectorAll('audio,video').forEach(m=>m.pause())}
+function attach(root,e){
+ if(!samples.some(a=>a[0]===e.id))return
+ const d=document.createElement('details')
+ d.className='accounts'
+ d.dataset.event=e.id
+ d.innerHTML='<summary></summary><div class="legend">Демо · Вигадані погляди гравців. Ілюстрації, уривки радіоефіру та відео М.А.Р.С.</div><div class="voices"></div>'
+ d.ontoggle=()=>{if(!d.open)pauseInside(d)}
+ root.querySelector('h3')?.after(d);if(!d.parentNode)root.prepend(d)
+ fill(d,focusLane)
+}
+function fill(d,lane){
+ const a=samples.filter(r=>r[0]===d.dataset.event&&(lane<0||r[2]===lane))
+ d.querySelector('summary').textContent='Свідчення гравців · '+a.length
+ d.querySelector('.voices').innerHTML=a.map(demoRow).join('')
+}
+function syncAccounts(i){
+ all('.accounts').forEach(d=>fill(d,i))
+ all('.views').forEach(b=>{
+ const list=samples.filter(r=>r[0]===b.dataset.event&&(i<0||r[2]===i))
+ b.innerHTML='Свідчення · '+list.length+' '+[...new Set(list.map(r=>r[2]))].map(j=>'<span style="color:'+colors[groups[j]]+'">●</span>').join(' ')
+ })
+}
+const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
+const link=k=>{const a=node('a',titles[k]);a.href='https://mars.kyiv.ua/'+k;return a}
+events.forEach(e=>{e.id=String(e.id);if(e.img)e.img=assets[e.img]})
+renderChronicle(events,periods,node,link,e=>renderBody(e,k=>titles[k]?link(k):null))
+$('#top').before($('.demoBar'),$('#private'))
+/*LOGIC*/
+for(const id of new Set(samples.map(r=>r[0]))){
+ const row=$('#e'+id),item=row.nextElementSibling,body=$('#story'+id+' .body')
+ item.dataset.event=id
+ for(const el of [row.querySelector('.node strong'),item.querySelector('.event-label')]){
+ const b=node('span','','views');b.dataset.event=id;el.append(b)
+ }
+ item.dataset.lanes='0,1,2,3'
+ item.addEventListener('toggle',()=>{if(!item.open)pauseInside(item)})
+ attach(body,{id})
+}
+syncAccounts(-1)
+if(!location.hash){
+ $('#game-4').scrollIntoView()
+ currentPeriod()
+}
+async function toggleMine(){
+ if(!showMine){
+  try{
+   const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('mars.v4.field.1');req.onupgradeneeded=()=>req.transaction.abort();req.onsuccess=()=>resolve(req.result);req.onerror=reject})
+   const all=await new Promise((resolve,reject)=>{const q=db.transaction('entries').objectStore('entries').getAll();q.onsuccess=()=>resolve(q.result);q.onerror=reject})
+   db.close()
+   const id=location.hash.startsWith('#mine-')?location.hash.slice(6):all.filter(n=>n.selected).sort((a,b)=>b.created-a.created)[0]?.run
+   personal=all.filter(n=>n.run===id&&n.selected).sort((a,b)=>a.created-b.created)
+  }catch{personal=[]}
+  if(!personal.length){$('#status').textContent='У КПК завершіть гру й позначте матеріали «До свідчень» у хронології.';return}
+
+ }
+ showMine=!showMine
+ if(!showMine&&location.hash.startsWith('#mine-'))history.replaceState(null,'',location.pathname+location.search)
+ $('#mine').setAttribute('aria-pressed',String(showMine))
+ $('#mine').textContent=showMine?'Сховати мої записи':'Показати мої вибрані записи'
+ $('#status').textContent=showMine?'Приватний перегляд · '+personal.length+' · без прив’язки до події':''
+ urls.splice(0).forEach(u=>URL.revokeObjectURL(u))
+ $('#personal').innerHTML=showMine?personal.map(personalRow).join(''):''
+ if(showMine)$('#private').scrollIntoView()
+}
+$('#mine').onclick=toggleMine
+if(location.hash.startsWith('#mine-'))toggleMine()
+</script></html>
+
+

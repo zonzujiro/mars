@@ -90,7 +90,10 @@
 .stage .rig .pageBody .label{max-width:100%}
 .stage .rig .pageBody .label .qr{max-width:100%;margin:4px auto}
 .stage .rig .pageBody .label small{color:inherit}
-.stage .rig .pageBody .inset{color:var(--ink);background:#8882}
+.stage .rig .pageBody .inset,.rig .identityRows{color:var(--ink);background:none;border:0;border-block:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:0;padding:10px 0;margin:12px 0}
+.rig .identityRows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:baseline}
+.rig .identityRows dt{font:700 15px var(--type);text-transform:uppercase;opacity:.8}
+.rig .identityRows dd{margin:0;font-weight:600}
 .stage .rig .pageBody .wide{margin-top:8px}
 .stage .rig .pageBody :is(input,textarea){width:100%;max-width:100%}
 .stage .rig .dock button[data-a]:focus-visible{outline:3px solid var(--mark);outline-offset:-4px}

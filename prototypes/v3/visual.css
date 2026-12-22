@@ -1,0 +1,112 @@
+#phone .rig .pageBody :is(.dashboard,.terrain,.chapters,.folio,.scanbody) button{border:0;box-shadow:none;background:none;color:inherit;margin:0;padding:0;border-radius:0;width:auto;font:600 16px/1.25 var(--reading)}
+#phone .pageBody :is(.dashboard,.terrain,.chapters,.folio,.scanbody) button:active{filter:brightness(1.3);transform:scale(.98)}
+#phone .rig .pageBody .dashboard button.primary{padding:12px;background:var(--mark);color:var(--paper);width:100%;border-radius:9px}
+#phone #hud:has(.meters){padding:0}
+.meters{display:flex;align-items:center;justify-content:center;gap:3%;width:100%;padding:1% 3% 0}
+#phone .meters .gauge{position:relative;background:none;color:var(--ink);border:0;padding:0;width:47%;max-width:23dvh;--dial:var(--mark)}
+#phone .meters .heart{--dial:var(--ok)}
+.gauge>svg:first-child{width:100%;display:block}
+.gauge>svg:last-child{position:absolute;top:23%;left:43%;width:14%;height:auto;color:var(--dial)}
+.gauge text{text-anchor:middle;fill:currentColor;font:bold 30px var(--reading);letter-spacing:-1px}
+.gauge text.unit{font:500 15px var(--reading);letter-spacing:0}
+#phone .rig .top .casualty{border:0;background:none;color:var(--secondary);font:500 14px var(--reading);padding:0 2px;min-width:52px;max-width:72px}
+#phone .rig .pageBody .dashboard .wide{color:var(--mark);display:block;width:100%}
+.signal,.tools,.tools button,.destination,.chapters,.roll,.shutter{display:flex;align-items:center}
+.signal{gap:10px;font:600 17px var(--reading);justify-content:center;margin-bottom:16px}
+.signal svg{color:var(--ok)}
+.target{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;min-height:clamp(146px,26dvh,230px);display:flex;align-items:end;color:#fff;padding:17px;gap:8px;background:#12211f var(--terrain) center 60%/130% auto}
+.target:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#09140e05 10%,#08131152 40%,#08100ef5 97%)}
+#phone .rig .pageBody .target .objective{text-align:left;flex:1;background:none;color:white}
+#phone .target .objective small{color:#fff;font:500 15px var(--reading);margin-bottom:5px}
+#phone .target .objective strong{display:block;font:650 clamp(20px,6.5cqw,27px)/1.15 var(--reading);text-wrap:balance}
+#phone .rig .pageBody .target .direction{display:grid;place-items:center;background:#ffca69;color:#262015;border-radius:50%;width:50px;height:50px}
+#phone .rig .pageBody .tools{justify-content:space-between;gap:10px;margin-top:12px}
+#phone .rig .pageBody .tools button{gap:7px;font-size:15px;text-align:left}
+.tools svg{color:var(--mark);flex:none}
+#phone .rig .pageBody .widgets .tile{border-radius:18px;background:color-mix(in srgb,var(--ink) 8%,transparent);padding:14px}
+#phone .rig .pageBody .widgets .module0{background:linear-gradient(#07151077,#071510ad),var(--terrain) center/cover;color:white}
+#phone .rig .pageBody .module0 small{color:white}
+#phone .rig .pageBody .widgets .module1{background:color-mix(in srgb,var(--mark) 14%,transparent)}
+#phone .rig .pageBody .d1 .textlink{color:var(--mark)}
+#phone .rig .pageBody .book button.photo{width:100%}
+#phone article.atlas{overflow:hidden}
+#phone article.atlas .pageBody{height:100%;padding:0}
+.terrain{position:relative;overflow:hidden;height:100%;min-height:150px;isolation:isolate;background:#263833;border-radius:0;color:white}
+#phone .pageBody:not(:has(.scanbody))>.recovery~.terrain{height:38dvh}
+.plane{position:absolute;inset:0;background:var(--terrain) center/100% 100%;touch-action:none;user-select:none;cursor:grab}
+.plane:active{cursor:grabbing}
+#phone .rig .pageBody .terrain .pin{position:absolute;display:flex;align-items:center;flex-direction:column;justify-content:center;width:44px;height:44px;min-height:44px;transform:translate(-50%,-50%) scale(var(--counter,1));overflow:visible;gap:2px}
+.pin svg{background:#10211edb;color:white;border:1.5px solid #f2eedbba;border-radius:50%;padding:5px;width:32px;height:32px;flex:none;box-shadow:0 2px 6px #0009}
+.pin span{position:absolute;top:88%;white-space:nowrap;font:600 clamp(12px,3.8cqw,15px) var(--reading);text-shadow:1px 1px 3px #000,-1px -1px 3px #000,0 0 5px #000}
+.pin.tracked svg{background:#ffbf4d;color:#251703;border-color:#ffe2ab;box-shadow:0 0 0 7px #ffbb533d,0 0 22px #ffba5399}
+.pin.tracked span{color:#ffda8c}
+.legend,.layers,.zoom{position:absolute;z-index:1}
+.legend{left:12px;top:14px;padding:6px 10px;border-radius:15px;background:#101717c7;font:500 13px var(--reading)}
+#phone .rig .pageBody .terrain .layers,.zoom{background:#111a1be8;color:white;border-radius:22px;width:44px;right:8px;text-align:center}
+#phone .rig .pageBody .terrain .layers{top:8px;display:grid;place-items:center;min-height:44px}
+.zoom{bottom:10px;display:grid}
+#phone .rig .pageBody .zoom button{font:25px var(--reading);min-height:43px}
+.nothing{position:absolute;left:10%;top:45%;background:#111a1b;padding:8px}
+#phone .rig .pageBody .chapters{justify-content:space-between;gap:10px;overflow:auto;scrollbar-width:none;margin-bottom:12px}
+#phone .rig .pageBody .chapters button{font:500 clamp(13px,4cqw,16px) var(--reading);min-height:42px;white-space:nowrap;color:var(--secondary)}
+#phone .rig .pageBody .chapters .selected{color:var(--mark);box-shadow:inset 0 -2px var(--mark)}
+#phone .rig .pageBody .folio .cover{display:block;position:relative;width:100%;height:clamp(134px,23dvh,200px);overflow:hidden;text-align:left;border-radius:16px;background:#131817;color:white}
+#phone .folio .cover :is(img,svg.art){width:100%;height:100%;object-fit:cover;display:block;margin:0;filter:saturate(.75)}
+.coverTitle{position:absolute;inset:0;background:linear-gradient(0deg,#080e11fa,#080e1188 46%,transparent);display:flex;justify-content:end;flex-direction:column;padding:18px 16px 26px}
+#phone .cover .coverTitle small{font:500 14px var(--reading);letter-spacing:0;color:#fff}
+.cover strong{font:650 24px/1.3 var(--reading)}
+.steps{display:flex;gap:5px;position:absolute;bottom:13px;left:16px;right:16px}
+.steps i{height:4px;background:#ffffff46;flex:1;border-radius:3px}
+.steps .filled{background:#8bd9b7}
+.steps .currentStep{background:#ffc461}
+#phone .rig .pageBody .folio .destination{width:100%;text-align:left;justify-content:space-between;padding:6px 3px;gap:12px;margin-bottom:14px}
+.destination svg{flex:none;color:var(--mark)}
+.cover+.cover{margin-top:16px!important}
+#note{width:100%;display:block;background:#8881;padding:12px;border:0;color:inherit;font:17px var(--reading);min-height:100px}
+#phone .scanbody{padding-top:0}
+.lens{height:clamp(200px,48dvh,455px);position:relative;overflow:hidden;border-radius:20px;background:#151d19;display:grid;place-items:center;touch-action:pan-y;color:white}
+#phone .lens .art{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:.55;filter:blur(4px) grayscale(.6);margin:0}
+.lens>span{position:absolute;z-index:1;top:12px;font:600 13px var(--reading);letter-spacing:2px}
+.frame{position:relative;width:min(60%,30dvh);aspect-ratio:1;background:linear-gradient(white,white) top left/22px 3px,linear-gradient(white,white) top left/3px 22px,linear-gradient(white,white) top right/22px 3px,linear-gradient(white,white) top right/3px 22px,linear-gradient(white,white) bottom left/22px 3px,linear-gradient(white,white) bottom left/3px 22px,linear-gradient(white,white) bottom right/22px 3px,linear-gradient(white,white) bottom right/3px 22px;background-repeat:no-repeat;display:grid;place-items:center}
+.frame svg{width:76%;background:#f8f4e9;transform:rotate(-7deg);box-shadow:0 6px 20px #0006}
+.frame i{position:absolute;width:95%;height:2px;background:#68fdb4;box-shadow:0 0 14px #26f793;animation:read 2.5s ease-in-out alternate infinite}
+@keyframes read{from{transform:translateY(-7dvh)}to{transform:translateY(7dvh)}}
+@media(prefers-reduced-motion:reduce){.frame i{display:none}}
+.roll,.shutter{justify-content:space-between;text-align:center;gap:8px}
+#phone .rig .pageBody .scanbody button{min-width:48px;font-size:30px}
+#phone .rig .pageBody .shutter{justify-content:space-evenly;padding:8px}
+#phone .rig .pageBody .shutter button{display:grid;place-items:center}
+#phone .rig .pageBody .shutter button[data-a=capture]{width:64px;height:64px;border:4px solid var(--mark);border-radius:50%;background:var(--mark);color:var(--paper);box-shadow:inset 0 0 0 4px var(--paper)}
+@media(max-height:520px) and (orientation:landscape){
+ .meters{flex-direction:column}.meters .gauge{width:90%}#phone .meters .gauge{max-width:29dvh}
+ #phone .scanbody{display:grid;grid-template-columns:1fr 34%}.lens{grid-row:span 2}
+ #phone .rig .pageBody .shutter{padding:0;gap:0}
+ #phone .rig .pageBody .scanbody button{min-width:34px}
+ #phone .rig .pageBody .terrain .pin svg{width:25px;height:25px}
+ .pin span{font-size:12px}
+}
+#qrPhoto[hidden]{display:none}
+.zoom{display:flex;bottom:6px;right:50%;transform:translateX(50%);width:88px}
+#phone .rig .pageBody .zoom button{width:44px}
+#phone .rig .pageBody .pin:focus-visible{outline:3px solid #ffe2a7}
+#phone .rig .pageBody .d1 .widgets .tile{width:100%}
+#phone .rig .pageBody .cover .art{height:100%;max-height:none}
+#phone .rig .pageBody .folio .cover:nth-of-type(n+2) .art{filter:grayscale(.5) brightness(.73)}
+#phone .rig .pageBody .cover .coverTitle small{color:#fff}
+@media(max-height:520px) and (orientation:landscape){
+ .zoom{right:7px;transform:none;width:44px;display:grid}
+}
+#phone .rig .pageBody .folio .cover{height:auto;min-height:clamp(134px,23dvh,200px);display:grid}
+#phone .rig .pageBody .folio .cover>.art{position:absolute;inset:0}
+.coverTitle{position:relative;background:linear-gradient(#080e1140,#080e11ed)}
+#phone :is(.card,.book,.target,.tile,.timeline,#drawer){overflow-wrap:anywhere}
+#phone .pageBody .chapters{position:sticky;top:0;z-index:2;background:var(--paper)}
+.briefOrder{display:flex;align-items:center;margin:10px 0}
+#phone .rig .pageBody .folio .briefTitle{flex:1;display:flex;align-items:center;gap:12px;text-align:left;min-width:0;padding:5px 0}
+#phone .folio .briefTitle .art{width:58px;height:58px;flex:none;border-radius:9px;margin:0}
+#phone .folio .briefTitle small{display:block;color:var(--secondary);font:500 14px var(--reading);margin-bottom:3px;letter-spacing:0}
+#phone .rig .pageBody .folio .briefMap{width:44px;min-height:48px;color:var(--mark)}
+#phone .target .objective small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 4px black}
+#phone .target:has(.objective small) .objective{min-width:0}
+#phone .target .direction{flex:none}
+

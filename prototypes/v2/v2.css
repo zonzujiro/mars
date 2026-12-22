@@ -1,0 +1,222 @@
+*{box-sizing:border-box}
+body{margin:0;color:#ebece6;background:radial-gradient(ellipse at 32% 40%,#333c39,transparent 62%),#101415;font:15px/1.4 system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(360px,440px) minmax(360px,430px);gap:clamp(24px,6vw,96px);justify-content:center;align-items:center;padding:24px;min-height:100dvh}
+#phone,aside{height:min(862px,100dvh - 48px);min-height:540px}
+#phone{display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font-family:var(--type);border:6px solid #404440;border-radius:26px;overflow:hidden;box-shadow:0 0 0 2px #0a0c0b,0 25px 70px #0008;--ok:#69c296}
+#phone.neutral{--mark:#ffbb50}
+#phone.free,#phone.chem{--ok:#16734e}
+aside{overflow:auto;scrollbar-width:thin;--mark:#fac16b;padding:12px 4px;--paper:#161d1e}
+article{flex:1;overflow:auto;padding:18px;scrollbar-width:thin}
+header,nav,.line,.switch{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header,nav{padding:14px 18px;border-bottom:1px solid #8885}
+header b{letter-spacing:2px}
+header span,small{font:12px/1.6 Consolas,monospace;color:var(--mark);letter-spacing:1px}
+small{display:block}
+h1,h2,h3,p{margin:0 0 12px}
+h1{font-size:28px;letter-spacing:-1px}
+aside h1{font-size:32px;margin:4px 0 18px}
+h2{font-size:23px}
+h3{margin:6px 0;font-size:19px}
+p,label{font-size:14px;opacity:.84;margin:12px 0}
+button,input{background:#9991;color:inherit;font:inherit;border:1px solid #9995;border-radius:7px;min-height:44px;padding:9px;cursor:pointer}
+button:hover:not(:disabled),.on{border-color:var(--mark);color:var(--mark);background:color-mix(in srgb,var(--mark) 10%,transparent)}
+button:disabled,fieldset:disabled{opacity:.53;cursor:default}
+input,.wide,.primary{display:block;width:100%;margin:9px 0}
+input{cursor:text;padding:12px}
+input::placeholder{color:inherit;opacity:.6}
+.primary{background:var(--mark);color:var(--paper);font-weight:bold;min-height:49px;margin-top:16px}
+.danger,.alert{color:#fc806a}
+.chem .danger,.free .danger{color:#982300}
+.alert{background:#451a14;padding:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid button{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+.art{display:block;width:100%;height:clamp(120px,24dvh,215px);border-radius:9px;margin-bottom:16px;background:#252822}
+.card,.tele{padding:15px;background:#8881;border:1px solid #8884;border-radius:9px;margin:0 0 12px;overflow-wrap:anywhere}
+.tele{background:#101717;color:#becdc9;font:14px/1.9 Consolas,monospace}
+.tele strong{color:#8ad8ae}
+.line strong{text-align:right}
+.bar{height:8px;background:#8884;margin:6px 0 14px}
+.bar div{height:100%;mask:repeating-linear-gradient(90deg,black 0 8px,transparent 8px 10px)}
+nav{padding:6px 4px max(6px,env(safe-area-inset-bottom));border-top:1px solid #8885;gap:0}
+nav:empty{display:none}
+nav button{background:none;border:none;flex:1;font-size:12px;padding:6px 0}
+nav svg{display:block;margin:0 auto 5px}
+.current{color:var(--mark);font-weight:bold}
+fieldset{padding:0;margin:0;border:none;min-width:0}
+fieldset>.grid:first-child{grid-template-columns:1.4fr 1fr 1fr 1fr}
+.switch{margin:18px 0 12px;border-bottom:1px solid #8885}
+.switch button{border:0;background:none;border-radius:0;flex:1}
+.switch .on{border-bottom:2px solid}
+aside p{color:#bfc7c6;font-size:13px}
+.mobile,#closeSim{display:none}
+.map{position:relative;background:repeating-radial-gradient(ellipse at 0% 58%,transparent 0 11px,#8883 12px 13px),linear-gradient(45deg,#7773,#4441);margin:16px 0}
+.map b{position:absolute;transform:translate(-50%,-50%);background:var(--paper);border:1px solid var(--mark);color:var(--mark);padding:4px;font-size:12px}
+output{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#f5c877;color:#211600;padding:12px 18px;border-radius:8px;pointer-events:none;max-width:90vw}
+@media(max-width:820px){
+main{display:block;padding:0}
+#phone,aside{height:100dvh;min-height:0;border:none;border-radius:0}
+aside,.open #phone{display:none}
+.open aside{display:block;padding:16px}
+.mobile,#closeSim{display:block;font-size:13px}
+#closeSim{width:44px;font-size:22px}
+header{padding:9px 12px}
+header b{font-size:13px}
+header small{overflow-wrap:anywhere}
+article{padding:14px}
+}
+#phone{background:none;border:0;box-shadow:none;border-radius:0;min-height:0}
+#phone .device.pda.rig{width:100%;height:100%;min-height:0;overflow:hidden}
+.rig .rim{width:100%;height:100%}
+#phone .top{gap:7px;font-size:clamp(12px,3.4vw,16px);padding:8px 3%}
+#phone .top svg{flex:none}
+#phone .top strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#phone .top time{margin-left:auto;white-space:nowrap}
+#phone .top .mobile{min-height:34px;padding:5px}
+#phone article{padding:0}
+#phone .card{background:none;border:0;border-top:1px solid;border-radius:0;padding:12px 0 0}
+#phone .art{border-radius:0;height:clamp(96px,20dvh,200px);margin-bottom:10px}
+#phone.neutral .art{height:clamp(114px,27dvh,255px)}
+#phone .pageBody h3{font:800 21px/1.1 var(--type);text-transform:uppercase}
+#phone .pageBody .on{background:var(--ink);color:var(--paper)}
+#phone .pageBody .grid{gap:4px}
+#phone .pageBody .grid button{font-size:clamp(13px,3.6vw,16px);margin:2px 0;padding:6px}
+#phone .pageBody .line{font:600 16px/1.25 var(--type)}
+#phone .dock:empty{display:none}
+#phone .dock button[data-a]{min-width:0;flex:1;padding:6px 0;font-size:clamp(10px,2.9vw,13px);display:flex;flex-direction:column;align-items:center;gap:3px}
+#phone .dock svg{width:22px;height:22px;margin:0}
+#phone .dock{gap:4px}
+@media(max-width:820px){#phone .device.pda.rig{border-radius:0}}
+@media(max-width:370px){#phone .top{gap:4px;font-size:11px}}
+.themes{margin-bottom:14px}
+.themes .grid{margin-top:6px;gap:5px}
+.themes button{font-size:14px;min-height:38px;padding:5px}
+.themes svg{width:19px;height:19px}
+#hud:empty,#alarm:empty{display:none}
+#hud{display:flex;gap:9px;padding:9px 3%;align-items:center;border-bottom:1px solid #89898985;flex:none}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+.gauges .line{display:block;font:bold 14px var(--type)}
+.gauges strong{display:block;text-align:left;font:800 23px var(--type)}
+.gauges .bar{margin:4px 0 0;height:6px}
+#hud .hit{max-width:80px;font-weight:bold;line-height:1.1;border:1px solid currentColor;min-height:48px}
+#alarm,.recovery,.receipt{padding:9px 4%;background:#642216;color:#fff5d9;font:700 16px/1.25 system-ui}
+.receipt{background:var(--ink);color:var(--paper);margin-bottom:12px}
+.sector{border-left:4px solid var(--mark);padding:5px 10px;background:#89898914}
+.sector h2{margin:4px 0;font-size:22px}
+#phone .pageBody button{min-height:48px}
+#phone .pageBody small{font-size:14px;letter-spacing:.04em}
+#phone .dock button[data-a="go:Сканер"]{background:var(--ink);color:var(--paper);font-weight:800}
+#phone .dock button[data-a="go:Сканер"].on{outline:2px solid var(--mark)}
+#phone .pageBody p{opacity:1;font-size:16px}
+#phone .post{width:100%;max-height:260px;object-fit:contain}
+#phone .map b{font-size:14px;white-space:nowrap}
+#phone.free .map{background-color:#b8915233;transform:rotate(-1deg)}
+#phone.chem .map{background:linear-gradient(#4683a329 1px,transparent 1px),linear-gradient(90deg,#4683a329 1px,transparent 1px);background-size:15px 15px}
+#phone.bandit .map b{border-radius:50%;transform:translate(-50%,-50%) rotate(-6deg)}
+.night #phone{--paper:#111413;--ink:#edd2a6;--mark:#ffba6a;--ok:#9cb096}
+.night #phone .rig .glass{background:#111413}
+.night #phone .art,.night #phone .rim,.night .post{filter:brightness(.52)}
+#phone :focus-visible,aside :focus-visible{outline:3px solid var(--mark);outline-offset:-3px}
+@media(max-width:360px){
+ #phone .pageBody .grid button{font-size:14px}
+ .gauges{gap:5px}
+ .gauges strong{font-size:20px}
+ .gauges .line{font-size:13px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ main{display:block;padding:0}
+ #phone,aside{height:100dvh;min-height:0}
+ aside,.open #phone{display:none}
+ .open aside{display:block;padding:14px}
+ .mobile,#closeSim{display:block}
+ #phone .device.pda.rig{max-width:none;--rail:22px;display:grid;grid-template-columns:1fr 90px}
+ #phone .glass{min-width:0;display:grid;grid-template-columns:34% 66%;grid-template-rows:auto auto 1fr}
+ #phone .top{grid-column:1/3;min-height:38px;padding:2px 3%}
+ #phone .top .mobile{padding:5px 14px}
+ #phone #hud{grid-column:1;grid-row:2/4;flex-direction:column;justify-content:center;align-items:stretch}
+ .gauges{display:block;flex:none}
+ .gauges .line{display:flex}
+ #hud .hit{max-width:none}
+ #alarm{grid-column:2;grid-row:2;font-size:14px}
+ #phone article{grid-column:2;grid-row:3;min-height:0}
+ #phone .glass:has(#hud:empty) article{grid-column:1/3}
+ #phone .rig:has(.dock:empty){grid-template-columns:100%}
+ #phone .device.pda.rig .dock:not(:empty){display:flex;flex-direction:column;align-items:stretch}
+ #phone .dock button[data-a]{min-height:0;padding:2px;font-size:13px}
+ #phone .dock svg{height:18px}
+ #phone .art{display:none}
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#phone .pageBody .filters{display:flex;gap:4px;flex-wrap:wrap}
+#phone .pageBody .filters button{width:auto;flex:auto;margin:0;font-size:15px}
+#phone .pageBody .card .art{height:100px}
+#phone .pageBody .card .line span{flex-shrink:0}
+#phone .pageBody .card .line strong{overflow-wrap:anywhere}
+#phone .pageBody .map svg{width:100%;display:block}
+#phone .pageBody .map b{font-size:clamp(11px,4cqw,15px)}
+#phone .pageBody input{font-size:16px}
+#phone .top button.mobile{min-height:40px;min-width:44px}
+#phone .glass #alarm{flex:none}
+@media(max-width:360px){#phone .pageBody .line{font-size:14px}}
+#phone .pageBody .map{margin:4px 0 12px}
+#phone .pageBody .map svg{height:clamp(152px, min(38dvh,84cqw),315px)}
+@media(max-height:520px) and (orientation:landscape){#phone .pageBody .map svg{height:145px}}
+#phone .pageBody .map b{padding:2px 4px}
+#alarm.safe{color:#e0ffed;background:#144831}
+.switch{gap:2px}
+.switch button{padding-inline:3px;font-size:14px}
+#phone.bandit{--mark:#ff765a}
+#phone .dock button[data-a].on{outline:2px solid var(--mark);outline-offset:-2px}
+#phone .pageBody .map b{font-weight:700}
+.night #phone.bandit{--mark:#ffba6a}
+/* A quiet reading surface inside the faction hardware. */
+#phone{--secondary:color-mix(in srgb,var(--ink) 76%,var(--paper));--reading:"Segoe UI",Arial,sans-serif}
+#phone .rig .glass:after{display:none}
+#phone .rig .top{border:0;padding:6px 5%;gap:8px}
+#phone .rig .top strong{border:0;padding:0;font:600 14px var(--reading)}
+#phone .top button.mobile,#phone #hud .hit{background:none;border:0;box-shadow:none;color:var(--secondary);font:600 15px/1.2 var(--reading)}
+#phone #hud{border:0;padding:12px 5%;gap:8px}
+#phone #hud .hit{padding:4px;max-width:76px;min-height:48px}
+#phone .gauges .line{font:500 15px/1.25 var(--reading);color:var(--secondary)}
+#phone .gauges strong{color:var(--ink);font:650 clamp(25px,8cqw,34px)/1.18 var(--reading);letter-spacing:-.04em}
+#phone #alarm.safe{background:none;color:var(--ok);font:600 16px/1.4 var(--reading);padding:4px 5% 8px}
+.night #phone #alarm.safe{color:#a4d6b5}
+#phone .overview{display:grid;gap:clamp(22px,4dvh,36px);padding:6px 1% 12px;font-family:var(--reading)}
+#phone .overview .caption{font:500 16px/1.4 var(--reading);color:var(--secondary);margin-bottom:4px}
+#phone .overview h2{font:650 clamp(21px,6cqw,26px)/1.24 var(--reading);letter-spacing:-.015em;margin:0;text-wrap:balance}
+#phone .overview p{margin:6px 0 0}
+#phone .pageBody .overview button:not(.primary){width:auto;display:block;background:none;border:0;box-shadow:none;text-align:left;margin:2px 0 0;padding:8px 0;font:600 17px/1.25 var(--reading);color:var(--mark)}
+#phone .pageBody .overview button.kit{font-weight:500;color:var(--secondary)}
+#phone .device.pda.rig .dock{background:var(--paper);border:0;box-shadow:none}
+#phone .device.pda.rig .dock button[data-a]{background:none;border:0;box-shadow:none;border-radius:0;color:var(--secondary);font:500 clamp(12px,3.2vw,14px)/1.2 var(--reading);text-transform:none;letter-spacing:0;min-height:48px}
+#phone .device.pda.rig .dock button[data-a].on{color:var(--mark);font-weight:700;outline:0}
+#phone .device.pda.rig .dock button[data-a]:focus-visible,#phone .overview button:focus-visible{outline:2px solid var(--mark);outline-offset:-2px}
+#phone .overview button:hover,#phone #hud .hit:hover{text-decoration:underline}
+#phone .pageBody .card{border:0;margin:8px 0 20px}
+#phone .pageBody .wide:not(.danger){border:0;background:none;color:var(--mark);text-align:left}
+@media(max-width:360px){#phone #hud{padding:6px 4%}#phone .gauges .line{font-size:14px}#phone .overview{gap:18px}#phone .overview .caption{font-size:15px}}
+@media(max-height:520px) and (orientation:landscape){
+ #phone .gauges strong{font-size:21px}
+ #phone .rig .top{padding:2px 3%}
+ #phone .overview{gap:16px}
+ #phone .device.pda.rig .dock button[data-a]{min-height:42px}
+}
+#phone #top.compact{gap:6px;justify-content:space-between;padding:0 3%;letter-spacing:0;font:600 15px var(--reading);font-variant-numeric:tabular-nums}
+#phone #top.compact b{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#phone #top.compact svg{width:18px;height:18px;color:var(--mark)}
+#phone #top.compact .hit{background:none;border:0;padding:0 4px;min-height:46px;max-width:68px;font:600 14px/1.15 var(--reading);color:var(--secondary)}
+#phone #top.compact time{margin:0;font-size:13px}
+#phone #top.compact .mobile{padding:0;min-height:44px;font-size:14px}
+@container (max-width:340px){
+ #phone #top.compact{gap:3px;padding:0 2%;font-size:14px}
+ #phone #top.compact b{gap:2px}
+ #phone #top.compact svg{width:16px;height:16px}
+ #phone #top.compact .hit{max-width:57px;padding:0}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #phone .glass:has(#top.compact) #alarm{grid-column:1/3}
+ #phone #top.compact .hit{max-width:none}
+}
+#phone #top.compact time{display:inline-flex;align-items:center;gap:2px}
+#phone #top.compact time svg{color:currentColor}
+#phone #top.compact b{font:650 15px var(--reading);letter-spacing:0;font-variant-numeric:tabular-nums}
+@container (max-width:340px){#phone #top.compact b{font-size:14px}}

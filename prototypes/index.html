@@ -156,7 +156,7 @@ h='<h1>'+esc(s.call)+'</h1><label>Біографія<textarea id="bio" maxlength
 }else if(view==='editBio'){
 h='<h1>Зміни до досьє</h1><label>Біографія<textarea rows="6" id="revision" maxlength="400">'+esc(s.bio)+'</textarea></label>'+go('Подати повторно','resubmit')+b('Назад','profile','wide')
 }else if(view==='profile'){
-h='<div class="eyebrow">Приватну історію збережено</div><h1>'+esc(s.name)+'</h1><p>'+esc(s.bio)+'</p><div class="inset">Участь · '+esc(s.title)+'<br>'+teams[previewTeam??s.team]+'</div>'+(s.approved?go('Переглянути досьє','site'):s.requested?'<p>Заявка на розгляді.</p>'+(phoneOnly?'':go('До розгляду в CRM','players')):'<p>Досьє приховане. На сайті можна показати позивний, біографію та назву гри. Архів залишиться приватним.</p>'+b('Подати досьє на публікацію','request','wide'))+b('До журналу','journal','wide')
+h='<div class="eyebrow">Приватну історію збережено</div><h1>'+esc(s.name)+'</h1><p>'+esc(s.bio)+'</p><dl class="identityRows"><dt>Гра</dt><dd>'+esc(s.title)+'</dd><dt>Фракція</dt><dd>'+teams[previewTeam??s.team]+'</dd></dl>'+(s.approved?go('Переглянути досьє','site'):s.requested?'<p>Заявка на розгляді.</p>'+(phoneOnly?'':go('До розгляду в CRM','players')):'<p>Досьє приховане. На сайті можна показати позивний, біографію та назву гри. Архів залишиться приватним.</p>'+b('Подати досьє на публікацію','request','wide'))+b('До журналу','journal','wide')
 }
 if(view==='profile'&&!s.released)h='<h1>'+esc(s.name)+'</h1><p>Тестовий профіль. Публікація доступна лише після випуску гри. Випуск почне нову сесію.</p>'+(phoneOnly?'':go('До пакета в CRM','returnBuild'))
 if(view==='profile'&&s.returned)h='<h1>'+esc(s.name)+'</h1><p>Організатор повернув досьє на доопрацювання. Перегляньте біографію.</p>'+go('Редагувати біографію','editBio')

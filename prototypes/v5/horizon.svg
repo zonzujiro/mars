@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#303c3e"/><stop offset=".48" stop-color="#c09c69"/><stop offset=".59" stop-color="#edc489"/><stop offset=".9" stop-color="#4b5143"/></linearGradient>
+  <radialGradient id="sun"><stop stop-color="#fffac8"/><stop offset=".09" stop-color="#ffe296"/><stop offset=".1" stop-color="#ffc664" stop-opacity=".7"/><stop offset="1" stop-color="#ffaf55" stop-opacity="0"/></radialGradient>
+  <g id="mast" fill="none" stroke="currentColor" stroke-width="3">
+   <path d="M-41 282L-14 136L-10 47L-29 0L0 33L29 0L10 47L14 136L41 282M-23 17H23M-10 47H10M-12 86H12L-11 54M-14 135L13 86M-13 86L14 135H-14L23 183L-33 237L41 282M14 135L-23 183L33 237L-41 282M-23 183H23M-33 237H33"/>
+   <path d="M-11 54L-68 78H68L11 54M-13 100L-55 120H55L13 100M-48 71L-33 78L-19 61M48 71L33 78L19 61M-62 78V94M62 78V94M-50 120V136M50 120V136"/>
+  </g>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".012 .065" numOctaves="5" seed="3"/></filter>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H760V360H0Z"/>
+ <circle cx="511" cy="154" r="155" fill="url(#sun)"/>
+ <path opacity=".44" fill="#313733" d="M0 196L78 169L155 186L225 169L276 182L322 175L419 201L560 191L690 152L760 166V360H0Z"/>
+ <g fill="#48463b"><path d="M0 228H143V190H185V164H194V182H275V206H330V172H352V154H387V165H406V198H450V220H760V360H0Z"/>
+ <path d="M307 204L311 96H318L322 204M282 196L286 136H290L294 196"/>
+ <path fill="none" stroke="#554f43" stroke-width="2" d="M305 108H324M305 125H324M305 142H324M305 159H324M341 173L370 130H436M395 171V130"/></g>
+ <path filter="url(#grain)" opacity=".42" style="mix-blend-mode:multiply" d="M0 0H760V360H0Z"/>
+ <use href="#mast" transform="translate(194 110) scale(.52)" color="#393934"/>
+ <g stroke="#212624" fill="none" stroke-width="1.5"><path d="M-20 123Q60 188 162 159Q365 227 552 110Q669 191 900 21M-30 178Q81 206 220 181Q420 240 564 152Q697 204 823 127M226 159Q472 204 676 110L800 76M552 110Q667 154 799 9"/></g>
+ <use href="#mast" x="614" y="16" color="#1d2421"/>
+ <path fill="#141c19" d="M0 195L96 210L195 224L303 221L373 248L476 227L572 217L637 228L688 199L760 182V360H0Z"/>
+ <path stroke="#161e1b" fill="none" stroke-width="3" d="M463 86l6 3 7-6M492 73l5 3 6-5M449 68l4 2 4-4"/>
+</svg>
