@@ -26,7 +26,7 @@ Normal Стан ports v4 home faces and continuous meters to the v5 gameplay sta
 
 ## Utility dock
 
-Open Модулі → Обмін to show codes. Journal is available through Модулі even after its widget is removed. Existing saved layouts take precedence over new defaults.
+Use Передати через QR under a Журнал entry, Профіль → Мій QR for identity, and Гаманець → Запит коштів for payment requests. Journal is available through Модулі even after its widget is removed. Existing saved layouts take precedence over new defaults.
 
 ## Field iteration
 

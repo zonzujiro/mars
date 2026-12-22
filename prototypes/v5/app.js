@@ -361,7 +361,6 @@ function launcher(){
  const tools=(role===1?b('go:Керування фракцією',symTeam()+'Керування фракцією ›','row'):'')+(merchant()?b('go:Торгівля',sym('trade')+'Торгівля ›','row'):'')+(role===3?b('go:Майстер гри',sym('settings')+'Майстер гри ›','row'):'')
  return b('go:Профіль',picture(0)+avatar()+'<span>'+tag(teamName(p.team))+'<strong>'+esc(p.name)+'</strong></span>›','profileLaunch')+tools+
  '<div class="apps">'+list(entries.filter(([,i])=>role!==2||i!=='quest'),([t,i])=>b('go:'+t,'<span>'+sym(i)+'</span>'+t))+'</div>'+
- b('present',sym('swap')+'Обмін ›','row')+
  b('notices',bell+'Сповіщення　'+(pendingNotices().length||'')+' ›','row')+
  b('go:Налаштування',sym('settings')+'Налаштування　›','row')
 }
@@ -410,12 +409,18 @@ function notices(){
  modal.querySelector('[data-do=read]').hidden=!pendingNotices().length
 }
 
-function journal(entries=p.log.filter(e=>e.k==='doc')){
+function journalTransfer(e){
+ if(p.dead||p.closed||p.ended||e.k!=='doc')return ''
+ const command=e.code&&Object.hasOwn(docs,e.code)?'share:'+e.code:'shareEntry:'+e.id
+ const qrIcon=icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4M14 20h2M20 14h1')
+ return '<button class="journalTransfer" data-do="'+esc(command)+'" aria-label="Передати через QR · '+esc(e.t)+'">'+qrIcon+'Передати через QR</button>'
+}
+function journal(entries,transfer=false){
  return '<div class="feed">'+(list(entries,e=>{
  const photo=e.img?'<img src="./chronicle-'+e.img+'.jpeg" alt="">':''
  const meta=clock(e.time)+' · '+(e.clip?'Аудіо':photo?'Фото':e.k==='scan'?'Скан':'Текст')
  const symbol=tactical?icon(e.clip?'M2 12h4l2-7 4 14 3-12 2 5h5':photo?'M2 3h20v18H2zM2 16l6-6 5 5 4-4 5 5M16 7h1v1h-1z':'M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8'):''
- return '<div class="finding">'+b('event:'+e.id,photo+'<span>'+symbol+tag(meta)+'<strong>'+esc(e.t)+' ›</strong><span class="excerpt">'+esc(e.detail)+'</span></span>','entry')+(e.clip?player():'')+'</div>'
+ return '<div class="finding">'+b('event:'+e.id,photo+'<span>'+symbol+tag(meta)+'<strong>'+esc(e.t)+' ›</strong><span class="excerpt">'+esc(e.detail)+'</span></span>','entry')+(e.clip?player():'')+(transfer?journalTransfer(e):'')+'</div>'
  })||tag('Скануйте QR, щоб додати фото, аудіо чи документ.'))+'</div>'
 }
 // Historical demo entries reconcile to the fixture's opening wallet. Never replay payments.
@@ -435,10 +440,8 @@ function demoPayments(){
  p.log.push(...rows)
  p.log.sort((a,b)=>b.time-a.time)
 }
-function demoEntries(){
- const camp=p.log.find(e=>e.code==='CAMP'&&e.time===43890)
- if(!camp||!p.log.some(e=>e.detail==='Реєстрація на Маяку'))return
- const samples=[
+function sampleDocuments(){
+ return [
  {t:'Сигнал із табору',detail:'Фрагмент ефіру · сектор 07',clip:true,time:43820},
  {t:'Польова записка',detail:'Після дощу стежку затопило. Пішли в обхід уздовж берега. Біля переправи залишили ліхтар.',time:43770},
  {t:'Зелений прапор',img:16,detail:'На фото з північного в’їзду шлагбаум ще опущений. За ним видно відкритий ангар.',time:43702},
@@ -447,7 +450,11 @@ function demoEntries(){
  {t:'Запис у блокноті',detail:'Сова залишила запасну батарею під лавою. Забрати до сутінків.',time:43475},
  {t:'Маршрут патруля',detail:'Від Маяка до мосту й назад уздовж річки. На другому колі перевірити сліди біля води.',time:43350}
  ]
- const missing=samples.filter(row=>!p.log.some(e=>e.sample&&e.k==='doc'&&e.time===row.time))
+}
+function demoEntries(){
+ const camp=p.log.find(e=>e.code==='CAMP'&&e.time===43890)
+ if(!camp||!p.log.some(e=>e.detail==='Реєстрація на Маяку'))return
+ const missing=sampleDocuments().filter(row=>!p.log.some(e=>e.sample&&e.k==='doc'&&e.time===row.time))
  if(!missing.length)return
  p.log.push(...missing.map(e=>({...e,k:'doc',team:camp.team,id:uid(),via:'Демо',sample:true})))
  p.log.sort((a,b)=>b.time-a.time)
@@ -984,7 +991,7 @@ function pageHTML(){
  case 'Стан':return home()
  case 'Мапа':return atlas()
  case 'Сканер':return scanner()
- case 'Журнал':return journal()
+ case 'Журнал':return journal(p.log.filter(e=>e.k==='doc'),true)
  case 'Модулі':return launcher()
  case 'Персонаж':return dossier()
  case 'Гаманець':return wallet()
@@ -1334,6 +1341,7 @@ function qrValue(data){
 }
 function qr(data,label,after=''){
  const value=qrValue(data)
+ if(data.kind==='journal'&&value.length>1200)return toast('Запис завеликий для одного QR')
  presentSheet('qr',title(label)+matrix(value,'code')+tag('Демо · '+esc(p.name))+after)
 }
 function matrix(value,css){
@@ -1383,6 +1391,12 @@ function receive(raw){
  if(specialQR(x))return
  let e
  if(['field','doc'].includes(kind)&&typeof code==='string'&&Object.hasOwn(docs,code))e=discover(code,kind==='doc'?'Копія · '+(x.name||'Тінь'):'Полігон')
+ else if(kind==='journal'&&typeof x.name==='string'){
+  const sample=sampleDocuments().find(row=>row.time===x.sampleId)
+  if(!sample&&!(typeof x.title==='string'&&x.title.trim()&&typeof x.text==='string'&&x.text.trim()))return scanError('Невідомий запис')
+  const extra=sample?{img:sample.img,clip:sample.clip,sampleId:sample.time}:{}
+  e=log('doc',sample?.t??x.title,sample?.detail??x.text,{...extra,via:'Копія · '+x.name,original:false})
+ }
  else if(kind==='field'&&['MED','RAD'].includes(code)){
  packet={code,id:'sample-'+code}
  return detailSheet(title(goods[code])+(p.seen.includes(packet.id)?tag('Цей QR уже використано'):b('take','Додати до спорядження','primary')))
@@ -1854,8 +1868,13 @@ function action(cmd){
  pay(incoming?amount-fee:-amount,'Обмін · '+(incoming?'на КПК':'на готівку'),'Комісія '+money(fee))
  quote=null;break
  }
- case 'present':return actionSheet(title('Обмін')+'<div class="presentCodes">'+b('id','Показати мій QR','row')+b('request','Запит коштів','row')+
-  list(uniqueDocs(p.log.filter(e=>e.k==='doc'&&e.code&&docs[e.code])),e=>b('share:'+e.code,'Передати · '+esc(e.t),'row'))+'</div>')
+ case 'shareEntry':{
+  const entry=p.log.find(e=>e.k==='doc'&&e.id===k)
+  if(!entry||p.dead||p.closed||p.ended)return
+  const sampleId=entry.sampleId??sampleDocuments().find(row=>row.t===entry.t&&row.detail===entry.detail)?.time
+  const data=sampleId?{kind:'journal',sampleId}:{kind:'journal',title:entry.t,text:entry.detail}
+  return qr(data,entry.t)
+ }
  case 'findings':return go('Журнал')
  case 'go':return go(k)
  case 'back':return goBack()
