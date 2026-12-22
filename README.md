@@ -2,7 +2,7 @@
 
 Mobile companion for [M.A.R.S. LARP](https://chatgpt.com/space/page_6b05b9afc1048191857fc9185fa79915). The pilot gives players an offline field journal for Sector 7.
 
-**Status** · [P1 web pilot](https://mars-pda-pilot.pages.dev/) and Android Capacitor debug APK share one React/TypeScript application. The HTML prototypes under `prototypes/` simulate the larger proposed experience. Sharing rules and backup identity are open.
+**Status** · [P1 web pilot](https://mars-pda-pilot.pages.dev/) and Android Capacitor debug APK share one React/TypeScript application. After registration both P1 and imported games open the v5 field dashboard. See [pilot architecture](docs/pilot-architecture.md). The standalone playground remains available separately. Sharing rules and backup identity are open.
 
 ## Field test P1
 
@@ -12,7 +12,9 @@ Use synthetic callsigns only. On iPhone, open the web pilot in Safari, add to Ho
 2. While offline, scan Пост first. Expect no reward. Scan Рація, reopen the app, then scan Пост. Check the task is complete and the journal contains a text entry and photo. Repeat a scan and verify no duplicate.
 3. Finish, reopen and check both finds. Only reset the test when ready to discard its local progress.
 
-P1 bundles one fixed synthetic scenario. Public test passes are plain identifiers and provide no authentication. Progress is a local snapshot in localStorage. Clearing storage or uninstalling can lose it. No CRM connection, private backup, separate event downloads, Bluetooth or real player data. Test camera, offline cold start, storage retention and screen rotation on actual devices before field use.
+Use **Симуляція** for the rehearsal controls. The **ДЕМО** banner identifies that session. **До гри** returns to the current game. Money, character health, sensors, locations on the fictional map, role changes and organizer approvals are local simulations. Only the pilot scanner and report can advance the installed investigation. A shared material opens in the journal without granting a visit.
+
+P1 bundles one fixed synthetic scenario. Public test passes are plain identifiers and provide no authentication. Progress is a local snapshot in localStorage. Clearing storage or uninstalling can lose it. The pilot has no CRM connection, private backup, Bluetooth or real player data. Test camera, offline cold start, storage retention and screen rotation on actual devices before field use.
 
 ## Importing pilot games
 
@@ -20,7 +22,7 @@ Open **Пакети ігор** from registration or **Модулі**, then choos
 
 The first portable format supports a two-stage investigation with a map, an audio recording and a final report. It is data only. The pilot accepts MARS01 packages up to 64 MiB signed by the pilot publisher. This verifies origin and integrity without encrypting the contents. A new game needs a unique uppercase alphanumeric ID and its own passes and markers. P1 is reserved. Different content under an installed ID is rejected.
 
-The publisher runs `node pack.mjs <private-input-directory> <output.mars>` with game.json matching the fields in games.tsx (mapBytes is generated), map.png, and archive.mp3. Keep all inputs outside public/, dist/ and Git. The signing key in .local/pilot-pack.pem is private and separate from Android signing. The existing public verification key is sufficient to build and play. Do not regenerate it for normal builds.
+The publisher runs `node pack.mjs <private-input-directory> <output.mars>` with game.json matching the fields in [contracts/package.ts](contracts/package.ts) (mapBytes is generated), map.png, and archive.mp3. Keep all inputs outside public/, dist/ and Git. The signing key in .local/pilot-pack.pem is private and separate from Android signing. The existing public verification key is sufficient to build and play. Do not regenerate it for normal builds.
 
 ## Sharing on site
 
@@ -34,15 +36,19 @@ Open the installed app once online before departure. Keep both devices awake and
 
 Use Node 24. For Android use JDK 21, Android SDK platform 35 and build tools 35. Set JAVA_HOME and ANDROID_HOME for your installation.
 
+The field UI uses the public v5 art export. Set `MARS_ART` to a local v5-demo directory or place the [allowlisted media](field.mjs) under `.local/v5-art/`. Keep the export outside Git. Only the named artwork and sample recording are copied. The build compiles v5 directly from this checkout.
+
 ```sh
 npm ci
+npx playwright install chromium
+npm test
 npm run build
 # Host dist/ at the root of a dedicated HTTPS origin for the PWA.
 npm run android
 # android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The build generates the test sheet and crops artwork from the prototype boards. The Android test ID is `ua.kyiv.mars.pilot`. Debug signing is for local tests only. Keep signing credentials outside Git. No production package ID or signing policy has been selected.
+The build generates the test sheet. Run `node prepare.mjs --art` only to refresh the checked-in registration artwork and stylesheet from the historical boards. The Android test ID is `ua.kyiv.mars.pilot`. Debug signing is for local tests only. Keep signing credentials outside Git. No production package ID or signing policy has been selected.
 
 Start with the [shared game domain model](docs/game-domain.md) for the proposed CRM, PDA and website rules, a worked example and open decisions.
 

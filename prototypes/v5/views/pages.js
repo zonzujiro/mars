@@ -1,0 +1,150 @@
+import { clock } from './controls.js'
+import { envTools } from './field.js'
+import { leader, organizer } from './organization.js'
+import { b, bell, esc, grid, list, picture, sym, symTeam, tag, teamName, title } from './controls.js'
+import { chronology, journal, pendingNotices } from './history.js'
+import { mission } from './objectives.js'
+import { avatar, dossier, gear, medal, passport } from './character.js'
+import { desk, merchant, wallet } from './commerce.js'
+import { tacticalSwitch } from './layout.js'
+import { home } from './instruments.js'
+import { atlas } from './atlas.js'
+import { scanner } from './scanner.js'
+
+function launcher(ctx) {
+  const { role, tactical, pilot, p } = ctx
+  const entries = [
+    ['Персонаж', 'heart'],
+    ['Гаманець', 'wallet'],
+    ['Журнал', 3],
+    ['Спорядження', 'pack'],
+    ['Досягнення', 'badge'],
+    ['Завдання фракції', 'quest'],
+    ['Хронологія', 'time']
+  ]
+  if (tactical) entries.splice(1, 0, ['Мапа', 1])
+  const tools =
+    (role === 1 ? b('go:Керування фракцією', symTeam(ctx) + 'Керування фракцією ›', 'row') : '') +
+    (merchant(ctx) ? b('go:Торгівля', sym('trade') + 'Торгівля ›', 'row') : '') +
+    (role === 3 ? b('go:Майстер гри', sym('settings') + 'Майстер гри ›', 'row') : '')
+  return (
+    (pilot && !pilot.simulating ? b('pilot:library', 'Пакети ігор', 'row') : '') +
+    b(
+      'go:Профіль',
+      picture(ctx, 0) +
+        avatar(ctx) +
+        '<span>' +
+        tag(teamName(ctx, p.team)) +
+        '<strong>' +
+        esc(p.name) +
+        '</strong></span>›',
+      'profileLaunch'
+    ) +
+    tools +
+    '<div class="apps">' +
+    list(
+      entries.filter(([, i]) => role !== 2 || i !== 'quest'),
+      ([t, i]) => b('go:' + t, '<span>' + sym(i) + '</span>' + t)
+    ) +
+    '</div>' +
+    b('notices', bell + 'Сповіщення　' + (pendingNotices(ctx).length || '') + ' ›', 'row') +
+    b('go:Налаштування', sym('settings') + 'Налаштування　›', 'row')
+  )
+}
+export function pageHTML(ctx, simulationControls) {
+  const { role, roles, page, p, archive } = ctx
+  switch (page) {
+    case 'Симуляція':
+      return (
+        title('Тестові дані') +
+        tag('Гаманець, датчик, ролі та події не змінюють прогрес гри.') +
+        b('flows', 'Сценарії гри ›', 'row') +
+        grid(
+          b('demoScan', 'Сканер симуляції') +
+            b('demoDocs', 'Журнал симуляції') +
+            b('demoGoals', 'Завдання симуляції') +
+            b('new', 'Ініціалізація')
+        ) +
+        tacticalSwitch(ctx) +
+        title('Роль у симуляції') +
+        list(roles, (n, i) => b('role:' + i, n, role === i ? 'on row' : 'row')) +
+        simulationControls
+      )
+    case 'Стан':
+      return home(ctx)
+    case 'Мапа':
+      return atlas(ctx)
+    case 'Сканер':
+      return scanner(ctx)
+    case 'Журнал':
+      return journal(
+        ctx,
+        p.log.filter((e) => e.k === 'doc')
+      )
+    case 'Модулі':
+      return launcher(ctx)
+    case 'Персонаж':
+      return dossier(ctx)
+    case 'Гаманець':
+      return wallet(ctx)
+    case 'Спорядження':
+      return gear(ctx)
+    case 'Завдання фракції':
+      return mission(ctx)
+    case 'Досягнення':
+      return medal(ctx)
+    case 'Хронологія':
+      return (
+        (archive.length ? b('archive', 'Архів персонажів · ' + archive.length + '　›', 'row') : '') +
+        chronology(ctx)
+      )
+    case 'Профіль':
+      return passport(ctx)
+    case 'Налаштування':
+      return (
+        tacticalSwitch(ctx) +
+        '<button class="row skinSwitch" data-do="sound" aria-pressed="' +
+        !!p.sound +
+        '">Звуки клавіш<span aria-hidden="true"></span></button>'
+      )
+    case 'Керування фракцією':
+      return leader(ctx)
+    case 'Торгівля':
+      return desk(ctx)
+    case 'Майстер гри':
+      return organizer(ctx)
+  }
+}
+export function simulationControls(ctx) {
+  const { p, running, demoScanner } = ctx
+  const down = !!p.dead && !p.closed
+  return (
+    tag('СЕКТОР 07　/　' + clock(p.clock)) +
+    title('Симулятор') +
+    (down ? b('jump', p.search ? 'Пропустити очікування' : '+30 с', 'row') : '') +
+    grid(
+      list(
+        [
+          ['run', running ? 'Пауза' : 'Старт'],
+          ['tick', '+1 хв'],
+          ['rad', 'Радіація +5'],
+          ['hit', 'Аномалія −10'],
+          ['safe', 'Чисто'],
+          ['storm', 'Викид'],
+          ['shelter', 'Укриття'],
+          ['heal', 'Лікування'],
+          ['reward', '+500 ₴'],
+          ['bonus', 'Бонуси'],
+          ['samples', 'Скан QR'],
+          ['expelled', 'Виключення']
+        ],
+        ([k, n]) => b(k, n)
+      )
+    ) +
+    envTools(ctx) +
+    title('Перевірити') +
+    grid(list(['Гаманець', 'Персонаж', 'Хронологія', 'Спорядження'], (t) => b('go:' + t, t))) +
+    (p.ended && p.draft && demoScanner() ? b('demoActivate', 'Демо · активувати персонажа', 'row') : '') +
+    '<p>Тестові дані. Платежі, повноваження й датчик змодельовані. Дані лишаються на пристрої.</p>'
+  )
+}

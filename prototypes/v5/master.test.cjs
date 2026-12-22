@@ -26,6 +26,17 @@ for(const width of [390,320,430]){
  await lab('role:3')
  await p.waitForLoadState('networkidle')
  await capture('empty')
+ await click('stats')
+ const rows=p.locator('.sessionStats .line')
+ const events=(await state()).log
+ const labels={hp:'Персонаж',cash:'Гаманець',doc:'Знахідка',scan:'Сканування',team:'Фракція',award:'Досягнення',goal:'Завдання',kit:'Спорядження'}
+ assert.equal(await rows.count(),Object.keys(labels).length)
+ for(const [kind,label] of Object.entries(labels)){
+  const row=rows.filter({hasText:label})
+  assert.equal(await row.locator('strong').textContent(),String(events.filter(e=>e.k===kind).length))
+ }
+ await capture('statistics')
+ await click('close')
  await click('register')
  await p.fill('#member','Ворон')
  await p.fill('#identity','voron-1')

@@ -1,5 +1,13 @@
 # M.A.R.S. mobile interaction design
 
+If the embedded instrument cannot start, retain the host investigation screens and show a retry button. Preserve the active character and game progress. Never expose playground controls as the live dashboard.
+
+Both simulator surfaces show the action available now. Starting the clock must immediately show Пауза, and pausing it must immediately show Старт. Leaving a camera sheet cancels its pending request. A camera permission failure keeps manual code entry available.
+
+During a trade rehearsal, switching phones keeps each actor's own history. Starting a new character or round clears the previous invoice and receipt. Restoring the trade example starts again on the seller's phone.
+
+In v5, layout and tactical mode follow the device across live play and rehearsal. Rehearsal characters, payments and simulated discoveries stay in their own session. A delayed action for a previous character must never retire the current one.
+
 The PDA is a Ukrainian-language, offline-first field instrument used one-handed during physical play. Optimize for a brief glance, a deliberate action and a quick return to play. Keep the interaction model consistent across roles and releases.
 
 ## Player surface
@@ -131,3 +139,9 @@ Confirm before consuming equipment, removing a physical record, issuing an expul
 A new identity starts as Вільні by default. The master scans its request and issues a response for that draft and session. A browser simulator shortcut emulates the response. This local prototype does not authenticate the issuer. Keep the session, sensor and consumed-code history. Start fresh inventory, finances, discoveries and quest progress. No master approval for retirement.
 
 Farewell artwork follows the archived faction. Привид uses a misty radio forest, Х.І.М.І.К. a laboratory, Бандити a rail yard and Вільні a sunset trail. Keep a custom portrait if provided. Preserve the photo-free tactical view, casing, live labels and existing geometry. Verify with node prototypes/v5/farewell.test.cjs <built-v5-directory>.
+
+## Pilot integration
+
+After pass activation the v5 dashboard is the entry screen for P1 and installed games. Keep the neutral registration, library and finished-session archive available independently. The objective shows the current authorized instruction. Журнал and the discovery tile refer to the active pilot records. The dock remains visible while scanning, reading, reporting and sharing. Gestures on a scrollable clue map stay inside that map.
+
+Симуляція opens a separate rehearsal with a persistent ДЕМО label and До гри exit. Exercise wallets, role changes, the simulated sensor, death and game closure there. The field status also labels simulated readings. The dashboard and rehearsal use separate character snapshots. Tactical mode and widget preferences are device settings. Rehearsal scans and payments cannot change pilot quest credit. Preserve the accepted standalone playground controls and role-based flows.

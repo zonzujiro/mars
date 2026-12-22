@@ -1,0 +1,50 @@
+import { b, list, mapSymbol, sym } from './controls.js'
+import { layers, points } from '../simulation/catalog.js'
+import { icon } from '../visuals.js'
+
+export function atlas(ctx, embedded = false) {
+  const control =
+    ctx.tactical && embedded
+      ? '<button class="mapSwitch" data-do="go:Мапа" aria-label="Розгорнути мапу">' +
+        icon('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7') +
+        '</button>'
+      : ''
+  return (
+    '<div ' +
+    (embedded ? 'class="atlas embedded wide" data-tile="map"' : 'class="atlas"') +
+    '>' +
+    control +
+    '<div class="viewport"><div class="land" style="--scale:' +
+    ctx.zoom +
+    ';background-image:url(' +
+    ctx.terrain() +
+    ');width:' +
+    ctx.zoom * 100 +
+    '%;height:' +
+    ctx.zoom * 100 +
+    '%">' +
+    list(points, ([n, x, y, t], i) =>
+      ctx.layer && ctx.layer !== t
+        ? ''
+        : '<div style="left:' +
+          x +
+          '%;top:' +
+          y +
+          '%">' +
+          b(
+            'point:' + i,
+            mapSymbol(ctx, n, t) + '<span>' + n + '</span>',
+            [ctx.marked === i ? 'marked' : '', ctx.tactical && x < 20 ? 'westLabel' : ''].join(' ').trim()
+          ) +
+          '</div>'
+    ) +
+    '</div></div><small class="legend">07　/　' +
+    layers[ctx.layer] +
+    (ctx.tactical ? '' : ' · без GPS') +
+    '</small>' +
+    (ctx.tactical ? '<small class="locationState" role="status">Без GPS</small>' : '') +
+    '<button class="layers" aria-label="Шари мапи" data-do="layers">' +
+    sym('layers') +
+    '</button><div class="zoom"><button data-do="zoom" aria-label="Збільшити">+</button><button data-do="minus" aria-label="Зменшити">−</button></div></div>'
+  )
+}

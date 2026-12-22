@@ -1,0 +1,69 @@
+function validSave(data) {
+  const p = data?.p
+  return (
+    typeof p?.name === 'string' &&
+    typeof p.team === 'string' &&
+    [p.log, p.alerts, p.widgets, p.items, p.seen, data.archive ?? []].every(Array.isArray) &&
+    p.log.every((event) => typeof event?.t === 'string') &&
+    (data.archive ?? []).every((entry) => entry && Array.isArray(entry.log))
+  )
+}
+function validLayouts(data) {
+  return (
+    data &&
+    typeof data === 'object' &&
+    !Array.isArray(data) &&
+    Object.values(data).every((layout) => Array.isArray(layout?.order))
+  )
+}
+
+// Resolve localStorage inside the guard. Access to the property itself can fail.
+export function bindStorage({ key, flow }, open = () => window.localStorage) {
+  const layoutKey = 'mars.v5.layouts.1',
+    modeKey = 'mars.v5.tactical'
+  // A temporary read denial must not turn the demo fixture into a replacement save.
+  const unread = new Set()
+  function read(name, fallback) {
+    let value
+    try {
+      value = open().getItem(name)
+      unread.delete(name)
+    } catch {
+      unread.add(name)
+      return fallback
+    }
+    try {
+      if (name === modeKey) return value === 'on'
+      if (value === null) return fallback
+      const data = JSON.parse(value)
+      if (name === key ? validSave(data) : validLayouts(data)) return data
+      unread.add(name)
+      return fallback
+    } catch {
+      unread.add(name)
+      return fallback
+    }
+  }
+  function write(name, value) {
+    if (flow) return true
+    try {
+      const db = open()
+      if (unread.has(name)) {
+        if (db.getItem(name) !== null) return false
+        unread.delete(name)
+      }
+      db.setItem(name, name === modeKey ? value : JSON.stringify(value))
+      return true
+    } catch {
+      return false
+    }
+  }
+  return Object.freeze({
+    load: () => (flow ? null : read(key, null)),
+    save: (p, archive) => write(key, { p, archive }),
+    layouts: () => (flow ? {} : read(layoutKey, {})),
+    saveLayouts: (layouts) => write(layoutKey, layouts),
+    tactical: () => read(modeKey, false),
+    saveTactical: (on) => write(modeKey, on ? 'on' : 'off')
+  })
+}

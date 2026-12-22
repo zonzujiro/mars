@@ -20,7 +20,8 @@ self.addEventListener('fetch',e=>{
  if(u.origin!==location.origin||e.request.method!=='GET')return
  e.respondWith(caches.open(nameOfCache).then(async c=>await c.match(u.pathname)||fetch(e.request)))
 })`)
-}else{
+}else if(process.argv.includes('--art')){
+  write('ui/terminal.css',read('prototypes/terminal.css','utf8').replace(/--plate:url\(boards\/\w+\.png\);/g,''))
   // Source windows in the prototype's 1536×1024 casing boards.
   const crops=[
     [[22,32,416,43],[11,112,8,800],[442,112,8,800],[39,986,379,8],[23,84,415,425]],
@@ -42,6 +43,7 @@ self.addEventListener('fetch',e=>{
       write('public/post.png',PNG.sync.write(photo))
     }
   }
+}else{
   for(const size of [192,512]){
     const icon=new PNG({width:size,height:size})
     for(let i=0;i<size*size;i++){
