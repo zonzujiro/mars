@@ -5,26 +5,26 @@
  --band:#1c1a19;--hair:#a4998240;--well:#151917;
  --label:'Oswald Variable','Roboto Condensed Variable',sans-serif;
  --edge:inset 0 1px #b5ab933d,inset 0 -1px #070706;
- --glow:linear-gradient(#ede3d1,#ede3d1) center bottom/46% 2px no-repeat,radial-gradient(ellipse 44% 13px at center bottom,#efdcb770,transparent 80%);
+ --glow:linear-gradient(var(--glow-ink,#ede3d1),var(--glow-ink,#ede3d1)) center bottom/46% 2px no-repeat,radial-gradient(ellipse 44% 13px at center bottom,var(--glow-edge,#efdcb770),transparent 80%);
 }
 [data-look=stalker] #phone :is(.atlas .land,.mapArt){
  background-image:var(--sector)!important;background-size:100% 100%
 }
 [data-look=stalker] #phone .atlas .land button{
- text-shadow:0 1px 3px black,0 0 4px #000,0 1px 1px black;color:#f4eee3
+ text-shadow:0 1px 3px black,0 0 4px #000,0 1px 1px black;color:var(--module-ink,#f4eee3)
 }
 [data-look=stalker] #phone .atlas .land button span{
- background:#14120fb5;box-shadow:0 0 0 2px #14120fb5;border-radius:1px
+ background:var(--module-glass,#14120fb5);box-shadow:0 0 0 2px var(--module-glass,#14120fb5);border-radius:1px
 }
 [data-look=stalker] #phone .atlas .land button svg{
- background:#1617109e;border:1px solid #f9f3dfdc;color:#fff9eb;filter:drop-shadow(0 1px 2px #100f0d)
+ background:var(--module-glass,#1617109e);border:1px solid var(--module-muted,#f9f3dfdc);color:var(--module-ink,#fff9eb);filter:drop-shadow(0 1px 2px #100f0d)
 }
 [data-look=stalker] #phone .atlas .land button.marked svg{
  color:#60e3bd;background:#0b231feb;border-color:#6bffd5;box-shadow:0 0 0 4px #1c343479,0 0 0 5px #e6f0ddbe
 }
 [data-look=stalker] #phone .atlas .land button.marked span{color:#8ef4d3}
 [data-look=stalker] #phone :is(.atlas .zoom,.atlas .layers,.legend){
- background:#171511ed;box-shadow:var(--edge);border-radius:2px
+ background:var(--module-glass,#171511ed);box-shadow:var(--edge);border-radius:2px
 }
 [data-look=stalker] #phone .atlas .zoom button{background:transparent}
 [data-look=stalker] #phone article,[data-look=stalker] #phone .sheetBody{
@@ -37,7 +37,7 @@
  background:var(--band);box-shadow:var(--edge);border-color:#070706
 }
 [data-look=stalker] #phone #bar{background:#100f0eef}
-[data-look=stalker] #phone :is(#bar,.link,.flip,.entry,.stamp,.impact,.kitLink) svg{color:var(--ivory)}
+[data-look=stalker] #phone :is(#bar,.link,.flip,.entry,.stamp,.impact,.kitLink) svg{color:var(--symbol-color,var(--ivory))}
 [data-look=stalker] #phone .die{color:#e1b5a3}
 [data-look=stalker] #phone nav button{
  font-family:var(--label);font-weight:480;letter-spacing:.008em;
@@ -61,9 +61,9 @@
 }
 [data-look=stalker] #phone .finding .entry{background-color:transparent;box-shadow:none}
 [data-look=stalker] #phone .momentBody.pictured{background-color:#12110f}
-[data-look=stalker] #phone dialog{background:#171513;box-shadow:0 -5px 22px #0008,inset 0 1px var(--hair)}
+[data-look=stalker] #phone dialog{background:var(--module-paper,#171513);box-shadow:0 -5px 22px #0008,inset 0 1px var(--hair)}
 [data-look=stalker] #phone :is(button.row,button.primary,button.on,button.entry,nav button,.missionAction,.quickBar button):active{
- background:#382814;color:#ffc474;box-shadow:inset 3px 0 var(--amber),inset -3px 0 var(--amber);filter:none
+ background:var(--module-pressed,#382814);color:var(--module-control,#ffc474);box-shadow:inset 3px 0 var(--amber),inset -3px 0 var(--amber);filter:none
 }
 [data-look=stalker] #phone :focus-visible{outline-color:var(--amber)}
 

@@ -48,6 +48,8 @@ Normal Стан uses the v4 face structure, typography, spacing and continuous m
 
 Вільні and Х.І.М.І.К. share blue graphite panels and cyan accents across normal Стан, modules, navigation and action sheets. Бандити and Привид share warm graphite and amber. For Х.І.М.І.К., stack health and dose beside the existing uniform, with mint health and amber dose. Retain the faction artwork, saved widget order, flip controls and dock gestures. Tap the objective to navigate to the existing full quest screen. Preserve each faction’s own illustrations and casing.
 
+In normal mode use the same faction palette for the entire dialog, including the space below short forms, and for notifications, quest progress, focus rings and press feedback. Action icons follow their labels, including outlined strokes and filled symbols. Keep map targets, warnings, health, dose and destructive actions semantically distinct. Preserve the original colors of equipment illustrations and faction casings.
+
 ## Choose a surface by the task
 
 Manual scanner entry opens at the top of the glass and focuses the code field once. Keep the field and its value stable during keyboard resizing, including across short landscape breakpoints. Allow Enter and Перевірити to submit. Avoid repeated programmatic scrolling during keyboard animation.

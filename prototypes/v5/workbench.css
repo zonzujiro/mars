@@ -60,7 +60,7 @@
 
 /* The workbench also wraps standalone readings on other screens. */
 :is([data-skin=chem],[data-skin=free]) #phone.homeV4 .workbench:has(.tiles){
- --v4-panel:#19252b;--v4-soft:#ccd3da;--v4-tint:#52deed;--v4-ink:#f4f6f8;--v4-ok:#71e2ba;
+ --v4-ok:#71e2ba;
  font-variant-numeric:tabular-nums;
  & .line button.name{color:var(--v4-ink)}
  & .line :is(button[data-do=edit],button.link svg){color:var(--v4-tint)}
@@ -79,6 +79,15 @@
 :is([data-skin=chem],[data-skin=free]) #phone.moduleV4{
  --module-control:#52deed;--module-paper:#0c1419;--module-panel:#19252b;
  --module-ink:#f4f6f8;--module-muted:#ccd3da;--module-oncontrol:#08191e;
+ --module-pressed:#173942;--module-highlight:#52deed1a;
+ --notice-stack:#243740;--notice-deep:#16232b;--module-glass:#20323bef;
+ --ivory:var(--module-ink);--muted:var(--module-muted);--dim:var(--module-muted);
+ --amber:var(--module-control);--glow-ink:var(--module-control);--glow-edge:#52deed70;
+ & :is(.link,.flip,.kitLink,.sheetOption,.commandActions button,.commandInvite){--symbol-color:currentColor}
+ & .workbench .line button[data-do=edit] svg{color:var(--module-control)}
+ & .scannerActions button:not(.shutter) svg{color:var(--module-control)}
+ & .atlas :is(.zoom,.layers){color:var(--module-control)}
+ & .workbench:has(.tiles){--v4-tint:var(--module-control);--v4-panel:var(--module-panel);--v4-ink:var(--module-ink);--v4-soft:var(--module-muted)}
  &, & dialog{--accent:var(--module-control);--base:var(--module-paper);--tone:var(--module-panel);color:var(--module-ink)}
  & :is(article,#bar,nav){background:var(--chem-background,var(--module-paper));color:#f4f6f8}
  & nav{--chem-background:#121f25;box-shadow:inset 0 1px #30434b}

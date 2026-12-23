@@ -32,7 +32,7 @@
 #phone.moduleV4 .sceneStep{border-radius:13px}
 #phone.moduleV4 .sceneStep span{flex:1}
 #phone.moduleV4 .picker strong{font-size:16px}
-#phone.moduleV4 .scannerActions .shutter svg{border-radius:50%;background:var(--module-control,#ffb638);color:#201c14}
+#phone.moduleV4 .scannerActions .shutter svg{border-radius:50%;background:var(--module-control,#ffb638);color:var(--module-oncontrol,#201c14);outline-color:var(--module-control,#8e8678);border-color:var(--module-paper,#1a1714)}
 #phone.moduleV4 .sheetBody .full{border-radius:13px}
 #phone.moduleV4 .passCard{border-radius:14px}
 #phone.moduleV4 .sheetHead{border:none}
@@ -52,7 +52,7 @@ body.tactical #phone :is(.merch,.bottle){display:none}
 #phone.moduleV4 .impact svg{color:var(--module-control,#ffbd50)}
 #phone.moduleV4 .sheetBody button.primary{background:var(--module-control,#ffbd50);color:var(--module-oncontrol,#22180d)}
 #phone.moduleV4 .market .stockChoice{border:none;box-shadow:none;background:transparent}
-#phone.moduleV4 .market .stockChoice:active{background:#ffffff0c;border-radius:12px}
+#phone.moduleV4 .market .stockChoice:active{background:var(--module-highlight,#ffffff0c);border-radius:12px}
 #phone.moduleV4 .market button:focus-visible{outline:2px solid var(--module-control,#ffbd50)}
 #phone.moduleV4 .market .line small{letter-spacing:normal}
 body.tactical #phone .tiles .marketSlot.tile{border-radius:0}
@@ -78,7 +78,7 @@ body #phone.moduleV4 .entry>span{min-width:0;overflow-wrap:anywhere}
 body #phone.moduleV4 .entry small{font-size:13px;color:var(--module-muted,#c8c0b1)}
 body #phone.moduleV4 .entry strong{font-size:16px;line-height:1.28}
 body #phone.moduleV4 .entry .plus{color:#6ed3aa}
-body #phone.moduleV4 :is(.row,.entry,.apps button,.quickBar button,.inventoryRow):active{background:#ffbb4214;border-radius:10px}
+body #phone.moduleV4 :is(.row,.entry,.apps button,.quickBar button,.inventoryRow):active{background:var(--module-highlight,#ffbb4214);border-radius:10px}
 body #phone.moduleV4 .primary{background:var(--module-control,#ffbe53);color:var(--module-oncontrol,#231a0f);border-radius:12px;border:0;box-shadow:none}
 body #phone.moduleV4 .sheetBody .row{color:var(--module-control,#ffc25a)}
 body #phone.moduleV4 .sceneProfile img{width:60%;height:100%;mask-image:linear-gradient(90deg,transparent,#000 65%)}
