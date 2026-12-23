@@ -73,6 +73,11 @@ export function bindMap(screen, isTactical) {
     }
   }
   return {
+    center(position){
+      fieldCenter=position||[.5,.5]
+      const view=screen.querySelector('.viewport')
+      if(view)restoreFieldCenter(view)
+    },
     get zoom() {
       return zoom
     },

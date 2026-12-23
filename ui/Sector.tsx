@@ -1,3 +1,8 @@
+import { Journal } from './Journal'
+import { checkpoint, tracked } from '../domain/missions'
+import { accounts, prefix } from '../domain/operations'
+import { receive } from '../domain/exchange'
+import { Commerce, PlayerID } from './Commerce'
 import { useDetector } from './useDetector'
 import { Schedule } from './Schedule'
 import { useAlarms } from './useAlarms'
@@ -33,7 +38,8 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     storage.initial.field
       ? {
           ...storage.initial,
-          field: Object.assign({}, supplies(), equipment(), timing(), storage.initial.field, {
+          field: Object.assign({}, supplies(), equipment(), timing(), accounts(), storage.initial.field, {
+            faction: storage.initial.field.faction || storage.initial.team,
             zone: 'clear' as const
           })
         }
@@ -49,11 +55,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   useAlarms(state)
   const [notice, tell] = useState('')
   const closing = useRef(false)
-  function commit(change: (prev: Run) => Run, after?: () => void) {
+  function commit(change: (prev: Run) => Run | Promise<Run>, after?: () => void) {
     if (closing.current) return
     queue.current = queue.current
       .then(async () => {
-        const next = change(current.current)
+        const next = await change(current.current)
         if (next === current.current) return
         if (!(await saveProgress(game.id, next, () => storage.persist(next), game.installation)))
           throw Error()
@@ -65,13 +71,14 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       .catch(() => warn('Зміни не збережено. Перевірте сховище або перезавантажте КПК.'))
   }
   const update: Update = (change, after) =>
-    commit((prev) => {
+    commit(async (prev) => {
       if (!prev.field) return prev
       const field = { ...prev.field }
       elapsed(field, prev.team, Date.now())
-      change(field)
+      await change(field)
       return {
         ...prev,
+        team: field.faction || prev.team,
         field,
         receivedFirst: field.notes.includes(game.mapCode),
         receivedSecond: field.notes.includes(game.audioCode)
@@ -92,9 +99,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   function read(value: string) {
     let reason = ''
     update(
-      (s) => {
+      async (s) => {
         const dead = s.dead
-        reason = scan(s, value, game)
+        reason = value.trim().startsWith(prefix)
+          ? await receive(s, game, value.trim())
+          : checkpoint(s, game, value.trim()) || scan(s, value, game)
         if (dead && !s.dead) reason = ''
       },
       () => {
@@ -133,6 +142,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             if (game.field?.schedule)
               configure(f, game.field.schedule, game.field.thresholds ?? defaultThresholds)
             else if (game.field?.thresholds) f.thresholds = game.field.thresholds
+            f.faction = team
             return f
           })()
         }
@@ -166,6 +176,18 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const view = state.dead ? 'recovery' : error && page === 'home' ? 'error' : page
   function route(target: string) {
     if (current.current.field?.dead) return
+    if (target.startsWith('pin:')) {
+      const [, kind, x, y] = target.split(':')
+      update((d) => {
+        if (kind === 'remove') d.pins = d.pins.filter((_, i) => i !== Number(x))
+        else if (
+          ['Сховок', 'Небезпека', 'Ворог', 'Точка'].includes(kind) &&
+          [+x, +y].every((n) => n >= 0 && n <= 100)
+        )
+          d.pins = [...d.pins, { name: kind, x: +x, y: +y, type: 'Особисті' }]
+      })
+      return
+    }
     if (target === 'library') return library()
     if (target === 'death') {
       update((s) => {
@@ -190,13 +212,15 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const profile = state.profile
   const content = state.dead ? (
     <>
-      <Recovery state={state} team={run.team} read={read} notice={notice} />
+      <Recovery update={update} state={state} team={run.team} read={read} notice={notice} />
       {training}
       <details>
         <summary>Зв’язок з датчиком</summary>
         {detector.panel}
       </details>
     </>
+  ) : ['wallet', 'leader', 'organizer', 'merchant'].includes(page) ? (
+    <Commerce page={page} state={state} game={game} update={update} />
   ) : page === 'detector' ? (
     detector.panel
   ) : page === 'equipment' ? (
@@ -230,7 +254,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       <p>{profile.origin}</p>
       <p>{run.bio}</p>
       <button onClick={() => go('edit')}>Редагувати профіль</button>
-      <Code value={'MARS:ID:1:' + state.id} />
+      <PlayerID state={state} update={update} />
     </>
   ) : page === 'edit' ? (
     <PlayerForm call={run.call} bio={run.bio ?? ''} profile={profile} editing save={save} />
@@ -251,7 +275,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   ) : page === 'journal' ? (
     <>
       <h1>Журнал</h1>
-      {!state.notes.length && <p>Відкритих записів ще немає.</p>}
+      <Journal s={state} game={game} team={run.team} update={update} />
       {state.notes.includes(game.mapCode) && (
         <details>
           <summary>{game.mapTitle}</summary>
@@ -281,7 +305,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   ) : (
     <>
       <h1>Завдання фракції</h1>
-      <p>Немає активного завдання.</p>
+      <Journal s={state} game={game} team={run.team} update={update} tasks />
     </>
   )
   return (
@@ -296,7 +320,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
           ? state.storm > state.duration
             ? 'Викид через ' + clock(state.storm - state.duration)
             : 'Викид · ' + clock(state.storm)
-          : game.title,
+          : (tracked(state, game)?.title ?? game.title),
         library,
         syncCharacter: () => {},
         identity: undefined,
@@ -307,6 +331,19 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         retired: false,
         connected: detector.connected,
         sectorRoute: route,
+        mapData: (() => {
+          const m = tracked(state, game),
+            p = m?.points?.[state.steps[m.id]]
+          return {
+            bounds: game.field?.mapImage ? game.field?.bounds : undefined,
+            image: game.field?.mapImage,
+            markers: [
+              ...(game.field?.markers ?? []),
+              ...(m && p ? [{ name: m.steps[state.steps[m.id]], x: p[0], y: p[1], type: 'Завдання' }] : []),
+              ...state.pins.map((v, pin) => ({ ...v, pin }))
+            ]
+          }
+        })(),
         zone: zoneLabels[state.zone]
       }}
     >

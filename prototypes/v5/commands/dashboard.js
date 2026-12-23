@@ -1,7 +1,8 @@
+import {fieldLayers} from '../views/atlas.js'
 import { layout } from '../views/layout.js'
 import { editor } from './layout.js'
 import { draw } from './navigation.js'
-import { title, tag, b, list, choiceRow, sym } from '../views/controls.js'
+import { esc,title, tag, b, list, choiceRow, sym } from '../views/controls.js'
 import { points, layers } from '../simulation/catalog.js'
 
 export function onEdit(ctx) {
@@ -15,6 +16,10 @@ export function onFlip(ctx, { k }) {
 }
 
 export function onPoint(ctx, { k }) {
+  const m=ctx.state.p.mapData?.markers[k]
+  if(m)return ctx.ports.browser.actionSheet(title(esc(m.name))+tag(esc(m.type))+
+  (Number.isInteger(m.pin)?b('pilot:pin:remove:'+m.pin,'Видалити позначку','danger'):''))
+
   return ctx.ports.browser.actionSheet(
     title(points[k][0]) +
       tag(
@@ -51,20 +56,20 @@ export function onMinus(ctx) {
 export function onLayers(ctx) {
   return ctx.ports.browser.actionSheet(
     title('Шари мапи') +
-      list(layers, (t, i) =>
+      list(ctx.state.p.mapData?fieldLayers:layers, (t, i) =>
         choiceRow(
           'layer:' + i,
-          sym(['layers', 'base', 'shelter', 'trade', 'quest'][i]),
+          sym(['layers', 'base', 'shelter', 'trade', 'quest','quest','quest'][i]),
           t,
           i === ctx.state.layer
         )
       ) +
-      (ctx.state.tactical ? ctx.ports.gps.option() : '')
+      (ctx.state.p.mapData?b('centerMap','До моєї позиції','row')+b('newPin','Позначити центр мапи','row')+ctx.ports.gps.option():ctx.state.tactical ? ctx.ports.gps.option() : '')
   )
 }
 
 export function onCheckUkraine(ctx) {
-  if (ctx.state.tactical) ctx.ports.gps.toggle()
+  if (ctx.state.tactical||ctx.state.p.mapData) ctx.ports.gps.toggle()
   return draw(ctx)
 }
 

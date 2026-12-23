@@ -26,7 +26,13 @@ export function Field({
     | 'firstType'
     | 'secondType'
     | 'retired'
-  > & { view: string; sectorRoute?: (route: string) => void; connected?: boolean; zone?: string }
+  > & {
+    view: string
+    sectorRoute?: (route: string) => void
+    mapData?: unknown
+    connected?: boolean
+    zone?: string
+  }
   children: ReactNode
   onFailure: () => void
 }) {
@@ -50,7 +56,7 @@ export function Field({
       el.removeEventListener('pilot-ready', check)
       el.removeEventListener('load', check)
     }
-  }, [simulation, onFailure])
+  }, [simulation, onFailure, pilot.run.team])
   const { run, go, code, view, objective } = pilot
   useLayoutEffect(() => {
     const el = frame.current!
@@ -82,7 +88,7 @@ export function Field({
   return (
     <>
       <iframe
-        key={String(simulation)}
+        key={String(simulation) + (run.field ? run.team : '')}
         data-mode={simulation ? 'simulation' : 'game'}
         ref={frame}
         title="КПК"
@@ -106,6 +112,9 @@ export function Field({
                 rad: Math.round(run.field.rad),
                 zone: run.field.zone === 'clear' ? '' : pilot.zone,
                 fieldZone: run.field.zone,
+                mapData: pilot.mapData,
+                fieldLeader: !!run.field.leader,
+                fieldTrader: !!run.field.trader,
                 sensor: !!pilot.connected,
                 sensorRules: true,
                 suit: Math.round(protection(run.field).anomaly),

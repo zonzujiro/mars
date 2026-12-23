@@ -1,7 +1,8 @@
-import { b, list, mapSymbol, sym } from './controls.js'
+import { esc,b, list, mapSymbol, sym } from './controls.js'
 import { layers, points } from '../simulation/catalog.js'
 import { icon } from '../visuals.js'
 
+export const fieldLayers=['Усі','Бази','Укриття','Торгівля','Завдання','Загрози','Особисті']
 export function atlas(ctx, embedded = false) {
   const control =
     ctx.tactical && embedded
@@ -17,13 +18,13 @@ export function atlas(ctx, embedded = false) {
     '<div class="viewport"><div class="land" style="--scale:' +
     ctx.zoom +
     ';background-image:url(' +
-    ctx.terrain() +
-    ');width:' +
+    (ctx.p.mapData?.image||ctx.terrain()) +
+    (ctx.p.mapData?.image?');background-size:100% 100%;width:':');width:') +
     ctx.zoom * 100 +
     '%;height:' +
     ctx.zoom * 100 +
     '%">' +
-    list(points, ([n, x, y, t], i) =>
+    list(ctx.p.mapData?ctx.p.mapData.markers.map(m=>[m.name,m.x,m.y,Math.max(1,fieldLayers.indexOf(m.type))]):points, ([n, x, y, t], i) =>
       ctx.layer && ctx.layer !== t
         ? ''
         : '<div style="left:' +
@@ -33,16 +34,16 @@ export function atlas(ctx, embedded = false) {
           '%">' +
           b(
             'point:' + i,
-            mapSymbol(ctx, n, t) + '<span>' + n + '</span>',
+            mapSymbol(ctx, n, Math.min(4,t)) + '<span>' + esc(n) + '</span>',
             [ctx.marked === i ? 'marked' : '', ctx.tactical && x < 20 ? 'westLabel' : ''].join(' ').trim()
           ) +
           '</div>'
     ) +
     '</div></div><small class="legend">07　/　' +
-    layers[ctx.layer] +
-    (ctx.tactical ? '' : ' · без GPS') +
+    (ctx.p.mapData?fieldLayers:layers)[ctx.layer] +
+    (ctx.tactical||ctx.p.mapData ? '' : ' · без GPS') +
     '</small>' +
-    (ctx.tactical ? '<small class="locationState" role="status">Без GPS</small>' : '') +
+    (ctx.tactical||ctx.p.mapData ? '<small class="locationState" role="status">Без GPS</small>' : '') +
     '<button class="layers" aria-label="Шари мапи" data-do="layers">' +
     sym('layers') +
     '</button><div class="zoom"><button data-do="zoom" aria-label="Збільшити">+</button><button data-do="minus" aria-label="Зменшити">−</button></div></div>'

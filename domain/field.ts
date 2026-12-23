@@ -1,3 +1,4 @@
+import { accounts } from './operations.ts'
 import { bonus, suits, log, remaining, zones, type FieldState, type Zone } from './fieldState.ts'
 export * from './fieldState.ts'
 import { cycle, midnight, validThresholds, validSchedule } from './emissions.ts'
@@ -15,9 +16,24 @@ export function validField(s: FieldState) {
     typeof s.safe !== 'boolean'
   )
     return false
-  const v = { ...initialExtras(), ...s }
+  const v = { ...initialExtras(), ...accounts(), ...s }
   if (
-    ![v.notes, v.perks, v.gearHistory].every(
+    ![v.steps, v.granted].every(
+      (o) => o && typeof o === 'object' && !Array.isArray(o) && Object.values(o).every(Number.isSafeInteger)
+    ) ||
+    ![v.tracked, v.publicKey, v.lastCode, v.leader, v.trader].every((x) => typeof x === 'string') ||
+    v.faction > 7 ||
+    ![v.faction, v.given, v.repairs, v.rolesAt].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+    !Array.isArray(v.pins) ||
+    !v.pins.every(
+      (p) =>
+        p && typeof p.name === 'string' && typeof p.type === 'string' && [p.x, p.y].every(Number.isFinite)
+    ) ||
+    !Array.isArray(v.ledger) ||
+    !v.ledger.every(
+      (l) => l && typeof l.label === 'string' && Number.isFinite(l.time) && Number.isSafeInteger(l.amount)
+    ) ||
+    ![v.read, v.heard, v.outbox, v.notes, v.perks, v.gearHistory].every(
       (a) => Array.isArray(a) && a.every((x) => typeof x === 'string')
     ) ||
     ![

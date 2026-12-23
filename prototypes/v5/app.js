@@ -67,7 +67,7 @@ function mount() {
       body.classList.remove('rotating')
     }
   }
-  const gps = locationCheck(screen)
+  const gps = locationCheck(screen,()=>pilot?.snapshot?.mapData)
   const dock = (tactical) => (tactical ? ['Стан', 'Сканер', 'Модулі'] : ['Стан', 'Мапа', 'Сканер', 'Модулі']),
     teams = ['free', 'ghost', 'chem', 'bandit'],
     roles = ['Гравець', 'Керівник', 'Торговець', 'Організатор']

@@ -77,3 +77,7 @@ Run `node prototypes/v5/simulator.test.cjs /path/to/MARS-demo/v5-demo` with PREV
 ## Playground scenarios
 
 Run `node prototypes/v5/scenes.test.cjs /path/to/MARS-demo/v5-demo`. Open the browser workshop, choose Демо-сценарії and check that closing the chooser returns to the workshop. Verify that all four demos can start independently and exit without modifying the saved player. The embedded simulator and offline app must contain no scenario launcher.
+
+### Exchange and navigation
+
+Run tests/commerce.test.mjs with PREVIEW and inspect the open payment sheet and marker labels. Test cancellation, scanning on a second installation and replay after restart. Run tests/exchange.test.mjs for catalog, role, quest and position boundaries. Field acceptance still needs two physical cameras, a calibrated map and real fixes.

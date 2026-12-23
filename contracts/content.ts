@@ -1,0 +1,71 @@
+export type Mission = {
+  id: string
+  title: string
+  shop: 'T1' | 'T2'
+  reward: number
+  steps: string[]
+  prop?: string
+  team?: number
+  points?: number[][]
+}
+export type Entry = {
+  audio?: string
+  id: string
+  title: string
+  text: string
+  type: 'message' | 'document' | 'audio'
+}
+export type Marker = { name: string; x: number; y: number; type: string }
+export type Content = {
+  mapImage?: string
+  missions?: Mission[]
+  entries?: Entry[]
+  markers?: Marker[]
+  bounds?: number[]
+}
+export function validContent(c: Content) {
+  const text = (v: unknown) => typeof v === 'string' && v.length > 0
+  const id = (v: unknown) => text(v) && /^[A-Z0-9-]{1,48}$/.test(String(v))
+  const xy = (v: number) => Number.isFinite(v) && v >= 0 && v <= 100
+  const collection = <T extends { id: string }>(rows: T[] | undefined, ok: (row: T) => boolean) =>
+    rows === undefined ||
+    (Array.isArray(rows) &&
+      rows.every((r) => r && id(r.id) && ok(r)) &&
+      new Set(rows.map((r) => r.id)).size === rows.length)
+  return (
+    (c.mapImage === undefined || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(c.mapImage)) &&
+    collection(
+      c.missions,
+      (m) =>
+        text(m.title) &&
+        ['T1', 'T2'].includes(m.shop) &&
+        Number.isSafeInteger(m.reward) &&
+        m.reward > 0 &&
+        Array.isArray(m.steps) &&
+        m.steps.length > 1 &&
+        m.steps.every(text) &&
+        (!m.prop || text(m.prop)) &&
+        (!m.team || [1, 2, 3, 4, 5, 6, 7].includes(m.team)) &&
+        (!m.points ||
+          (Array.isArray(m.points) &&
+            m.points.every((p) => Array.isArray(p) && p.length === 2 && p.every(xy))))
+    ) &&
+    collection(
+      c.entries,
+      (n) =>
+        text(n.title) &&
+        text(n.text) &&
+        (n.audio === undefined || /^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(n.audio)) &&
+        ['message', 'document', 'audio'].includes(n.type)
+    ) &&
+    (!c.markers ||
+      (Array.isArray(c.markers) &&
+        c.markers.every((m) => m && text(m.name) && text(m.type) && xy(m.x) && xy(m.y)))) &&
+    (!c.bounds ||
+      (Array.isArray(c.bounds) &&
+        c.bounds.length === 4 &&
+        c.bounds.every(Number.isFinite) &&
+        c.bounds[0] < c.bounds[2] &&
+        c.bounds[1] < c.bounds[3]))
+  )
+}

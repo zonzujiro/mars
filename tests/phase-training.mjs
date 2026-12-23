@@ -1,3 +1,4 @@
+import {content} from './content.js'
 // Local-only synthetic training package for the installed pilot key.
 import { mkdtempSync, copyFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -15,7 +16,7 @@ try {
       title: 'Навчальний сектор',
       field: {
         version: 1,
-        training: true,
+        training: true,...content,
         stock: ['SUIT:STALK-A1', ...['MED50', 'SCI', 'ANTI', 'ANABIO', 'VODKA'].map((k) => k + ':A1')],
         armyKits: ['A1', 'A2']
       },
@@ -37,7 +38,7 @@ try {
       result: 'Так'
     })
   )
-  execFileSync(process.execPath, ['pack.mjs', dir, process.argv[2] ?? '.local/Phase-B.mars'])
+  execFileSync(process.execPath, ['pack.mjs', dir, process.argv[2] ?? '.local/Phase-C.mars'])
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }

@@ -1,3 +1,4 @@
+import {accounts} from './operations.ts'
 export type EventTime = { minute: number; seconds: number }
 export const defaultThresholds = [-72, -55, -42, -72, -60, -48, -65]
 export function timing() {
@@ -71,7 +72,7 @@ export function initialField(id: string, profile: Profile, now: number) {
     version: 1,
     ...supplies(),
     ...equipment(),
-    ...timing(),
+    ...timing(),...accounts(),
     id,
     profile,
     at: now,
@@ -103,3 +104,4 @@ export function remaining(s: FieldState) {
 export function log(s: FieldState, message: string) {
   s.history = [s.time + ' с · ' + message, ...s.history].slice(0, 100)
 }
+export type Update = (change: (s: FieldState) => void, after?: () => void) => void

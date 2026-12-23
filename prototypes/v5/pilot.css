@@ -40,3 +40,9 @@ body.sectorDead #phone :is(nav,#pilotStrip){display:none!important}
 #pilotPanel .practice fieldset{min-inline-size:0;margin:8px 0;padding:8px;border:1px solid currentColor}
 #pilotPanel .practice :is(input,select){box-sizing:border-box;max-width:100%;min-width:0}
 #pilotPanel .practice label{display:block;margin:8px 0}
+#pilotPanel :is([data-view=wallet],[data-view=journal],[data-view=quest]) :is(summary,label){display:block;padding:12px 0;min-height:44px;overflow-wrap:anywhere}
+#pilotPanel :is([data-view=wallet],[data-view=journal],[data-view=quest]) summary{color:var(--accent);cursor:pointer;border-bottom:1px solid #8885}
+#pilotPanel .pilotPage :is(p,h1,h2){overflow-wrap:anywhere}
+#pilotPanel dialog.walletSheet{inset:auto 0 0;margin:auto;padding:0;border:0;border-top:1px solid var(--accent);width:100%;max-width:520px;max-height:85dvh;overflow:auto;color:inherit;background:#181715}
+#pilotPanel dialog.walletSheet::backdrop{background:#0009}
+#pilotPanel .walletSheet>section{display:block;padding:0 14px calc(14px + env(safe-area-inset-bottom))}

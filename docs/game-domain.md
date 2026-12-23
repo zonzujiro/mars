@@ -169,3 +169,7 @@ Additional checks for alternate paths
 - [Pilot proposal](android-pilot.md) covers retention, offline constraints and backup alternatives. [Space reveal guidance](https://chatgpt.com/space/page_1fab3ee91a288191bd741df572b28473) governs what players may learn. Maintain uncertainty until authorized story reveals.
 - The HTML demo uses a single scan flag, label associations, and locally simulated approvals. Its simulated sharing flow explores a future option. The proposed records replace those shortcuts in a future implementation. The example above is an acceptance specification, not a passed device test.
 - The existing website serves editorial content through `/api/content`. Public encyclopedia rows and private progress have different audiences. Confirm existing event identifiers and ownership before designing the CRM adapter. No new backend, package encoding or storage technology is selected here.
+
+### Edition 2 · offline operations
+
+The event ID scopes signed M5 operations. A PAY debits when issued. Each recipient commits the effect and operation ID together. Offline devices cannot enforce global uniqueness, attest a payer balance or learn remote revocations immediately. Target codes wherever possible. Live organizer operations require the event authority in the signed manifest and a separately provisioned Ed25519 signer. Training grants have no live authority. Journal NOTE evidence and ordered QSTEP visits remain distinct. HAND requests trader review and QRWD closes the mission.

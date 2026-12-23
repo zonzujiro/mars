@@ -1,0 +1,75 @@
+export type Operation = {
+  kind: string
+  to?: string
+  amount?: number
+  item?: string
+  shop?: string
+  team?: number
+  key?: string
+  dur?: number
+  discount?: number
+  stamp?: number
+}
+export type Envelope = Operation & { event: string; op: string; from: string; issuer: string; proof?: string }
+export const accounts = () => ({
+  pins: [] as { name: string; x: number; y: number; type: string }[],
+  tracked: '',
+  steps: {} as Record<string, number>,
+  read: [] as string[],
+  heard: [] as string[],
+  publicKey: '',
+  given: 0,
+  ledger: [] as { amount: number; time: number; label: string }[],
+  lastCode: '',
+  outbox: [] as string[],
+  leader: '',
+  trader: '',
+  faction: 0,
+  repairs: 0,
+  granted: {} as Record<string, number>,
+  rolesAt: 0
+})
+export const validAmount = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) > 0
+export const prefix = 'M5.'
+export const encode = (bytes: ArrayBuffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replace(/=+$/, '')
+export const decode = (v: string) =>
+  Uint8Array.from(atob(v.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))
+export async function keys() {
+  const pair = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, [
+    'sign',
+    'verify'
+  ])) as CryptoKeyPair
+  return {
+    publicKey: encode(await crypto.subtle.exportKey('raw', pair.publicKey)),
+    secret: encode(await crypto.subtle.exportKey('pkcs8', pair.privateKey))
+  }
+}
+export async function seal(body: Envelope, secret: string) {
+  const key = await crypto.subtle.importKey('pkcs8', decode(secret), 'Ed25519', false, ['sign'])
+  const bytes = new TextEncoder().encode(JSON.stringify(body))
+  return prefix + encode(bytes.buffer) + '.' + encode(await crypto.subtle.sign('Ed25519', key, bytes))
+}
+export async function verify(raw: string, event: string): Promise<Envelope | null> {
+  try {
+    if (raw.length > 4000 || !raw.startsWith(prefix)) return null
+    const [, payload, signature, ...extra] = raw.split('.')
+    const bytes = decode(payload),
+      b = JSON.parse(new TextDecoder().decode(bytes))
+    if (
+      extra.length ||
+      b.event !== event ||
+      typeof b.kind !== 'string' ||
+      typeof b.issuer !== 'string' ||
+      ![b.op, b.from, b.to ?? 'open'].every((v) => typeof v === 'string' && /^[a-zA-Z0-9-]{1,96}$/.test(v))
+    )
+      return null
+    const key = await crypto.subtle.importKey('raw', decode(b.issuer), 'Ed25519', false, ['verify'])
+    return (await crypto.subtle.verify('Ed25519', key, decode(signature), bytes)) ? b : null
+  } catch {
+    return null
+  }
+}
