@@ -3,14 +3,13 @@ const { chromium } = require('playwright')
 const fs = require('node:fs')
 const assert = require('node:assert/strict')
 const html = fs.readFileSync(process.argv[2], 'utf8')
-assert.equal(
-  require('crypto')
-    .createHash('sha1')
-    .update('blob ' + Buffer.byteLength(html) + '\0')
-    .update(html)
-    .digest('hex'),
-  '391bd1d2f50571c92efa95d07dd7298868884e6c'
-)
+const blob = require('crypto')
+  .createHash('sha1')
+  .update('blob ' + Buffer.byteLength(html) + '\0')
+  .update(html)
+  .digest('hex')
+const phaseB = blob === '9f9b8211edfbd48ae978cbb32b41fc88419ae016'
+assert.ok(phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c')
 ;(async () => {
   const browser = await chromium.launch()
   try {
@@ -26,7 +25,7 @@ assert.equal(
           contentType: 'text/html',
           body: html.replace(
             'draw();\n\n// офлайн',
-            'draw();window.ref={state:()=>S,step,useCode,mk,traderScan,draw,showRes};\n// офлайн'
+            'draw();window.ref={state:()=>S,step,useCode,mk,traderScan,draw,showRes,sensApply,repairCost,emiPhase};\n// офлайн'
           )
         })
       if (path === '/pack/manifest.json')
@@ -72,6 +71,50 @@ assert.equal(
       rows.push(row())
       return [rows, s.quests.Q1.step, s.prof.cs]
     })
+    if (phaseB) {
+      const trace = await page.evaluate(() => {
+        const { state, step, useCode, mk, sensApply, repairCost, emiPhase } = window.ref
+        const s = state()
+        s.cfg = null
+        s.rad = 0
+        s.hp = 100
+        s.ach = {}
+        s.place = 'clear'
+        const consume = (k) => useCode(mk(k, 'X'))
+        const refused = !!consume('ANABIO').e
+        consume('MED50')
+        const replay = !!consume('MED50').e
+        useCode(mk('SUIT', 'SCI-X'))
+        s.emiStart = s.t
+        for (let n = 0; n < 29; n++) step()
+        const hidden = emiPhase() === null
+        step()
+        const warning = emiPhase().w
+        for (let n = 0; n < 300; n++) step()
+        const dose = s.rad,
+          dur = s.suit.dur
+        consume('ANABIO')
+        step()
+        s.sensOff = -17
+        sensApply(['A', '1', '1', '-59'])
+        const first = s.place
+        sensApply(['A', '1', '1', '-59'])
+        return [refused, replay, hidden, warning, dose, dur, s.rad, repairCost('STALK', 50), first, s.place]
+      })
+      console.log('Phase B', trace)
+      assert.deepEqual(trace, [
+        true,
+        true,
+        true,
+        300,
+        (100 / 60) * 0.7,
+        99.875,
+        (100 / 60) * 0.7,
+        1050,
+        'anomMid',
+        'anomNear'
+      ])
+    }
     console.log(result)
     assert.deepEqual(result, [
       [

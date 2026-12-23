@@ -6,16 +6,28 @@ import { settleInvoice } from '../simulation/wallet.js'
 import { details } from '../views/history.js'
 import { qr } from './codes.js'
 
+const instructions = {
+  find: 'Скануйте запис і відкрийте його в журналі.',
+  trade: 'Натисніть «До товарів» і виставте рахунок покупцю.',
+  join: 'Скануйте запрошення й підтвердьте вступ.',
+  zone: 'Увійдіть у зону та перевірте, як зміниться доза.'
+}
+
 export function flowMenu(ctx) {
-  ctx.ports.browser.actionSheet(
-    title('Інтерактивні сценарії') +
-      (ctx.ports.pilot ? '' : '<a class="row" href="/guide/">Покроковий огляд ›</a>') +
-      tag('Окреме демо · стан гри не зміниться') +
-      list(
-        Object.entries(scenarios),
-        ([k, t]) => '<a class="flowLink" href="?flow=' + k + '">' + t + '<span>›</span></a>'
-      )
-  )
+  if (ctx.ports.pilot) return
+  const menu = document.createElement('dialog')
+  menu.className = 'scenarioPicker'
+  menu.setAttribute('aria-labelledby', 'scenarioTitle')
+  menu.innerHTML =
+    '<form method="dialog"><button>Закрити</button></form>' +
+    '<h2 id="scenarioTitle">Демо-сценарії</h2>' +
+    '<p>Виберіть дію для тренування. Прогрес гри не зміниться.</p>' +
+    list(Object.entries(scenarios), ([key, name]) =>
+      '<a class="flowLink" href="?flow=' + key + '"><strong>' + name + '</strong>' + instructions[key] + '</a>'
+    )
+  document.body.append(menu)
+  menu.addEventListener('close', () => menu.remove(), { once: true })
+  menu.showModal()
 }
 
 export function sceneCode(ctx, bill) {

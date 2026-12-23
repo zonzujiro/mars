@@ -1,6 +1,7 @@
+import { simulationStatus } from '../views/pages.js'
 import { health } from '../simulation/health.js'
 import { deathStage, left, signal, alertsView } from '../views/field.js'
-import { title, esc, b, clock } from '../views/controls.js'
+import { title, esc, b } from '../views/controls.js'
 import { vitals } from '../views/character.js'
 import { draw } from './navigation.js'
 import { save } from './records.js'
@@ -39,6 +40,14 @@ export function situation(ctx) {
   )
 }
 
+function refreshSimulator(ctx) {
+  const html = simulationStatus(ctx.state.p)
+  for (const root of [ctx.ports.$('#sim'), ctx.ports.screen]) {
+    const status = root.querySelector('.simReadings')
+    if (status) status.innerHTML = html
+  }
+}
+
 export function advanceClock(ctx, seconds) {
   const wasDead = ctx.state.p.dead,
     stage = wasDead && deathStage(ctx.model()),
@@ -54,7 +63,7 @@ export function advanceClock(ctx, seconds) {
   if (ctx.state.p.dead && stage === deathStage(ctx.model())) {
     updateRevival(ctx)
     save(ctx)
-    ctx.ports.$('#sim small').textContent = 'СЕКТОР 07 / ' + clock(ctx.state.p.clock)
+    refreshSimulator(ctx)
     return
   }
   if (ctx.state.p.dead || before !== ctx.state.p.log.length || prior !== signal(ctx.model())) {
@@ -78,5 +87,5 @@ export function advanceClock(ctx, seconds) {
       save(ctx)
     }
   } else if (ctx.state.p.clock % 10 === 0) save(ctx)
-  ctx.ports.$('#sim small').textContent = 'СЕКТОР 07 / ' + clock(ctx.state.p.clock)
+  refreshSimulator(ctx)
 }

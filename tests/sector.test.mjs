@@ -15,7 +15,10 @@ test('field installation, competing registration, profile, reload and finish', a
   t.after(() => browser.close())
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const { key, pack } = publisher(t)
-  const file = pack({ edition: 2, field: { version: 1, training: true, armyKits: ['KIT-01'] } })
+  const file = pack({
+    edition: 2,
+    field: { version: 1, training: true, armyKits: ['KIT-01'], stock: ['SUIT:SCI-A', 'MED50:A'] }
+  })
   await context.route('**/pack-key.json*', (r) =>
     r.fulfill({ contentType: 'application/javascript', body: 'export default ' + key })
   )
@@ -59,6 +62,79 @@ test('field installation, competing registration, profile, reload and finish', a
   page.on('pageerror', (e) => console.log(e.message))
   await home()
   await shot('field390')
+  await f.locator('nav [data-do="go:Сканер"]').click()
+  await f.getByLabel('Код', { exact: true }).fill('MARS:T1:SUIT:SCI-A')
+  await hit('Ввести')
+  await f.getByText(/Вдягнуто · Науковий костюм/).waitFor()
+  await f.getByLabel('Код', { exact: true }).fill('MAP')
+  await hit('Ввести')
+  await f.getByText(/Новий запис/).waitFor()
+  assert.ok((await state()).receivedFirst)
+  await hit('Модулі')
+  await f.locator('article [data-do="pilot:detector"]').click()
+  await hit('Підключити датчик')
+  await f.getByText(/перевірте Bluetooth/).waitFor()
+  await shot('detector')
+  // Exercise the real Capacitor Web Bluetooth transport against a synthetic GATT service.
+  await page.evaluate(() => {
+    const peripheral = Object.assign(new EventTarget(), { id: 'fixture', name: 'MARS-TEST' })
+    const data = (x) => new DataView(new TextEncoder().encode(x).buffer)
+    const status = Object.assign(new EventTarget(), {
+      startNotifications() {},
+      stopNotifications() {},
+      readValue: () => data('R|1|2|-57')
+    })
+    window.commands = []
+    peripheral.gatt = {
+      connect() {
+        this.connected = true
+        return this
+      },
+      disconnect() {
+        this.connected = false
+      },
+      getPrimaryService(uuid) {
+        const service = {
+          device: peripheral,
+          uuid,
+          getCharacteristic(id) {
+            if (id.includes('-0002-')) return Object.assign(status, { uuid: id, service })
+            return {
+              writeValueWithResponse(v) {
+                window.commands.push(new TextDecoder().decode(v))
+              }
+            }
+          }
+        }
+        return service
+      }
+    }
+    Object.defineProperty(navigator, 'bluetooth', {
+      value: { getAvailability: () => true, requestDevice: () => peripheral, getDevices: () => [peripheral] }
+    })
+    window.transmit = (value) => {
+      status.value = data(value)
+      status.dispatchEvent(new Event('characteristicvaluechanged'))
+    }
+  })
+  await hit('Підключити датчик')
+  await f.getByText(/налаштування передано/).waitFor()
+  await f.getByText(/Радіація · центр/).waitFor()
+  assert.deepEqual(await page.evaluate(() => window.commands.slice(0, 2)), [
+    'C|-89|-72|-59|-89|-77|-65|-82',
+    'E|'
+  ])
+  await page.evaluate(() => window.transmit('B|5|1|-82'))
+  await f.getByText(/МСОП · -82/).waitFor()
+  await shot('connected')
+  await hit('Відключити')
+  await f.getByText('Не підключено', { exact: true }).waitFor()
+  await hit('Модулі')
+  await hit('Спорядження')
+  await f.getByText('Викид · 30%').waitFor()
+  await f.getByText('Костюми в торговців').click()
+  await f.getByText('Екзоскелет · 15000 ₴').waitFor()
+  await shot('gear')
   await hit('Модулі')
   await f.locator('[data-do="go:Профіль"]:visible').first().click()
   await hit('Редагувати профіль')
@@ -98,12 +174,19 @@ test('field installation, competing registration, profile, reload and finish', a
   await home()
   await hit('Симуляція')
   assert.equal((await state()).field.hp, 30)
-  await f.locator('.practice summary').click()
+  await f
+    .locator('.practice summary')
+    .filter({ hasText: /^Тренування/ })
+    .click()
+  await f.getByLabel('Швидкість', { exact: true }).selectOption('1')
   const zone = f.getByLabel('Зона', { exact: true })
   await zone.selectOption('contact')
   await hit('+0:01')
   await f.locator('[data-view=recovery]').waitFor()
-  await f.locator('.practice summary').click()
+  await f
+    .locator('.practice summary')
+    .filter({ hasText: /^Тренування/ })
+    .click()
   await zone.selectOption('base7')
   await hit('+1:30')
   await f.getByText('Відродження', { exact: true }).waitFor()
@@ -113,7 +196,10 @@ test('field installation, competing registration, profile, reload and finish', a
   await home()
   await hit('Симуляція')
   assert.equal((await state()).field.hp, 100)
-  await f.locator('.practice summary').click()
+  await f
+    .locator('.practice summary')
+    .filter({ hasText: /^Тренування/ })
+    .click()
   await hit('Оголосити викид')
   await hit('+1:00')
   await page.setViewportSize({ width: 740, height: 360 })
@@ -130,14 +216,24 @@ test('field installation, competing registration, profile, reload and finish', a
   for (let j = 1; j < 7; j++) await hit('+1:00')
   await f.getByText('Ви зомбовані').waitFor()
   await shot('zombie')
-  await f.locator('.practice summary').click()
+  await f
+    .locator('.practice summary')
+    .filter({ hasText: /^Тренування/ })
+    .click()
   await zone.selectOption('base7')
   await hit('+0:01')
   await f.getByText('Відродження', { exact: true }).waitFor()
   await hit('+15:00')
   await home()
   await hit('Симуляція')
-  await hit('Журнал')
+  await f.getByText('Майстер гри · локальні налаштування').click()
+  await hit('Додати викид')
+  await shot('schedule')
+  await hit('Видалити')
+  await hit('Зберегти на КПК')
+  await f.getByText(/не опубліковано/).waitFor()
+  assert.deepEqual((await state()).field.schedule, [])
+  await f.locator('[data-do="pilot:journal"]').click()
   await hit('Завершити гру')
   await hit('Підтвердити завершення')
   await page.locator('[data-view=gate]').waitFor()

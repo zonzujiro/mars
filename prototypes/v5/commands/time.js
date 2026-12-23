@@ -30,7 +30,7 @@ export function onAnnounce(ctx) {
 
 export function onStorm(ctx) {
   applyHealth(ctx, 'startStorm')
-  ctx.patch({ page: 'Стан' })
+  if (ctx.state.page !== 'Симуляція') ctx.patch({ page: 'Стан' })
   return draw(ctx)
 }
 
@@ -42,7 +42,7 @@ export function onReward(ctx) {
 export function onRad(ctx) {
   applyHealth(ctx, 'place', 'Радіація')
   applyHealth(ctx, 'radiate')
-  ctx.patch({ page: 'Стан' })
+  if (ctx.state.page !== 'Симуляція') ctx.patch({ page: 'Стан' })
   return draw(ctx)
 }
 

@@ -81,3 +81,9 @@ The installer verifies with the bundled public key before accepting content. A v
 5. A cancelled session closes the peer and cancels pending callbacks. A failed transfer requires a new pairing or file import. There is no persisted resume offset. Keep both devices awake.
 
 The WebRTC path transfers the package only. Journal QR codes are independent material identifiers. A standalone sender created by `sender.mjs` embeds the complete package in HTML and must be kept private.
+
+## Edition 2 survival
+
+The signed field configuration accepts optional stock, schedule and thresholds. Stock entries are KIND:SERIAL or SUIT:TYPE-SERIAL, optionally followed by :PLAYER-ID, in uppercase. Prefix with MARS:EVENT: to scan. Existing armyKits remain valid. Replay protection is local per saved player. Package contents are readable, so stock membership cannot prove physical possession or enforce global one-use. Map and audio markers are repeatable and feed opened materials. ID cards and repair requests do not authorize payments.
+
+An absent schedule runs simulated time at 10× by default. An array, including an empty one, runs at 1× from local midnight. Each row has minute (0–1439) and seconds (positive whole minutes). Seven thresholds in dBm cover three anomaly levels, three radiation levels and base/shelter. The wearable offset defaults to −17 dB. Local configuration changes are never published. The remembered peripheral identifier stays on this device outside the event archive.

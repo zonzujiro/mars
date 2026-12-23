@@ -87,7 +87,7 @@ Apply the tactical palette inside every screen and sheet. Keep outlined symbols,
 
 ## Interactive rehearsals
 
-Launch Сценарії гри from the demo workshop. Each URL starts synthetic actors in memory with a separate game ID. Retry with Спочатку. The shop starts with a stock item, an editable title and price and, for secrets, a separate text field. The linked path simulates receipt delivery in one browser. The disconnected path presents the receipt to the seller scanner. A payment is credited once against an outstanding invoice. QR-only payloads are readable outside the UI. Use fictional data.
+Launch Демо-сценарії from the browser workshop. Keep the chooser outside the PDA glass and state the first action for each scenario. The installed application must ignore playground scenario URLs and omit this launcher, including during rehearsal. Each URL starts synthetic actors in memory with a separate game ID. Retry with Спочатку. The shop starts with a stock item, an editable title and price and, for secrets, a separate text field. The linked path simulates receipt delivery in one browser. The disconnected path presents the receipt to the seller scanner. A payment is credited once against an outstanding invoice. QR-only payloads are readable outside the UI. Use fictional data.
 
 Discovery opens a sheet with a journal destination and only an earned step update. Joining requires confirmation before the faction transition. Keep the casing tied to the selected faction. Use reduced-motion preferences. The radiation sequence starts at 45% and uses the simulator clock and existing damage rules.
 
@@ -161,3 +161,11 @@ After permanent retirement keep the journal and finish action available. Block i
 ## Phase A in PDA v5
 
 Edition 2 uses the same v5 instrument, map, dock, module navigation, layout editor, confirmation sheet and tactical mode as the pilot. Use existing panel surfaces for profile, training, scanner and journal. Recovery takes priority over navigation until rescue or revival. KPK defines gameplay outcomes and timing. Keep presentation and interactions consistent with v5.
+
+## Phase B in PDA v5
+
+Keep the normal dock, tactical map and confirmation sheets. Open the detector from Modules or the status readout. Use the existing scanner for manual and camera input. Show medicine results, reserve and timer there. Recovery keeps the rescue action and allows detector access without unlocking ordinary navigation. Equipment presents durability, protection by hazard, repair request and history. The compact protection reading shows anomaly resistance. Use the simulation panel for training controls and local schedule edits. While connected, hide simulated zone and speed changes but keep local settings available on training packages.
+
+## Simulator controls
+
+The v5 workshop simulator shows its own clock, health, dose, balance, zone, battery and alerts. A single mobile action returns to the PDA by default. Залишати відкритим keeps the panel available for repeated changes. До КПК exits the panel. Dialogs and navigation open on the PDA. Show recovery actions when dead and reset scroll at death and revival. The embedded rehearsal clock advances in its visible panel. Keep rehearsal effects separate from player progress.

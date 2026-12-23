@@ -37,3 +37,6 @@ body.sectorDead #phone :is(nav,#pilotStrip){display:none!important}
 #pilotPanel .portraits img{width:100%}
 #pilotPanel .portraits [aria-pressed=true]{outline:2px solid var(--accent)}
 #pilotPanel .recovery strong{font-size:36px;color:var(--accent)}
+#pilotPanel .practice fieldset{min-inline-size:0;margin:8px 0;padding:8px;border:1px solid currentColor}
+#pilotPanel .practice :is(input,select){box-sizing:border-box;max-width:100%;min-width:0}
+#pilotPanel .practice label{display:block;margin:8px 0}

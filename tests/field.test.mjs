@@ -119,6 +119,7 @@ test('base healing and hazards, no entry hit, gap above 5s skips damage', () => 
   advance(s, 3, 180)
   assert.equal(Math.round(s.hp), 55)
   s.zone = 'contact'
+  s.schedule=[];s.day=new Date(0).setHours(0,0,0,0);s.time=-s.day/1000
   elapsed(s, 3, 6000)
   assert.equal(s.dead, '')
   elapsed(s, 3, 7000)

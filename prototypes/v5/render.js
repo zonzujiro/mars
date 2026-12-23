@@ -120,7 +120,7 @@ export function renderFrame(ctx, ports) {
     $('#bar').innerHTML =
       identity +
       route +
-      b('go:Персонаж', (pilot ? 'Демо · ' : '') + readback, 'link') +
+      b(pilot?.sector&&compact?'pilot:detector':'go:Персонаж', (pilot && !pilot.sector ? 'Демо · ' : '') + readback, 'link') +
       b('die', 'Мене вбили', 'die') +
       tag(clock(p.clock).slice(0, 5))
     const old = screen.querySelector('.viewport')
@@ -184,8 +184,8 @@ export function renderFrame(ctx, ports) {
       screen.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 560 })
     device.classList.toggle('down', down)
     $('#labTools').innerHTML =
-      '<a class="row" href="/guide/">Покроковий огляд ›</a>' +
-      b('flows', 'Сценарії гри ›', 'row') +
+      (pilot ? '' : '<a class="row" href="/guide/">Покроковий огляд ›</a>' +
+        b('flows', 'Демо-сценарії ›', 'row')) +
       b('new', '+ Ініціалізація', 'primary') +
       title('Вигляд фракції') +
       grid(list(teams, (t) => b('team:' + t, symTeam(ctx, t) + teamName(ctx, t), p.team === t ? 'on' : ''))) +
@@ -194,7 +194,11 @@ export function renderFrame(ctx, ports) {
       list(roles, (n, i) => b('role:' + i, n, role === i ? 'on row' : 'row')) +
       '<p>Проведіть по картці для звороту, по нижній панелі — для зміни екрана. Утримуйте віджет для налаштувань.</p>' +
       b('reset', 'Відновити приклад', 'row')
-    $('#sim').innerHTML = controls
+    const simulator = $('#sim')
+    simulator.innerHTML = controls
+    simulator.querySelector('.simPin').setAttribute('aria-pressed', String(document.body.classList.contains('simPinned')))
+    if (simulator.dataset.down !== String(down)) simulator.scrollTop = 0
+    simulator.dataset.down = String(down)
     sceneControls()
     if (down) updateRevival()
   }

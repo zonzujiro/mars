@@ -82,7 +82,7 @@ export function pointChart(ctx, point) {
     '</span>'
   )
 }
-export const sensorLabel = (ctx) =>
+export const sensorLabel = (ctx) => ctx.p.fieldZone ? (ctx.p.sensor?"Датчик · підключено":"Без датчика") :
   ctx.p.offline
     ? 'Датчик · офлайн'
     : ctx.p.sensor || ctx.demoScanner()
@@ -142,7 +142,7 @@ export function readout(ctx, k, size) {
         '<small class="fieldSensor">' +
         sensorLabel(ctx) +
         '</small>' +
-        (!ctx.p.offline && ctx.p.suit
+        (ctx.p.gearName ? tag(ctx.p.gearName) : !ctx.p.offline && ctx.p.suit
           ? '<small class="equippedLabel">Комбінезон</small>'
           : tag(ctx.p.offline ? 'Останні дані · ' + clock(ctx.p.offline) : 'Без костюма'))
       rear = latestImpacts(ctx)
@@ -184,7 +184,7 @@ export function readout(ctx, k, size) {
       iconName = 'dose'
       other = 'Доза'
       const active = ctx.p.zone === 'Радіація'
-      front = ctx.p.offline
+      front = ctx.p.fieldZone ? values(radiationRate(ctx),ctx.p.active?'Викид':ctx.p.zone||'Фон ділянки') : ctx.p.offline
         ? values('Немає даних', 'Датчик поза зв’язком')
         : ctx.p.active && !protectedZone(ctx)
           ? values('+50% / хв', 'Викид') + (active ? tag('Радіація +5% / 3 хв') : '')
@@ -370,7 +370,7 @@ export function statusCard(ctx) {
     statBar('Доза', ctx.p.last?.rad ?? ctx.p.rad) +
     '</span>'
   const summary = latestImpacts(ctx)
-  const suit = ctx.p.suit ? 'Комбінезон · ' + ctx.p.suit + '%' : 'Без костюма'
+  const suit = ctx.p.gearName || (ctx.p.suit ? 'Комбінезон · ' + ctx.p.suit + '%' : 'Без костюма')
   return tile(
     ctx,
     'hp',

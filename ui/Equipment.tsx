@@ -1,0 +1,47 @@
+import { traderSuits, suits, repair, protection } from '../domain/equipment'
+import type { FieldState } from '../domain/field'
+import { Code } from '../transfer'
+export function Equipment({ state: s, event }: { state: FieldState; event: string }) {
+  const p = protection(s),
+    quote = repair(s)
+  return (
+    <>
+      <h1>Спорядження</h1>
+      <h2>{s.suit ? suits[s.suit.kind].name : 'Без костюма'}</h2>
+      {s.suit && (
+        <p>
+          Міцність · {s.suit.dur.toFixed(1)}% {s.suit.dur === 0 && '· Наступне пошкодження знищить костюм'}
+        </p>
+      )}
+      <p>Аномалії · {Math.round(p.anomaly)}%</p>
+      <p>Радіація · {Math.round(p.radiation)}%</p>
+      <p>Викид · {Math.round(p.emission)}%</p>
+      {quote && (
+        <details>
+          <summary>Ремонт · {quote.cost} ₴</summary>
+          <p>Покажіть торговцю</p>
+          <Code value={['MARS', event, 'REPR', s.id, quote.kind, quote.dur, quote.discount].join(':')} />
+        </details>
+      )}
+      <details>
+        <summary>Костюми в торговців</summary>
+        {Object.entries(traderSuits).map(([trader, keys]) => (
+          <section key={trader}>
+            <h3>{trader}</h3>
+            {keys.map((k) => (
+              <p key={k}>
+                {suits[k].name} · {suits[k].price} ₴
+              </p>
+            ))}
+          </section>
+        ))}
+      </details>
+      <details>
+        <summary>Історія спорядження</summary>
+        {s.gearHistory.map((line, i) => (
+          <p key={i}>{line}</p>
+        ))}
+      </details>
+    </>
+  )
+}

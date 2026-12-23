@@ -1,4 +1,4 @@
-import { clock } from './controls.js'
+import { clock, money } from './controls.js'
 import { envTools } from './field.js'
 import { leader, organizer } from './organization.js'
 import { b, bell, esc, grid, list, picture, sym, symTeam, tag, teamName, title } from './controls.js'
@@ -40,6 +40,7 @@ function launcher(ctx) {
         '</strong></span>›',
       'profileLaunch'
     ) +
+    (pilot?.sector ? b('pilot:detector', 'Датчик · '+(p.sensor?'підключено':'підключити')+' ›', 'row') : '') +
     tools +
     '<div class="apps">' +
     list(
@@ -58,7 +59,6 @@ export function pageHTML(ctx, simulationControls) {
       return (
         title('Тестові дані') +
         tag('Гаманець, датчик, ролі та події не змінюють прогрес гри.') +
-        b('flows', 'Сценарії гри ›', 'row') +
         grid(
           b('demoScan', 'Сканер симуляції') +
             b('demoDocs', 'Журнал симуляції') +
@@ -115,12 +115,33 @@ export function pageHTML(ctx, simulationControls) {
       return organizer(ctx)
   }
 }
+export function simulationStatus(p) {
+  const status = [
+    p.dead ? 'Загибель · ' + (p.zone || 'поза базою') : p.zone || 'Чисто',
+    p.dead && p.search && 'Очікування ' + p.search + ' с',
+    p.wound && 'Поранення ' + p.wound + ' с',
+    p.storm && 'До викиду ' + p.storm + ' с',
+    p.active && 'Викид ' + p.active + ' с',
+    p.offline ? 'Без зв’язку' : 'Заряд ' + (p.battery ?? 92) + '%'
+  ].filter(Boolean)
+  return tag('СЕКТОР 07　/　' + clock(p.clock)) +
+    '<div>Здоров’я ' + Math.round(p.hp) + '% · Доза ' + Math.round(p.rad) + '% · ' + money(p.cash) +
+    '</div><div>' + esc(status.join(' · ')) + '</div>'
+}
+
 export function simulationControls(ctx) {
   const { p, running, demoScanner } = ctx
   const down = !!p.dead && !p.closed
+  const header = '<div class="simHeader">' + b('closeSimulator','До КПК','simReturn') +
+    '<div class="simReadings">' + simulationStatus(p) + '</div></div>' + title('Симулятор') + b('pinSimulator','Залишати відкритим','simPin row')
+  if (p.closed || p.ended || !p.started) {
+    return header + (p.ended && p.draft && demoScanner() ? b('demoActivate', 'Демо · активувати персонажа', 'row') : '') +
+      (p.ended ? b('new','Створити персонажа','row') :
+      p.closed ? b('resume','Наступна гра','row') : b('begin','Почати гру','row')) +
+      b('reset','Відновити приклад','row')
+  }
   return (
-    tag('СЕКТОР 07　/　' + clock(p.clock)) +
-    title('Симулятор') +
+    header +
     (down ? b('jump', p.search ? 'Пропустити очікування' : '+30 с', 'row') : '') +
     grid(
       list(
@@ -137,14 +158,13 @@ export function simulationControls(ctx) {
           ['bonus', 'Бонуси'],
           ['samples', 'Скан QR'],
           ['expelled', 'Виключення']
-        ],
-        ([k, n]) => b(k, n)
+        ].filter(([k]) => !down || ['run','tick','safe'].includes(k)),
+        ([k, n]) => b(k, n, (k === 'run' && running) || (k === 'storm' && (p.active || p.storm)) ? 'on' : '')
       )
     ) +
     envTools(ctx) +
-    title('Перевірити') +
-    grid(list(['Гаманець', 'Персонаж', 'Хронологія', 'Спорядження'], (t) => b('go:' + t, t))) +
-    (p.ended && p.draft && demoScanner() ? b('demoActivate', 'Демо · активувати персонажа', 'row') : '') +
+    (down ? '' : title('Перевірити') +
+    grid(list(['Гаманець', 'Персонаж', 'Хронологія', 'Спорядження'], (t) => b('go:' + t, t)))) +
     '<p>Тестові дані. Платежі, повноваження й датчик змодельовані. Дані лишаються на пристрої.</p>'
   )
 }

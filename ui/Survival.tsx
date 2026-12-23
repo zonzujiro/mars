@@ -1,3 +1,6 @@
+import { medicine } from '../domain/items'
+import { trigger } from '../domain/emissions'
+import { equip, suits, type Suit } from '../domain/equipment'
 import { useState } from 'react'
 import { Code } from '../transfer'
 import { Scanner } from '../scanner'
@@ -8,6 +11,29 @@ export function Training({ state, team, update }: { state: FieldState; team: num
   return (
     <details className="practice">
       <summary>Тренування · {zoneLabels[state.zone]}</summary>
+      {state.schedule === null ? (
+        <label>
+          Швидкість
+          <select
+            aria-label="Швидкість"
+            value={state.speed}
+            onChange={(e) => {
+              const v = Number(e.target.value)
+              update((s) => {
+                s.speed = v
+              })
+            }}
+          >
+            {[1, 10, 60].map((n) => (
+              <option value={n} key={n}>
+                {n}×
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <p>Місцевий час · 1×</p>
+      )}
       <label>
         Зона
         <select
@@ -28,19 +54,53 @@ export function Training({ state, team, update }: { state: FieldState; team: num
           ))}
         </select>
       </label>
-      <div className="jumps">
-        {[1, 60, 90, 900].map((n) => (
-          <button key={n} onClick={() => update((s) => advance(s, team, n))}>
-            +{clock(n)}
-          </button>
-        ))}
-      </div>
+      {!state.dead && (
+        <label>
+          Костюм
+          <select
+            value=""
+            onChange={(e) => {
+              const k = e.target.value as Suit
+              update((s) => equip(s, k))
+            }}
+          >
+            <option disabled value="">
+              Обрати костюм
+            </option>
+            {Object.entries(suits).map(([id, d]) => (
+              <option value={id} key={id}>
+                {d.name} · {d.price} ₴
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!state.dead && (
+        <button
+          onClick={() =>
+            update((d) => {
+              medicine(d, 'ANABIO', true)
+            })
+          }
+        >
+          Тест покупки · анабіотик ({state.reserve})
+        </button>
+      )}
+      {state.schedule === null && (
+        <div className="jumps">
+          {[1, 60, 90, 900].map((n) => (
+            <button key={n} onClick={() => update((s) => advance(s, team, n))}>
+              +{clock(n)}
+            </button>
+          ))}
+        </div>
+      )}
       {!state.dead && (
         <button
           disabled={state.storm > 0}
           onClick={() =>
             update((s) => {
-              s.storm = 930
+              trigger(s)
               s.safe = false
               log(s, 'Оголошено викид')
             })
@@ -114,6 +174,13 @@ export function Recovery({
             </ul>
           )}
         </>
+      )}
+      {!time && (
+        <details onToggle={(e) => show(e.currentTarget.open)}>
+          <summary>Сканувати запис</summary>
+          {scan && <Scanner read={read} />}
+          {notice && <p role="status">{notice}</p>}
+        </details>
       )}
       <details>
         <summary>Мій ID · {s.id}</summary>

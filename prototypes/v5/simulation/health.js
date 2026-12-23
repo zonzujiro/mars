@@ -2,7 +2,7 @@ import { record } from './events.js'
 
 export const base = ({ p, teams }) => teams.includes(p.base)
 export const eligible = (ctx) => base(ctx) && (ctx.p.team === 'free' || ctx.p.base === ctx.p.team)
-export const protectedZone = (ctx) => base(ctx) || !!(ctx.p.sensorRules && ctx.p.zone === 'Укриття')
+export const protectedZone = (ctx) => ctx.p.fieldZone ? ctx.p.safe || ctx.p.fieldZone.startsWith("base") || ctx.p.fieldZone==="shelter" : base(ctx) || !!(ctx.p.sensorRules && ctx.p.zone === 'Укриття')
 export const deathStage = (ctx) =>
   ctx.p.search > 0 || ctx.p.searching ? 'search' : eligible(ctx) ? 'revive' : 'travel'
 

@@ -5,8 +5,10 @@ import { factions, icon } from '../visuals.js'
 
 export function radiationRate(ctx) {
   if (ctx.p.fieldZone) {
-    const rates = {rad1:'+5% / 3 хв',rad2:'+5% / хв',rad3:'+10% / хв',core:'+25% / хв'}
-    return [ctx.p.active && !ctx.p.safe && '+100% / хв', rates[ctx.p.fieldZone]].filter(Boolean).join(' · ') || 'Без приросту'
+    const rates = {rad1:5/3,rad2:5,rad3:10,core:25}
+    const r=ctx.p.resistance
+    const rate=(rates[ctx.p.fieldZone]||0)*(1-r.radiation/100)+(ctx.p.active&&!protectedZone(ctx)?100*(1-r.emission/100):0)
+    return rate?'+'+Number(rate.toFixed(2))+'% / хв':'Без приросту'
   }
   return ctx.p.offline
     ? 'Немає зв’язку'
@@ -99,7 +101,7 @@ export function alertsView(ctx) {
     const when = (ctx.p.active ? 'Викид' : 'До викиду') + ' · ' + left(ctx.p.active || ctx.p.storm)
     const instruction = protectedZone(ctx)
       ? ctx.p.active
-        ? 'Залишайтеся в укритті'
+        ? ctx.p.fieldZone?'Ви захищені':'Залишайтеся в укритті'
         : 'Ви захищені'
       : ctx.p.sensorRules
         ? 'Прямуйте в укриття'
@@ -119,12 +121,12 @@ export function alertsView(ctx) {
   }
   const guidance =
     ctx.page === 'Стан' &&
-    ctx.p.zone === 'Радіація' &&
+    (ctx.p.zone === 'Радіація' || /^(rad|core)/.test(ctx.p.fieldZone)) &&
     !ctx.p.offline &&
     !ctx.p.wound &&
     !ctx.p.active &&
     !ctx.p.storm
-  if (ctx.tactical && guidance && signal(ctx) === 'Радіація') {
+  if (ctx.tactical && guidance && (ctx.p.fieldZone || signal(ctx) === 'Радіація')) {
     return b(
       'situation',
       icon('M12 3L2 21H22L12 3ZM12 9V14M12 17V18') +
@@ -143,7 +145,7 @@ export function alertsView(ctx) {
 export function envTools(ctx) {
   return (
     title('Середовище') +
-    b('rules', ctx.p.sensorRules ? 'Датчик · 5 + 10 хв' : 'Полігон · 2 хв', 'row') +
+    (ctx.p.dead ? '' : b('rules', ctx.p.sensorRules ? 'Датчик · 5 + 10 хв' : 'Полігон · 2 хв', 'row')) +
     grid(
       list(
         [
@@ -154,7 +156,7 @@ export function envTools(ctx) {
           ['monster', 'Монстр'],
           ['battery', battery(ctx) > 10 ? 'Заряд 10%' : 'Заряд 92%'],
           ['connect', ctx.p.offline ? 'З’єднати' : 'Роз’єднати']
-        ],
+        ].filter(([a]) => !ctx.p.dead || a === 'half'),
         ([a, t]) => b(a, t)
       )
     ) +
