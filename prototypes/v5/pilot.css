@@ -27,3 +27,13 @@ body.integrated main #phone{height:100%;max-width:520px;margin:auto;padding:0}
 #revivalControls button{min-height:44px;color:var(--accent)}
 .integrated.playing #revivalControls{display:none}
 .integrated:not(.playing):not(.simulating) section:has(#revivalControls:not([hidden])) #pilotStrip{display:none}
+.retiredPilot #pilotStrip :is([data-do="pilot:scan"],[data-do="pilot:quest"]){display:none!important}
+.retiredPilot.playing #pilotStrip [data-do="pilot:home"]{display:flex!important}
+body.sectorDead #phone :is(nav,#pilotStrip){display:none!important}
+#pilotPanel .practice summary{padding:14px 0}
+#pilotPanel .jumps{display:flex;gap:4px}
+#pilotPanel :is(select,textarea){width:100%;min-height:46px;font:inherit}
+#pilotPanel .portraits{display:flex;gap:4px}
+#pilotPanel .portraits img{width:100%}
+#pilotPanel .portraits [aria-pressed=true]{outline:2px solid var(--accent)}
+#pilotPanel .recovery strong{font-size:36px;color:var(--accent)}

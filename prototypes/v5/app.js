@@ -154,7 +154,13 @@ function mount() {
   })
   bindGestures({ read: store.read, screen, modal, $, dock, readModel, action, go, dismiss, demoScanner })
   function dispatch(operation, ...args) {
-    store.update((previous) => execute(previous, operation, args, ports))
+    store.update((previous) => {
+      const state=pilot?.snapshot
+      if(!state || !previous.p)return execute(previous,operation,args,ports)
+      const {dead,teamName,...values}=state
+      if(dead&&modal.open)modal.close()
+      return execute({...previous,running:false,p:{...previous.p,...values,teamName,dead:false}},operation,args,ports)
+    })
   }
   dispatch('init')
   pilot?.mount(draw, syncHistory, () => store.read().page)

@@ -1,8 +1,9 @@
+import {Sector} from './ui/Sector'
 import {Field} from './ui/Field'
 import {useCallback,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Library} from './games'
-import type {Game} from './packages/files'
+
 import '@fontsource-variable/oswald'
 import '@fontsource-variable/roboto-condensed'
 import {Instrument} from './ui/Instrument'
@@ -12,16 +13,16 @@ import {canReport} from './domain/pilot'
 import {usePilot,type Page} from './ui/usePilot'
 import * as Screens from './ui/screens'
 import {icon,icons,orders} from './ui/identity'
-function App(props:{game:Game|null,library:(offer?:string)=>void}){
+function App(props:Parameters<typeof usePilot>[0]){
   const [fallback,setFallback]=useState(false)
   const failField=useCallback(()=>setFallback(true),[])
   const pilot=usePilot(props)
   const {game,page,notice,run,team,phase,finished,view,share,go,open,intro,radio,photo,firstType,secondType}=pilot
   const task=orders[team]
   const received=(view==='radio'&&!phase)||(view==='post'&&phase<2)
-  const shareButton=(view==='radio'||view==='post')&&!finished&&<><button onClick={()=>{share(view);go('share')}}>Поділитися за QR</button>
+  const shareButton=!pilot.retired&&(view==='radio'||view==='post')&&!finished&&<><button onClick={()=>{share(view);go('share')}}>Поділитися за QR</button>
     {received&&<small>Від гравця · Для завдання зчитайте оригінальну мітку.</small>}</>
-  const report=game&&canReport(run)&&<button className="primary" onClick={()=>go('report')}>Скласти донесення</button>
+  const report=!pilot.retired&&game&&canReport(run)&&<button className="primary" onClick={()=>go('report')}>Скласти донесення</button>
   const art=<img className="fieldArt" src="/field/chronicle-4.jpeg" alt=""/>
   const item=(dest:Page,name:string,subtitle:string)=>
     <button className="item" onClick={()=>open(dest)}>
@@ -70,4 +71,4 @@ function App(props:{game:Game|null,library:(offer?:string)=>void}){
     {screen}
   </Instrument>
 }
-createRoot(document.getElementById('root')!).render(<Library>{(game,open)=><App key={game?.id??'P1'} game={game} library={open}/>}</Library>)
+createRoot(document.getElementById('root')!).render(<Library>{(game,open,identity,complete,offline)=>game?.edition===2?<Sector key={game.installation} game={game} library={open} identity={identity} complete={complete} offline={offline}/>:<App offline={offline} identity={identity} complete={complete} key={game?.id??'P1'} game={game} library={open}/>}</Library>)

@@ -1,42 +1,75 @@
-import {useEffect,useState} from 'react'
-import {Capacitor} from '@capacitor/core'
-import {isLink} from '../contracts/link'
+import {useState,useEffect} from 'react'
+import {saveProgress,type Identity} from '../packages/lifecycle'
 import type {Game} from '../packages/files'
-import {interact,submitReport,finishOrReset,type Evidence,type Run} from '../domain/pilot'
-import {openProgress} from '../infrastructure/progress'
+import {interact,submitReport,type Evidence,type Run} from '../domain/pilot'
+import {openedMaterials} from '../domain/archive'
+import {skins} from './identity'
+import {empty} from '../domain/pilot'
+import {openProgress,simulationKey} from '../infrastructure/progress'
 export type Page='home'|'quest'|'scan'|'tasks'|'journal'|'brief'|'radio'|'post'|'report'|'share'|'modules'|'finish'|'boot'|'device'
-const native=Capacitor.isNativePlatform()
-export function usePilot({game,library}:{game:Game|null,library:(offer?:string)=>void}){
+export function usePilot({game,library,identity,complete,offline}:{offline:string,identity?:Identity,complete:(run:Run)=>Promise<void>,game:Game|null,library:(offer?:string)=>void}){
   const code=game?.id??'P1'
   const [progress]=useState(()=>openProgress(code))
   const [run,setRun]=useState(progress.initial)
   const [answer,setAnswer]=useState('')
-  const [call,setCall]=useState('')
+  const [call,setCall]=useState(identity?.call??'')
+  const [bio,setBio]=useState(identity?.bio??'')
   const [page,show]=useState<Page>(run.team&&!run.finished?'home':'quest')
   const [back,returnTo]=useState<Page>('quest')
   const [notice,message]=useState(progress.unavailable?'Не вдалося прочитати прогрес. Перевірте сховище й перезавантажте КПК.':'')
-  const [offline,status]=useState(native?'APK · Офлайн':'Перевірка офлайн-доступу…')
   const {team,phase,finished}=run
   const [sharing,share]=useState<Evidence>('radio')
+  const [retired,block]=useState(false)
+  function syncCharacter(){
+    if(!run.team)return
+    try{
+      const data=JSON.parse(localStorage.getItem(simulationKey(code,run.session,false))??'null')
+      if(!data?.p)return
+      const {p,archive=[]}=data
+      block(!!p.ended)
+      if(p.ended){show('home');return}
+      if(archive.length>(run.generation??identity?.history?.length??0)){
+        block(true)
+        setAnswer('')
+        const next={...empty,call:p.name,bio:p.bio,team:skins.indexOf(p.team),session:run.session,generation:archive.length,past:openedMaterials(run)}
+        if(next.team>0)void save(next,'home').then(ok=>{if(ok)block(false)})
+      }
+    }catch{/* The field reports invalid saves and preserves the original bytes. */}
+  }
+  useEffect(syncCharacter,[run.session])
   useEffect(()=>{
-    if(native)return
-    if(!import.meta.env.PROD||!navigator.serviceWorker){status('Лише онлайн');return}
-    navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready)
-      .then(()=>status('Готово офлайн')).catch(()=>status('Офлайн недоступний'))
-  },[])
-  function go(p:Page){message('');show(p)}
-  function save(r:Run,p:Page){
-    try{if(!progress.persist(r)){message('Прогрес недоступний або змінений. Перезавантажте КПК.');return}}
+    if(!run.team)return
+    function changed(e:StorageEvent){
+      if(e.key!==simulationKey(code,run.session,false))return
+      if(!e.newValue){location.reload();return}
+      try{
+        const current=JSON.parse(e.newValue)?.p
+        const previous=JSON.parse(e.oldValue??'null')?.p
+        // The embedded frame also fires storage events on this window.
+        // Saving an activation draft for an already retired player must not tear down the camera.
+        if((current?.ended&&!previous?.ended)||current?.id!==previous?.id)location.reload()
+      }catch{/* A malformed external save cannot replace the current player. */}
+    }
+    window.addEventListener('storage',changed)
+    return ()=>window.removeEventListener('storage',changed)
+  },[run.session,run.team,code])
+  function go(p:Page){
+    if(retired&&['scan','report','quest','tasks','share'].includes(p)){show('journal');message('Історію персонажа завершено.');return}
+    message('');show(p)
+  }
+  async function save(r:Run,p:Page){
+    try{if(!await saveProgress(code,r,()=>progress.persist(r),game?.installation)){message('Прогрес недоступний або змінений. Перезавантажте КПК.');return}}
     catch{message('Немає доступу до сховища. Прогрес не збережено.');return}
     setRun(r);go(p);return true
   }
   function read(value:string){
-    if(isLink(value.trim()))return library(value.trim())
+    if(retired)return
+
     const result=interact(run,game,value,call)
     if('error' in result)return message(result.error)
     const {event}=result
     returnTo(event==='receivedFirst'||event==='receivedSecond'?'journal':'quest')
-    save(event==='registered'?{...result.run,session:crypto.randomUUID()}:result.run,({registered:'home',foundFirst:'radio',foundSecond:'post',receivedFirst:'radio',receivedSecond:'post'} as const)[event])
+    save(event==='registered'?{...result.run,generation:identity?.history?.length??0,bio:bio.trim(),session:crypto.randomUUID()}:result.run,({registered:'home',foundFirst:'radio',foundSecond:'post',receivedFirst:'radio',receivedSecond:'post'} as const)[event])
   }
   const view=!team&&page!=='scan'?'register':page
   const label=(game?run.reported:phase===2)?'✓ Виконано':finished?'Не завершено':'Активне'
@@ -49,22 +82,21 @@ export function usePilot({game,library}:{game:Game|null,library:(offer?:string)=
   const secondType=game?'Аудіо':'Зображення · Пост'
   const open=(dest:Page)=>{
     returnTo(page)
+    if(retired&&dest==='brief'&&!run.brief)return
     if(dest==='brief'&&!run.brief)save({...run,brief:true},dest)
     else go(dest)
   }
-  function reset(){
-    if(save(finishOrReset(run),'journal')){
-      setCall('');setAnswer('')
-      if(run.finished&&!progress.clearSimulation(run.session))message('Не вдалося очистити дані попередньої симуляції.')
-    }
+  async function reset(){
+    try{await complete(run)}catch{message('Не вдалося завершити гру. Перевірте сховище та перезавантажте КПК.')}
   }
   function reportChoice(i:number){
+    if(retired)return
     if(!game)return
     const result=submitReport(run,game,answer,i)
     if('error' in result)return message(result.error)
     save(result.run,'quest')
   }
-  return {objective,game,library,code,run,answer,setAnswer,call,setCall,page,back,notice,offline,team,phase,finished,
+  return {syncCharacter,retired,bio,setBio,identity,objective,game,library,code,run,answer,setAnswer,call,setCall,page,back,notice,offline,team,phase,finished,
     sharing,share,go,read,view,label,title,intro,radio,photo,firstType,secondType,open,reset,reportChoice}
 }
 export type Pilot=ReturnType<typeof usePilot>

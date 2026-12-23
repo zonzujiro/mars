@@ -34,7 +34,7 @@ flowchart TD
   commands --> frame[Frame rendering and browser effects]
 ```
 
-The host chooses the active game and owns the participant's investigation. P1 is built in. Imported games use verified metadata and media. Both routes pass through the same registration, discovery and evidence rules. The Android app bundles the web output inside the APK. Its local data is independent of a browser installation.
+The host chooses the active game and owns the participant's investigation. P1 is available only to resume existing saves. Imported games use verified metadata and media. Both routes pass through the same registration, discovery and evidence rules. The Android app bundles the web output inside the APK. Its local data is independent of a browser installation.
 
 The field is a same-origin document. It isolates styles, DOM lifetime and simulation state. Both documents are trusted application code. A player with device access can inspect local files and storage. Signature verification establishes package origin and integrity. It provides no secrecy for answers, no proof of presence and no identity assurance for a callsign.
 
@@ -42,7 +42,7 @@ The field is a same-origin document. It isolates styles, DOM lifetime and simula
 
 | Observable behavior | Authority | Effect |
 | --- | --- | --- |
-| Pass, physical marker, shared material, report, finish or reset | Host and `domain/pilot.ts` | Updates the selected game's investigation after a successful save |
+| Pass, physical marker, shared material, report, confirmed finish | Host and `domain/pilot.ts` | Updates the selected game's investigation after a successful save |
 | Character condition, inventory, credits, role, faction actions and sensor | v5 simulation | Updates the current local simulation record |
 | Scripted walkthroughs | Scene handlers | Temporary actors in memory |
 | Layout and tactical mode | Device preferences | Follow the device across live and simulation screens |
@@ -53,7 +53,7 @@ A game session has a field state and a separate rehearsal state. The **ДЕМО*
 ## Startup, navigation and recovery
 
 1. `src.tsx` mounts `Library` from `games.tsx`. It restores the selected game. Imported bytes are verified on load before creating object URLs for the map and recording. Switching games releases obsolete URLs.
-2. `ui/usePilot.ts` opens the selected progress handle. Without a pass, the player sees registration. A finished run opens its archive. An active participant gets the field instrument.
+2. `ui/usePilot.ts` opens the selected progress handle. Without a pass, the player sees registration. A finished run returns to package acquisition. An active participant gets the field instrument.
 3. `ui/Field.tsx` supplies the frame's mode, storage key, faction, callsign, game code, task, available materials and host route. `prototypes/v5/pilot.js` connects that information to the instrument and creates the portal target.
 4. After initialization and the initial draw, the field marks its panel ready and signals the host. The host mounts investigation screens inside the panel. A field navigation event requests a host route. Switching to or from rehearsal replaces the frame, keeping the host's progress handle alive.
 5. A completed load without a ready panel or a 15-second startup timeout leaves the host screens available. The player can use the scanner, journal and library, then retry. The fallback handles startup failure. It does not monitor every later render exception.
@@ -69,8 +69,8 @@ sequenceDiagram
   participant Store as Progress handle
   Player->>UI: Scan or enter code
   UI->>Host: read(value)
-  alt Package pairing code
-    Host->>Host: Open the library transfer flow
+  alt Package acquisition before registration
+    Host->>Host: Verify the signed download, file or peer transfer
   else Investigation code
     Host->>Rules: interact(run, game, value, call)
     alt Rejected
@@ -87,7 +87,7 @@ sequenceDiagram
   end
 ```
 
-A copied document can open a journal item without earning scan credit. Physical visits advance phase monotonically. Reports on imported investigations require both original scans and a valid response. Finishing retains the archive. A subsequent explicit reset begins a new run and attempts to remove the prior simulation records. See the [state transitions](docs/data-contracts.md).
+A copied document can open a journal item without earning scan credit. Physical visits advance phase monotonically. Reports on imported investigations require both original scans and a valid response. Finishing retains the archive. Confirmation removes the package, investigation and rehearsal. See the [state transitions](docs/data-contracts.md).
 
 ## Trace a simulation command
 
@@ -122,3 +122,9 @@ Run `node --test tests/architecture.test.mjs` for dependency rules and `npm test
 ## V5 presentation
 
 `ui/Instrument.tsx` renders registration, library, transfer, archive and recovery independently of field startup. The host loads `pilot.css`. Both the host and the embedded field load `ui/panels.css` because React portals render into a separate document. The transfer sender also embeds these rules. Keep visual changes here independent of package validation and persisted state.
+
+## Between events
+
+`packages/lifecycle.ts` serializes package changes across tabs with Web Locks. Migration archives completed games and preserves other unfinished saves without listing them. Reimporting the same signed file can resume a retained save.
+
+The finish transaction writes a character snapshot, copies opened entries and deletes the package atomically in IndexedDB. A cleanup receipt allows the next launch to finish removing investigation and simulation records from localStorage after an interruption. Invalid character data is quarantined. Archive media belongs to this installation and survives retirement. Uninstalling or clearing site storage can erase it.

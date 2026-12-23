@@ -15,7 +15,7 @@ export const tag = (x) => '<small>' + x + '</small>',
 export const list = (a, f) => a.map(f).join(''),
   sym = (n, paint = n) => insignia(paint, icon(symbols[n] || paths[n] || paths[3])),
   title = (t) => '<h2>' + esc(t) + '</h2>'
-export const teamName = (ctx, t) => factions[t][0]
+export const teamName = (ctx, t) => (ctx.p?.team===t&&ctx.p?.teamName)||factions[t][0]
 export const money = (n) => n.toLocaleString('uk-UA') + ' ₴',
   clock = (n) => new Date(n * 1000).toISOString().slice(11, 19)
 export function picture(ctx, i, t = ctx.p.team) {

@@ -12,6 +12,7 @@ if(process.argv[2]==='--init'){
 }else{
   const dir=process.argv[2]
   const info=JSON.parse(fs.readFileSync(path.join(dir,'game.json'),'utf8'))
+  if(info.edition===2 && !info.field) throw Error('Edition 2 requires field configuration')
   const map=fs.readFileSync(path.join(dir,'map.png'))
   const audio=fs.readFileSync(path.join(dir,'archive.mp3'))
   const header=Buffer.from(JSON.stringify({...info,mapBytes:map.length}))

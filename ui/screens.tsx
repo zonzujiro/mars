@@ -7,7 +7,7 @@ import {icon,icons,emblems} from './identity'
 type Props={pilot:Pilot}
 
 export function Register({pilot}:Props){
-  const {call,setCall,go,code,game,library}=pilot
+  const {call,setCall,bio,setBio,go,code,game,library}=pilot
   return <div className="entryScreen">
     <div className="sectorPhoto">
       <div className="viewfinder" aria-hidden="true"/>
@@ -17,8 +17,9 @@ export function Register({pilot}:Props){
     <form className="passForm" onSubmit={e=>{e.preventDefault();if(call.trim())go('scan')}}>
       <h2>Вхід у сектор</h2>
       <label>Позивний<input autoComplete="off" enterKeyHint="next" value={call} maxLength={24} onChange={e=>setCall(e.target.value)} placeholder="Наприклад, Хорт"/></label>
+      <label>Легенда<textarea maxLength={420} rows={3} value={bio} placeholder="Історія персонажа" onChange={e=>setBio(e.target.value)}/></label>
       <button className="primary" disabled={!call.trim()}>{icon(icons.scan)} Сканувати QR</button>
-      <p className="passHint">Введіть позивний і зчитайте перепустку організатора.</p>
+      <p className="passHint">Перевірте дані персонажа й зчитайте перепустку організатора.</p>
     </form>
     <button className="packageLink" onClick={()=>library()}>{icon(icons.journal)} Пакети ігор<span aria-hidden="true"/></button>
   </div>
@@ -82,7 +83,7 @@ export function Journal({pilot,item}:Props & {item:(page:Page,name:string,subtit
       {phase===0&&!run.receivedFirst?<p>Поки немає знахідок.</p>:<><h3>{title}</h3>{item('radio',radio,phase?firstType:'Від гравця')}</>}
       {(phase===2||run.receivedSecond)&&item('post',photo,phase===2?secondType:'Від гравця')}
     </section>
-    <section className="startLibrary"><h2>Матеріали на старті</h2>{item('brief',intro,run.brief?'Відкрито':'Нове')}</section>
+    {(!pilot.retired||run.brief)&&<section className="startLibrary"><h2>Матеріали на старті</h2>{item('brief',intro,run.brief?'Відкрито':'Нове')}</section>}
     <button className={finished?'primary':'danger'} onClick={()=>go('finish')}>{finished?'Нова сесія':'Завершити гру'}</button>
   </div>
 }
@@ -91,7 +92,7 @@ export function Finish({pilot}:Props){
   const {finished,go,reset}=pilot
   return <>
     <h1>{finished?'Стерти історію тесту?':'Завершити гру?'}</h1>
-    <p>{finished?'Локальні записи цієї сесії буде видалено.':'Знахідки залишаться в журналі. Нові мітки більше не прийматимуться.'}</p>
+    <p>{finished?'Локальні записи цієї сесії буде видалено.':'Пакет і прогрес буде видалено. Відкриті матеріали залишаться в особистому архіві. Персонаж збережеться, якщо його історію не завершено.'}</p>
     <button onClick={()=>go('journal')}>Назад</button><button className="danger" onClick={reset}>{finished?'Стерти й почати знову':'Підтвердити завершення'}</button>
   </>
 }

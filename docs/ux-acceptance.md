@@ -57,3 +57,11 @@ Run `PREVIEW=.local/pilot- npm test` with Node 24, Playwright Chromium and the m
 ## Pilot entry regression
 
 Run `PREVIEW=.local/ui5- npm test` and inspect entry, pass, library, fallback, share and report images. Check 320×568, 390×844, 844×390 and wide desktop registration. Verify a blank callsign keeps scanning disabled, denied camera access leaves manual entry available and Back restores the form. Test P1 and a signed imported game through completion and reopen the archive offline.
+
+## Event handoff
+
+Verify no registration before import. Test invalid downloads, concurrent admission, removal before registration, denied camera, manual HTTPS entry and peer receipt. Finish via journal confirmation and open archived media offline. Check unopened content is absent. Verify identity and legend persist without investigation credit. After permanent retirement check blank registration. Test malformed simulation recovery and repeat on physical phones.
+
+## Phase A in PDA v5
+
+Run tests/sector.test.mjs with PREVIEW set to a writable screenshot prefix. Check the shared field before and after reload, tactical mode via Modules, cancellation and confirmation of death, recovery after reload, failed scan and valid rescue. Check that timer updates preserve scroll and that recovery blocks ordinary navigation.

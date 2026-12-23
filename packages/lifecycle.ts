@@ -1,0 +1,203 @@
+import { library, load, install, type Package } from './files'
+import { openProgress, simulationKey } from '../infrastructure/progress'
+import { openedMaterials, type Material } from '../domain/archive'
+import type { Run } from '../domain/pilot'
+
+export type DocumentEntry = { title: string; text: string; media?: Blob; hint?: string; image?: string }
+export type Entry = { game: string; documents: DocumentEntry[] }
+export type Identity = { call: string; bio: string; player?: Record<string, unknown>; history?: unknown[]; fieldProfile?: import("../domain/field").Profile }
+const legacy = 'mars.active-game'
+const guard = <T>(task: () => Promise<T>) => navigator.locks.request('mars.sector', task)
+export const occupied = 'Активна гра вже є. Спочатку завершіть її.'
+const profile = () => library<Identity | undefined>((s) => s.get(['profile']))
+export const archive = () =>
+  library<Entry[]>((s) => s.getAll(IDBKeyRange.bound(['archive'], ['archive', []])))
+
+function documentFor(item: Material, pack?: Package): DocumentEntry {
+  if (!pack) {
+    if (item === 'brief')
+      return {
+        title: 'Вступ до гри',
+        text: 'Зв’язок обірвався. Знайдіть рацію в черговій кімнаті та зчитайте її мітку.'
+      }
+    if (item === 'radio')
+      return {
+        title: 'Останній сеанс',
+        text: '«Сьомий, озовися. Зміна на посту. Перевір журнал біля входу».'
+      }
+    return {
+      title: 'Фото з поста',
+      text: 'Знімок отримано. Зв’язок із постом відновлено.',
+      image: '/post.png'
+    }
+  }
+  const { info, bytes, mapStart, audioStart } = pack
+  if (item === 'brief') return { title: 'Вступ до гри', text: info.brief }
+  if (item === 'radio')
+    return {
+      title: info.mapTitle,
+      text: info.mapText,
+      media: new Blob([bytes.slice(mapStart, audioStart)], { type: 'image/png' })
+    }
+  return {
+    title: info.audioTitle,
+    text: info.audioText,
+    hint: info.hint,
+    media: new Blob([bytes.slice(audioStart)], { type: 'audio/mpeg' })
+  }
+}
+
+async function survivor(id: string, run: Run): Promise<Identity> {
+  const previous = await profile()
+  const raw = localStorage.getItem(simulationKey(id, run.session, false))
+  const fallback = {
+    ...previous,
+    call: run.call,
+    bio: run.bio ?? previous?.bio ?? '',
+    player: previous?.player ?? { id: run.session ?? crypto.randomUUID() }
+  }
+  if(run.field)return {...fallback,player:{id:run.field.id},fieldProfile:run.field.profile}
+  if (!raw) return fallback
+  try {
+    const { p, archive: history = [] } = JSON.parse(raw)
+    if (
+      !p ||
+      typeof p.name !== 'string' ||
+      typeof p.team !== 'string' ||
+      ![p.items, p.log, p.widgets, p.seen, p.alerts, history].every(Array.isArray)
+    )
+      throw Error('profile')
+    if (p.ended) return { call: '', bio: '', history }
+    // Carry the character, never the event's codes, objectives or rehearsal.
+    const player = Object.fromEntries(
+      [
+        'id',
+        'photo',
+        'items',
+        'cash',
+        'suit',
+        'log',
+        'widgets',
+        'layoutVersion',
+        'clock',
+        'team',
+        'hp',
+        'rad',
+        'dead',
+        'search',
+        'searching',
+        'returnTime'
+      ]
+        .filter((k) => k in p)
+        .map((k) => [k, p[k]])
+    )
+    return { call: p.name, bio: p.bio ?? '', player, history }
+  } catch {
+    await library((s) => s.put(raw, ['unreadable', id, run.session ?? 'legacy']), true)
+    return fallback
+  }
+}
+
+// A durable receipt makes interruption between the two storage engines recoverable.
+async function cleanup() {
+  const receipt = await library((s) => s.get(['cleanup']))
+  if (!receipt) return
+  const { id, session } = receipt
+  localStorage.removeItem('mars.pilot.' + id.toLowerCase())
+  for (const sandbox of [true, false]) localStorage.removeItem(simulationKey(id, session, sandbox))
+  if (localStorage.getItem(legacy) === id) localStorage.removeItem(legacy)
+  await library((s) => s.delete(['cleanup']), true)
+}
+async function active(): Promise<string | undefined> {
+  await cleanup()
+  const selected = await library((s) => s.get(['active']))
+  if (selected !== undefined) return selected || undefined
+  return localStorage.getItem(legacy) || (openProgress('P1').initial.team ? 'P1' : undefined)
+}
+async function complete(id: string, run: Run, pack?: Package, inactive = false) {
+  const documents = openedMaterials(run).map((item) => documentFor(item, pack))
+  const character = inactive ? undefined : await survivor(id, run)
+  await library((s) => {
+    if (documents.length)
+      s.add({ game: pack?.info.title ?? 'Тиша в ефірі', documents }, [
+        'archive',
+        Date.now(),
+        crypto.randomUUID()
+      ])
+    if (character) s.put(character, ['profile'])
+    s.delete(id)
+    if (!inactive) s.put('', ['active'])
+    return s.put({ id, session: run.session }, ['cleanup'])
+  }, true)
+  await cleanup()
+}
+export const saveProgress = (id: string, run: Run, write: () => boolean, installation?:string) =>
+  guard(async () => {
+    if ((await active()) !== id) return false
+    if(id!=='P1' && (await library(s=>s.get(['installation'])))!==installation)return false
+    if(run.team&&!run.field){
+      const raw=localStorage.getItem(simulationKey(id,run.session,false))
+      if(raw){
+        let state
+        try{state=JSON.parse(raw)}catch{/* unreadable field records use the fallback */}
+        if(state?.p?.ended || (state?.archive?.length??0)>(run.generation??0))return false
+      }
+    }
+    return write()
+  })
+export const finish = (id: string, run: Run) =>
+  guard(async () => {
+    if ((await active()) !== id) throw Error('stale')
+    const progress = openProgress(id)
+    const keys = Object.keys({ ...progress.initial, ...run }) as (keyof Run)[]
+    if (progress.unavailable || keys.some((k) => JSON.stringify(progress.initial[k]) !== JSON.stringify(run[k]))) throw Error('stale')
+    await complete(id, run, id === 'P1' ? undefined : await load(id))
+  })
+export const discard = (id: string, installation?:string) =>
+  guard(async () => {
+    if((await library(s=>s.get(['installation'])))!==installation)throw Error('stale')
+    const progress = openProgress(id)
+    if ((await active()) !== id || progress.unavailable || progress.initial.team) throw Error('started')
+    await library((s) => {
+      s.delete(id)
+      return s.put('', ['active'])
+    }, true)
+    if (localStorage.getItem(legacy) === id) localStorage.removeItem(legacy)
+  })
+
+async function migrateOthers(selected?: string) {
+  if (await library((s) => s.get(['migrated']))) return
+  const keys = await library((s) => s.getAllKeys())
+  for (const id of ['P1', ...keys]) {
+    if (typeof id !== 'string' || id === selected) continue
+    const progress = openProgress(id)
+    if (!progress.initial.finished) continue
+    const pack = id === 'P1' ? undefined : await load(id).catch(() => undefined)
+    if (id !== 'P1' && !pack) continue // Leave damaged legacy bytes available for recovery.
+    await complete(id, progress.initial, pack, true)
+  }
+  await library((s) => s.put(true, ['migrated']), true)
+}
+export const restore = () =>
+  guard(async () => {
+    const id = await active()
+    await migrateOthers(id)
+    if (id) {
+      const pack = id === 'P1' ? undefined : await load(id)
+      const progress = openProgress(id)
+      if (progress.unavailable || (progress.initial.team && !!progress.initial.field !== (pack?.info.edition===2))) throw Error('save')
+      if (progress.initial.finished) await complete(id, progress.initial, pack)
+      else if (pack || progress.initial.team) return { pack, identity: await profile() }
+      else localStorage.removeItem(legacy)
+    }
+    return null
+  })
+export const acquire = (file: File) =>
+  guard(async () => {
+    if (await active()) throw Error(occupied)
+    const pack = await install(file, id=>{
+      const saved=openProgress(id)
+      if(saved.unavailable||saved.initial.team)throw Error('save')
+    })
+    return { pack, identity: await profile() }
+  })

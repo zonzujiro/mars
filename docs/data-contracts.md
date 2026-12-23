@@ -6,8 +6,8 @@ See [architecture](../architecture.md) for ownership. The formats below describe
 
 | Location | Contents | Writer and lifetime |
 | --- | --- | --- |
-| `mars.active-game` | Selected game ID | Library selection, shared across visits to this origin |
-| IndexedDB `mars.packages`, version 1, store `files` | Complete signed package bytes keyed by ID | Installer, independent of a game reset |
+| `mars.active-game` | Legacy selected ID | Migration only |
+| IndexedDB `mars.packages`, version 1, store `files` | Signed bytes by ID and array keys for active ID, profile, archives and pending cleanup | Sector lifecycle |
 | `mars.pilot.<lowercase-id>` | Investigation snapshot | One mounted host handle per selected game |
 | `mars.simulation.<ID>.<session>` | Field character and archive | Embedded field for this participation |
 | Same key with `.sandbox` | Separate rehearsal character and archive | Simulation mode |
@@ -23,6 +23,7 @@ A participant without a session identifier uses the legacy namespace. New regist
 {
   "version": 1,
   "call": "Test",
+  "bio": "Synthetic character",
   "team": 1,
   "phase": 1,
   "finished": false,
@@ -44,8 +45,7 @@ This player visited the first marker and received a copy of the second material.
 | `MARS:DOC:1:<ID>:A` | Registered and active | First copy flag, no phase change |
 | `MARS:DOC:1:<ID>:B` | At least phase 1 | Second copy flag, no phase change |
 | Imported report | Phase 2, active, unreported, correct text and choice | Reported flag |
-| Finish | Active run | Archive retains call, faction and evidence |
-| Confirm reset | Finished run | Empty investigation, cleanup of both old simulation keys attempted |
+| Confirm finish | Active participation | Copy opened materials and surviving profile, remove package and clear both simulation namespaces |
 
 P1 uses first code `R07` and second code `POST`. Imported games define their own codes. The scanner trims and uppercases marker input. Report text is trimmed and compared to the configured answer. A shared copy never substitutes for original scan credit.
 
@@ -70,7 +70,7 @@ The [package contract](../contracts/package.ts) owns the offsets. The [publisher
 
 The current size ceiling is 64 MiB including the envelope. The header is limited to 65,536 bytes. ID is 2–12 uppercase ASCII letters or digits. P1 is reserved. Edition is 1. The three task descriptions cover initial, first visit and second visit. Codes must be distinct across the two markers and decoys. The contract checks answer and choice fields, byte bounds and media prefixes. Browser decoding is a separate integration concern.
 
-The installer verifies with the bundled public key before accepting content. A verified existing file with a different body produces a conflict. Equivalent signed bodies can be reused. Creation and corrupt-file repair recheck the observed bytes inside an IndexedDB write transaction. If another writer wins, the winner is loaded and compared. The library re-verifies on load. Object URLs live only while their game is selected.
+The installer verifies with the bundled public key before accepting content. A verified existing file with a different body produces a conflict. Equivalent signed bodies can be reused. Installation and cleanup use the same origin-wide lock. Concurrent attempts after activation are rejected. The library re-verifies on load. Object URLs live only while their game is selected.
 
 ## Pairing and transfer
 

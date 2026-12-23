@@ -7,8 +7,10 @@ Use the debug APK with application ID `ua.kyiv.mars.pilot`. The current configur
 1. Transfer the APK to your own Android device by USB or another trusted local method. Keep the QR sheet open on a different screen. The sheet contains only synthetic P1 codes.
 2. Open the APK in Files. If Android requests permission to install from this source, grant it only for the trusted file manager being used, then revoke that permission after installation. Alternatively, on a configured development device use `adb install -r MARS-Pilot-v1.3.apk`.
 3. Prefer updating the installed pilot in place. A different signing key can prevent installation over an existing build. Record the exact error before considering removal. Uninstalling can erase existing progress and packages.
-4. Open **MARS Pilot**. Use a synthetic callsign. Choose **Сканувати QR** and allow camera access when needed. Start with a single pass. Manual entry exercises the same investigation rules.
+4. Open **MARS Pilot**. Acquire a signed test package first. Use a synthetic callsign and legend. Choose **Сканувати QR** and allow camera access when needed. Start with a single pass. Manual entry exercises the same investigation rules.
 5. Disable networking, close the application and reopen it. Check the same callsign, faction, current objective and journal. Browser progress is separate.
+
+The following sheet only applies to legacy P1 sessions. Fresh installations require the pass and markers for their installed package.
 
 | P1 test input | Expected result |
 | --- | --- |

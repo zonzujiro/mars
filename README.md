@@ -2,7 +2,7 @@
 
 Mobile companion for [M.A.R.S. LARP](https://chatgpt.com/space/page_6b05b9afc1048191857fc9185fa79915). The pilot gives players an offline field journal for Sector 7.
 
-The v5 interface starts at registration for P1 and imported games. See the [architecture](architecture.md), [data contracts](docs/data-contracts.md) and [release guide](docs/release-and-testing.md).
+The v5 interface requires a signed game package before registration. See the [architecture](architecture.md), [data contracts](docs/data-contracts.md) and [release guide](docs/release-and-testing.md).
 
 **Status** · [P1 web pilot](https://mars-pda-pilot.pages.dev/) and Android Capacitor debug APK share one React/TypeScript application. After registration both P1 and imported games open the v5 field dashboard. See [pilot architecture](docs/pilot-architecture.md). The standalone playground remains available separately. Sharing rules and backup identity are open.
 
@@ -12,17 +12,17 @@ The v5 interface starts at registration for P1 and imported games. See the [arch
 - [Package, progress and transfer contracts](docs/data-contracts.md)
 - [Android installation, release and offline verification](docs/release-and-testing.md)
 
-## Field test P1
+## Field test with a signed package
 
 Use synthetic callsigns only. On iPhone, open the web pilot in Safari, add to Home Screen and launch from there while online. Wait for “Готово офлайн” before disconnecting. On Android, install the test APK. The web app and APK each have independent progress.
 
-1. Display or print the generated `.local/QR.html` on another device. Enter a callsign and scan one faction pass. Verify the matching interface. Manual input accepts the printed code if the camera fails.
-2. While offline, scan Пост first. Expect no reward. Scan Рація, reopen the app, then scan Пост. Check the task is complete and the journal contains a text entry and photo. Repeat a scan and verify no duplicate.
-3. Finish, reopen and check both finds. Only reset the test when ready to discard its local progress.
+1. Scan the organizer’s HTTPS URL for a signed .mars file, import a local file or receive it from another player. The server must allow cross-origin downloads. Keep event links private.
+2. Check the title, callsign and legend. Use a pass for the installed ID. Scan the original map and audio markers and submit the report.
+3. Confirm **Журнал → Завершити гру**. Check the personal archive offline. Install another package and verify character continuity. P1 codes only apply to legacy sessions.
 
 Use **Симуляція** for the rehearsal controls. The **ДЕМО** banner identifies that session. **До гри** returns to the current game. Money, character health, sensors, locations on the fictional map, role changes and organizer approvals are local simulations. Only the pilot scanner and report can advance the installed investigation. A shared material opens in the journal without granting a visit.
 
-P1 bundles one fixed synthetic scenario. Public test passes are plain identifiers and provide no authentication. Progress is a local snapshot in localStorage. Clearing storage or uninstalling can lose it. The pilot has no CRM connection, private backup, Bluetooth or real player data. Test camera, offline cold start, storage retention and screen rotation on actual devices before field use.
+Legacy P1 uses one fixed synthetic scenario. Public test passes are plain identifiers and provide no authentication. Progress is a local snapshot in localStorage. Clearing storage or uninstalling can lose it. The pilot has no CRM connection, private backup, Bluetooth or real player data. Test camera, offline cold start, storage retention and screen rotation on actual devices before field use.
 
 ## Importing pilot games
 
@@ -36,8 +36,8 @@ The publisher runs `node pack.mjs <private-input-directory> <output.mars>` with 
 
 Open the installed app once online before departure. Keep both devices awake and on the same Wi-Fi or hotspot with peer traffic allowed. No internet relay is configured. Network isolation, browser permissions or blocked local discovery may prevent pairing.
 
-1. Sender opens **Пакети ігор → Передати** beside an installed package. P1 ships with the app. For the first copy, the organizer can use a laptop with a camera and a standalone sender built with `node sender.mjs <private.mars> <private-sender.html>`. That HTML contains the entire package. Keep it private.
-2. Recipient opens **Пакети ігор → Отримати гру за QR** and scans the sender’s live code. The sender selects **Зчитати QR-відповідь** and scans the recipient’s reply. A new pairing is required for each recipient. Only the signed file crosses the data channel. Check the installed title on the recipient, then use a registration pass. File import remains available if the local link fails.
+1. Sender opens **Пакети ігор → Передати** for the current package. For the first copy, the organizer can use a laptop with a camera and a standalone sender built with `node sender.mjs <private.mars> <private-sender.html>`. That HTML contains the entire package. Keep it private.
+2. Recipient opens **Отримати від гравця** and scans the sender’s live code. The sender selects **Зчитати QR-відповідь** and scans the recipient’s reply. A new pairing is required for each recipient. Only the signed file crosses the data channel. Check the installed title on the recipient, then use a registration pass. File import remains available if the local link fails.
 3. During play, open a discovered item and select **Поділитися за QR**. The other player scans it in the same installed game. The reference works without a network. Received copies do not award original marker credit. The second clue still requires the first marker. These are reusable pilot references, not secret credentials or evidence of physical presence.
 
 ## Build

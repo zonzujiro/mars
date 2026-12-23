@@ -1,7 +1,7 @@
 import type {Info} from '../contracts/package'
 
 export const empty={call:'',team:0,phase:0,finished:false,brief:false,reported:false,receivedFirst:false,receivedSecond:false}
-export type Run=typeof empty & {session?:string}
+export type Run=typeof empty & {field?:import('./field.ts').FieldState,session?:string,bio?:string,generation?:number,past?:Array<Evidence|"brief">}
 export type Evidence='radio'|'post'
 type Result<T>={error:string}|{run:Run,event:T}
 type ScanEvent='registered'|'foundFirst'|'foundSecond'|'receivedFirst'|'receivedSecond'

@@ -1,0 +1,38 @@
+#root .sector {
+  & label {
+    display: block;
+    margin: 12px 0;
+    color: var(--quiet);
+  }
+  & :is(textarea, select) {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ffffff42;
+    border-radius: 5px;
+    font: inherit;
+    background: var(--panel);
+    color: var(--text);
+    min-height: 48px;
+    margin-top: 5px;
+  }
+  & .portraits {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  & .pilotPage .portraits button {
+    padding: 2px;
+    overflow: hidden;
+  }
+  & .portraits button[aria-pressed='true'] {
+    outline: 2px solid var(--accent);
+  }
+  & .portraits img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    object-position: top;
+  }
+
+}
