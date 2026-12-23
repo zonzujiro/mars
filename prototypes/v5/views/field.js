@@ -145,7 +145,7 @@ export function alertsView(ctx) {
 export function envTools(ctx) {
   return (
     title('Середовище') +
-    b('rules', ctx.p.sensorRules ? 'Датчик · 5 + 10 хв' : 'Полігон · 2 хв', 'row') +
+    (ctx.p.dead ? '' : b('rules', ctx.p.sensorRules ? 'Датчик · 5 + 10 хв' : 'Полігон · 2 хв', 'row')) +
     grid(
       list(
         [
@@ -156,7 +156,7 @@ export function envTools(ctx) {
           ['monster', 'Монстр'],
           ['battery', battery(ctx) > 10 ? 'Заряд 10%' : 'Заряд 92%'],
           ['connect', ctx.p.offline ? 'З’єднати' : 'Роз’єднати']
-        ],
+        ].filter(([a]) => !ctx.p.dead || a === 'half'),
         ([a, t]) => b(a, t)
       )
     ) +

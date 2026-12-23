@@ -194,7 +194,11 @@ export function renderFrame(ctx, ports) {
       list(roles, (n, i) => b('role:' + i, n, role === i ? 'on row' : 'row')) +
       '<p>Проведіть по картці для звороту, по нижній панелі — для зміни екрана. Утримуйте віджет для налаштувань.</p>' +
       b('reset', 'Відновити приклад', 'row')
-    $('#sim').innerHTML = controls
+    const simulator = $('#sim')
+    simulator.innerHTML = controls
+    simulator.querySelector('.simPin').setAttribute('aria-pressed', String(document.body.classList.contains('simPinned')))
+    if (simulator.dataset.down !== String(down)) simulator.scrollTop = 0
+    simulator.dataset.down = String(down)
     sceneControls()
     if (down) updateRevival()
   }

@@ -63,7 +63,7 @@ export function onLeave(ctx) {
 
 export function onExpelled(ctx) {
   change(ctx, 'free', 'Виключення')
-  ctx.patch({ page: 'Стан' })
+  if (ctx.state.page !== 'Симуляція') ctx.patch({ page: 'Стан' })
   return draw(ctx)
 }
 

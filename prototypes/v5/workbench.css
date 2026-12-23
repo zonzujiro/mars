@@ -127,5 +127,17 @@ body.previewLandscape:not(.previewFixed) #phone.moduleV4{--preview-height:390px}
   }
  }
 }
-
-
+#sim{padding-top:0}
+.simHeader{position:sticky;top:0;z-index:2;background:var(--base,#14201f);padding:8px 0;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.simHeader small{display:block}
+.simHeader .simReturn{display:none}
+@media(max-width:1000px),(max-height:560px){
+ #sim .simReturn{display:flex;float:right;min-height:44px;margin-left:6px;padding:8px}
+}
+.simPin{display:none!important}
+@media(max-width:1000px),(max-height:560px){
+ #sim .simPin{display:flex!important;justify-content:space-between}
+ #sim .simPin:after{content:'Ні'}
+ #sim .simPin[aria-pressed=true]:after{content:'Так';color:var(--accent)}
+ #sim button{scroll-margin-top:115px}
+}

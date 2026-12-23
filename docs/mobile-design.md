@@ -165,3 +165,7 @@ Edition 2 uses the same v5 instrument, map, dock, module navigation, layout edit
 ## Phase B in PDA v5
 
 Keep the normal dock, tactical map and confirmation sheets. Open the detector from Modules or the status readout. Use the existing scanner for manual and camera input. Show medicine results, reserve and timer there. Recovery keeps the rescue action and allows detector access without unlocking ordinary navigation. Equipment presents durability, protection by hazard, repair request and history. The compact protection reading shows anomaly resistance. Use the simulation panel for training controls and local schedule edits. While connected, hide simulated zone and speed changes but keep local settings available on training packages.
+
+## Simulator controls
+
+The v5 workshop simulator shows its own clock, health, dose, balance, zone, battery and alerts. A single mobile action returns to the PDA by default. Залишати відкритим keeps the panel available for repeated changes. До КПК exits the panel. Dialogs and navigation open on the PDA. Show recovery actions when dead and reset scroll at death and revival. The embedded rehearsal clock advances in its visible panel. Keep rehearsal effects separate from player progress.

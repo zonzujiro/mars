@@ -69,3 +69,7 @@ Run tests/sector.test.mjs with PREVIEW set to a writable screenshot prefix. Chec
 ## Phase B
 
 Run npm test with PREVIEW set. Review the Sector screenshots of equipment, connection failure, synthetic connection, recovery and local schedule controls. Run the reference trace on a pinned local copy using node tests/kpk-reference.cjs. Use a real wearable and an Android phone to repeat service discovery, configuration writes, lost signal, overlapping beacons, screen lock, Bluetooth cycling, midnight, reconnect after restart and independent alarms with the phone offline. Record APK and browser results separately. A simulated GATT peripheral does not establish physical compatibility.
+
+## Simulator regressions
+
+Run `node prototypes/v5/simulator.test.cjs /path/to/MARS-demo/v5-demo` with PREVIEW set. Verify one-tap return and pinned operation, time progression and pause, readouts after each action, bonus and QR sheets, bases and recovery at 320, 390 and 1366 pixels. In tests/pilot.test.mjs verify that the clock visible in the embedded simulator advances and radiation leaves the rehearsal controls accessible.
