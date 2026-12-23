@@ -28,6 +28,7 @@ export function connectPilot(){
   opened:()=>data.page!=='home',
   open,
   route(target){
+   if(data.sector&&target==='Спорядження'){open('equipment');return true}
    if(data.sector&&target==='Профіль'){open('profile');return true}
    if(!Object.hasOwn(routes,target))return false
    open(routes[target])

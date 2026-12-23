@@ -1,0 +1,58 @@
+import type { FieldState, Zone } from './field.ts'
+type Settings = Pick<FieldState, 'offset' | 'thresholds' | 'schedule'>
+export function sensorConfig(s: Settings, d: Date) {
+  const seconds = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()
+  const entries = []
+  for (const m of s.schedule ?? []) {
+    let start = m.minute * 60 - seconds
+    if (start + m.seconds < 0) start += 86400
+    if (start <= 10800) entries.push(start + ',' + m.seconds)
+  }
+  return [
+    'C|' + s.thresholds.map((n) => Math.round(n + s.offset)).join('|'),
+    'E|' + entries.slice(0, 8).join(';')
+  ]
+}
+export class Detector {
+  last: number | null = null
+  near = false
+  zone: Zone = 'clear'
+  packet = ''
+  clear() {
+    this.near = false
+    this.last = null
+    this.packet = ''
+    this.zone = 'clear'
+    return this.zone
+  }
+  expire(now: number) {
+    if (this.last !== null && now - this.last > 6000) return this.clear()
+    return this.zone
+  }
+  receive(value: string, now: number, s: Settings) {
+    this.expire(now)
+    const match = /^([ARBS])\|(\d+)\|(\d+)\|(-?\d+)$/.exec(value)
+    if (!match) {
+      this.near = false
+      return this.zone
+    }
+    const [, type, level, , raw] = match
+    const r = Number(raw) - s.offset
+    const [aw, am, an, rw, rm, rs, b] = s.thresholds
+    this.packet = value
+    this.last = now
+    const near = type === 'A' && r >= an
+    if (type === 'A')
+      this.zone = near ? (this.near ? 'contact' : 'mid') : r >= am ? 'mid' : r >= aw ? 'weak' : 'clear'
+    if (type === 'R')
+      this.zone = r >= rs + 8 ? 'core' : r >= rs ? 'rad3' : r >= rm ? 'rad2' : r >= rw ? 'rad1' : 'clear'
+    if (type === 'B')
+      this.zone =
+        r >= b && Number(level) >= 1 && Number(level) <= 5
+          ? (('base' + (Number(level) + 2)) as Zone)
+          : 'clear'
+    if (type === 'S') this.zone = r >= b ? 'shelter' : 'clear'
+    this.near = near
+    return this.zone
+  }
+}

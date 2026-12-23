@@ -1,3 +1,5 @@
+import { announced } from '../domain/items'
+import { protection, suits } from '../domain/equipment'
 import { simulationKey } from '../infrastructure/progress'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -24,7 +26,7 @@ export function Field({
     | 'firstType'
     | 'secondType'
     | 'retired'
-  > & { view: string; sectorRoute?: (route: string) => void; zone?: string }
+  > & { view: string; sectorRoute?: (route: string) => void; connected?: boolean; zone?: string }
   children: ReactNode
   onFailure: () => void
 }) {
@@ -71,9 +73,12 @@ export function Field({
   }, [go, pilot, simulation])
   const discoveries = []
   if (run.phase >= 2 || run.receivedSecond)
-    discoveries.push({ t: pilot.photo, detail: run.phase >= 2 ? pilot.secondType : 'Від гравця' })
+    discoveries.push({
+      t: pilot.photo,
+      detail: run.field || run.phase >= 2 ? pilot.secondType : 'Від гравця'
+    })
   if (run.phase || run.receivedFirst)
-    discoveries.push({ t: pilot.radio, detail: run.phase ? pilot.firstType : 'Від гравця' })
+    discoveries.push({ t: pilot.radio, detail: run.field || run.phase ? pilot.firstType : 'Від гравця' })
   return (
     <>
       <iframe
@@ -96,13 +101,19 @@ export function Field({
         data-sector={
           run.field
             ? JSON.stringify({
-                hp: run.field.hp,
-                rad: run.field.rad,
+                hp: Math.round(run.field.hp),
+                clock: Math.floor(run.field.time / 60) * 60,
+                rad: Math.round(run.field.rad),
                 zone: run.field.zone === 'clear' ? '' : pilot.zone,
                 fieldZone: run.field.zone,
-                safe: run.field.safe,
-                storm: run.field.storm > 900 ? 0 : Math.max(0, run.field.storm - 600),
-                active: run.field.storm <= 600 ? run.field.storm : 0,
+                sensor: !!pilot.connected,
+                sensorRules: true,
+                suit: Math.round(protection(run.field).anomaly),
+                gearName: run.field.suit ? suits[run.field.suit.kind].name : 'Без костюма',
+                resistance: protection(run.field),
+                safe: run.field.safe || run.field.immune,
+                storm: !announced(run.field) ? 0 : Math.max(0, run.field.storm - run.field.duration),
+                active: run.field.storm <= run.field.duration ? run.field.storm : 0,
                 name: run.call,
                 bio: run.bio,
                 photo: run.field.profile.photo,

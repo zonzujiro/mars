@@ -13,7 +13,12 @@ try {
       id: 'TRAIN',
       edition: 2,
       title: 'Навчальний сектор',
-      field: { version: 1, training: true, armyKits: ['A1', 'A2'] },
+      field: {
+        version: 1,
+        training: true,
+        stock: ['SUIT:STALK-A1', ...['MED50', 'SCI', 'ANTI', 'ANABIO', 'VODKA'].map((k) => k + ':A1')],
+        armyKits: ['A1', 'A2']
+      },
       brief: 'Тренування',
       mapCode: 'MAP',
       audioCode: 'RADIO',
@@ -32,7 +37,7 @@ try {
       result: 'Так'
     })
   )
-  execFileSync(process.execPath, ['pack.mjs', dir, process.argv[2] ?? '.local/Phase-A.mars'])
+  execFileSync(process.execPath, ['pack.mjs', dir, process.argv[2] ?? '.local/Phase-B.mars'])
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }

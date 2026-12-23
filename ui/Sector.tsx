@@ -1,8 +1,15 @@
+import { useDetector } from './useDetector'
+import { Schedule } from './Schedule'
+import { useAlarms } from './useAlarms'
+import { timing, configure, defaultThresholds } from '../domain/emissions'
+import { Equipment } from './Equipment'
+import { equipment } from '../domain/equipment'
+import { scan, supplies, inject, announced } from '../domain/items'
 import { useState, useEffect, useRef } from 'react'
 import { Instrument } from './Instrument'
 import { PlayerForm, portrait } from './PlayerForm'
 import { Recovery, Training, clock, type Update } from './Survival'
-import { initialField, teams, type Profile, elapsed, die, rescue, zoneLabels } from '../domain/field'
+import { initialField, teams, type Profile, elapsed, die, zoneLabels } from '../domain/field'
 import { type Run, empty } from '../domain/pilot'
 import { saveProgress, type Identity } from '../packages/lifecycle'
 import { openProgress } from '../infrastructure/progress'
@@ -24,7 +31,12 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const [storage] = useState(() => openProgress(game.id))
   const [run, set] = useState<Run>(() =>
     storage.initial.field
-      ? { ...storage.initial, field: { ...storage.initial.field, zone: 'clear' } }
+      ? {
+          ...storage.initial,
+          field: Object.assign({}, supplies(), equipment(), timing(), storage.initial.field, {
+            zone: 'clear' as const
+          })
+        }
       : storage.initial
   )
   const current = useRef(run)
@@ -34,6 +46,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const [failed, fail] = useState(false)
   const onFailure = useCallback(() => fail(true), [])
   const state = run.field
+  useAlarms(state)
   const [notice, tell] = useState('')
   const closing = useRef(false)
   function commit(change: (prev: Run) => Run, after?: () => void) {
@@ -57,8 +70,14 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       const field = { ...prev.field }
       elapsed(field, prev.team, Date.now())
       change(field)
-      return { ...prev, field }
+      return {
+        ...prev,
+        field,
+        receivedFirst: field.notes.includes(game.mapCode),
+        receivedSecond: field.notes.includes(game.audioCode)
+      }
     }, after)
+  const detector = useDetector(state, update)
   useEffect(() => {
     if (!run.team) return
     const timer = setInterval(() => update(() => {}), 1000)
@@ -74,7 +93,9 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     let reason = ''
     update(
       (s) => {
-        reason = rescue(s, value, game.id, game.field!.armyKits)
+        const dead = s.dead
+        reason = scan(s, value, game)
+        if (dead && !s.dead) reason = ''
       },
       () => {
         tell(reason)
@@ -103,7 +124,17 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
           bio,
           team,
           session: crypto.randomUUID(),
-          field: initialField(typeof id === 'string' && id ? id : crypto.randomUUID(), profile, Date.now())
+          field: (() => {
+            const f = initialField(
+              typeof id === 'string' && id ? id : crypto.randomUUID(),
+              profile,
+              Date.now()
+            )
+            if (game.field?.schedule)
+              configure(f, game.field.schedule, game.field.thresholds ?? defaultThresholds)
+            else if (game.field?.thresholds) f.thresholds = game.field.thresholds
+            return f
+          })()
         }
       },
       () => go('home')
@@ -128,18 +159,15 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         </Instrument>
       </div>
     )
-  const training = game.field?.training && <Training state={state} team={run.team} update={update} />
+  const training = game.field?.training && !detector.connected && (
+    <Training state={state} team={run.team} update={update} />
+  )
   const back = <button onClick={() => go('home')}>Назад</button>
   const view = state.dead ? 'recovery' : error && page === 'home' ? 'error' : page
   function route(target: string) {
     if (current.current.field?.dead) return
     if (target === 'library') return library()
     if (target === 'death') {
-      if (!game.field?.training) {
-        tell('Датчик бази недоступний. Відродження доступне у тренуванні.')
-        go('simulation')
-        return
-      }
       update((s) => {
         if (!s.dead) {
           s.hp = 0
@@ -164,11 +192,33 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     <>
       <Recovery state={state} team={run.team} read={read} notice={notice} />
       {training}
+      <details>
+        <summary>Зв’язок з датчиком</summary>
+        {detector.panel}
+      </details>
     </>
+  ) : page === 'detector' ? (
+    detector.panel
+  ) : page === 'equipment' ? (
+    <Equipment state={state} event={game.id} />
   ) : page === 'scan' ? (
     <>
       <h1>Сканер</h1>
-      <Scanner read={() => tell('Невідомий код')} />
+      <Scanner read={read} />
+      {state.vodkaUntil > state.time && <p>Горілка · {clock(state.vodkaUntil - state.time)}</p>}
+      {announced(state) && (
+        <p>
+          {state.storm > state.duration
+            ? 'Викид через ' + clock(state.storm - state.duration)
+            : 'Викид · ' + clock(state.storm)}{' '}
+          · {state.immune ? 'Анабіотик діє' : state.safe ? 'Ви захищені' : 'Знайдіть укриття'}
+        </p>
+      )}
+      {state.reserve > 0 && (
+        <button disabled={!announced(state) || state.immune} onClick={() => update((s) => inject(s))}>
+          Вколоти анабіотик · {state.reserve}
+        </button>
+      )}
       {notice && <p role="alert">{notice}</p>}
     </>
   ) : page === 'profile' ? (
@@ -189,6 +239,10 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       <h1>Симуляція</h1>
       {notice && <p role="alert">{notice}</p>}
       {training || 'Тренування вимкнено'}
+      {game.field?.training && <Schedule connected={detector.connected} state={state} update={update} />}
+      <p>
+        Пережито викидів · {state.survived} · Загибель під викидом · {state.stormDeaths}
+      </p>
       <h2>Події</h2>
       {state.history.map((x, i) => (
         <p key={i}>{x}</p>
@@ -197,7 +251,21 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   ) : page === 'journal' ? (
     <>
       <h1>Журнал</h1>
-      <p>Відкритих записів ще немає.</p>
+      {!state.notes.length && <p>Відкритих записів ще немає.</p>}
+      {state.notes.includes(game.mapCode) && (
+        <details>
+          <summary>{game.mapTitle}</summary>
+          <p>{game.mapText}</p>
+          <img style={{ maxWidth: '100%' }} src={game.map} alt={game.mapTitle} />
+        </details>
+      )}
+      {state.notes.includes(game.audioCode) && (
+        <details>
+          <summary>{game.audioTitle}</summary>
+          <p>{game.audioText}</p>
+          <audio controls style={{ maxWidth: '100%' }} src={game.audio} />
+        </details>
+      )}
       <button className="danger" onClick={() => go('finish')}>
         Завершити гру
       </button>
@@ -224,15 +292,20 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         go,
         code: game.id,
         view,
-        objective: state.storm && state.storm <= 900 ? 'Викид · ' + clock(state.storm) : game.title,
+        objective: announced(state)
+          ? state.storm > state.duration
+            ? 'Викид через ' + clock(state.storm - state.duration)
+            : 'Викид · ' + clock(state.storm)
+          : game.title,
         library,
         syncCharacter: () => {},
         identity: undefined,
-        photo: '',
-        radio: '',
-        firstType: '',
-        secondType: '',
+        photo: game.audioTitle,
+        radio: game.mapTitle,
+        firstType: 'Карта',
+        secondType: 'Аудіо',
         retired: false,
+        connected: detector.connected,
         sectorRoute: route,
         zone: zoneLabels[state.zone]
       }}

@@ -161,3 +161,7 @@ After permanent retirement keep the journal and finish action available. Block i
 ## Phase A in PDA v5
 
 Edition 2 uses the same v5 instrument, map, dock, module navigation, layout editor, confirmation sheet and tactical mode as the pilot. Use existing panel surfaces for profile, training, scanner and journal. Recovery takes priority over navigation until rescue or revival. KPK defines gameplay outcomes and timing. Keep presentation and interactions consistent with v5.
+
+## Phase B in PDA v5
+
+Keep the normal dock, tactical map and confirmation sheets. Open the detector from Modules or the status readout. Use the existing scanner for manual and camera input. Show medicine results, reserve and timer there. Recovery keeps the rescue action and allows detector access without unlocking ordinary navigation. Equipment presents durability, protection by hazard, repair request and history. The compact protection reading shows anomaly resistance. Use the simulation panel for training controls and local schedule edits. While connected, hide simulated zone and speed changes but keep local settings available on training packages.

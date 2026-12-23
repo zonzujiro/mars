@@ -83,7 +83,7 @@ export function gear(ctx) {
     '<strong>' +
     ctx.p.suit +
     '%</strong>' +
-    tag(ctx.p.suit ? 'Комбінезон' : 'Без костюма') +
+    tag(ctx.p.gearName || (ctx.p.suit ? 'Комбінезон' : 'Без костюма')) +
     '</span></div>' +
     line(title('Віртуальні речі'), tag(String(ctx.p.items.length))) +
     (virtual || tag('Поки порожньо')) +
@@ -188,7 +188,7 @@ export function dossier(ctx) {
       vitals(ctx),
     'identityCard'
   )
-  const sensor = ctx.p.offline
+  const sensor = ctx.p.fieldZone ? (ctx.p.sensor?'Датчик · підключено':'Без датчика') : ctx.p.offline
     ? 'Немає зв’язку · ' + clock(ctx.p.offline)
     : ctx.p.sensor
       ? 'Датчик · ' + battery(ctx) + '%'
@@ -199,7 +199,7 @@ export function dossier(ctx) {
     'go:Спорядження',
     armor(ctx.p.suit / 10) +
       '<span>' +
-      tag(ctx.p.suit ? 'Комбінезон' : 'Без костюма') +
+      tag(ctx.p.gearName || (ctx.p.suit ? 'Комбінезон' : 'Без костюма')) +
       '<strong>Захист ' +
       ctx.p.suit +
       '% ›</strong></span>',

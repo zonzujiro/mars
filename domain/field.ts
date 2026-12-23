@@ -1,49 +1,10 @@
-// Numeric indices 1–4 are the existing pilot identities.
-export const teams = ['', 'Привид', 'Х.І.М.І.К.', 'Вільні', 'Бандити', 'Долг', 'Воля', 'МСОП']
-export const zones = [
-  'clear',
-  'weak',
-  'mid',
-  'contact',
-  'rad1',
-  'rad2',
-  'rad3',
-  'core',
-  'shelter',
-  'base3',
-  'base4',
-  'base5',
-  'base6',
-  'base7'
-] as const
-export type Zone = (typeof zones)[number]
-export type Profile = { avatar: string; photo: string; spec: string; origin: string; names: string[] }
-export function initialField(id: string, profile: Profile, now: number) {
-  return {
-    version: 1,
-    id,
-    profile,
-    at: now,
-    time: 0,
-    zone: 'clear' as Zone,
-    hp: 100,
-    rad: 0,
-    dead: '',
-    died: 0,
-    revival: 0,
-    deaths: 0,
-    rescues: 0,
-    revivals: 0,
-    earned: 0,
-    balance: 0,
-    alive: 0,
-    used: [] as string[],
-    history: [] as string[],
-    storm: 0,
-    safe: false
-  }
-}
-export type FieldState = ReturnType<typeof initialField>
+import { bonus, suits, log, remaining, zones, type FieldState, type Zone } from './fieldState.ts'
+export * from './fieldState.ts'
+import { cycle, midnight, validThresholds, validSchedule } from './emissions.ts'
+import { wear, protection } from './equipment.ts'
+import { medicine } from './items.ts'
+import { equipment, timing, supplies } from './fieldState.ts'
+const initialExtras = () => ({ ...equipment(), ...timing(), ...supplies() })
 export function validField(s: FieldState) {
   if (
     !s?.id ||
@@ -52,6 +13,42 @@ export function validField(s: FieldState) {
     !zones.includes(s.zone) ||
     typeof s.dead !== 'string' ||
     typeof s.safe !== 'boolean'
+  )
+    return false
+  const v = { ...initialExtras(), ...s }
+  if (
+    ![v.notes, v.perks, v.gearHistory].every(
+      (a) => Array.isArray(a) && a.every((x) => typeof x === 'string')
+    ) ||
+    ![
+      v.reserve,
+      v.vodkaUntil,
+      v.sciUntil,
+      v.meds,
+      v.scientific,
+      v.drinks,
+      v.survived,
+      v.drugSurvivals,
+      v.stormDeaths,
+      v.duration
+    ].every((x) => Number.isSafeInteger(x) && x >= 0) ||
+    ![v.removed, v.absorbed].every((n) => Number.isFinite(n) && n >= 0) ||
+    ![v.outside, v.immune].every((b) => typeof b === 'boolean') ||
+    !Array.isArray(v.done) ||
+    !v.done.every(Number.isSafeInteger) ||
+    !Number.isSafeInteger(v.day) ||
+    ![1, 10, 60].includes(v.speed) ||
+    !Number.isInteger(v.offset) ||
+    v.offset < -35 ||
+    v.offset > -17 ||
+    (v.schedule !== null && !validSchedule(v.schedule)) ||
+    !validThresholds(v.thresholds) ||
+    (v.suit !== null &&
+      (!v.suit ||
+        !Object.hasOwn(suits, v.suit.kind) ||
+        !Number.isFinite(v.suit.dur) ||
+        v.suit.dur < 0 ||
+        v.suit.dur > 100))
   )
     return false
   const p = s.profile
@@ -98,17 +95,12 @@ export function eligible(team: number, zone: Zone) {
     zone.startsWith('base') && (team === 3 ? [3, 5, 6].includes(base) : base === ([0, 5, 6][team] ?? team))
   )
 }
-export function remaining(s: FieldState) {
-  if (!s.dead || s.dead === 'Викид' || s.dead === 'Смертельна доза радіації') return 0
-  return Math.max(0, 90 - (s.time - s.died))
-}
-export function log(s: FieldState, message: string) {
-  s.history = [s.time + ' с · ' + message, ...s.history].slice(0, 100)
-}
 export function die(s: FieldState, cause: string) {
   if (s.dead) return
+  wear(s, 35, 'Смерть')
   s.dead = cause
   s.deaths++
+  if (cause === 'Викид') s.stormDeaths++
   s.died = s.time
   s.revival = 0
   log(s, cause)
@@ -120,11 +112,7 @@ export function rescue(s: FieldState, value: string, event: string, kits: string
     return 'Потрібна армійська аптечка цієї гри.'
   if (s.used.includes(code)) return 'Цю аптечку вже використано.'
   s.used = [...s.used, code]
-  s.rescues++
-  s.hp = 30
-  s.dead = ''
-  s.revival = 0
-  log(s, 'Здоров’я · реанімація до 30%')
+  medicine(s, 'MED75')
   return ''
 }
 // Advance a private draft only. A second is the reference unit, including
@@ -132,13 +120,10 @@ export function rescue(s: FieldState, value: string, event: string, kits: string
 function step(s: FieldState, team: number) {
   s.time++
   const home = eligible(team, s.zone)
-  if (s.storm > 0) {
-    if (!s.dead && (s.zone.startsWith('base') || s.zone === 'shelter')) s.safe = true
-    s.storm--
-  }
+  cycle(s)
   if (s.dead) {
     if (!s.revival && home && !remaining(s)) {
-      s.revival = s.time + 900
+      s.revival = s.time + 900 - 45 * bonus(s, 'darwin') - 60 * bonus(s, 'phoenix') - 30 * bonus(s, 'legend')
       log(s, 'Початок відродження')
     } else if (s.revival && s.time >= s.revival) {
       s.dead = ''
@@ -157,8 +142,10 @@ function step(s: FieldState, team: number) {
     return
   }
   const damage = s.zone === 'weak' ? 10 : s.zone === 'mid' ? 50 : 0
-  s.hp -= damage / 60
-  s.rad +=
+  const p = protection(s)
+  s.hp -= (damage / 60) * (1 - p.anomaly / 100)
+  if (damage) wear(s, ((damage / 60) * p.a) / 100, 'Аномалія')
+  const dose =
     s.zone === 'rad1'
       ? 5 / 180
       : s.zone === 'rad2'
@@ -168,10 +155,25 @@ function step(s: FieldState, team: number) {
           : s.zone === 'core'
             ? 25 / 60
             : 0
-  const exposed = s.storm > 0 && s.storm <= 600 && !s.safe
-  if (exposed) s.rad += 100 / 60
-  if (s.rad >= 50) s.hp -= 0.1
-  if (home) s.hp = Math.min(100, s.hp + 5 / 180)
+  s.rad += dose * (1 - p.radiation / 100)
+  if (dose) wear(s, (dose * p.r) / 200, 'Радіація')
+  const exposed = s.storm > 0 && s.storm <= s.duration && !s.safe && !s.immune
+  if (exposed) {
+    s.rad += (100 / 60) * (1 - p.emission / 100)
+    wear(s, ((50 / 60) * p.e) / 200, 'Викид')
+  }
+  if (s.vodkaUntil > s.time) {
+    const d = Math.min(s.rad, (5 / 60) * (1 + 0.05 * bonus(s, 'tan') + 0.1 * bonus(s, 'cure')))
+    s.removed += d
+    s.rad -= d
+  }
+  if (s.rad >= 50 + 5 * bonus(s, 'glow'))
+    s.hp -= 0.1 * (1 - 0.03 * bonus(s, 'wolf') - 0.02 * bonus(s, 'unkill'))
+  if (home)
+    s.hp = Math.min(
+      100,
+      s.hp + (5 / 180) * (1 + 0.05 * bonus(s, 'first', 'loyal', 'rich50') + 0.05 * bonus(s, 'loyal'))
+    )
   if (s.rad >= 100) {
     s.rad = 100
     s.hp = Math.max(0, s.hp)
@@ -190,12 +192,31 @@ export function advance(s: FieldState, team: number, seconds: number) {
   if (Math.floor(rad) !== Math.floor(s.rad)) log(s, 'Радіація · ' + diff(s.rad) + '% · ' + zoneLabels[s.zone])
 }
 export function elapsed(s: FieldState, team: number, now: number) {
-  const gap = Math.floor((now - s.at) / 1000)
-  if (!gap) return
-  if (gap > 0 && gap <= 5) advance(s, team, gap)
-  else if (gap > 5) {
-    s.time += gap
-    s.storm = Math.max(0, s.storm - gap)
+  if (s.schedule !== null) {
+    const day = midnight(now),
+      local = Math.floor((now - day) / 1000)
+    if (day !== s.day) {
+      s.day = day
+      s.time = local
+      s.done = []
+      s.storm = 0
+      s.safe = false
+      s.immune = false
+    } else {
+      const gap = local - s.time
+      if (gap > 0 && gap <= 5) advance(s, team, gap)
+      else if (gap !== 0) {
+        s.time = local
+        if (s.storm) {
+          // End credit belongs to the first simulated step after a suspended interval.
+          s.storm = Math.max(1, s.storm - gap)
+        }
+      }
+    }
+    s.at = now
+    return
   }
-  s.at = gap < 0 ? now : s.at + gap * 1000
+  const gap = Math.floor((now - s.at) / 1000)
+  if (gap > 0) advance(s, team, s.speed)
+  if (gap !== 0) s.at = gap < 0 ? now : s.at + gap * 1000
 }

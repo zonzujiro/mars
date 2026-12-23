@@ -40,6 +40,7 @@ function launcher(ctx) {
         '</strong></span>›',
       'profileLaunch'
     ) +
+    (pilot?.sector ? b('pilot:detector', 'Датчик · '+(p.sensor?'підключено':'підключити')+' ›', 'row') : '') +
     tools +
     '<div class="apps">' +
     list(

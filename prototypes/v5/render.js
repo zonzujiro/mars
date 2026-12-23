@@ -120,7 +120,7 @@ export function renderFrame(ctx, ports) {
     $('#bar').innerHTML =
       identity +
       route +
-      b('go:Персонаж', (pilot ? 'Демо · ' : '') + readback, 'link') +
+      b(pilot?.sector&&compact?'pilot:detector':'go:Персонаж', (pilot && !pilot.sector ? 'Демо · ' : '') + readback, 'link') +
       b('die', 'Мене вбили', 'die') +
       tag(clock(p.clock).slice(0, 5))
     const old = screen.querySelector('.viewport')
