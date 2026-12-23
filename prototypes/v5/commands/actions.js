@@ -58,6 +58,7 @@ export function action(ctx, cmd) {
     if (!on) document.body.classList.add(a)
     return
   }
+  if (a === 'flows') return flowMenu(ctx)
   if (a === 'closeSimulator') {
     document.body.classList.remove('sim')
     return
@@ -70,7 +71,6 @@ export function action(ctx, cmd) {
   document.body.classList.remove('lab')
   if (!document.body.classList.contains('simPinned') || !['run','tick','half','jump','rad','hit','safe','storm','shelter','heal','reward','expelled','wound','heavy','touch','monster','battery','connect','base'].includes(a))
     document.body.classList.remove('sim')
-  if (a === 'flows') return flowMenu(ctx)
   if (a === 'scanScene') return scanScene(ctx)
   if (a === 'relay' && ctx.ports.flow === 'trade') {
     ctx.patch({ relay: !ctx.state.relay })

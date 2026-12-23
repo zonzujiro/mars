@@ -124,6 +124,7 @@ export function bindGestures({ read, screen, modal, $, dock, readModel, action, 
     action(cmd)
   }
   document.onkeydown = (e) => {
+    if (e.target.closest('.scenarioPicker')) return
     if (e.key === 'Enter' && e.target.matches('.moneyForm input')) {
       e.preventDefault()
       if (e.target.id === 'price') $('#reason').focus()

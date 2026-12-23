@@ -36,3 +36,11 @@ body.rehearsal>header button{display:block}
 .rehearsal .fieldOrder .current{animation:fillReading .45s ease-out;transform-origin:left}
 }
 @keyframes fillReading{from{transform:scaleX(.65)}to{transform:scaleX(1)}}
+body > dialog.scenarioPicker[open]{display:block;position:fixed;inset:0;margin:auto;width:min(440px,calc(100vw - 28px));max-height:90dvh;overflow:auto;padding:18px;background:#192522;color:#edf1ea;border:1px solid #43534c;border-radius:18px;font:16px/1.4 "Roboto Condensed Variable",sans-serif}
+.scenarioPicker::backdrop{background:#060c0bc9}
+.scenarioPicker form{float:right}
+.scenarioPicker button{min-height:44px;padding:0 12px;color:#ffcf8a;background:transparent}
+.scenarioPicker h2{margin:6px 0 12px;font-size:22px}
+.scenarioPicker p{clear:both;color:#c3cec7}
+.scenarioPicker .flowLink{display:block;padding:12px 0;border-top:1px solid #43534c;color:#d2dbd6;text-decoration:none;font:inherit}
+.scenarioPicker strong{display:block;color:#ffcf8a;font-size:18px}

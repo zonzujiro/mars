@@ -74,7 +74,7 @@ function mount() {
   immutable({ teams, roles })
   const key = pilot?.storageKey || 'mars.demo.v5.1'
   const choice = new URLSearchParams(location.search).get('flow')
-  const flow = Object.hasOwn(scenarios, choice) ? choice : ''
+  const flow = !pilot && Object.hasOwn(scenarios, choice) ? choice : ''
   const storage = bindStorage({ key, flow })
   screen.tabIndex = -1
   let lastTick = Date.now()

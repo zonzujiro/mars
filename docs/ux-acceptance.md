@@ -73,3 +73,7 @@ Run npm test with PREVIEW set. Review the Sector screenshots of equipment, conne
 ## Simulator regressions
 
 Run `node prototypes/v5/simulator.test.cjs /path/to/MARS-demo/v5-demo` with PREVIEW set. Verify one-tap return and pinned operation, time progression and pause, readouts after each action, bonus and QR sheets, bases and recovery at 320, 390 and 1366 pixels. In tests/pilot.test.mjs verify that the clock visible in the embedded simulator advances and radiation leaves the rehearsal controls accessible.
+
+## Playground scenarios
+
+Run `node prototypes/v5/scenes.test.cjs /path/to/MARS-demo/v5-demo`. Open the browser workshop, choose Демо-сценарії and check that closing the chooser returns to the workshop. Verify that all four demos can start independently and exit without modifying the saved player. The embedded simulator and offline app must contain no scenario launcher.

@@ -58,6 +58,7 @@ test('Pilot progression, sharing, package isolation and concurrent installs', as
   await preview('home')
   await button('Симуляція')
   await field.getByText('Роль у симуляції').waitFor()
+  assert.equal(await field.locator('[data-do=flows]').count(),0)
   await preview('sim')
   const clockControl=field.locator('article [data-do="run"]')
   const visibleClock=field.locator('article .simReadings small')

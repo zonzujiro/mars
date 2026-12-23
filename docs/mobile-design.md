@@ -87,7 +87,7 @@ Apply the tactical palette inside every screen and sheet. Keep outlined symbols,
 
 ## Interactive rehearsals
 
-Launch Сценарії гри from the demo workshop. Each URL starts synthetic actors in memory with a separate game ID. Retry with Спочатку. The shop starts with a stock item, an editable title and price and, for secrets, a separate text field. The linked path simulates receipt delivery in one browser. The disconnected path presents the receipt to the seller scanner. A payment is credited once against an outstanding invoice. QR-only payloads are readable outside the UI. Use fictional data.
+Launch Демо-сценарії from the browser workshop. Keep the chooser outside the PDA glass and state the first action for each scenario. The installed application must ignore playground scenario URLs and omit this launcher, including during rehearsal. Each URL starts synthetic actors in memory with a separate game ID. Retry with Спочатку. The shop starts with a stock item, an editable title and price and, for secrets, a separate text field. The linked path simulates receipt delivery in one browser. The disconnected path presents the receipt to the seller scanner. A payment is credited once against an outstanding invoice. QR-only payloads are readable outside the UI. Use fictional data.
 
 Discovery opens a sheet with a journal destination and only an earned step update. Joining requires confirmation before the faction transition. Keep the casing tied to the selected faction. Use reduced-motion preferences. The radiation sequence starts at 45% and uses the simulator clock and existing damage rules.
 

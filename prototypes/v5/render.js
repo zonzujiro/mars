@@ -184,8 +184,8 @@ export function renderFrame(ctx, ports) {
       screen.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 560 })
     device.classList.toggle('down', down)
     $('#labTools').innerHTML =
-      '<a class="row" href="/guide/">Покроковий огляд ›</a>' +
-      b('flows', 'Сценарії гри ›', 'row') +
+      (pilot ? '' : '<a class="row" href="/guide/">Покроковий огляд ›</a>' +
+        b('flows', 'Демо-сценарії ›', 'row')) +
       b('new', '+ Ініціалізація', 'primary') +
       title('Вигляд фракції') +
       grid(list(teams, (t) => b('team:' + t, symTeam(ctx, t) + teamName(ctx, t), p.team === t ? 'on' : ''))) +

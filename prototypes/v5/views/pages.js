@@ -59,7 +59,6 @@ export function pageHTML(ctx, simulationControls) {
       return (
         title('Тестові дані') +
         tag('Гаманець, датчик, ролі та події не змінюють прогрес гри.') +
-        b('flows', 'Сценарії гри ›', 'row') +
         grid(
           b('demoScan', 'Сканер симуляції') +
             b('demoDocs', 'Журнал симуляції') +
