@@ -173,3 +173,7 @@ The v5 workshop simulator shows its own clock, health, dose, balance, zone, batt
 ### Edition 2 · offline exchange
 
 Wallet shows the balance and a scoped payment or receipt sheet. Cancel keeps the amount. Modules exposes organizer tools and granted roles separately. Training permits synthetic grants. Journal filters discoveries and faction tasks. Home and Map follow the selected unfinished assignment across faction changes, then the next unfinished assignment. Personal pins are private and have no checkpoint effect.
+
+### Edition 2 · progression
+
+Досягнення opens from the existing modules or journal. Show progress, effects and unlock time. Five entries stay hidden until earned. New awards yield priority to emission warnings. Showing the results QR leaves the game running. Only the explicit journal confirmation ends it. Connected event packs show cached ranking, registration and manual refresh in the journal and profile, with refresh also available in recovery. Offline packs have no mock leaderboard.

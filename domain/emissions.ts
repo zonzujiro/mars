@@ -38,7 +38,11 @@ export function configure(s: FieldState, schedule: EventTime[], thresholds: numb
 }
 export function cycle(s: FieldState) {
   if (s.storm > 0) {
-    if (!s.dead && (s.zone.startsWith('base') || s.zone === 'shelter')) s.safe = true
+    if (!s.dead && (s.zone.startsWith('base') || s.zone === 'shelter')) {
+      const lead = s.storm - s.duration - 1
+      if (!s.safe && lead > 0) s.arrival = Math.min(s.arrival, lead)
+      s.safe = true
+    }
     if (!--s.storm) {
       if (!s.dead) {
         s.survived++

@@ -28,6 +28,7 @@ export function command(s: FieldState, b: Envelope, raw: string) {
   }
   if (b.kind === 'ACH' && awards.includes(b.item!) && !s.perks.includes(b.item!)) {
     s.perks = [...s.perks, b.item!]
+    s.unseen = [...s.unseen, b.item!]
     s.granted = { ...s.granted, [b.item!]: Date.now() }
     return 'Досягнення отримано'
   }

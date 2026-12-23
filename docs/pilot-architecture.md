@@ -67,3 +67,7 @@ Run `node --test tests/simulation.test.mjs` for isolation and rule tests. Use `n
 `npm test` builds the production host and runs the Node and Chromium suites. The architecture test parses local imports from both entry points, checks for cycles and checks layer direction. It covers static imports and literal dynamic imports. Use `node --test tests/architecture.test.mjs` to check those rules without rebuilding.
 
 Transport acknowledgement only confirms complete receipt. The library still verifies the signed file independently. Tests use synthetic data, isolated Chromium contexts and generated camera frames. Standalone mobile checks are listed in `ux-acceptance.md`.
+
+### Edition 2 · progression and optional synchronization
+
+Sector serializes updates and persists the field draft before reporting success. The field clock evaluates short-lived achievement conditions each simulated second. The command boundary checks the resulting inventory, wallet and profile. The service adapter performs network I/O outside the save queue. Accepted inbox items return through the same receive function as scanner input. Completion puts the summary and any final upload batches into IndexedDB before deleting active data. Startup and reconnect retry delayed results. The local service serializes each event update in SQLite and uses the same score function as the PDA.

@@ -14,7 +14,7 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await server.listen()
   const browser = await chromium.launch()
   t.after(() => browser.close())
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+
   const { key, pack } = publisher(t)
   const file = pack({
     edition: 2,
@@ -51,7 +51,8 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
       await enter(code)
     }
     const shot = async (n) => {
-      if (process.env.PREVIEW) await p.screenshot({ animations:'disabled', path: process.env.PREVIEW + n + '.png' })
+      if (process.env.PREVIEW)
+        await p.screenshot({ animations: 'disabled', path: process.env.PREVIEW + n + '.png' })
     }
     await f.locator('article:visible').waitFor()
     return { p, f, state, hit, wallet, enter, scan, shot }
@@ -80,8 +81,19 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.f.getByLabel('Сума, ₴').fill('300')
   await a.hit('Переказати')
   await a.shot('payment')
+  for (const [width, height] of [
+    [320, 568],
+    [844, 390],
+    [390, 844]
+  ]) {
+    await a.p.setViewportSize({ width, height })
+    const button = a.f.getByRole('button', { name: 'Скасувати', exact: true })
+    await button.scrollIntoViewIfNeeded()
+    await a.shot('payment-' + width)
+    assert.ok((await button.boundingBox()).height >= 44)
+  }
   await a.hit('Скасувати')
-  assert.equal((await a.state()).balance,500)
+  assert.equal((await a.state()).balance, 500)
   await a.hit('Переказати')
   await a.hit('Списати й показати QR')
   await a.f.locator('#pilotPanel img:visible').first().waitFor()
@@ -106,6 +118,11 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
     .getByText(/Посилка/)
     .first()
     .waitFor()
+  await b.hit('Досягнення · 0/35')
+  await b.hit('Підсумки QR')
+  await b.f.locator('#pilotPanel img:visible').first().waitFor()
+  await b.shot('summary')
+  await b.hit('Закрити QR')
   await b.hit('Мапа')
   await b.f.locator('article [data-do=layers]').click()
   await b.f.locator('dialog [data-do=newPin]').click()

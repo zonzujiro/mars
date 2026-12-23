@@ -1,4 +1,5 @@
-import { awards, factions } from '../domain/roles'
+import { progress } from '../domain/results'
+import { factions } from '../domain/roles'
 import { teams } from '../domain/field'
 import { catalog, repairRequest } from '../domain/trade'
 import { post } from '../domain/exchange'
@@ -8,17 +9,10 @@ import { Scanner } from '../scanner'
 import type { Game } from '../packages/files'
 import type { FieldState } from '../domain/field'
 import type { Update } from '../domain/fieldState'
-import { keys, verify, type Operation } from '../domain/operations'
+import { verify, type Operation } from '../domain/operations'
 import { issue, type Signer } from '../domain/exchange'
 
-export async function device(s: FieldState): Promise<Signer> {
-  const id = 'mars.sign.' + s.id
-  const raw = localStorage.getItem(id)
-  if (raw) return JSON.parse(raw)
-  const pair = await keys()
-  localStorage.setItem(id, JSON.stringify(pair))
-  return pair
-}
+import { device } from '../infrastructure/eventSync'
 export function Commerce({
   state: s,
   game,
@@ -235,8 +229,10 @@ export function Commerce({
                         value={award}
                         onChange={(e) => setAward(e.target.value)}
                       >
-                        {awards.map((k) => (
-                          <option key={k}>{k}</option>
+                        {progress(s).map(({ id, label, goal }) => (
+                          <option key={id} value={id}>
+                            {label} · {goal}
+                          </option>
                         ))}
                       </select>
                       <button onClick={() => send({ kind: 'ACH', item: award, to: target, key })}>

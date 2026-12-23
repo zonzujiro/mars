@@ -21,6 +21,14 @@ export const accounts = () => ({
   given: 0,
   ledger: [] as { amount: number; time: number; label: string }[],
   lastCode: '',
+  rejectQueue: [] as string[],
+  revision: 0,
+  configVersion: 0,
+  refreshed: 0,
+  rankCache: '',
+  delivery: '',
+  claims: [] as string[],
+  rejected: [] as string[],
   outbox: [] as string[],
   leader: '',
   trader: '',
@@ -32,7 +40,7 @@ export const accounts = () => ({
 export const validAmount = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) > 0
 export const prefix = 'M5.'
 export const encode = (bytes: ArrayBuffer) =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+  btoa(Array.from(new Uint8Array(bytes), (b) => String.fromCharCode(b)).join(''))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/, '')
@@ -53,9 +61,9 @@ export async function seal(body: Envelope, secret: string) {
   const bytes = new TextEncoder().encode(JSON.stringify(body))
   return prefix + encode(bytes.buffer) + '.' + encode(await crypto.subtle.sign('Ed25519', key, bytes))
 }
-export async function verify(raw: string, event: string): Promise<Envelope | null> {
+export async function verify(raw: string, event: string, max = 4000): Promise<Envelope | null> {
   try {
-    if (raw.length > 4000 || !raw.startsWith(prefix)) return null
+    if (raw.length > max || !raw.startsWith(prefix)) return null
     const [, payload, signature, ...extra] = raw.split('.')
     const bytes = decode(payload),
       b = JSON.parse(new TextDecoder().decode(bytes))

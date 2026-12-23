@@ -1,0 +1,81 @@
+import { useState } from 'react'
+import type { FieldState, Update } from '../domain/field'
+import { effects, progress, resultText, stats } from '../domain/results'
+import { Code } from '../transfer'
+export function Achievements({
+  s,
+  event,
+  call,
+  bio,
+  update
+}: {
+  s: FieldState
+  event: string
+  call: string
+  bio: string
+  update: Update
+}) {
+  const [qr, show] = useState(false)
+  return (
+    <>
+      <h1>Досягнення · {s.perks.length}/35</h1>
+      {s.unseen.length > 0 && (
+        <button
+          onClick={() =>
+            update((d) => {
+              d.unseen = []
+            })
+          }
+        >
+          Переглянуто · {s.unseen.length}
+        </button>
+      )}
+      <h2>Підсумки гри</h2>
+      <p>{resultText(s)}</p>
+      {qr ? (
+        <>
+          <Code
+            value={
+              'MARS:' +
+              event +
+              ':SUM:' +
+              JSON.stringify({
+                id: s.id,
+                call,
+                team: s.faction,
+                ...stats(s),
+                alive: undefined,
+                minutes: Math.floor(s.alive / 60),
+                awards: s.perks
+              })
+            }
+          />
+          <button onClick={() => show(false)}>Закрити QR</button>
+        </>
+      ) : (
+        <button onClick={() => show(true)}>Підсумки QR</button>
+      )}
+      {progress(s, bio).map(({ id, label, value, goal }) => {
+        const got = s.perks.includes(id)
+        return (
+          <p key={id}>
+            {!got && /^h[A-Z]/.test(id) ? (
+              'Приховане досягнення'
+            ) : (
+              <>
+                {s.unseen.includes(id) ? 'Нове · ' : ''}
+                {label}
+                <br />
+                <small>{effects[id] ?? 'Без бонусу'}</small>
+                <br />
+                {got
+                  ? '✓ ' + new Date(s.granted[id]).toLocaleString('uk-UA')
+                  : Math.floor(value) + ' / ' + goal}
+              </>
+            )}
+          </p>
+        )
+      })}
+    </>
+  )
+}

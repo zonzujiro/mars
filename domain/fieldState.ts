@@ -1,4 +1,4 @@
-import {accounts} from './operations.ts'
+import { accounts } from './operations.ts'
 export type EventTime = { minute: number; seconds: number }
 export const defaultThresholds = [-72, -55, -42, -72, -60, -48, -65]
 export function timing() {
@@ -67,12 +67,33 @@ export const zones = [
 ] as const
 export type Zone = (typeof zones)[number]
 export type Profile = { avatar: string; photo: string; spec: string; origin: string; names: string[] }
+export function counters() {
+  return {
+    completed: [] as string[],
+    streak: 0,
+    mid: 0,
+    entries: 0,
+    exposure: 0,
+    home: 0,
+    arrival: 15,
+    previousZone: 'clear',
+    own: false,
+    low: false,
+    high: false,
+    contactDeath: false,
+    doseDeath: false,
+    worn: [] as string[],
+    unseen: [] as string[]
+  }
+}
 export function initialField(id: string, profile: Profile, now: number) {
   return {
     version: 1,
     ...supplies(),
     ...equipment(),
-    ...timing(),...accounts(),
+    ...timing(),
+    ...counters(),
+    ...accounts(),
     id,
     profile,
     at: now,
