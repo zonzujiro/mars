@@ -201,12 +201,12 @@ test('Pilot progression, sharing, package isolation and concurrent installs', as
   const outcomes=await Promise.all(tabs.map(async tab=>{
     const result=tab.locator('[data-view=register], [role=alert]')
     await result.waitFor({timeout:5000})
-    return result.innerText()
+    return result.textContent()
   }))
   assert.deepEqual(errors,[])
   assert.ok(reads>=2)
   assert.equal(outcomes.filter(s=>s.includes('Інша версія')).length,1)
-  assert.equal(outcomes.filter(s=>s.includes('RACE · Race')).length,1)
+  assert.equal(outcomes.filter(s=>s.includes('RACE') && s.includes('Race')).length,1)
 })
 
 test('publisher rejects incompatible manifests before signing',t=>{
@@ -248,7 +248,8 @@ async function transferThroughCamera(browser,sender,url,key){
    await sender.getByRole('button',{name:'Зчитати QR-відповідь'}).click()
    await sender.getByText(/Файл передано/).waitFor()
    await receiver.locator('[data-view=register]').waitFor()
-   await receiver.getByText(/T1 · Demo/).waitFor()
+   await receiver.getByRole('heading',{name:'Demo',exact:true}).waitFor()
+   await receiver.locator('.sectorTag',{hasText:'T1'}).waitFor()
    assert.equal(await receiver.getByLabel('Позивний').inputValue(),'')
    await sender.getByText('До пакетів',{exact:true}).click()
  }finally{

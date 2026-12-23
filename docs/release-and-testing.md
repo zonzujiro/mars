@@ -2,10 +2,10 @@
 
 ## Android phone test
 
-Use the debug APK with application ID `ua.kyiv.mars.pilot`. The current configuration uses version name 1.2, code 3, minimum SDK 23 and target SDK 35. A build filename includes the source revision because successive test builds can share the same version number.
+Use the debug APK with application ID `ua.kyiv.mars.pilot`. The current configuration uses version name 1.3, code 4, minimum SDK 23 and target SDK 35. Check the SHA256SUMS.txt file supplied with each build.
 
 1. Transfer the APK to your own Android device by USB or another trusted local method. Keep the QR sheet open on a different screen. The sheet contains only synthetic P1 codes.
-2. Open the APK in Files. If Android requests permission to install from this source, grant it only for the trusted file manager being used, then revoke that permission after installation. Alternatively, on a configured development device use `adb install -r MARS-Pilot-bbad857.apk`.
+2. Open the APK in Files. If Android requests permission to install from this source, grant it only for the trusted file manager being used, then revoke that permission after installation. Alternatively, on a configured development device use `adb install -r MARS-Pilot-v1.3.apk`.
 3. Prefer updating the installed pilot in place. A different signing key can prevent installation over an existing build. Record the exact error before considering removal. Uninstalling can erase existing progress and packages.
 4. Open **MARS Pilot**. Use a synthetic callsign. Choose **Сканувати QR** and allow camera access when needed. Start with a single pass. Manual entry exercises the same investigation rules.
 5. Disable networking, close the application and reopen it. Check the same callsign, faction, current objective and journal. Browser progress is separate.

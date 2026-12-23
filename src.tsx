@@ -1,40 +1,28 @@
 import {Field} from './ui/Field'
-import {useCallback,useEffect,useState} from 'react'
+import {useCallback,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Library} from './games'
 import type {Game} from './packages/files'
 import '@fontsource-variable/oswald'
 import '@fontsource-variable/roboto-condensed'
-import './ui/terminal.css'
+import {Instrument} from './ui/Instrument'
+import './ui/panels.css'
 import './pilot.css'
 import {canReport} from './domain/pilot'
 import {usePilot,type Page} from './ui/usePilot'
 import * as Screens from './ui/screens'
-import {icon,icons,emblems,orders,factions,skins} from './ui/identity'
-function Clock(){
-  const [now,tick]=useState(new Date())
-  useEffect(()=>{const id=setInterval(()=>tick(new Date()),15000);return ()=>clearInterval(id)},[])
-  return <time>{now.toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}</time>
-}
+import {icon,icons,orders} from './ui/identity'
 function App(props:{game:Game|null,library:(offer?:string)=>void}){
   const [fallback,setFallback]=useState(false)
   const failField=useCallback(()=>setFallback(true),[])
   const pilot=usePilot(props)
   const {game,page,notice,run,team,phase,finished,view,share,go,open,intro,radio,photo,firstType,secondType}=pilot
-  const [size,resize]=useState([innerWidth,innerHeight])
-  useEffect(()=>{
-    const update=()=>resize([innerWidth,innerHeight])
-    window.addEventListener('resize',update)
-    return ()=>window.removeEventListener('resize',update)
-  },[])
   const task=orders[team]
-  const skin=skins[team]
-  const horizontal=size[0]>size[1]&&size[0]>=500
   const received=(view==='radio'&&!phase)||(view==='post'&&phase<2)
   const shareButton=(view==='radio'||view==='post')&&!finished&&<><button onClick={()=>{share(view);go('share')}}>Поділитися за QR</button>
     {received&&<small>Від гравця · Для завдання зчитайте оригінальну мітку.</small>}</>
   const report=game&&canReport(run)&&<button className="primary" onClick={()=>go('report')}>Скласти донесення</button>
-  const art=<img className="fieldArt" src={'/'+skin+'-art.png'} alt=""/>
+  const art=<img className="fieldArt" src="/field/chronicle-4.jpeg" alt=""/>
   const item=(dest:Page,name:string,subtitle:string)=>
     <button className="item" onClick={()=>open(dest)}>
       {dest==='post'&&!game&&<img className="evidence" src="/post.png" alt=""/>}
@@ -53,7 +41,7 @@ function App(props:{game:Game|null,library:(offer?:string)=>void}){
     {report}
   </div>
   const screen=
-    view==='register'?<Screens.Register pilot={pilot} art={art}/>:
+    view==='register'?<Screens.Register pilot={pilot}/>:
     view==='scan'?<Screens.Scan pilot={pilot}/>:
     view==='tasks'?<Screens.Tasks pilot={pilot} task={task} art={art}/>:
     (view==='quest'||view==='home')?<Screens.Quest pilot={pilot} art={art} questFiles={questFiles}/>:
@@ -69,29 +57,17 @@ function App(props:{game:Game|null,library:(offer?:string)=>void}){
     {notice&&<p role="alert">{notice}</p>}
     {screen}
   </Field>
-  const stageClass=['device pda rig',horizontal?'horizontal':'',size[1]<650||size[0]<360?'tight':'',size[1]<390?'smallPanel':''].join(' ')
-  return <main className={'stage '+skin}>
-    <div className={stageClass} data-view={view}>
-      <div aria-hidden="true" className="rim" style={{width:horizontal?size[1]:size[0],height:horizontal?size[0]:size[1]}}>
-        {['','-left','-right','-foot'].map((part,i)=><i key={part} style={{backgroundImage:'url(/'+skin+part+'.png)'}}>
-          {team===3&&!i&&run.call.toUpperCase()!=='ХОРТ'&&<b>{run.call}</b>}
-        </i>)}
-      </div>
-      <section className="glass">
-        {!!team&&<header className="top">{icon(emblems[team])}<span>{factions[team]}</span><strong>{run.call}</strong><Clock/></header>}
-        <div className="liveArea" key={view}>
-          <div className={'pageBody '+(view==='register'?'onboard':view==='tasks'?'orderList':view==='quest'?'orderDetail':'')}>
-            {fallback&&!!team&&!finished&&<div role="alert">
-              Не вдалося відкрити панель КПК. Гра доступна в базовому режимі.
-              <button onClick={()=>setFallback(false)}>Повторити запуск КПК</button>
-            </div>}
-            {notice&&<p role="alert">{notice}</p>}
-            {screen}
-          </div>
-        </div>
-      </section>
-      {!!team&&<nav className="dock">{dock('tasks',task)}{!finished&&dock('scan','Сканер')}{dock('journal','Журнал')}{dock('modules','Модулі')}</nav>}
-    </div>
-  </main>
+  const navigation=!!team&&<nav className="instrumentDock">
+    {dock('tasks',task)}{!finished&&dock('scan','Сканер')}{dock('journal','Журнал')}{dock('modules','Модулі')}
+  </nav>
+  return <Instrument view={view} team={team} call={run.call} dock={navigation}
+    status={finished?'Архів':team?'КПК / 05':<span className={pilot.offline.includes('офлайн')||pilot.offline.startsWith('APK')?'ready':''}>{pilot.offline}</span>}>
+    {fallback&&!!team&&!finished&&<div role="alert">
+      Не вдалося відкрити панель КПК. Гра доступна в базовому режимі.
+      <button onClick={()=>setFallback(false)}>Повторити запуск КПК</button>
+    </div>}
+    {notice&&<p role="alert">{notice}</p>}
+    {screen}
+  </Instrument>
 }
 createRoot(document.getElementById('root')!).render(<Library>{(game,open)=><App key={game?.id??'P1'} game={game} library={open}/>}</Library>)

@@ -1,3 +1,5 @@
+import {Instrument} from './ui/Instrument'
+import {icon,icons} from './ui/identity'
 import {useEffect,useRef,useState} from 'react'
 import {Transfer} from './transfer'
 import {invalid,type Info} from './contracts/package'
@@ -38,24 +40,25 @@ export function Library({children}:{children:(game:Game|null,open:(offer?:string
     }finally{setBusy(false)}
   }
   if(!visible&&!busy)return children(game,offer=>{setError('');if(offer)connect(offer);show(true)})
-  if(transfer)return <main className="library"><div><Transfer
+  if(!visible&&busy)return <Instrument view="loading"><p role="status">Завантаження КПК…</p></Instrument>
+  if(transfer)return <Instrument view="transfer"><Transfer
     send={typeof transfer==='string'?undefined:transfer}
     offer={typeof transfer==='string'&&transfer!=='receive'?transfer:undefined}
-    receive={file=>{connect(null);choose('',file)}} close={()=>connect(null)}/></div></main>
-  return <main className="library"><div>
-    <small>M.A.R.S.　/　КПК</small><h1>Пакети ігор</h1>
+    receive={file=>{connect(null);choose('',file)}} close={()=>connect(null)}/></Instrument>
+  return <Instrument view="library"><div className="packages">
+    <h1>Пакети ігор</h1>
     <p>Передавайте гру через спільну Wi-Fi мережу або точку доступу. Позивний і прогрес залишаються у вас.</p>
     {error&&<p role="alert">{error}</p>}
     <input hidden ref={input} type="file" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)choose('',f)}}/>
-    <button disabled={busy} className="import" onClick={()=>connect('receive')}>{busy?'Перевірка…':'Отримати гру за QR'}</button>
-    <button disabled={busy} onClick={()=>input.current?.click()}>Імпортувати .mars</button>
+    <button disabled={busy} className="import" onClick={()=>connect('receive')}>{icon(icons.scan)}{busy?'Перевірка…':'Отримати гру за QR'}</button>
+    <button disabled={busy} onClick={()=>input.current?.click()}>{icon(icons.journal)}Імпортувати .mars</button>
     <h2>На пристрої</h2>
-    {[{id:'P1',title:'Тиша в ефірі'},...list].map(g=><div key={g.id} className="gameRow">
-      <button disabled={busy} onClick={()=>choose(g.id)}>{g.id===(game?.id??'P1')?'✓ ':''}{g.id} · {g.title}</button>
+    {[{id:'P1',title:'Тиша в ефірі'},...list].map(g=><div key={g.id} className="gameRow" data-selected={g.id===(game?.id??'P1')}>
+      <button disabled={busy} aria-pressed={g.id===(game?.id??'P1')} onClick={()=>choose(g.id)}>{g.id===(game?.id??'P1')&&icon('M4 12L10 18L20 6')}{g.id} · {g.title}</button>
       {g.id!=='P1'&&<button disabled={busy} onClick={async()=>{
         setBusy(true)
         try{connect((await load(g.id)).bytes)}catch{setError(invalid)}finally{setBusy(false)}
       }}>Передати</button>}</div>)}
     <button disabled={busy} onClick={()=>show(false)}>Назад</button>
-  </div></main>
+  </div></Instrument>
 }

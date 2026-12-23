@@ -147,3 +147,7 @@ Farewell artwork follows the archived faction. Привид uses a misty radio f
 After pass activation the v5 dashboard is the entry screen for P1 and installed games. Keep the neutral registration, library and finished-session archive available independently. The objective shows the current authorized instruction. Журнал and the discovery tile refer to the active pilot records. The dock remains visible while scanning, reading, reporting and sharing. Gestures on a scrollable clue map stay inside that map.
 
 Симуляція opens a separate rehearsal with a persistent ДЕМО label and До гри exit. Exercise wallets, role changes, the simulated sensor, death and game closure there. The field status also labels simulated readings. The dashboard and rehearsal use separate character snapshots. Tactical mode and widget preferences are device settings. Rehearsal scans and payments cannot change pilot quest credit. Preserve the accepted standalone playground controls and role-based flows.
+
+## V5 instrument
+
+Registration, pass scanning, package management and transfer use the neutral instrument. The pass selects the faction for gameplay, archives and recovery. Keep the entry screen centered on wide displays and use the available width in compact landscape. Preserve manual code entry when the camera is unavailable.

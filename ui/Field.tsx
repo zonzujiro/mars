@@ -83,7 +83,7 @@ export function Field({
       {panel &&
         view !== 'home' &&
         createPortal(
-          <div data-view={view} key={view}>
+          <div className="pilotPage" data-view={view} key={view}>
             {children}
           </div>,
           panel

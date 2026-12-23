@@ -1,6 +1,6 @@
 # M.A.R.S. pilot architecture
 
-This guide describes the implementation shipped from `bbad857`. Use it to trace a player action, decide where a change belongs and identify the tests affected by it. The [game domain](docs/game-domain.md) describes a wider proposed system. The current pilot runs locally without a CRM, player account service or organizer backend.
+This guide describes the implementation in pilot 1.3. Use it to trace a player action, decide where a change belongs and identify the tests affected by it. The [game domain](docs/game-domain.md) describes a wider proposed system. The current pilot runs locally without a CRM, player account service or organizer backend.
 
 ## Start here
 
@@ -118,3 +118,7 @@ Android uses Capacitor's packaged assets, with the same field code and independe
 | New asset or release | Field allowlist, host build, cache and Android sync | Production offline cold start, canonical field navigation and APK contents |
 
 Run `node --test tests/architecture.test.mjs` for dependency rules and `npm test` for the integrated build. The graph check walks local static imports and literal dynamic imports from both entry points. It does not inspect every runtime message, dynamically computed URL or behavior of an external service. Keep browser and device checks alongside it.
+
+## V5 presentation
+
+`ui/Instrument.tsx` renders registration, library, transfer, archive and recovery independently of field startup. The host loads `pilot.css`. Both the host and the embedded field load `ui/panels.css` because React portals render into a separate document. The transfer sender also embeds these rules. Keep visual changes here independent of package validation and persisted state.
