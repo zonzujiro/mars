@@ -6,15 +6,23 @@ import {icon,icons,emblems} from './identity'
 
 type Props={pilot:Pilot}
 
-export function Register({pilot,art}:Props & {art:React.ReactNode}){
-  const {call,setCall,go,code,game,offline,library}=pilot
-  return <>
-    <div className="missionArt">{art}</div><h1>Вхід у сектор</h1>
-    <label>Позивний<input value={call} maxLength={24} onChange={e=>setCall(e.target.value)} placeholder="Наприклад, Хорт"/></label>
-    <button className="primary" disabled={!call.trim()} onClick={()=>go('scan')}>{icon(icons.scan)} Сканувати QR</button>
-    <small>{code} · {game?.title??'Тиша в ефірі'} · {offline}</small>
-    <button onClick={()=>library()}>Пакети ігор</button>
-  </>
+export function Register({pilot}:Props){
+  const {call,setCall,bio,setBio,go,code,game,library}=pilot
+  return <div className="entryScreen">
+    <div className="sectorPhoto">
+      <div className="viewfinder" aria-hidden="true"/>
+      <span className="sectorTag">{code}　/　СЕКТОР 07</span>
+      <h1>{game?.title??'Тиша в ефірі'}</h1>
+    </div>
+    <form className="passForm" onSubmit={e=>{e.preventDefault();if(call.trim())go('scan')}}>
+      <h2>Вхід у сектор</h2>
+      <label>Позивний<input autoComplete="off" enterKeyHint="next" value={call} maxLength={24} onChange={e=>setCall(e.target.value)} placeholder="Наприклад, Хорт"/></label>
+      <label>Легенда<textarea maxLength={420} rows={3} value={bio} placeholder="Історія персонажа" onChange={e=>setBio(e.target.value)}/></label>
+      <button className="primary" disabled={!call.trim()}>{icon(icons.scan)} Сканувати QR</button>
+      <p className="passHint">Перевірте дані персонажа й зчитайте перепустку організатора.</p>
+    </form>
+    <button className="packageLink" onClick={()=>library()}>{icon(icons.journal)} Пакети ігор<span aria-hidden="true"/></button>
+  </div>
 }
 
 export function Scan({pilot}:Props){
@@ -39,10 +47,10 @@ export function Tasks({pilot,task,art}:Props & {task:React.ReactNode,art:React.R
 export function Quest({pilot,art,questFiles}:Props & {art:React.ReactNode,questFiles:React.ReactNode}){
   const {title,label,game,run,finished,phase}=pilot
   return <>
-    <div className="orders"><h1>{title}</h1><small>{label} · Сектор 07</small>
+    <div className="orders">{art}<h1>{title}</h1><small>{label} · Сектор 07</small>
       <div className="objective">{pilot.objective}</div>
     </div>
-    <div className="missionArt">{art}</div>{questFiles}
+    {questFiles}
   </>
 }
 
@@ -75,8 +83,8 @@ export function Journal({pilot,item}:Props & {item:(page:Page,name:string,subtit
       {phase===0&&!run.receivedFirst?<p>Поки немає знахідок.</p>:<><h3>{title}</h3>{item('radio',radio,phase?firstType:'Від гравця')}</>}
       {(phase===2||run.receivedSecond)&&item('post',photo,phase===2?secondType:'Від гравця')}
     </section>
-    <section className="startLibrary"><h2>Матеріали на старті</h2>{item('brief',intro,run.brief?'Відкрито':'Нове')}</section>
-    <button onClick={()=>go('finish')}>{finished?'Нова сесія':'Завершити гру'}</button>
+    {(!pilot.retired||run.brief)&&<section className="startLibrary"><h2>Матеріали на старті</h2>{item('brief',intro,run.brief?'Відкрито':'Нове')}</section>}
+    <button className={finished?'primary':'danger'} onClick={()=>go('finish')}>{finished?'Нова сесія':'Завершити гру'}</button>
   </div>
 }
 
@@ -84,8 +92,8 @@ export function Finish({pilot}:Props){
   const {finished,go,reset}=pilot
   return <>
     <h1>{finished?'Стерти історію тесту?':'Завершити гру?'}</h1>
-    <p>{finished?'Локальні записи цієї сесії буде видалено.':'Знахідки залишаться в журналі. Нові мітки більше не прийматимуться.'}</p>
-    <button onClick={()=>go('journal')}>Назад</button><button onClick={reset}>{finished?'Стерти й почати знову':'Підтвердити завершення'}</button>
+    <p>{finished?'Локальні записи цієї сесії буде видалено.':'Пакет і прогрес буде видалено. Відкриті матеріали залишаться в особистому архіві. Персонаж збережеться, якщо його історію не завершено.'}</p>
+    <button onClick={()=>go('journal')}>Назад</button><button className="danger" onClick={reset}>{finished?'Стерти й почати знову':'Підтвердити завершення'}</button>
   </>
 }
 
@@ -97,8 +105,6 @@ export function Modules({pilot}:Props){
     <div className="toolsGrid">
       <button onClick={()=>go('device')}>{icon(icons.modules)} Мій КПК</button>
       <button onClick={()=>go('boot')}>{icon('M6 3L21 12L6 21Z')} Запуск</button>
-      <button disabled>{icon('M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22')} Мапа · пізніше</button>
-      <button disabled>{icon('M7 7Q2 12 7 17M17 7Q22 12 17 17M4 4Q-4 12 4 20M20 4Q28 12 20 20')} Сигнали · пізніше</button>
     </div>
   </div>
 }

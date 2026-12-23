@@ -42,6 +42,6 @@ export function Scanner({read,manual=true}:{read:(s:string)=>void,manual?:boolea
     start()
     return ()=>{stop();document.removeEventListener('visibilitychange',hide)}
   },[])
-  return <>{error?<p>{error}</p>:<video muted playsInline ref={v}/>}
-    {manual&&<form onSubmit={e=>{e.preventDefault();read(String(new FormData(e.currentTarget).get('code')))}}><input name="code" aria-label="Код" placeholder="Код під QR" required autoComplete="off"/><button>Ввести</button></form>}</>
+  return <><div className="cameraFeed">{error?<p>{error}</p>:<video muted playsInline ref={v}/>}</div>
+    {manual&&<form className="manualCode" onSubmit={e=>{e.preventDefault();read(String(new FormData(e.currentTarget).get('code')))}}><input name="code" aria-label="Код" placeholder="Код під QR" required autoComplete="off"/><button>Ввести</button></form>}</>
 }

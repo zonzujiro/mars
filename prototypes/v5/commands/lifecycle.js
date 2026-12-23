@@ -11,7 +11,7 @@ import { selectLayout } from './layout.js'
 export function onDie(ctx) {
   return ctx.ports.browser.confirmSheet(
     'Підтвердити загибель?',
-    tag('Прогрес і речі збережуться.'),
+    tag(ctx.ports.pilot?.sector?'На реанімацію є 90 секунд. Прогрес збережеться.':'Прогрес і речі збережуться.'),
     'dead',
     'Мене вбили',
     true
@@ -19,6 +19,7 @@ export function onDie(ctx) {
 }
 
 export function onDead(ctx) {
+  if(ctx.ports.pilot?.sector)return ctx.ports.pilot.open('death')
   applyHealth(ctx, 'die')
   return draw(ctx)
 }

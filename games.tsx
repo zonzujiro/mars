@@ -1,61 +1,222 @@
-import {useEffect,useRef,useState} from 'react'
-import {Transfer} from './transfer'
-import {invalid,type Info} from './contracts/package'
-import {install,load,listGames,conflict,media,releaseMedia,type Game,type Package} from './packages/files'
-const active='mars.active-game'
-export function Library({children}:{children:(game:Game|null,open:(offer?:string)=>void)=>React.ReactNode}){
-  const [game,select]=useState<Game|null>(null)
-  const [list,setList]=useState<Info[]>([])
-  const [busy,setBusy]=useState(true)
-  const [visible,show]=useState(false)
-  const [error,setError]=useState('')
-  const input=useRef<HTMLInputElement>(null)
-  const [transfer,connect]=useState<ArrayBuffer|string|null>(null)
-  useEffect(()=>()=>{if(game)releaseMedia(game)},[game])
-  useEffect(()=>{
-    (async()=>{
-      const id=localStorage.getItem(active)
-      if(id&&id!=='P1')select(media(await load(id)))
-    })().catch(()=>{show(true);setError('Не вдалося відновити пакет. Виберіть гру або імпортуйте файл знову.')}).finally(()=>setBusy(false))
-  },[])
-  async function refresh(){
-    setList(await listGames())
+import { Instrument } from './ui/Instrument'
+import { Archive } from './ui/Archive'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Transfer } from './transfer'
+import { Scanner } from './scanner'
+import { Capacitor } from '@capacitor/core'
+import { invalid } from './contracts/package'
+import { load, conflict, media, releaseMedia, type Game } from './packages/files'
+import { acquire, discard, restore, finish, occupied, type Identity } from './packages/lifecycle'
+import { openProgress } from './infrastructure/progress'
+import { download } from './packages/download'
+import type { Run } from './domain/pilot'
+
+type Current = { game: Game | null; identity?: Identity }
+export function Library({
+  children
+}: {
+  children: (
+    game: Game | null,
+    open: () => void,
+    identity: Identity | undefined,
+    complete: (run: Run) => Promise<void>,
+    offline: string
+  ) => ReactNode
+}) {
+  const [current, set] = useState<Current>()
+  const [view, show] = useState('loading')
+  const [error, fail] = useState('')
+  const [sending, send] = useState<ArrayBuffer>()
+  const input = useRef<HTMLInputElement>(null)
+  const busy = useRef(false)
+  const [status, ready] = useState(Capacitor.isNativePlatform() ? 'APK · Офлайн' : 'Лише онлайн')
+  useEffect(
+    () => () => {
+      if (current?.game) releaseMedia(current.game)
+    },
+    [current]
+  )
+  function enter(result: Awaited<ReturnType<typeof restore>>) {
+    set(result ? { game: result.pack ? media(result.pack) : null, identity: result.identity } : undefined)
+    fail('')
+    show(result ? 'play' : 'gate')
   }
-  useEffect(()=>{if(visible)refresh().catch(()=>setError('Сховище пакетів недоступне.'))},[visible])
-  async function choose(id:string,file?:File){
-    setBusy(true);setError('')
-    try{
-      let pack:Package|undefined
-      if(file){
-        pack=await install(file)
-        id=pack.info.id
-      }else if(id!=='P1')pack=await load(id)
-      localStorage.setItem(active,id)
-      select(pack?media(pack):null)
-      show(false)
-    }catch(e){
-      setError(e instanceof Error&&[invalid,conflict].includes(e.message)?e.message:'Не вдалося відкрити пакет. Перевірте файл і вільне місце.')
-    }finally{setBusy(false)}
+  useEffect(() => {
+    if (import.meta.env.PROD && !Capacitor.isNativePlatform() && navigator.serviceWorker)
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => ready('Готово офлайн'))
+        .catch(() => ready('Офлайн недоступний'))
+    restore()
+      .then(enter)
+      .catch(() => {
+        fail('Не вдалося відновити гру. Перевірте сховище.')
+        show('retry')
+      })
+  }, [])
+  async function receive(source: File | string) {
+    if (busy.current) return
+    busy.current = true
+    fail('')
+    show('loading')
+    try {
+      enter(await acquire(typeof source === 'string' ? await download(source) : source))
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : ''
+      fail(
+        [invalid, conflict, occupied].includes(reason)
+          ? reason
+          : 'Не вдалося завантажити пакет. Перевірте посилання, з’єднання та вільне місце.'
+      )
+      show(reason === occupied ? 'retry' : 'gate')
+    } finally {
+      busy.current = false
+    }
   }
-  if(!visible&&!busy)return children(game,offer=>{setError('');if(offer)connect(offer);show(true)})
-  if(transfer)return <main className="library"><div><Transfer
-    send={typeof transfer==='string'?undefined:transfer}
-    offer={typeof transfer==='string'&&transfer!=='receive'?transfer:undefined}
-    receive={file=>{connect(null);choose('',file)}} close={()=>connect(null)}/></div></main>
-  return <main className="library"><div>
-    <small>M.A.R.S.　/　КПК</small><h1>Пакети ігор</h1>
-    <p>Передавайте гру через спільну Wi-Fi мережу або точку доступу. Позивний і прогрес залишаються у вас.</p>
-    {error&&<p role="alert">{error}</p>}
-    <input hidden ref={input} type="file" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)choose('',f)}}/>
-    <button disabled={busy} className="import" onClick={()=>connect('receive')}>{busy?'Перевірка…':'Отримати гру за QR'}</button>
-    <button disabled={busy} onClick={()=>input.current?.click()}>Імпортувати .mars</button>
-    <h2>На пристрої</h2>
-    {[{id:'P1',title:'Тиша в ефірі'},...list].map(g=><div key={g.id} className="gameRow">
-      <button disabled={busy} onClick={()=>choose(g.id)}>{g.id===(game?.id??'P1')?'✓ ':''}{g.id} · {g.title}</button>
-      {g.id!=='P1'&&<button disabled={busy} onClick={async()=>{
-        setBusy(true)
-        try{connect((await load(g.id)).bytes)}catch{setError(invalid)}finally{setBusy(false)}
-      }}>Передати</button>}</div>)}
-    <button disabled={busy} onClick={()=>show(false)}>Назад</button>
-  </div></main>
+  async function complete(run: Run) {
+    if (!current || busy.current) return
+    busy.current = true
+    try {
+      await finish(current.game?.id ?? 'P1', run)
+      enter(null)
+    } finally {
+      busy.current = false
+    }
+  }
+  const back = () => {
+    send(undefined)
+    fail('')
+    show(current ? 'library' : 'gate')
+  }
+  const field=current?.game?.edition===2
+  const play=current&&(field||view==='play')?children(current.game, () => show('library'), current.identity, complete, status):null
+  if (!field && view==='play')return play
+  const personal = (
+    <button className="packageLink" onClick={() => show('archive')}>
+      Особистий архів
+      <span aria-hidden="true" />
+    </button>
+  )
+  return (<>
+    {field&&<div hidden={view!=='play'}>{play}</div>}
+    {view!=='play'&&<Instrument
+      view={view}
+      status={
+        <span className={status.includes('офлайн') || status.startsWith('APK') ? 'ready' : ''}>{status}</span>
+      }
+    >
+      {error && <p role="alert">{error}</p>}
+      {view === 'loading' ? (
+        <p role="status">Завантаження КПК…</p>
+      ) : view === 'retry' ? (
+        <button onClick={() => location.reload()}>Перезавантажити КПК</button>
+      ) : view === 'archive' ? (
+        <Archive back={back} />
+      ) : view === 'transfer' ? (
+        <Transfer send={sending} receive={receive} close={back} />
+      ) : view === 'scan' ? (
+        <>
+          <h1>QR організатора</h1>
+          <p>Зчитайте QR або введіть HTTPS-посилання на пакет .mars.</p>
+          <Scanner read={receive} />
+          <button onClick={back}>Назад</button>
+        </>
+      ) : view === 'discard' && current?.game ? (
+        <>
+          <h1>Видалити пакет?</h1>
+          <p>{current.game.title} · Реєстрацію ще не завершено. Персонаж та архів залишаться на пристрої.</p>
+          <button onClick={back}>Назад</button>
+          <button
+            className="danger"
+            onClick={async () => {
+              try {
+                await discard(current.game!.id,current.game!.installation)
+                enter(null)
+              } catch {
+                fail('Перевірте стан гри та перезавантажте КПК.')
+              }
+            }}
+          >
+            Підтвердити видалення
+          </button>
+        </>
+      ) : current ? (
+        <>
+          <h1>{current.game?.title ?? 'Тиша в ефірі'}</h1>
+          {current.game && !openProgress(current.game.id).initial.team ? (
+            <button onClick={() => show('discard')}>Видалити пакет</button>
+          ) : (
+            <p>Щоб отримати інший пакет, завершіть поточну гру в журналі.</p>
+          )}
+          {current.game && (
+            <button
+              className="primary"
+              onClick={async () => {
+                try {
+                  const selected=await load(current.game!.id)
+                  if(selected.installation!==current.game!.installation)throw Error('stale')
+                  send(selected.bytes)
+                  show('transfer')
+                } catch {
+                  fail(invalid)
+                }
+              }}
+            >
+              Передати
+            </button>
+          )}
+          {personal}
+          <button
+            onClick={() => {
+              fail('')
+              show('play')
+            }}
+          >
+            Назад
+          </button>
+        </>
+      ) : (
+        <div className="entryScreen">
+          <div className="sectorPhoto">
+            <div className="viewfinder" />
+            <span className="sectorTag">M.A.R.S.　/　КПК</span>
+            <h1>Вхід у сектор</h1>
+          </div>
+          <div className="gateActions">
+            <p>Для входу отримайте пакет гри.</p>
+            <input
+              hidden
+              ref={input}
+              type="file"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (f) receive(f)
+              }}
+            />
+            <button
+              className="primary"
+              onClick={() => {
+                fail('')
+                show('scan')
+              }}
+            >
+              Сканувати QR організатора
+            </button>
+            <button
+              onClick={() => {
+                fail('')
+                show('transfer')
+              }}
+            >
+              Отримати від гравця
+            </button>
+            <button onClick={() => input.current?.click()}>Імпортувати .mars</button>
+          </div>
+          {personal}
+        </div>
+      )}
+    </Instrument>}
+  </>)
 }

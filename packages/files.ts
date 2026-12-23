@@ -1,11 +1,11 @@
 import { decode, invalid, minBytes, maxBytes, signatureBytes, type Info } from '../contracts/package'
 import publicKey from '../pack-key.json'
-export type Package = ReturnType<typeof decode> & { bytes: ArrayBuffer }
-export type Game = Info & { map: string; audio: string }
-export function media({ bytes, info, mapStart, audioStart }: Package): Game {
+export type Package = ReturnType<typeof decode> & { bytes: ArrayBuffer; installation?: string }
+export type Game = Info & { map: string; audio: string; installation?:string }
+export function media({ bytes, info, mapStart, audioStart, installation }: Package): Game {
   const file = new Blob([bytes])
   return {
-    ...info,
+    ...info, installation,
     map: URL.createObjectURL(file.slice(mapStart, audioStart, 'image/png')),
     audio: URL.createObjectURL(file.slice(audioStart, undefined, 'audio/mpeg'))
   }
@@ -34,7 +34,7 @@ async function verify(bytes: ArrayBuffer): Promise<Package> {
   return { ...decode(bytes), bytes }
 }
 // Store one complete signed file per game. A failed write never replaces a good copy.
-function library<T>(fn: (store: IDBObjectStore) => IDBRequest<T>, write = false) {
+export function library<T>(fn: (store: IDBObjectStore) => IDBRequest<T>, write = false) {
   return new Promise<T>((resolve, reject) => {
     const open = indexedDB.open('mars.packages', 1)
     open.onupgradeneeded = () => open.result.createObjectStore('files')
@@ -57,17 +57,8 @@ function library<T>(fn: (store: IDBObjectStore) => IDBRequest<T>, write = false)
 export const load = async (id: string) => {
   const p = await verify(await library((s) => s.get(id)))
   if (p.info.id !== id) throw Error(invalid)
+  p.installation=await library(s=>s.get(["installation"]))
   return p
-}
-
-export async function listGames() {
-  const keys = await library((s) => s.getAllKeys())
-  const entries: Info[] = []
-  for (const id of keys)
-    try {
-      entries.push((await load(String(id))).info)
-    } catch {}
-  return entries
 }
 
 export const conflict = 'Інша версія гри вже встановлена.'
@@ -76,30 +67,19 @@ function same(a: ArrayBuffer, b: ArrayBuffer, offset = 0) {
   return a.byteLength === b.byteLength && new Uint8Array(a, offset).every((v, i) => v === target[i + offset])
 }
 
-export async function install(file: File) {
+export async function install(file: File, beforeWrite?:(id:string)=>void) {
   if (file.size > maxBytes) throw Error(invalid)
   const pack = await verify(await file.arrayBuffer())
   const { id } = pack.info
   const prior: ArrayBuffer | undefined = await library((s) => s.get(id))
-  if (prior && (await verify(prior).catch(() => null))) {
-    if (!same(prior, pack.bytes, signatureBytes)) throw Error(conflict)
-    return pack
-  }
-  // Signature verification is asynchronous. Recheck the observed version inside
-  // the write transaction before repairing a corrupt file or creating a new one.
-  let changed = false
+  if (prior && (await verify(prior).catch(() => null)) && !same(prior, pack.bytes, signatureBytes))
+    throw Error(conflict)
+  beforeWrite?.(id)
+  pack.installation=crypto.randomUUID()
   await library((store) => {
-    const request = store.get(id)
-    request.onsuccess = () => {
-      const current = request.result
-      if (prior ? current && same(prior, current) : current === undefined) store.put(pack.bytes, id)
-      else changed = true
-    }
-    return request
+    store.put(pack.installation,["installation"])
+    store.put(pack.bytes, id)
+    return store.put(id, ['active'])
   }, true)
-  if (changed) {
-    const winner = await load(id)
-    if (!same(winner.bytes, pack.bytes, signatureBytes)) throw Error(conflict)
-  }
   return pack
 }

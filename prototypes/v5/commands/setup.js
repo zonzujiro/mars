@@ -45,7 +45,10 @@ export function startScene(ctx) {
 
 export function fixture(ctx) {
   if (ctx.ports.pilot && !ctx.ports.flow) {
-    ctx.replacePlayer(characters.fresh(ctx.ports.uid, ctx.ports.pilot.name, ctx.ports.pilot.team))
+    const { name, team, bio, survivor } = ctx.ports.pilot
+    ctx.replacePlayer({ ...characters.fresh(ctx.ports.uid, name, team), ...survivor?.player, team, bio: bio || '' })
+    if (survivor?.history) ctx.patch({ archive: survivor.history })
+    if (!ctx.ports.pilot.simulating) ctx.ports.storage.save(ctx.state.p, ctx.state.archive)
     return
   }
   beginCharacter(ctx, { ...characters.fresh(ctx.ports.uid), cash: 750, suit: 20, rad: 16, hp: 84 })
@@ -76,7 +79,7 @@ export function fixture(ctx) {
 export function initialize(ctx) {
   if (ctx.ports.flow) startScene(ctx)
   else {
-    const data = ctx.ports.storage.load()
+    const data = !ctx.ports.pilot?.sector && ctx.ports.storage.load()
     if (data) {
       ctx.replacePlayer(data.p)
       ctx.patch({ archive: data.archive })

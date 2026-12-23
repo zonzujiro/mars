@@ -1,3 +1,4 @@
+@import '../../ui/panels.css';
 body.integrated>header,body.integrated main aside,body.integrated #case,
 .integrated.playing #phone :is(#bar,article),.integrated #pilotPanel[hidden]{display:none!important}
 body.integrated main{display:block;padding:0;height:calc(var(--view,100dvh) - env(safe-area-inset-top))}
@@ -7,18 +8,6 @@ body.integrated main #phone{height:100%;max-width:520px;margin:auto;padding:0}
 #pilotStrip button{min-width:0;overflow-wrap:anywhere;flex:auto;min-height:44px;padding:4px;font-size:14px;justify-content:center}
 #pilotStrip button:last-child{color:var(--accent);border:1px dashed currentColor}
 #pilotPanel{min-height:0;overflow:auto;flex:1;padding:12px;overflow-wrap:anywhere}
-#pilotPanel :is(button,input){min-height:44px;width:100%;margin:4px 0}
-#pilotPanel :is(video,img,canvas,audio){max-width:100%;max-height:38vh;object-fit:contain}
-#pilotPanel svg{width:24px;height:24px;flex:none}
-#pilotPanel .missionArt{display:none}
-#pilotPanel section{display:block;box-shadow:none;margin:12px 0}
-#pilotPanel .pilotChart{overflow:auto;max-height:45dvh}
-#pilotPanel .pilotChart img{max-width:none;max-height:none}
-#pilotPanel [role=alert]{border-left:3px solid var(--accent);padding:8px}
-#pilotPanel h1{font-size:1.5rem}
-#pilotPanel small{display:block}
-#pilotPanel form{display:block}
-#pilotPanel input{font-size:18px}
 .integrated:not(.simulating) #pilotStrip button:first-child,
 .simulating #pilotStrip button:nth-child(2),.simulating #pilotStrip button:nth-child(3){display:none}
 .simulating #pilotStrip{background:#6c3918}
@@ -38,3 +27,13 @@ body.integrated main #phone{height:100%;max-width:520px;margin:auto;padding:0}
 #revivalControls button{min-height:44px;color:var(--accent)}
 .integrated.playing #revivalControls{display:none}
 .integrated:not(.playing):not(.simulating) section:has(#revivalControls:not([hidden])) #pilotStrip{display:none}
+.retiredPilot #pilotStrip :is([data-do="pilot:scan"],[data-do="pilot:quest"]){display:none!important}
+.retiredPilot.playing #pilotStrip [data-do="pilot:home"]{display:flex!important}
+body.sectorDead #phone :is(nav,#pilotStrip){display:none!important}
+#pilotPanel .practice summary{padding:14px 0}
+#pilotPanel .jumps{display:flex;gap:4px}
+#pilotPanel :is(select,textarea){width:100%;min-height:46px;font:inherit}
+#pilotPanel .portraits{display:flex;gap:4px}
+#pilotPanel .portraits img{width:100%}
+#pilotPanel .portraits [aria-pressed=true]{outline:2px solid var(--accent)}
+#pilotPanel .recovery strong{font-size:36px;color:var(--accent)}

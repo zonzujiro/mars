@@ -1,0 +1,139 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { publisher } from './publisher.js'
+import { decode } from '../contracts/package.ts'
+import { empty } from '../domain/pilot.ts'
+import { initialField } from '../domain/field.ts'
+import { openProgress } from '../infrastructure/progress.ts'
+
+export const field = { version: 1, training: true, armyKits: ['KIT-01'] }
+const fresh = () => initialField('player', { avatar: '01', photo: '', spec: '', origin: '', names: [] }, 0)
+test('edition 2 requires typed configuration and preserves legacy packs', (t) => {
+  const { pack } = publisher(t)
+  for (const edition of [1, 2]) {
+    const buf = pack(edition === 1 ? {} : { edition, field }).buffer
+    assert.equal(decode(Uint8Array.from(buf).buffer).info.edition, edition)
+  }
+  for (const bad of [
+    undefined,
+    {},
+    { ...field, version: 2 },
+    { ...field, training: 'yes' },
+    { ...field, armyKits: ['X', 'X'] }
+  ]) {
+    assert.throws(() => pack({ edition: 2, field: bad }))
+  }
+  assert.throws(() => pack({ field }))
+})
+test('two writers cannot consume the same item or overwrite an unknown format', () => {
+  let raw = null
+  const open = () => openProgress('T1', () => ({ getItem: () => raw, setItem: (_, s) => (raw = s) }))
+  const a = open(),
+    b = open(),
+    run = { ...empty, call: 'Test', session: 's', team: 7, field: fresh() }
+  run.field.used.push('X')
+  assert.ok(a.persist(run))
+  assert.equal(b.persist({ ...run, field: fresh() }), false)
+  assert.deepEqual(open().initial.field, run.field)
+  run.field.version = 9
+  raw = JSON.stringify(run)
+  assert.equal(open().unavailable, true)
+})
+
+import { advance, die, rescue, remaining, eligible, elapsed } from '../domain/field.ts'
+test('KPK 1.30 observed trace and one-use rescue', () => {
+  const s = fresh()
+  s.zone = 'rad3'
+  advance(s, 3, 60)
+  assert.equal(Math.round(s.rad), 10)
+  s.zone = 'contact'
+  advance(s, 3, 1)
+  assert.equal(s.hp, 0)
+  assert.equal(remaining(s), 90)
+  assert.ok(rescue(s, 'MARS:OTHER:MED75:X', 'T1', ['X']))
+  assert.equal(rescue(s, 'MARS:T1:MED75:X', 'T1', ['X']), '')
+  assert.deepEqual([s.hp, Math.round(s.rad), s.deaths, s.rescues], [30, 10, 1, 1])
+  advance(s, 3, 1)
+  assert.match(rescue(s, 'MARS:T1:MED75:X', 'T1', ['X']), /використано/)
+})
+test('all seven home policies, strict rescue boundary, revival survives leaving', () => {
+  const bases = [3, 4, 5, 6, 7]
+  for (const [i, allowed] of [[5], [6], [3, 5, 6], [4], [5], [6], [7]].entries()) {
+    assert.deepEqual(
+      bases.filter((n) => eligible(i + 1, 'base' + n)),
+      allowed
+    )
+  }
+  const s = fresh()
+  die(s, 'Убито в бою')
+  s.zone = 'base4'
+  advance(s, 3, 89)
+  assert.equal(remaining(s), 1)
+  advance(s, 3, 1)
+  assert.equal(remaining(s), 0)
+  assert.equal(s.revival, 0)
+  s.zone = 'base6'
+  advance(s, 3, 1)
+  s.zone = 'clear'
+  advance(s, 3, 899)
+  assert.ok(s.dead)
+  advance(s, 3, 1)
+  assert.deepEqual([s.dead, s.hp, s.rad, s.revivals], ['', 100, 0, 1])
+})
+test('dose and emission exclude rescue while hp exhaustion and ordinary hits allow it', () => {
+  const s = fresh()
+  s.rad = 50
+  advance(s, 3, 60)
+  assert.equal(Math.round(s.hp), 94)
+  s.hp = 0.05
+  advance(s, 3, 1)
+  assert.equal(remaining(s), 90)
+  for (const storm of [0, 600]) {
+    const x = fresh()
+    x.storm = storm
+    x.zone = 'core'
+    x.rad = 99.9
+    advance(x, 3, 1)
+    assert.equal(x.rad, 100)
+    assert.equal(remaining(x), 0)
+    assert.equal(x.dead, storm ? 'Викид' : 'Смертельна доза радіації')
+  }
+})
+test('base healing and hazards, no entry hit, gap above 5s skips damage', () => {
+  for (const [zone, hp, rad] of [
+    ['weak', 90, 0],
+    ['mid', 50, 0],
+    ['rad1', 100, 5 / 3],
+    ['rad2', 100, 5],
+    ['rad3', 100, 10],
+    ['core', 100, 25]
+  ]) {
+    const s = fresh()
+    s.zone = zone
+    advance(s, 3, 60)
+    assert.ok(Math.abs(s.hp - hp) < 0.001 && Math.abs(s.rad - rad) < 0.001)
+  }
+  const s = fresh()
+  s.hp = 50
+  s.zone = 'base5'
+  advance(s, 3, 180)
+  assert.equal(Math.round(s.hp), 55)
+  s.zone = 'contact'
+  elapsed(s, 3, 6000)
+  assert.equal(s.dead, '')
+  elapsed(s, 3, 7000)
+  assert.ok(s.dead)
+})
+test('lethal dose with simultaneous HP loss persists a readable record', () => {
+  const s = fresh()
+  s.hp = 0.04
+  s.rad = 99.99
+  s.zone = 'rad3'
+  advance(s, 3, 1)
+  assert.equal(s.hp, 0)
+  assert.equal(s.dead, 'Смертельна доза радіації')
+  const saved = JSON.stringify({ ...empty, call: 'Test', session: 's', team: 3, field: s })
+  const read = (value) => openProgress('T1', () => ({ getItem: () => value })).unavailable
+  assert.equal(read(saved), false)
+  assert.equal(read(JSON.stringify({ ...JSON.parse(saved), session: 42 })), true)
+})

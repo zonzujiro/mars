@@ -11,8 +11,13 @@ export function connectPilot(){
  const routes={'Сканер':'scan','Журнал':'journal','Завдання фракції':'quest'}
  const open=route=>frame.dispatchEvent(new CustomEvent('pilot-route',{detail:route}))
  return {
+  sector:!!data.sector,
+  get snapshot(){return data.sector?JSON.parse(data.sector):null},
+  changed(){
+    if(!simulating)frame.dispatchEvent(new Event('pilot-character'))
+  },
   storageKey:data.storageKey,
-  name:data.call,team:data.team,code:data.code,
+  name:data.call,bio:data.bio,survivor:data.survivor?JSON.parse(data.survivor):null,team:data.team,code:data.code,
   discoveries:()=>JSON.parse(data.discoveries),
   simulating,
   ready(){
@@ -23,6 +28,7 @@ export function connectPilot(){
   opened:()=>data.page!=='home',
   open,
   route(target){
+   if(data.sector&&target==='Профіль'){open('profile');return true}
    if(!Object.hasOwn(routes,target))return false
    open(routes[target])
    return true
@@ -64,6 +70,8 @@ export function connectPilot(){
    panel.id='pilotPanel'
    document.querySelector('article').after(panel)
    function update(){
+    document.body.classList.toggle('retiredPilot',data.retired==='true')
+    document.body.classList.toggle('sectorDead',!!(data.sector&&JSON.parse(data.sector).dead))
     panel.hidden=data.page==='home'
     document.body.classList.toggle('playing',!panel.hidden)
     const selected=panel.hidden?currentPage():data.page==='scan'?'Сканер':''
@@ -74,9 +82,13 @@ export function connectPilot(){
     history()
    }
    new MutationObserver(changes=>{
-    if(changes.some(c=>c.attributeName!=='data-page'))draw()
+    if(data.sector && changes.every(c=>['data-sector','data-objective'].includes(c.attributeName))){
+      if(data.page==='home')draw()
+      return
+    }
+    if(data.sector||changes.some(c=>c.attributeName!=='data-page'))draw()
     update()
-   }).observe(frame,{attributes:true,attributeFilter:['data-page','data-objective','data-discoveries']})
+   }).observe(frame,{attributes:true,attributeFilter:['data-sector','data-retired','data-page','data-objective','data-discoveries']})
    queueMicrotask(update)
   }
  }

@@ -23,10 +23,12 @@ export function bindStorage({ key, flow }, open = () => window.localStorage) {
     modeKey = 'mars.v5.tactical'
   // A temporary read denial must not turn the demo fixture into a replacement save.
   const unread = new Set()
+  let observed
   function read(name, fallback) {
     let value
     try {
       value = open().getItem(name)
+      if (name === key) observed = value
       unread.delete(name)
     } catch {
       unread.add(name)
@@ -51,8 +53,12 @@ export function bindStorage({ key, flow }, open = () => window.localStorage) {
       if (unread.has(name)) {
         if (db.getItem(name) !== null) return false
         unread.delete(name)
+        if (name === key) observed = null
       }
-      db.setItem(name, name === modeKey ? value : JSON.stringify(value))
+      if (name === key && observed !== undefined && db.getItem(name) !== observed) return false
+      const encoded = name === modeKey ? value : JSON.stringify(value)
+      db.setItem(name, encoded)
+      if (name === key) observed = encoded
       return true
     } catch {
       return false

@@ -1,6 +1,7 @@
 export type Info = {
   id: string
   edition: number
+  field?: { version: 1; training: boolean; armyKits: string[] }
   title: string
   mapCode: string
   audioCode: string
@@ -58,9 +59,16 @@ export function decode(bytes: ArrayBuffer) {
     strings.some((v) => typeof v !== 'string' || !v.trim()) ||
     !/^([A-Z0-9]{2,12})$/.test(id) ||
     id === 'P1' ||
-    edition !== 1
+    ![1,2].includes(edition) || (edition===1 && info.field!==undefined)
   )
     fail()
+  if (edition===2) {
+    const field=info.field
+    if(field?.version!==1 || typeof field.training!=='boolean' ||
+      !Array.isArray(field.armyKits) ||
+      field.armyKits.some(k=>typeof k!=='string'||!/^[A-Z0-9-]{1,48}$/.test(k)) ||
+      new Set(field.armyKits).size!==field.armyKits.length) fail()
+  }
   if (
     ![steps, choices, decoys].every(Array.isArray) ||
     steps.length !== 3 ||

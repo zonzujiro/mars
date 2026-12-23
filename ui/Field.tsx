@@ -10,7 +10,21 @@ export function Field({
   children,
   onFailure
 }: {
-  pilot: Pilot
+  pilot: Pick<
+    Pilot,
+    | 'run'
+    | 'go'
+    | 'code'
+    | 'objective'
+    | 'library'
+    | 'syncCharacter'
+    | 'identity'
+    | 'photo'
+    | 'radio'
+    | 'firstType'
+    | 'secondType'
+    | 'retired'
+  > & { view: string; sectorRoute?: (route: string) => void; zone?: string }
   children: ReactNode
   onFailure: () => void
 }) {
@@ -40,6 +54,7 @@ export function Field({
     const el = frame.current!
     function navigate(event: Event) {
       const route = (event as CustomEvent).detail
+      if (pilot.sectorRoute) return pilot.sectorRoute(route)
       if (route === 'library') return pilot.library()
       if (route === 'simulation' || route === 'home') {
         if (simulation !== (route === 'simulation')) setPanel(null)
@@ -48,7 +63,11 @@ export function Field({
       } else if (routes.includes(route)) go(route)
     }
     el.addEventListener('pilot-route', navigate)
-    return () => el.removeEventListener('pilot-route', navigate)
+    el.addEventListener('pilot-character', pilot.syncCharacter)
+    return () => {
+      el.removeEventListener('pilot-route', navigate)
+      el.removeEventListener('pilot-character', pilot.syncCharacter)
+    }
   }, [go, pilot, simulation])
   const discoveries = []
   if (run.phase >= 2 || run.receivedSecond)
@@ -73,8 +92,30 @@ export function Field({
           border: 0
         }}
         data-storage-key={simulationKey(code, run.session, simulation)}
-        data-team={skins[run.team]}
+        data-team={['duty', 'will', 'msop'].includes(skins[run.team]) ? 'free' : skins[run.team]}
+        data-sector={
+          run.field
+            ? JSON.stringify({
+                hp: run.field.hp,
+                rad: run.field.rad,
+                zone: run.field.zone === 'clear' ? '' : pilot.zone,
+                fieldZone: run.field.zone,
+                safe: run.field.safe,
+                storm: run.field.storm > 900 ? 0 : Math.max(0, run.field.storm - 600),
+                active: run.field.storm <= 600 ? run.field.storm : 0,
+                name: run.call,
+                bio: run.bio,
+                photo: run.field.profile.photo,
+                cash: run.field.balance,
+                teamName: run.team > 4 ? ['Долг', 'Воля', 'МСОП'][run.team - 5] : undefined,
+                dead: !!run.field.dead
+              })
+            : undefined
+        }
+        data-retired={String(!simulation && pilot.retired)}
         data-call={run.call}
+        data-bio={run.bio ?? ''}
+        data-survivor={simulation ? '' : JSON.stringify(pilot.identity)}
         data-discoveries={JSON.stringify(discoveries)}
         data-code={code}
         data-objective={objective}
@@ -83,7 +124,7 @@ export function Field({
       {panel &&
         view !== 'home' &&
         createPortal(
-          <div data-view={view} key={view}>
+          <div className="pilotPage" data-view={view} key={view}>
             {children}
           </div>,
           panel

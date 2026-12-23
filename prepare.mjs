@@ -8,9 +8,12 @@ if(process.argv.includes('--offline')){
   const files=fs.readdirSync('dist',{recursive:true}).filter(x=>fs.statSync('dist/'+x).isFile()&&x!=='sw.js').map(x=>'/'+x)
   const hash=createHash('sha256')
   for(const f of files)hash.update(f).update(read('dist'+f))
-  files[files.indexOf('/index.html')]='/'
+  // Pages redirects index documents to their directory. A redirected
+  // response cannot satisfy a service-worker navigation in Chromium.
+  const paths=files.map(file=>file.endsWith('/index.html')?file.slice(0,-'index.html'.length):file)
+  hash.update(JSON.stringify(paths))
   write('dist/sw.js',`const nameOfCache='mars-pilot-${hash.digest('hex').slice(0,16)}'
-self.addEventListener('install',e=>e.waitUntil(caches.open(nameOfCache).then(c=>c.addAll(${JSON.stringify(files)}))))
+self.addEventListener('install',e=>e.waitUntil(caches.open(nameOfCache).then(c=>c.addAll(${JSON.stringify(paths)}))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const k of await caches.keys())if(k.startsWith('mars-pilot-')&&k!==nameOfCache)await caches.delete(k)
  await self.clients.claim()
@@ -18,7 +21,8 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(u.origin!==location.origin||e.request.method!=='GET')return
- e.respondWith(caches.open(nameOfCache).then(async c=>await c.match(u.pathname)||fetch(e.request)))
+ const path=u.pathname.endsWith('/index.html')?u.pathname.slice(0,-'index.html'.length):u.pathname
+ e.respondWith(caches.open(nameOfCache).then(async c=>await c.match(path)||fetch(e.request)))
 })`)
 }else if(process.argv.includes('--art')){
   write('ui/terminal.css',read('prototypes/terminal.css','utf8').replace(/--plate:url\(boards\/\w+\.png\);/g,''))

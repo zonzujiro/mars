@@ -29,11 +29,11 @@ The React host owns registration, installed games and the active investigation. 
 
 ## Data flow
 
-1. File selection and peer transfer both deliver a File to the library. Verification runs before installation. The repository compares the observed prior bytes again in a read/write transaction. Concurrent installs accept an identical payload or reject conflicting content. Signatures may differ for an identical payload.
-2. The player opens a game and enters a callsign. The host saves the faction and a participation ID after an accepted pass. Older saves use a per-game legacy namespace. Snapshots keep their flat shape so the earlier pilot can read them.
+1. Organizer download, file and peer transfer use the same signed installer. The sector lifecycle serializes admission and rejects competing packages.
+2. The player checks the callsign and legend. The host saves the faction and a participation ID after an accepted pass. Older saves use a per-game legacy namespace. Snapshots keep their flat shape so the earlier pilot can read them.
 3. The v5 document receives the faction, callsign, current objective, and titles and sources of already available materials via the iframe element. It requests routes through a local event. React renders the active game screen in a portal inside the PDA. The field document and host share an origin and are trusted parts of the same app. The iframe separates DOM, styles and runtime lifetime. It provides no security isolation.
 4. The camera and manual entry call the same domain transition. The game host writes progress before changing the displayed quest. Duplicate visits cannot lower the phase. Receiving evidence records possession independently of a visit.
-5. Entering the simulator remounts v5 in a separate storage namespace. Returning mounts the game dashboard again. The built-in walkthroughs keep their temporary actors in memory. Tactical mode and layout preferences are device-level. Erasing a session also removes its two simulation snapshots.
+5. Entering the simulator remounts v5 in a separate storage namespace. Returning mounts the game dashboard again. The built-in walkthroughs keep their temporary actors in memory. Tactical mode and layout preferences are device-level. Confirming completion also removes its two simulation snapshots.
 
 ## Build and verification
 

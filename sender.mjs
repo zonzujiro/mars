@@ -18,10 +18,10 @@ const [bundle]=await build({
 const js=bundle.output[0].code.replaceAll('</script','<\\/script')
 fs.writeFileSync(dest,`<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>М.А.Р.С. · Передача пакета</title>
-<style>body{margin:0;background:#151514;color:#f7ebd2;text-align:center;font:18px system-ui}
-main{max-width:580px;margin:auto;padding:15px}h2,p{margin:8px 0}small{color:#ffbd51}
-img,video{display:block;width:min(56vh,100%);aspect-ratio:1;object-fit:cover;margin:12px auto}
-button{background:transparent;color:inherit;min-height:50px;border:1px solid;border-radius:4px;padding:8px 20px;font:inherit;cursor:pointer;margin:4px}
-.import{background:#ffbd51;color:#171717}</style>
-<main><small>M.A.R.S.　/　ПЕРЕДАВАЧ</small><div id="root"></div></main>
+<style>${fs.readFileSync('ui/panels.css','utf8')}
+ body{margin:0;color-scheme:dark;background:#101110;font:17px system-ui;color:#f6efe2}
+ .instrument{--accent:#ffb54c;--text:#f6efe2;--quiet:#bdbab0;--panel:#232320;--line:#ffffff23;--display:system-ui;max-width:440px;margin:auto;padding:22px}
+ header{border-bottom:1px solid var(--line);padding-block:16px;margin-bottom:16px;font-weight:bold;color:var(--accent)}
+</style>
+<main class="instrument"><header>M.A.R.S.　/　ПЕРЕДАВАЧ</header><div class="pilotPage" id="root"></div></main>
 <script id="payload" type="application/octet-stream">${fs.readFileSync(src,'base64')}</script><script>${js}</script></html>`)

@@ -122,3 +122,19 @@ test('invalid simulation and layout records are never replaced by demo defaults'
   assert.equal(db.getItem('game'), '{}')
   assert.equal(db.getItem('mars.v5.layouts.1'), '{"free":{}}')
 })
+
+test('a stale field cannot undo retirement or recreate a removed save',()=>{
+  const db=memory()
+  const key='mars.simulation.TEST.session'
+  const owner=bindStorage({key},()=>db)
+  const stale=bindStorage({key},()=>db)
+  const player=fresh(()=>1,'Test')
+  owner.load()
+  assert.ok(owner.save(player,[]))
+  stale.load()
+  assert.ok(owner.save({...player,ended:true},[]))
+  assert.equal(stale.save(player,[]),false)
+  assert.equal(owner.load().p.ended,true)
+  db.setItem(key,null)
+  assert.equal(owner.save(player,[]),false)
+})

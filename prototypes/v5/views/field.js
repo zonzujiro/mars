@@ -4,6 +4,10 @@ import { b, clock, esc, grid, list, symTeam, tag, teamName, title } from './cont
 import { factions, icon } from '../visuals.js'
 
 export function radiationRate(ctx) {
+  if (ctx.p.fieldZone) {
+    const rates = {rad1:'+5% / 3 хв',rad2:'+5% / хв',rad3:'+10% / хв',core:'+25% / хв'}
+    return [ctx.p.active && !ctx.p.safe && '+100% / хв', rates[ctx.p.fieldZone]].filter(Boolean).join(' · ') || 'Без приросту'
+  }
   return ctx.p.offline
     ? 'Немає зв’язку'
     : ctx.p.active && !protectedZone(ctx)

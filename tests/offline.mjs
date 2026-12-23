@@ -1,3 +1,4 @@
+import QRCode from 'qrcode'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {preview} from 'vite'
@@ -14,10 +15,10 @@ test('production web pilot opens v5 offline and retains authentic progress after
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto(server.resolvedUrls.local[0])
   await page.getByText(/Готово офлайн/).waitFor()
-  await page.getByLabel('Позивний').fill('Хорт')
-  await page.getByText('Сканувати QR').click()
-  await page.getByLabel('Код',{exact:true}).fill('MARS-P1-PASS-4')
-  await page.getByText('Ввести',{exact:true}).click()
+  // A cached redirect from /field/index.html breaks embedded navigation on Pages.
+  assert.equal(await page.evaluate(async()=> (await caches.match('/field/'))?.redirected),false)
+  await page.evaluate(()=>localStorage.setItem('mars.pilot.p1',JSON.stringify({call:'Хорт',team:4,phase:0,finished:false})))
+  await page.reload()
   const field=page.frameLocator('iframe')
   const btn=name=>field.getByRole('button',{name,exact:true})
   const snap=async name=>{
@@ -100,5 +101,36 @@ test('production web pilot opens v5 offline and retains authentic progress after
   await field.locator('article[data-page="Стан"]').waitFor()
   await btn('До гри · P1').click()
   await field.getByText('Зчитайте мітку на посту.').waitFor()
+  // Retiring the active player, unlike rehearsal, ends investigation credit.
+  await action('go:Модулі')
+  await action('go:Профіль')
+  await action('end')
+  await field.locator('.holdEnd').press('Space',{delay:3250})
+  await field.locator('.legacy').waitFor()
+  await action('new')
+  await field.locator('#name').fill('Новий')
+  await action('save')
+  // Synthetic organizer response rendered through a camera stream.
+  const request=await page.evaluate(()=>{
+    const p=JSON.parse(localStorage.getItem(document.querySelector('iframe').dataset.storageKey)).p
+    return {kind:'activation',game:'sector07-demo-'+p.round,to:p.draft.id,from:'test-master'}
+  })
+  await field.locator('body').evaluate(async (_,src)=>{
+    const img=new Image()
+    img.src=src
+    await img.decode()
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=img.width
+    navigator.mediaDevices.getUserMedia=async()=>{
+      const stream=canvas.captureStream(10)
+      canvas.getContext('2d').drawImage(img,0,0)
+      return stream
+    }
+  },await QRCode.toDataURL('M5:'+JSON.stringify(request),{width:650}))
+  await action('camera')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('mars.pilot.p1')).call==='Новий',undefined,{timeout:5000})
+  const successor=await page.evaluate(()=>JSON.parse(localStorage.getItem('mars.pilot.p1')))
+  assert.equal(successor.phase,0)
+  assert.deepEqual(successor.past,['radio'])
   assert.deepEqual(errors,[])
 })
