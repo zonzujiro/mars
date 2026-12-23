@@ -81,3 +81,7 @@ Run `node prototypes/v5/scenes.test.cjs /path/to/MARS-demo/v5-demo`. Open the br
 ### Exchange and navigation
 
 Run tests/commerce.test.mjs with PREVIEW and inspect the open payment sheet and marker labels. Test cancellation, scanning on a second installation and replay after restart. Run tests/exchange.test.mjs for catalog, role, quest and position boundaries. Field acceptance still needs two physical cameras, a calibrated map and real fixes.
+
+### Results and local service
+
+Check tests/results.test.mjs, tests/service.test.mjs and tests/online.test.mjs. Verify the 460-point example, hidden entries, one-time timestamps, shared ranks, replay across channels, disputed claims, rejection while dead, restart and queued final uploads. Inspect PREVIEW screenshots for the payment sheet at 320×568 and 844×390, map, results QR and connected journal. Keep physical camera and radio validation separate.

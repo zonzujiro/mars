@@ -1,3 +1,7 @@
+import { useEvent } from './useEvent'
+import { Achievements } from './Achievements'
+import { unlock } from '../domain/results'
+import { counters } from '../domain/fieldState'
 import { Journal } from './Journal'
 import { checkpoint, tracked } from '../domain/missions'
 import { accounts, prefix } from '../domain/operations'
@@ -38,10 +42,25 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     storage.initial.field
       ? {
           ...storage.initial,
-          field: Object.assign({}, supplies(), equipment(), timing(), accounts(), storage.initial.field, {
-            faction: storage.initial.field.faction || storage.initial.team,
-            zone: 'clear' as const
-          })
+          field: Object.assign(
+            {},
+            supplies(),
+            equipment(),
+            timing(),
+            accounts(),
+            counters(),
+            storage.initial.field,
+            {
+              faction: storage.initial.field.faction || storage.initial.team,
+              completed:
+                storage.initial.field.completed ??
+                game.field?.missions
+                  ?.filter((m) => storage.initial.field?.steps?.[m.id] === m.steps.length)
+                  .map((m) => m.id) ??
+                [],
+              zone: 'clear' as const
+            }
+          )
         }
       : storage.initial
   )
@@ -76,6 +95,8 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       const field = { ...prev.field }
       elapsed(field, prev.team, Date.now())
       await change(field)
+      field.revision++
+      unlock(field, prev.bio)
       return {
         ...prev,
         team: field.faction || prev.team,
@@ -84,6 +105,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         receivedSecond: field.notes.includes(game.audioCode)
       }
     }, after)
+  const online = useEvent(game, run, update)
   const detector = useDetector(state, update)
   useEffect(() => {
     if (!run.team) return
@@ -125,7 +147,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   function save(call: string, bio: string, team: number, profile: Profile) {
     commit(
       (prev) => {
-        if (prev.field) return { ...prev, call, bio, field: { ...prev.field, profile } }
+        if (prev.field) {
+          const field = { ...prev.field, profile, revision: prev.field.revision + 1 }
+          unlock(field, bio)
+          return { ...prev, call, bio, field }
+        }
         const id = identity?.player?.id
         return {
           ...empty,
@@ -143,6 +169,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
               configure(f, game.field.schedule, game.field.thresholds ?? defaultThresholds)
             else if (game.field?.thresholds) f.thresholds = game.field.thresholds
             f.faction = team
+            unlock(f, bio)
             return f
           })()
         }
@@ -199,7 +226,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       return
     }
     tell('')
-    go(target)
+    go(
+      target === 'quest' && current.current.field?.unseen.length && !announced(current.current.field)
+        ? 'awards'
+        : target
+    )
   }
   if (failed)
     return (
@@ -212,6 +243,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const profile = state.profile
   const content = state.dead ? (
     <>
+      {online}
       <Recovery update={update} state={state} team={run.team} read={read} notice={notice} />
       {training}
       <details>
@@ -245,9 +277,12 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       )}
       {notice && <p role="alert">{notice}</p>}
     </>
+  ) : page === 'awards' ? (
+    <Achievements event={game.id} call={run.call} bio={run.bio ?? ''} s={state} update={update} />
   ) : page === 'profile' ? (
     <>
       <h1>{run.call}</h1>
+      {online}
       <p>
         {teams[run.team]} · {profile.spec}
       </p>
@@ -275,6 +310,8 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   ) : page === 'journal' ? (
     <>
       <h1>Журнал</h1>
+      {online}
+      <button onClick={() => go('awards')}>Досягнення · {state.perks.length}/35</button>
       <Journal s={state} game={game} team={run.team} update={update} />
       {state.notes.includes(game.mapCode) && (
         <details>
@@ -287,7 +324,16 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         <details>
           <summary>{game.audioTitle}</summary>
           <p>{game.audioText}</p>
-          <audio controls style={{ maxWidth: '100%' }} src={game.audio} />
+          <audio
+            controls
+            style={{ maxWidth: '100%' }}
+            src={game.audio}
+            onPlay={() =>
+              update((s) => {
+                s.heard = [...new Set([...s.heard, game.audioCode])]
+              })
+            }
+          />
         </details>
       )}
       <button className="danger" onClick={() => go('finish')}>
@@ -320,7 +366,9 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
           ? state.storm > state.duration
             ? 'Викид через ' + clock(state.storm - state.duration)
             : 'Викид · ' + clock(state.storm)
-          : (tracked(state, game)?.title ?? game.title),
+          : state.unseen.length
+            ? 'Нові досягнення · ' + state.unseen.length
+            : (tracked(state, game)?.title ?? game.title),
         library,
         syncCharacter: () => {},
         identity: undefined,

@@ -5,6 +5,7 @@ function record(s: FieldState, text: string) {
 }
 export function equip(s: FieldState, kind: Suit) {
   if (s.dead || !Object.hasOwn(suits, kind)) return false
+  s.worn = [...new Set([...s.worn, kind])]
   s.suit = { kind, dur: 100 }
   record(s, 'Вдягнуто · ' + suits[kind].name)
   return true

@@ -173,3 +173,7 @@ Additional checks for alternate paths
 ### Edition 2 · offline operations
 
 The event ID scopes signed M5 operations. A PAY debits when issued. Each recipient commits the effect and operation ID together. Offline devices cannot enforce global uniqueness, attest a payer balance or learn remote revocations immediately. Target codes wherever possible. Live organizer operations require the event authority in the signed manifest and a separately provisioned Ed25519 signer. Training grants have no live authority. Journal NOTE evidence and ordered QSTEP visits remain distinct. HAND requests trader review and QRWD closes the mission.
+
+### Progression and results
+
+Use continuous living time for streaks and cumulative living time for score. Award 50 points per full cumulative hour, 100 per completed mission, 75 per survived emission, 100 per unlock and 20 per discovery. Deduct 25 per death plus another 25 per emission death. A rescue does not erase the death. The displayed SUM is a snapshot for sharing. The explicit finish action archives the summary. A new participation starts with fresh counters. KPK homepage blob 9470f9d191ce213ac55934fd8d09f94da941ad0e changed the wallet video since 9f9b8211edfbd48ae978cbb32b41fc88419ae016. The rules were unchanged.

@@ -56,12 +56,13 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer) {
     s.given += o.amount!
   }
   s.lastCode = code
-  if (o.to) s.outbox = [...s.outbox, code]
+  if (g.field?.service && ['PAY', 'ROLE', 'HEAL', 'ACH', 'REV'].includes(o.kind))
+    s.outbox = [...s.outbox, code]
   return code
 }
 export async function receive(s: FieldState, g: Info, raw: string) {
   const b = await verify(raw, g.id)
-  if (!b || b.from === s.id || (b.to && b.to !== s.id) || s.used.includes(b.op))
+  if (!b || b.from === s.id || (b.to && b.to !== s.id) || s.used.includes(b.op) || s.rejected.includes(b.op))
     return 'Код недійсний, чужий або вже використаний'
   let message = ''
   if (
@@ -87,6 +88,7 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     const m = g.field?.missions?.find((m) => m.id === b.item && m.shop === b.shop)
     if (!m || s.steps[m.id] !== m.steps.length - 1) return 'Перевірте завдання й торговця'
     post(s, m.reward, m.title)
+    s.completed = [...s.completed, m.id]
     s.steps = { ...s.steps, [m.id]: m.steps.length }
     message = m.title + ' · +' + m.reward + ' ₴' + (m.prop ? ' · Заберіть у торговця: ' + m.prop : '')
   } else if (validTrade(b) && (await authorized(g, b, 'trader'))) {
@@ -95,6 +97,7 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     if (b.amount) post(s, -b.amount, name)
     message = name + ' · сплачено ' + b.amount + ' ₴'
   } else return 'Код не прийнято'
+  if (g.field?.service) s.claims = [...s.claims, raw]
   s.used = [...s.used, b.op]
   return message
 }

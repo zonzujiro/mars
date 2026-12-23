@@ -1,0 +1,147 @@
+import { events, http } from '../server/events.mjs'
+import { keys } from '../domain/operations.ts'
+import { once } from 'node:events'
+import { content } from './content.js'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+import { publisher } from './publisher.js'
+
+test('15 enrolled browser, network PAY, QR replay, offline finish and delayed archive', async (t) => {
+  const server = await createServer({
+    server: { host: '127.0.0.1', port: 0, watch: null },
+    optimizeDeps: { entries: ['index.html'] }
+  })
+  t.after(() => server.close())
+  await server.listen()
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+
+  const { key, pack } = publisher(t)
+  const admin = await keys(),
+    db = events(':memory:')
+  const net = http(db, new URL(server.resolvedUrls.local[0]).origin)
+  net.listen(0, '127.0.0.1')
+  await once(net, 'listening')
+  t.after(() => {
+    net.close()
+    db.close()
+  })
+  db.manage('T1', 'create', { authority: admin.publicKey })
+  const file = pack({
+    edition: 2,
+    field: {
+      service: 'http://127.0.0.1:' + net.address().port,
+      release: 1,
+      authority: admin.publicKey,
+      ...content,
+      version: 1,
+      training: true,
+      armyKits: ['KIT-01'],
+      stock: ['SUIT:SCI-A', 'MED50:A']
+    }
+  })
+
+  const url = server.resolvedUrls.local[0]
+  async function player(name) {
+    const p = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    p.setDefaultTimeout(5000)
+    p.on('pageerror', (e) => console.log(e.message))
+    await p.route('**/pack-key.json*', (r) =>
+      r.fulfill({ contentType: 'application/javascript', body: 'export default ' + key })
+    )
+    await p.goto(url)
+    await p.locator('input[type=file]').setInputFiles(file)
+    await p.getByLabel('Позивний').fill(name)
+    await p.locator('[name=team]').selectOption('1')
+    await p.getByRole('button', { name: 'Увійти в Зону' }).click()
+    const f = p.frameLocator('iframe')
+    const state = () => p.evaluate(() => JSON.parse(localStorage['mars.pilot.t1']).field)
+    const hit = (n) => f.getByRole('button', { name: n, exact: true }).click()
+    const wallet = async () => {
+      await hit('Модулі')
+      await f.locator('article [data-do="go:Гаманець"]').click()
+      await f.locator('[data-view=wallet]').waitFor()
+    }
+    const enter = async (code) => {
+      await f.getByLabel('Код', { exact: true }).fill(code)
+      await hit('Ввести')
+    }
+    const scan = async (code) => {
+      await f.locator('nav [data-do="go:Сканер"]').click()
+      await enter(code)
+    }
+    const shot = async (n) => {
+      if (process.env.PREVIEW)
+        await p.screenshot({ animations: 'disabled', path: process.env.PREVIEW + n + '.png' })
+    }
+    await f.locator('article:visible').waitFor()
+    return { p, f, state, hit, wallet, enter, scan, shot }
+  }
+
+  const a = await player('Борей'),
+    b = await player('Вітер')
+  async function panel(client) {
+    await client.f.locator('[data-do="pilot:journal"]').click()
+    await client.f.locator('summary').filter({ hasText: 'Сервер гри' }).click()
+  }
+  async function refresh(client) {
+    await client.hit('Перевірити зараз')
+    await client.f.getByText('Оновлено', { exact: true }).waitFor()
+  }
+  for (const client of [a, b]) {
+    await client.p.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.publicKey)
+    const r = await client.p.evaluate(() => JSON.parse(localStorage['mars.pilot.t1']))
+    db.manage('T1', 'enroll', { player: r.field.id, session: r.session, issuer: r.field.publicKey })
+    await panel(client)
+    await refresh(client)
+  }
+
+  const sender = await a.state(),
+    recipient = await b.state()
+  const code = await a.p.evaluate(
+    async ({ sender, recipient }) => {
+      const { seal } = await import('/domain/operations.ts')
+      const key = JSON.parse(localStorage['mars.sign.' + sender.id])
+      return seal(
+        {
+          kind: 'PAY',
+          event: 'T1',
+          issuer: key.publicKey,
+          from: sender.id,
+          to: recipient.id,
+          op: crypto.randomUUID(),
+          amount: 15
+        },
+        key.secret
+      )
+    },
+    { sender, recipient }
+  )
+
+  await a.p.evaluate(
+    async ({ code, url }) => {
+      const { packet, sendPacket } = await import('/infrastructure/eventSync.ts')
+      const r = JSON.parse(localStorage['mars.pilot.t1'])
+      r.field.outbox = [code]
+      await sendPacket(await packet({ id: 'T1', field: { service: url, release: 1 } }, r))
+    },
+    { code, url: 'http://127.0.0.1:' + net.address().port }
+  )
+  await refresh(b)
+  await b.p.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.balance === 15)
+  await b.shot('rank')
+  await b.scan(code)
+  await b.f.getByText(/вже використаний/).waitFor()
+  assert.equal((await b.state()).balance, 15)
+  await b.p.context().setOffline(true)
+  await b.f.locator('[data-do="pilot:journal"]').click()
+  await b.hit('Завершити гру')
+  await b.hit('Підтвердити завершення')
+  await b.p.locator('[data-view=gate]').waitFor()
+  await b.p.context().setOffline(false)
+  for (let i = 0; i < 50 && !db.manage('T1', 'results').players[1].data.final; i++)
+    await b.p.waitForTimeout(100)
+  assert.equal(db.manage('T1', 'results').players[1].data.final, true)
+})

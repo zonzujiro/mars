@@ -1,3 +1,5 @@
+import { unlock, observe } from './results.ts'
+import { counters } from './fieldState.ts'
 import { accounts } from './operations.ts'
 import { bonus, suits, log, remaining, zones, type FieldState, type Zone } from './fieldState.ts'
 export * from './fieldState.ts'
@@ -16,14 +18,18 @@ export function validField(s: FieldState) {
     typeof s.safe !== 'boolean'
   )
     return false
-  const v = { ...initialExtras(), ...accounts(), ...s }
+  const v = { ...initialExtras(), ...counters(), ...accounts(), ...s }
   if (
     ![v.steps, v.granted].every(
       (o) => o && typeof o === 'object' && !Array.isArray(o) && Object.values(o).every(Number.isSafeInteger)
     ) ||
-    ![v.tracked, v.publicKey, v.lastCode, v.leader, v.trader].every((x) => typeof x === 'string') ||
+    ![v.rankCache, v.delivery, v.tracked, v.publicKey, v.lastCode, v.leader, v.trader].every(
+      (x) => typeof x === 'string'
+    ) ||
     v.faction > 7 ||
-    ![v.faction, v.given, v.repairs, v.rolesAt].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+    ![v.revision, v.configVersion, v.refreshed, v.faction, v.given, v.repairs, v.rolesAt].every(
+      (n) => Number.isSafeInteger(n) && n >= 0
+    ) ||
     !Array.isArray(v.pins) ||
     !v.pins.every(
       (p) =>
@@ -33,9 +39,24 @@ export function validField(s: FieldState) {
     !v.ledger.every(
       (l) => l && typeof l.label === 'string' && Number.isFinite(l.time) && Number.isSafeInteger(l.amount)
     ) ||
-    ![v.read, v.heard, v.outbox, v.notes, v.perks, v.gearHistory].every(
-      (a) => Array.isArray(a) && a.every((x) => typeof x === 'string')
+    ![v.streak, v.mid, v.entries, v.exposure, v.home, v.arrival].every(
+      (n) => Number.isSafeInteger(n) && n >= 0
     ) ||
+    ![v.own, v.low, v.high, v.contactDeath, v.doseDeath].every((x) => typeof x === 'boolean') ||
+    ![
+      v.rejectQueue,
+      v.rejected,
+      v.claims,
+      v.worn,
+      v.unseen,
+      v.completed,
+      v.read,
+      v.heard,
+      v.outbox,
+      v.notes,
+      v.perks,
+      v.gearHistory
+    ].every((a) => Array.isArray(a) && a.every((x) => typeof x === 'string')) ||
     ![
       v.reserve,
       v.vodkaUntil,
@@ -115,6 +136,9 @@ export function die(s: FieldState, cause: string) {
   if (s.dead) return
   wear(s, 35, 'Смерть')
   s.dead = cause
+  if (s.zone === 'contact' && cause === 'Загибель в аномалії') s.contactDeath = true
+  if (cause === 'Смертельна доза радіації') s.doseDeath = true
+  observe(s)
   s.deaths++
   if (cause === 'Викид') s.stormDeaths++
   s.died = s.time
@@ -134,11 +158,13 @@ export function rescue(s: FieldState, value: string, event: string, kits: string
 // Advance a private draft only. A second is the reference unit, including
 // its order of exposure, drain, healing and lethal checks.
 function step(s: FieldState, team: number) {
+  observe(s)
   s.time++
   const home = eligible(team, s.zone)
   cycle(s)
   if (s.dead) {
     if (!s.revival && home && !remaining(s)) {
+      s.own = team !== 3 || s.zone === 'base3'
       s.revival = s.time + 900 - 45 * bonus(s, 'darwin') - 60 * bonus(s, 'phoenix') - 30 * bonus(s, 'legend')
       log(s, 'Початок відродження')
     } else if (s.revival && s.time >= s.revival) {
@@ -147,11 +173,15 @@ function step(s: FieldState, team: number) {
       s.rad = 0
       s.revival = 0
       s.revivals++
+      if (s.own) s.home++
       log(s, 'Відродження · здоров’я 100%, радіація 0%')
     }
     return
   }
   s.alive++
+  s.streak++
+  s.mid = s.zone === 'mid' ? s.mid + 1 : 0
+  if (s.zone.startsWith('rad') || s.zone === 'core') s.exposure++
   if (s.zone === 'contact') {
     s.hp = 0
     die(s, 'Загибель в аномалії')
@@ -202,7 +232,10 @@ function step(s: FieldState, team: number) {
 export function advance(s: FieldState, team: number, seconds: number) {
   const hp = s.hp,
     rad = s.rad
-  for (let i = 0; i < seconds; i++) step(s, team)
+  for (let i = 0; i < seconds; i++) {
+    step(s, team)
+    unlock(s)
+  }
   const diff = (n: number) => String(Math.round(n * 100) / 100)
   if (Math.floor(hp) !== Math.floor(s.hp)) log(s, 'Здоров’я · ' + diff(s.hp) + '% · ' + zoneLabels[s.zone])
   if (Math.floor(rad) !== Math.floor(s.rad)) log(s, 'Радіація · ' + diff(s.rad) + '% · ' + zoneLabels[s.zone])

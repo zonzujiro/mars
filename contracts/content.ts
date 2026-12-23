@@ -17,6 +17,8 @@ export type Entry = {
 }
 export type Marker = { name: string; x: number; y: number; type: string }
 export type Content = {
+  service?: string
+  release?: number
   mapImage?: string
   missions?: Mission[]
   entries?: Entry[]
@@ -33,6 +35,11 @@ export function validContent(c: Content) {
       rows.every((r) => r && id(r.id) && ok(r)) &&
       new Set(rows.map((r) => r.id)).size === rows.length)
   return (
+    (c.service === undefined ||
+      (typeof c.service === 'string' &&
+        /^https:\/\/[a-zA-Z0-9.-]+(:\d+)?$|^http:\/\/127\.0\.0\.1:\d+$/.test(c.service) &&
+        Number.isSafeInteger(c.release) &&
+        c.release! > 0)) &&
     (c.mapImage === undefined || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(c.mapImage)) &&
     collection(
       c.missions,

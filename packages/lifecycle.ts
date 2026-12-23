@@ -1,3 +1,5 @@
+import { packet, sendPacket } from '../infrastructure/eventSync'
+import { resultText } from '../domain/results'
 import { library, load, install, type Package } from './files'
 import { openProgress, simulationKey } from '../infrastructure/progress'
 import { openedMaterials, type Material } from '../domain/archive'
@@ -5,7 +7,13 @@ import type { Run } from '../domain/pilot'
 
 export type DocumentEntry = { title: string; text: string; media?: Blob; hint?: string; image?: string }
 export type Entry = { game: string; documents: DocumentEntry[] }
-export type Identity = { call: string; bio: string; player?: Record<string, unknown>; history?: unknown[]; fieldProfile?: import("../domain/field").Profile }
+export type Identity = {
+  call: string
+  bio: string
+  player?: Record<string, unknown>
+  history?: unknown[]
+  fieldProfile?: import('../domain/field').Profile
+}
 const legacy = 'mars.active-game'
 const guard = <T>(task: () => Promise<T>) => navigator.locks.request('mars.sector', task)
 export const occupied = 'Активна гра вже є. Спочатку завершіть її.'
@@ -56,7 +64,7 @@ async function survivor(id: string, run: Run): Promise<Identity> {
     bio: run.bio ?? previous?.bio ?? '',
     player: previous?.player ?? { id: run.session ?? crypto.randomUUID() }
   }
-  if(run.field)return {...fallback,player:{id:run.field.id},fieldProfile:run.field.profile}
+  if (run.field) return { ...fallback, player: { id: run.field.id }, fieldProfile: run.field.profile }
   if (!raw) return fallback
   try {
     const { p, archive: history = [] } = JSON.parse(raw)
@@ -114,15 +122,61 @@ async function active(): Promise<string | undefined> {
   if (selected !== undefined) return selected || undefined
   return localStorage.getItem(legacy) || (openProgress('P1').initial.team ? 'P1' : undefined)
 }
+async function retryResults() {
+  const waiting = await library<{ url: string; raw: string; key: string[] }[]>((s) =>
+    s.getAll(IDBKeyRange.bound(['pending'], ['pending', []]))
+  )
+  for (const p of waiting)
+    try {
+      const reply = await sendPacket(p)
+      if (reply.final && !reply.retry.length) await library((s) => s.delete(p.key), true)
+    } catch {
+      /* retry on reconnect or startup */
+    }
+}
+const flush = () => {
+  void retryResults().catch(() => {})
+}
+if (typeof window !== 'undefined') window.addEventListener('online', flush)
+
 async function complete(id: string, run: Run, pack?: Package, inactive = false) {
   const documents = openedMaterials(run).map((item) => documentFor(item, pack))
-  for(const n of pack?.info.field?.entries??[]){
-   if(!run.field?.notes.includes('MARS:'+id+':NOTE:'+n.id))continue
-   const media=n.type!=='audio'?undefined:n.audio?new Blob([Uint8Array.from(atob(n.audio.split(',')[1]),c=>c.charCodeAt(0))],{type:'audio/mpeg'}):documentFor('post',pack).media
-   documents.push({title:n.title,text:n.text,media})
+  if (run.field) documents.push({ title: 'Підсумки гри', text: resultText(run.field) })
+  for (const n of pack?.info.field?.entries ?? []) {
+    if (!run.field?.notes.includes('MARS:' + id + ':NOTE:' + n.id)) continue
+    const media =
+      n.type !== 'audio'
+        ? undefined
+        : n.audio
+          ? new Blob([Uint8Array.from(atob(n.audio.split(',')[1]), (c) => c.charCodeAt(0))], {
+              type: 'audio/mpeg'
+            })
+          : documentFor('post', pack).media
+    documents.push({ title: n.title, text: n.text, media })
+  }
+  const pending: { url: string; raw: string; key: string[] }[] = []
+  if (run.field && pack?.info.field?.service) {
+    const f = run.field
+    for (let i = 0; i < Math.max(1, f.outbox.length, f.claims.length, f.rejectQueue.length); i += 25) {
+      const { url, raw } = await packet(
+        pack.info,
+        {
+          ...run,
+          field: {
+            ...f,
+            outbox: f.outbox.slice(i),
+            claims: f.claims.slice(i),
+            rejectQueue: f.rejectQueue.slice(i)
+          }
+        },
+        true
+      )
+      pending.push({ url, raw, key: ['pending', id, run.session!, String(i)] })
+    }
   }
   const character = inactive ? undefined : await survivor(id, run)
   await library((s) => {
+    for (const p of pending) s.put(p, p.key)
     if (documents.length)
       s.add({ game: pack?.info.title ?? 'Тиша в ефірі', documents }, [
         'archive',
@@ -135,17 +189,22 @@ async function complete(id: string, run: Run, pack?: Package, inactive = false) 
     return s.put({ id, session: run.session }, ['cleanup'])
   }, true)
   await cleanup()
+  if (pending.length) flush()
 }
-export const saveProgress = (id: string, run: Run, write: () => boolean, installation?:string) =>
+export const saveProgress = (id: string, run: Run, write: () => boolean, installation?: string) =>
   guard(async () => {
     if ((await active()) !== id) return false
-    if(id!=='P1' && (await library(s=>s.get(['installation'])))!==installation)return false
-    if(run.team&&!run.field){
-      const raw=localStorage.getItem(simulationKey(id,run.session,false))
-      if(raw){
+    if (id !== 'P1' && (await library((s) => s.get(['installation']))) !== installation) return false
+    if (run.team && !run.field) {
+      const raw = localStorage.getItem(simulationKey(id, run.session, false))
+      if (raw) {
         let state
-        try{state=JSON.parse(raw)}catch{/* unreadable field records use the fallback */}
-        if(state?.p?.ended || (state?.archive?.length??0)>(run.generation??0))return false
+        try {
+          state = JSON.parse(raw)
+        } catch {
+          /* unreadable field records use the fallback */
+        }
+        if (state?.p?.ended || (state?.archive?.length ?? 0) > (run.generation ?? 0)) return false
       }
     }
     return write()
@@ -155,12 +214,16 @@ export const finish = (id: string, run: Run) =>
     if ((await active()) !== id) throw Error('stale')
     const progress = openProgress(id)
     const keys = Object.keys({ ...progress.initial, ...run }) as (keyof Run)[]
-    if (progress.unavailable || keys.some((k) => JSON.stringify(progress.initial[k]) !== JSON.stringify(run[k]))) throw Error('stale')
+    if (
+      progress.unavailable ||
+      keys.some((k) => JSON.stringify(progress.initial[k]) !== JSON.stringify(run[k]))
+    )
+      throw Error('stale')
     await complete(id, run, id === 'P1' ? undefined : await load(id))
   })
-export const discard = (id: string, installation?:string) =>
+export const discard = (id: string, installation?: string) =>
   guard(async () => {
-    if((await library(s=>s.get(['installation'])))!==installation)throw Error('stale')
+    if ((await library((s) => s.get(['installation']))) !== installation) throw Error('stale')
     const progress = openProgress(id)
     if ((await active()) !== id || progress.unavailable || progress.initial.team) throw Error('started')
     await library((s) => {
@@ -185,12 +248,17 @@ async function migrateOthers(selected?: string) {
 }
 export const restore = () =>
   guard(async () => {
+    flush()
     const id = await active()
     await migrateOthers(id)
     if (id) {
       const pack = id === 'P1' ? undefined : await load(id)
       const progress = openProgress(id)
-      if (progress.unavailable || (progress.initial.team && !!progress.initial.field !== (pack?.info.edition===2))) throw Error('save')
+      if (
+        progress.unavailable ||
+        (progress.initial.team && !!progress.initial.field !== (pack?.info.edition === 2))
+      )
+        throw Error('save')
       if (progress.initial.finished) await complete(id, progress.initial, pack)
       else if (pack || progress.initial.team) return { pack, identity: await profile() }
       else localStorage.removeItem(legacy)
@@ -200,9 +268,9 @@ export const restore = () =>
 export const acquire = (file: File) =>
   guard(async () => {
     if (await active()) throw Error(occupied)
-    const pack = await install(file, id=>{
-      const saved=openProgress(id)
-      if(saved.unavailable||saved.initial.team)throw Error('save')
+    const pack = await install(file, (id) => {
+      const saved = openProgress(id)
+      if (saved.unavailable || saved.initial.team) throw Error('save')
     })
     return { pack, identity: await profile() }
   })

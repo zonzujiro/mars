@@ -1,6 +1,6 @@
 import { tracked } from '../domain/missions'
 import { useState } from 'react'
-import { device } from './Commerce'
+import { device } from '../infrastructure/eventSync'
 import { issue } from '../domain/exchange'
 import type { FieldState } from '../domain/field'
 import type { Game } from '../packages/files'
@@ -112,7 +112,7 @@ export function Journal({
                       controls
                       style={{ maxWidth: '100%' }}
                       src={n.audio || game.audio}
-                      onEnded={() =>
+                      onPlay={() =>
                         update((d) => {
                           d.heard = [...new Set([...d.heard, n.id])]
                         })
