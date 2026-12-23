@@ -41,7 +41,7 @@ function launcher(ctx) {
       'profileLaunch'
     ) +
     (pilot?.sector ? b('pilot:detector', 'Датчик · '+(p.sensor?'підключено':'підключити')+' ›', 'row') : '') +
-    tools +
+    (pilot?.sector ? (p.fieldTrader?b('pilot:merchant', 'Торгівля ›','row'):'')+(p.fieldLeader?b('pilot:leader','Керування фракцією ›','row'):'')+b('pilot:organizer','Майстер гри ›','row') : tools) +
     '<div class="apps">' +
     list(
       entries.filter(([, i]) => role !== 2 || i !== 'quest'),

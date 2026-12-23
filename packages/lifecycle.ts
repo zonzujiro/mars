@@ -116,6 +116,11 @@ async function active(): Promise<string | undefined> {
 }
 async function complete(id: string, run: Run, pack?: Package, inactive = false) {
   const documents = openedMaterials(run).map((item) => documentFor(item, pack))
+  for(const n of pack?.info.field?.entries??[]){
+   if(!run.field?.notes.includes('MARS:'+id+':NOTE:'+n.id))continue
+   const media=n.type!=='audio'?undefined:n.audio?new Blob([Uint8Array.from(atob(n.audio.split(',')[1]),c=>c.charCodeAt(0))],{type:'audio/mpeg'}):documentFor('post',pack).media
+   documents.push({title:n.title,text:n.text,media})
+  }
   const character = inactive ? undefined : await survivor(id, run)
   await library((s) => {
     if (documents.length)

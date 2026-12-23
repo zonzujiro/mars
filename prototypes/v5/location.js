@@ -14,12 +14,22 @@ function inUkraine(boundary,{latitude:y,longitude:x}){
  return inside
 }
 
-export function locationCheck(screen){
+import { project } from './position.js'
+export function locationCheck(screen,map=()=>null){
+ let position=null
  const key='mars.v5.checkUkraine'
  let enabled=false,watch=null,timer,version=0,label='Без GPS',boundary,loading=false
  try{enabled=localStorage.getItem(key)==='on'}catch{}
  function show(text){
   label=text
+  const land=screen.querySelector('.land')
+  land?.querySelector('.fix')?.remove()
+  if(text!=='Моя позиція')position=null
+  if(land&&position){
+   const dot=document.createElement('span');dot.className='fix'
+   dot.style.cssText='position:absolute;pointer-events:none;border:3px solid white;background:#167deb;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);left:'+position[0]*100+'%;top:'+position[1]*100+'%'
+   land.append(dot)
+  }
   const el=screen.querySelector('.locationState')
   if(!el)return
   if(text===outside)el.innerHTML=spoofIcon
@@ -37,7 +47,7 @@ export function locationCheck(screen){
   if(!enabled||document.hidden||!screen.querySelector('.locationState'))return stop()
   if(!navigator.geolocation)return show('GPS недоступний')
   if(watch!==null)return show(label)
-  if(!boundary){
+  if(!map()&&!boundary){
    if(loading)return show(label)
    loading=true
    show('Перевірка…')
@@ -56,6 +66,13 @@ export function locationCheck(screen){
   watch=navigator.geolocation.watchPosition(({coords,timestamp})=>{
    if(token!==version)return
    clearTimeout(timer)
+   if(map()){
+     const now=Date.now(),result=project(coords,timestamp,now,map().bounds)
+     if(typeof result==='string')return show(result)
+     position=result;show('Моя позиція')
+     timer=setTimeout(()=>show('Дані GPS застаріли'),20000-(now-timestamp))
+     return
+   }
    const remaining=60000-(Date.now()-timestamp)
    if(!(remaining>0)||!Number.isFinite(coords.latitude)||!Number.isFinite(coords.longitude)||
       Math.abs(coords.latitude)>90||Math.abs(coords.longitude)>180)return show('Без даних GPS')
@@ -72,6 +89,7 @@ export function locationCheck(screen){
  window.addEventListener('pageshow',sync)
  return {
   sync,
+  get position(){return position},
   option:()=>'<button class="row skinSwitch" data-do="checkUkraine" aria-pressed="'+enabled+'">Перевіряти GPS<span aria-hidden="true"></span></button>'+
    '<p>Перевірка на пристрої, поки відкрито мапу. Координати поза Україною можуть свідчити про спуфінг або похибку. Мапа гри умовна.</p>'+
    '<small>Межі © OpenStreetMap contributors · ODbL · geoBoundaries</small>',

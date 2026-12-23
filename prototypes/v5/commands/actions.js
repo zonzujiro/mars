@@ -30,6 +30,15 @@ export function action(ctx, cmd) {
     return
   }
   queueMicrotask(ctx.ports.browser.syncHistory)
+  if(ctx.state.p.mapData&&cmd==='newPin'){
+    const v=ctx.ports.screen.querySelector('.viewport')
+    const pos=[(v.scrollLeft+v.clientWidth/2)/v.scrollWidth,(v.scrollTop+v.clientHeight/2)/v.scrollHeight].map(n=>(n*100).toFixed(2)).join(':')
+    return ctx.ports.browser.actionSheet(['Сховок','Небезпека','Ворог','Точка'].map(n=>'<button class="row" data-do="pilot:pin:'+n+':'+pos+'">'+n+'</button>').join(''))
+  }
+  if(ctx.state.p.mapData&&cmd==='centerMap'){
+    ctx.ports.browser.close()
+    return ctx.ports.viewport.center(ctx.ports.gps.position)
+  }
   if (cmd === 'expand') {
     ctx.ports.modal.classList.toggle('expanded')
     return

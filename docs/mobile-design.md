@@ -169,3 +169,7 @@ Keep the normal dock, tactical map and confirmation sheets. Open the detector fr
 ## Simulator controls
 
 The v5 workshop simulator shows its own clock, health, dose, balance, zone, battery and alerts. A single mobile action returns to the PDA by default. Залишати відкритим keeps the panel available for repeated changes. До КПК exits the panel. Dialogs and navigation open on the PDA. Show recovery actions when dead and reset scroll at death and revival. The embedded rehearsal clock advances in its visible panel. Keep rehearsal effects separate from player progress.
+
+### Edition 2 · offline exchange
+
+Wallet shows the balance and a scoped payment or receipt sheet. Cancel keeps the amount. Modules exposes organizer tools and granted roles separately. Training permits synthetic grants. Journal filters discoveries and faction tasks. Home and Map follow the selected unfinished assignment across faction changes, then the next unfinished assignment. Personal pins are private and have no checkpoint effect.

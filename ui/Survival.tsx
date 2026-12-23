@@ -2,10 +2,11 @@ import { medicine } from '../domain/items'
 import { trigger } from '../domain/emissions'
 import { equip, suits, type Suit } from '../domain/equipment'
 import { useState } from 'react'
-import { Code } from '../transfer'
+import { PlayerID } from './Commerce'
 import { Scanner } from '../scanner'
 import { advance, eligible, log, remaining, teams, zones, zoneLabels, type FieldState } from '../domain/field'
-export type Update = (change: (s: FieldState) => void, after?: () => void) => void
+import type { Update } from '../domain/fieldState'
+export type { Update } from '../domain/fieldState'
 export const clock = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
 export function Training({ state, team, update }: { state: FieldState; team: number; update: Update }) {
   return (
@@ -114,11 +115,13 @@ export function Training({ state, team, update }: { state: FieldState; team: num
 }
 export function Recovery({
   state: s,
+  update,
   team,
   read,
   notice
 }: {
   state: FieldState
+  update: Update
   team: number
   read: (code: string) => void
   notice: string
@@ -177,14 +180,14 @@ export function Recovery({
       )}
       {!time && (
         <details onToggle={(e) => show(e.currentTarget.open)}>
-          <summary>Сканувати запис</summary>
+          <summary>Сканувати запис або команду</summary>
           {scan && <Scanner read={read} />}
           {notice && <p role="status">{notice}</p>}
         </details>
       )}
       <details>
         <summary>Мій ID · {s.id}</summary>
-        <Code value={'MARS:ID:1:' + s.id} />
+        <PlayerID state={s} update={update} />
       </details>
     </section>
   )
