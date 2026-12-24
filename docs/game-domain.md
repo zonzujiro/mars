@@ -177,3 +177,11 @@ The event ID scopes signed M5 operations. A PAY debits when issued. Each recipie
 ### Progression and results
 
 Use continuous living time for streaks and cumulative living time for score. Award 50 points per full cumulative hour, 100 per completed mission, 75 per survived emission, 100 per unlock and 20 per discovery. Deduct 25 per death plus another 25 per emission death. A rescue does not erase the death. The displayed SUM is a snapshot for sharing. The explicit finish action archives the summary. A new participation starts with fresh counters. KPK homepage blob 9470f9d191ce213ac55934fd8d09f94da941ad0e changed the wallet video since 9f9b8211edfbd48ae978cbb32b41fc88419ae016. The rules were unchanged.
+
+### Phase E
+
+The training story assignments follow [KPK STORY](https://github.com/vitojacksonold/kpk/blob/dfa9e584a978151524573ca643fe6a9bd22e230e/index.html#L1815-L1825). Q1 belongs to Вільні and МСОП, Q2 to Х.І.М.І.К. and Воля, Q3 to Привид, Бандити and Долг. Membership changes preserve acquired work. Completing Q2 awards currency and instructs physical pickup. A shared copy grants no visit or reward. A later original replaces its copy. Records using the same fallback recording share listening credit.
+
+The [KPK repair handler](https://github.com/vitojacksonold/kpk/blob/dfa9e584a978151524573ca643fe6a9bd22e230e/index.html#L1459-L1466) accepts the original price for a replacement of the same type. The pilot preserves that price for damaged replacements and retains its stricter refusal at full durability. A 50% STALK quote without discounts is 1,050 ₴. Cash records zero account debit.
+
+A base revival retains the original start and recomputes the deadline with current perks. The minimum when all three apply is 765 seconds. The schedule uses device local time. A midnight crossing preserves an active warning or exposure, and awards a completed cycle once.

@@ -113,6 +113,17 @@ test('15 event isolation, config, signed sync, both delivery orders, outages, fi
   await send(c)
   assert.equal(c.field.outbox.length, 0)
   assert.ok(dispute.issues.includes('disputed'))
+  // An old receipt must still receive a late status after the recent ledger rolls over.
+  a.field.balance = 500
+  const delayed = await pay()
+  for (let i = 0; i < 26; i++) await pay()
+  await send(a)
+  await send(a)
+  assert.equal(a.field.pendingPayments.find((row) => row.code === open).status, 'Спірна операція')
+  await receive(b.field, g, delayed)
+  await send(b)
+  await send(a)
+  assert.equal(a.field.pendingPayments.find((row) => row.code === delayed).status, 'Застосовано')
   a.field.alive = 7200
   const final = await send(a, true)
   assert.ok(final.final)

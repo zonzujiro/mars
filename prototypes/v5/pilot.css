@@ -64,3 +64,17 @@ body.tactical.liveSector #phone article:has(.fieldApps) .row{min-height:44px;mar
 body.tactical.liveSector #phone article:has(.fieldApps) h1{margin-block:6px}
 body.tactical.liveSector #phone article:has(.fieldApps) .profileLaunch .face{height:62px;width:52px}
 body.tactical.liveSector #phone article:has(.fieldApps) .profileLaunch{padding-block:4px}
+body[data-skin=duty] #phone{--unit:#df8177;--accent:#df8177}
+body[data-skin=will] #phone{--unit:#a1c98a;--accent:#a1c98a}
+body[data-skin=msop] #phone{--unit:#93bddb;--accent:#93bddb}
+[data-look=stalker]:is([data-skin=duty],[data-skin=will],[data-skin=msop]) #phone{--uniform:url(./factionkit1.webp);--outpost:url(./posts1.webp)}
+.land .zoneFix{position:absolute;pointer-events:none;border:2px dashed var(--accent);width:48px;height:48px;border-radius:50%;transform:translate(-50%,-50%);background:#e2aa4122}
+#pilotPanel .fieldRecording .playback button{width:48px;flex:0 0 48px;padding:0}
+#pilotPanel .fieldRecording .playback small{flex:0 0 auto;white-space:nowrap}
+#pilotPanel .fieldRecording .playback{display:flex;align-items:center;gap:8px;margin:8px 0}
+#pilotPanel .cameraFeed{position:relative}
+#pilotPanel .cameraFeed:has(video)::after{content:'';position:absolute;inset:12% 24%;border:1px solid var(--accent);pointer-events:none}
+#pilotPanel details[data-record]{border:1px solid #dbcaa643;border-radius:6px;margin:10px 0;padding:12px;background:#ffffff04}
+#pilotPanel details[data-record] summary{min-height:44px;cursor:pointer}
+#pilotPanel .excerpt{display:block;color:#cec6b7;font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pilotPanel details[open] .excerpt{display:none}

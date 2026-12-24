@@ -1,4 +1,4 @@
-export function bindMap(screen, isTactical) {
+export function bindMap(screen, isTactical, place) {
   let zoom = 1
   let fieldCenter = [0.5, 0.5]
   const mapMoved = (v) => v.scrollLeft !== v.initialLeft || v.scrollTop !== v.initialTop
@@ -30,6 +30,23 @@ export function bindMap(screen, isTactical) {
         restoreFieldCenter(target)
     }
   })
+  let hold, origin
+  function cancelHold(){clearTimeout(hold);origin=null}
+  screen.addEventListener('pointerdown',e=>{
+    cancelHold()
+    if(!place || !e.isPrimary || e.button!==0 || !e.target.matches('.land[data-field]'))return
+    const land=e.target, rect=land.getBoundingClientRect()
+    const x=e.clientX,y=e.clientY
+    origin={x,y}
+    hold=setTimeout(()=>{
+      if(land.isConnected)place(((x-rect.left)*100/rect.width).toFixed(2),((y-rect.top)*100/rect.height).toFixed(2))
+      cancelHold()
+    },650)
+  })
+  screen.addEventListener('pointermove',e=>{
+    if(origin && Math.hypot(origin.x-e.clientX,origin.y-e.clientY)>8)cancelHold()
+  })
+  for(const type of ['pointerup','pointercancel','pointerleave']) screen.addEventListener(type,cancelHold)
   let pinch
   const gap = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
   screen.addEventListener('touchstart', (e) => {

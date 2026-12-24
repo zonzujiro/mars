@@ -1,4 +1,5 @@
-import { tracked } from '../domain/missions'
+import { Recording } from './Recording'
+import { tracked, stories, records } from '../domain/missions'
 import { useState } from 'react'
 import { device } from '../infrastructure/eventSync'
 import { issue } from '../domain/exchange'
@@ -21,23 +22,16 @@ export function Journal({
 }) {
   const [filter, set] = useState(''),
     [qr, show] = useState('')
-  const entries = (game.field?.entries ?? []).filter((n) =>
-    s.notes.includes('MARS:' + game.id + ':NOTE:' + n.id)
-  )
-  const missions = (game.field?.missions ?? []).filter(
-    (m) =>
-      s.steps[m.id] !== undefined &&
-      (tasks ? m.id === tracked(s, game)?.id || !m.team || m.team === team : false)
-  )
+  const entries = records(game).filter((n) => s.copies.includes(n.id) || s.notes.includes(n.code))
+  entries.sort((a, b) => (s.acquired[b.id] ?? 0) - (s.acquired[a.id] ?? 0))
+  const mediaId = (id: string) => game.field?.entries?.find((n) => n.id === id)?.audio || 'fallback'
+  const heard = (id: string) => s.heard.some((other) => mediaId(other) === mediaId(id))
+  const faction = stories(game, team)
+  const missions = (game.field?.missions ?? []).filter((m) => s.steps[m.id] !== undefined)
   return (
     <>
-      {qr && (
-        <>
-          <Code value={qr} />
-          <button onClick={() => show('')}>Закрити QR</button>
-        </>
-      )}
-      {tasks && !missions.length && <p>Немає завдань</p>}
+      {tasks && faction.map((m) => <p key={m.id}>Завдання фракції · {m.title}</p>)}
+      {tasks && !missions.length && <p>Скануйте QR завдання, щоб почати</p>}
       {tasks &&
         missions.map((m) => {
           const step = s.steps[m.id]
@@ -46,6 +40,9 @@ export function Journal({
               <summary>
                 {m.title} · {step}/{m.steps.length}
               </summary>
+              {m.issuer && <p>{m.issuer}</p>}
+              {m.narrative && <p>{m.narrative}</p>}
+              {s.accepted[m.id] !== undefined && <small>Отримано · {s.accepted[m.id]} с</small>}
               {step === m.steps.length ? (
                 <p>
                   Виконано · {m.reward} ₴ · {m.prop}
@@ -72,13 +69,26 @@ export function Journal({
                           async (d) => {
                             value = await issue(d, game, { kind: 'HAND', item: m.id }, await device(d))
                           },
-                          () => show(value)
+                          () => show(m.id + '|' + value)
                         )
                       }}
                     >
                       Здати завдання
                     </button>
                   )}
+                </>
+              )}
+              {step > 0 && (
+                <ol>
+                  {m.steps.slice(0, step).map((name, i) => (
+                    <li key={i}>✓ {name}</li>
+                  ))}
+                </ol>
+              )}
+              {qr && qr.startsWith(m.id + '|') && (
+                <>
+                  <Code value={qr.slice(m.id.length + 1)} />
+                  <button onClick={() => show('')}>Закрити QR</button>
                 </>
               )}
             </details>
@@ -96,8 +106,19 @@ export function Journal({
             .filter((n) => !filter || filter === n.type)
             .map((n) => (
               <details
+                data-record=""
                 key={n.id}
                 onToggle={(e) => {
+                  if (!e.currentTarget.open) {
+                    e.currentTarget.querySelector('audio')?.pause()
+                    show((current) => (current.startsWith(n.id + '|') ? '' : current))
+                  }
+                  if (e.currentTarget.open)
+                    e.currentTarget.parentElement
+                      ?.querySelectorAll<HTMLDetailsElement>('details[data-record][open]')
+                      .forEach((el) => {
+                        if (el !== e.currentTarget) el.open = false
+                      })
                   if (e.currentTarget.open && !s.read.includes(n.id))
                     update((d) => {
                       d.read = [...new Set([...d.read, n.id])]
@@ -107,22 +128,50 @@ export function Journal({
                 <summary>
                   {s.read.includes(n.id) ? '' : '● '}
                   {n.title}
+                  <span className="excerpt">{n.type === 'audio' ? 'Аудіозапис' : n.text}</span>
                 </summary>
+                <small>
+                  {s.copies.includes(n.id) ? 'Від гравця' : 'Знахідка'}{' '}
+                  {s.acquired[n.id] !== undefined && '· ' + s.acquired[n.id] + ' с'}
+                </small>
                 <p>{n.text}</p>
+                {n.id === '@map' && <img style={{ maxWidth: '100%' }} src={game.map} alt={n.title} />}
                 {n.type === 'audio' && (
                   <>
-                    <audio
-                      controls
-                      style={{ maxWidth: '100%' }}
+                    <Recording
                       src={n.audio || game.audio}
-                      onPlay={() =>
+                      onPlaying={() =>
+                        !s.copies.includes(n.id) &&
+                        !heard(n.id) &&
                         update((d) => {
-                          d.heard = [...new Set([...d.heard, n.id])]
+                          if (!d.heard.some((id) => mediaId(id) === mediaId(n.id)))
+                            d.heard = [...d.heard, n.id]
                         })
                       }
                     />
-                    {s.heard.includes(n.id) && 'Прослухано'}
+                    {heard(n.id) && <small>Прослухано</small>}
                   </>
+                )}
+                {qr.startsWith(n.id + '|') ? (
+                  <>
+                    <Code value={qr.slice(n.id.length + 1)} />
+                    <button onClick={() => show('')}>Закрити QR</button>
+                  </>
+                ) : (
+                  <button
+                    disabled={!!s.dead}
+                    onClick={() => {
+                      let value = ''
+                      update(
+                        async (d) => {
+                          value = await issue(d, game, { kind: 'COPY', item: n.id }, await device(d))
+                        },
+                        () => show(n.id + '|' + value)
+                      )
+                    }}
+                  >
+                    Передати через QR
+                  </button>
                 )}
               </details>
             ))}

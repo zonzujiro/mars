@@ -2,10 +2,13 @@ export type Mission = {
   id: string
   title: string
   shop: 'T1' | 'T2'
+  issuer?: string
+  narrative?: string
   reward: number
   steps: string[]
   prop?: string
   team?: number
+  teams?: number[]
   points?: number[][]
 }
 export type Entry = {
@@ -15,7 +18,7 @@ export type Entry = {
   text: string
   type: 'message' | 'document' | 'audio'
 }
-export type Marker = { name: string; x: number; y: number; type: string }
+export type Marker = { zone?: string; name: string; x: number; y: number; type: string }
 export type Content = {
   service?: string
   release?: number
@@ -45,6 +48,8 @@ export function validContent(c: Content) {
       c.missions,
       (m) =>
         text(m.title) &&
+        (m.issuer === undefined || text(m.issuer)) &&
+        (m.narrative === undefined || text(m.narrative)) &&
         ['T1', 'T2'].includes(m.shop) &&
         Number.isSafeInteger(m.reward) &&
         m.reward > 0 &&
@@ -52,7 +57,13 @@ export function validContent(c: Content) {
         m.steps.length > 1 &&
         m.steps.every(text) &&
         (!m.prop || text(m.prop)) &&
-        (!m.team || [1, 2, 3, 4, 5, 6, 7].includes(m.team)) &&
+        (m.team === undefined || [1, 2, 3, 4, 5, 6, 7].includes(m.team)) &&
+        (m.teams === undefined ||
+          (m.team === undefined &&
+            Array.isArray(m.teams) &&
+            m.teams.length > 0 &&
+            new Set(m.teams).size === m.teams.length &&
+            m.teams.every((t) => Number.isInteger(t) && t >= 1 && t <= 7))) &&
         (!m.points ||
           (Array.isArray(m.points) &&
             m.points.every((p) => Array.isArray(p) && p.length === 2 && p.every(xy))))
@@ -67,7 +78,17 @@ export function validContent(c: Content) {
     ) &&
     (!c.markers ||
       (Array.isArray(c.markers) &&
-        c.markers.every((m) => m && text(m.name) && text(m.type) && xy(m.x) && xy(m.y)))) &&
+        c.markers.every(
+          (m) =>
+            m &&
+            (m.zone === undefined ||
+              (typeof m.zone === 'string' &&
+                /^(base[3-7]|shelter|weak|mid|contact|rad[1-3]|core)$/.test(m.zone))) &&
+            text(m.name) &&
+            text(m.type) &&
+            xy(m.x) &&
+            xy(m.y)
+        ))) &&
     (!c.bounds ||
       (Array.isArray(c.bounds) &&
         c.bounds.length === 4 &&

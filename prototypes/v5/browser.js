@@ -1,9 +1,16 @@
-import { createPlayback, stopPlayers } from './audio.js'
+import { createPlayback, stopPlayers, player } from './audio.js'
 import { bindCamera } from './camera.js'
 import { b, title } from './views/controls.js'
 
 export function bindBrowser({ $, screen, modal, pilot, read, dispatch }) {
   const connectPlayers = createPlayback()
+  if(pilot)document.addEventListener('pilot-recording',event=>{
+    const root=event.target
+    if(!root.matches('#pilotPanel .fieldRecording') || !/^(blob:|data:audio\/)/.test(event.detail))return
+    root.innerHTML=player()
+    root.querySelector('audio').src=event.detail
+    connectPlayers(toast)
+  })
   let timeout, dragWidget
   const { camera, stopCamera, takePortrait } = bindCamera({ $, presentSheet, close, dispatch })
   const action = (cmd) => dispatch('action', cmd)
@@ -220,7 +227,11 @@ export function bindBrowser({ $, screen, modal, pilot, read, dispatch }) {
     }
   }
   function dismiss() {
-    if (modal.open) action('close')
+    const sheet=document.querySelector('#pilotPanel dialog[open]')
+    const record=document.querySelector('#pilotPanel [data-record][open]')
+    if(sheet)sheet.dispatchEvent(new Event('cancel',{cancelable:true}))
+    else if(record)record.open=false
+    else if (modal.open) action('close')
     else if (pilot?.opened()) pilot.back()
     else if (inPanel()) document.body.classList.remove('lab', 'sim')
     else if (read().trail.length) goBack()

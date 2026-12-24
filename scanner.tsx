@@ -3,6 +3,7 @@ import jsQR from 'jsqr'
 export function Scanner({read,manual=true}:{read:(s:string)=>void,manual?:boolean}){
   const v=useRef<HTMLVideoElement>(null)
   const [error,setError]=useState('')
+  const [attempt,retry]=useState(0)
   const current=useRef(read)
   current.current=read
   useEffect(()=>{
@@ -41,7 +42,7 @@ export function Scanner({read,manual=true}:{read:(s:string)=>void,manual?:boolea
     document.addEventListener('visibilitychange',hide)
     start()
     return ()=>{stop();document.removeEventListener('visibilitychange',hide)}
-  },[])
-  return <><div className="cameraFeed">{error?<p>{error}</p>:<video muted playsInline ref={v}/>}</div>
+  },[attempt])
+  return <><div className="cameraFeed">{error?<><p>{error}</p><button type="button" onClick={()=>{setError('');retry(n=>n+1)}}>Повторити доступ</button></>:<video muted playsInline ref={v}/>}</div>
     {manual&&<form className="manualCode" onSubmit={e=>{e.preventDefault();read(String(new FormData(e.currentTarget).get('code')))}}><input name="code" aria-label="Код" placeholder="Код під QR" required autoComplete="off"/><button>Ввести</button></form>}</>
 }

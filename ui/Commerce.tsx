@@ -1,3 +1,5 @@
+import { Schedule } from './Schedule'
+import { playerId } from '../domain/items'
 import { progress } from '../domain/results'
 import { factions } from '../domain/roles'
 import { teams } from '../domain/field'
@@ -17,8 +19,10 @@ export function Commerce({
   state: s,
   game,
   update,
-  page
+  page,
+  recipient
 }: {
+  recipient: string
   page: string
   state: FieldState
   game: Game
@@ -32,13 +36,85 @@ export function Commerce({
   const [shop, select] = useState('T1'),
     [request, prepare] = useState<ReturnType<typeof repairRequest>>(),
     [last, repeat] = useState<Operation>()
-  const [target, to] = useState(''),
+  const [target, to] = useState(page === 'wallet' ? recipient : ''),
     [amount, set] = useState(''),
-    [confirm, check] = useState(false)
+    [confirm, check] = useState(page === 'wallet' && !!recipient)
   const [notice, tell] = useState(''),
     [code, show] = useState(''),
     [reading, read] = useState('')
+  const shopRef = useRef(shop)
+  shopRef.current = shop
+  const [sale, choose] = useState<ReturnType<typeof catalog>[number]>()
+  const fields = (
+    <>
+      {' '}
+      {(page === 'wallet' || page === 'merchant') && (
+        <label>
+          Сума, ₴<input inputMode="numeric" value={amount} onChange={(e) => set(e.target.value)} />
+        </label>
+      )}
+      {page !== 'merchant' && (
+        <>
+          <label>
+            {page === 'wallet'
+              ? 'ID отримувача · необов’язково'
+              : page === 'organizer'
+                ? 'Скануйте повний ID гравця'
+                : 'ID кандидата'}
+            <input
+              readOnly={page === 'organizer'}
+              value={target}
+              onChange={(e) => {
+                to(e.target.value.trim())
+                setKey('')
+              }}
+            />
+          </label>
+          <button
+            onClick={() => {
+              to('')
+              setKey('')
+              tell('')
+              read(reading === 'id' ? '' : 'id')
+            }}
+          >
+            Сканувати ID
+          </button>
+          {reading === 'id' && (
+            <Scanner
+              read={(v) => {
+                const player = playerId(v)
+                if (player && player.id !== s.id && (page !== 'organizer' || player.key)) {
+                  to(player.id)
+                  setKey(player.key)
+                  tell('')
+                  read('')
+                } else {
+                  to('')
+                  setKey('')
+                  tell('Потрібен ID іншого гравця')
+                }
+              }}
+            />
+          )}
+        </>
+      )}
+    </>
+  )
+  function cancelPayment() {
+    check(false)
+    read('')
+    to('')
+    setKey('')
+    tell('')
+  }
+  const paid = useRef(false)
   function send(o: Operation) {
+    if (o.kind === 'PAY') {
+      if (paid.current) return
+      paid.current = true
+    }
+    if ((o.kind === 'SALE' || o.kind === 'QRWD') && o.shop !== shopRef.current) return
     read('')
     repeat(o)
     show('')
@@ -60,6 +136,11 @@ export function Commerce({
         }
       },
       () => {
+        if (result && o.kind === 'PAY') {
+          to('')
+          setKey('')
+          set('')
+        }
         show(result)
         tell(error)
       }
@@ -101,7 +182,7 @@ export function Commerce({
           {(receipt || confirm) && (
             <WalletSheet
               close={() => {
-                check(false)
+                cancelPayment()
                 inspect(undefined)
               }}
             >
@@ -111,9 +192,30 @@ export function Commerce({
                   <p>
                     {receipt.label} · {receipt.time} с
                   </p>
+                  {!receipt.code && receipt.amount < 0 && receipt.label.startsWith('Переказ') && (
+                    <p>QR не збережено. Зверніться до організатора з цим чеком.</p>
+                  )}
+                  {receipt.status && (
+                    <p>
+                      {[...s.ledger, ...s.pendingPayments].find((r) => r.op === receipt.op)?.status ??
+                        receipt.status}
+                    </p>
+                  )}
+                  {receipt.code && (
+                    <button
+                      onClick={() => {
+                        inspect(undefined)
+                        show(receipt.code!)
+                      }}
+                    >
+                      Показати QR переказу
+                    </button>
+                  )}
                 </>
               ) : (
                 <>
+                  {fields}
+                  {notice && <p role="alert">{notice}</p>}
                   <p>
                     З рахунку одразу буде списано {amount} ₴ · {target || 'Відкритий QR'}
                   </p>
@@ -123,58 +225,50 @@ export function Commerce({
                     </p>
                   )}
                   <button
+                    disabled={
+                      reading === 'id' ||
+                      !/^\d+$/.test(amount) ||
+                      Number(amount) < 1 ||
+                      Number(amount) > s.balance ||
+                      target === s.id ||
+                      (!!target && !/^[a-zA-Z0-9-]{1,96}$/.test(target))
+                    }
                     onClick={() => send({ kind: 'PAY', amount: Number(amount), to: target || undefined })}
                   >
                     Списати й показати QR
                   </button>
-                  <button onClick={() => check(false)}>Скасувати</button>
+                  <button onClick={cancelPayment}>Скасувати</button>
                 </>
               )}
             </WalletSheet>
           )}
-          {(page === 'wallet' || page === 'merchant') && (
-            <label>
-              Сума, ₴<input inputMode="numeric" value={amount} onChange={(e) => set(e.target.value)} />
-            </label>
-          )}
-          {page !== 'merchant' && (
-            <>
-              <label>
-                ID отримувача · необов’язково
-                <input
-                  value={target}
-                  onChange={(e) => {
-                    to(e.target.value.trim())
-                    setKey('')
-                  }}
-                />
-              </label>
-              <button onClick={() => read(reading === 'id' ? '' : 'id')}>Сканувати ID</button>
-              {reading === 'id' && (
-                <Scanner
-                  read={(v) => {
-                    if (/^MARS:ID:1:[\w-]+(:[\w-]{43})?$/.test(v)) {
-                      const [id, pub] = v.slice(10).split(':')
-                      to(id)
-                      setKey(pub || '')
-                      read('')
-                    } else tell('Потрібен ID гравця')
-                  }}
-                />
-              )}
-            </>
-          )}
+          {page !== 'wallet' && fields}
           {page === 'wallet' && (
             <button
-              disabled={
-                !/^\d+$/.test(amount) || Number(amount) < 1 || Number(amount) > s.balance || target === s.id
-              }
-              onClick={() => check(true)}
+              onClick={() => {
+                paid.current = false
+                check(true)
+              }}
             >
               Переказати
             </button>
           )}
-          {s.lastCode && <button onClick={() => show(s.lastCode)}>Останній QR</button>}
+          {sale && (
+            <WalletSheet close={() => choose(undefined)}>
+              <h2>
+                {sale.name} · {sale.amount} ₴
+              </h2>
+              <p>{shop} · Оплачує покупець після підтвердження на своєму КПК</p>
+              <button
+                onClick={() => {
+                  choose(undefined)
+                  send({ kind: 'SALE', shop, item: sale.item, amount: sale.amount })
+                }}
+              >
+                Показати QR продажу
+              </button>
+            </WalletSheet>
+          )}
           {page === 'leader' && s.leader && (
             <button disabled={!target} onClick={() => send({ kind: 'JOIN', to: target, team: s.faction })}>
               Прийняти до фракції · {teams[s.faction]}
@@ -206,6 +300,31 @@ export function Commerce({
                     {game.field?.training ? 'Тренувальний доступ' : 'Ключ завантажено'} · Скануйте ID
                     отримувача
                   </p>
+                  {organizer && game.field?.service && !game.field.training && (
+                    <Schedule
+                      state={s}
+                      update={update}
+                      connected={false}
+                      publication={{
+                        event: game.id,
+                        release: game.field.release!,
+                        service: game.field.service,
+                        key: organizer
+                      }}
+                    />
+                  )}
+                  {organizer && (
+                    <button
+                      onClick={() => {
+                        admin(undefined)
+                        setKey('')
+                        to('')
+                        tell('')
+                      }}
+                    >
+                      Вийти й видалити ключ
+                    </button>
+                  )}
                   {key && (
                     <>
                       <button onClick={() => send({ kind: 'ROLE', to: target, key, item: 'trader' })}>
@@ -246,28 +365,45 @@ export function Commerce({
           )}
           {page === 'merchant' && s.trader && (
             <>
-              <select aria-label="Торговець" value={shop} onChange={(e) => select(e.target.value)}>
+              <select
+                aria-label="Торговець"
+                value={shop}
+                onChange={(e) => {
+                  select(e.target.value)
+                  prepare(undefined)
+                  reward(undefined)
+                  repeat(undefined)
+                  read('')
+                }}
+              >
                 <option>T1</option>
                 <option>T2</option>
               </select>
+              <h2>Товари · {shop}</h2>
               {catalog(shop).map((g) => (
-                <button
-                  key={g.item}
-                  onClick={() => send({ kind: 'SALE', shop, item: g.item, amount: g.amount })}
-                >
+                <button key={g.item} onClick={() => choose(g)}>
                   {g.name} · {g.amount} ₴
                 </button>
               ))}
-              <button onClick={() => read(reading === 'hand' ? '' : 'hand')}>Здача завдання</button>
+              <button
+                onClick={() => {
+                  prepare(undefined)
+                  reward(undefined)
+                  read(reading === 'hand' ? '' : 'hand')
+                }}
+              >
+                Здача завдання
+              </button>
               {reading === 'hand' && (
                 <Scanner
                   read={async (v) => {
                     const b = await verify(v, game.id)
+                    if (shopRef.current !== shop) return
                     const m = game.field?.missions?.find((m) => m.id === b?.item && m.shop === shop)
                     reward(undefined)
                     if (!m || b?.kind !== 'HAND') return tell('Інший торговець або неправильний код')
                     reward({ kind: 'QRWD', item: m.id, shop, to: b.from })
-                    tell(m.title + ' · ' + m.reward + ' ₴ · ' + (m.prop || ''))
+                    tell(b.from + ' · ' + m.title + ' · ' + m.reward + ' ₴ · ' + (m.prop || ''))
                   }}
                 />
               )}
@@ -275,6 +411,7 @@ export function Commerce({
                 <button onClick={() => send(hand)}>Підтвердити винагороду</button>
               )}
               <h2>Каса</h2>
+              <p>Змінює баланс цього КПК торговця.</p>
               {[1, -1].map((d) => (
                 <button
                   key={d}
@@ -288,7 +425,15 @@ export function Commerce({
                   {d > 0 ? 'Нарахувати' : 'Оплата'} · {amount || 0} ₴
                 </button>
               ))}
-              <button onClick={() => read(reading === 'repair' ? '' : 'repair')}>Ремонт</button>
+              <button
+                onClick={() => {
+                  prepare(undefined)
+                  reward(undefined)
+                  read(reading === 'repair' ? '' : 'repair')
+                }}
+              >
+                Ремонт
+              </button>
               {reading === 'repair' && (
                 <Scanner
                   read={(v) => {
@@ -301,13 +446,25 @@ export function Commerce({
               {request && (
                 <>
                   <p>
-                    {request.item} · {request.dur}% · {request.to}
+                    {request.item} · {request.dur}% · {request.to} · Знижка {request.discount}%
                   </p>
                   <button onClick={() => send(request)}>Ремонт · {request.amount} ₴</button>
-                  <button onClick={() => send({ ...request, amount: 0 })}>Сплачено готівкою</button>
+                  <button onClick={() => send({ ...request, amount: 0 })}>
+                    Сплачено готівкою · 0 ₴ з рахунку
+                  </button>
                 </>
               )}
             </>
+          )}
+          {page === 'wallet' && s.pendingPayments.length > 0 && (
+            <details>
+              <summary>Попередні перекази · {s.pendingPayments.length}</summary>
+              {s.pendingPayments.map((row) => (
+                <button key={row.op} onClick={() => inspect(row)}>
+                  {row.label} · {row.amount} ₴ · {row.status}
+                </button>
+              ))}
+            </details>
           )}
           <details>
             <summary>Історія · {s.ledger.length}</summary>
@@ -360,8 +517,15 @@ function WalletSheet({ children, close }: { children: React.ReactNode; close: ()
     start = useRef(0)
   useLayoutEffect(() => {
     const el = ref.current!
+    const prev = el.ownerDocument.activeElement as HTMLElement | null
+    const panel = el.closest('#pilotPanel')
+    const scroll = panel?.scrollTop
     el.showModal()
-    return () => el.close()
+    return () => {
+      el.close()
+      prev?.focus({ preventScroll: true })
+      if (panel && scroll !== undefined) panel.scrollTop = scroll
+    }
   }, [])
   return (
     <dialog

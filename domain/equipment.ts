@@ -1,6 +1,7 @@
-import { suits, bonus, type Suit, type FieldState } from './fieldState.ts'
+import { log, suits, bonus, type Suit, type FieldState } from './fieldState.ts'
 export { equipment, suits, bonus, type Suit } from './fieldState.ts'
 function record(s: FieldState, text: string) {
+  log(s,text)
   s.gearHistory = [s.time + ' с · ' + text, ...s.gearHistory].slice(0, 100)
 }
 export function equip(s: FieldState, kind: Suit) {

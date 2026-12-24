@@ -33,8 +33,14 @@ return function connectPlayers(toast){
  const [audio,btn,track,timer]=holder.children
  if(btn.onclick)continue
  const [bars,seek]=track.children
- recording().then(async data=>{
-  audio.src=data.url
+ const source=audio.getAttribute('src')
+ const record=source ? fetch(source).then(async r=>{
+  if(!r.ok)throw Error()
+  return {url:source,bars:waveform(await r.blob())}
+ }) : recording()
+ audio.onerror=()=>{timer.textContent='Недоступно';btn.disabled=seek.disabled=true}
+ record.then(async data=>{
+  if(!source)audio.src=data.url
   const html=await data.bars
   bars.innerHTML=html
   const played=bars.cloneNode(true)

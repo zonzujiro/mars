@@ -107,7 +107,25 @@ export class Wearable {
       if (id) await this.client.disconnect(id).catch(() => {})
     }
   }
+  private writing?: Promise<void>
+  private pending = false
   async sync() {
+    if (!this.active) return
+    this.pending = true
+    if (!this.writing) {
+      this.writing = this.flush().finally(() => {
+        this.writing = undefined
+      })
+    }
+    return this.writing
+  }
+  private async flush() {
+    while (this.pending && this.active) {
+      this.pending = false
+      await this.writeConfig()
+    }
+  }
+  private async writeConfig() {
     if (!this.active) return
     const token = this.generation
     try {

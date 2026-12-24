@@ -11,15 +11,27 @@ export type Operation = {
   stamp?: number
 }
 export type Envelope = Operation & { event: string; op: string; from: string; issuer: string; proof?: string }
+export type Receipt = {
+  amount: number
+  time: number
+  label: string
+  code?: string
+  op?: string
+  status?: string
+}
 export const accounts = () => ({
   pins: [] as { name: string; x: number; y: number; type: string }[],
   tracked: '',
+  accepted: {} as Record<string, number>,
   steps: {} as Record<string, number>,
+  copies: [] as string[],
+  acquired: {} as Record<string, number>,
   read: [] as string[],
   heard: [] as string[],
   publicKey: '',
   given: 0,
-  ledger: [] as { amount: number; time: number; label: string }[],
+  ledger: [] as Receipt[],
+  pendingPayments: [] as Receipt[],
   lastCode: '',
   rejectQueue: [] as string[],
   revision: 0,
@@ -29,6 +41,7 @@ export const accounts = () => ({
   delivery: '',
   claims: [] as string[],
   rejected: [] as string[],
+  dispatchId: '',
   outbox: [] as string[],
   leader: '',
   trader: '',

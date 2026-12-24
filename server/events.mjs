@@ -82,6 +82,7 @@ export function events(path) {
       check(!input.expires || natural(input.expires))
       check(key(input.authority) && !db.prepare('SELECT 1 FROM events WHERE id=?').get(event))
       save(event, {
+        release: input.release,
         expires: input.expires,
         authority: input.authority,
         players: [],
@@ -252,7 +253,10 @@ export function events(path) {
       }
       const status = e.ops
         .filter((o) => o.from === from || o.claims.some((c) => c.player === from))
-        .slice(-20)
+        .filter(
+          (o, i, all) =>
+            i >= all.length - 20 || o.kind === 'PAY' || o.status === 'disputed' || o.status === 'review'
+        )
         .map(({ id, status, kind, amount, to }) => ({ id, status, kind, amount, to }))
       save(event, e)
       return {
@@ -267,7 +271,20 @@ export function events(path) {
       }
     })
   }
-  return { close: () => db.close(), sync, manage: (...args) => transaction(() => manage(...args)) }
+  async function publish(event, raw) {
+    const b = await verify(raw, event, 65536)
+    check(b?.kind === 'CONFIG')
+    const cfg = JSON.parse(b.item)
+    return transaction(() => {
+      const e = load(event)
+      check(b.issuer === e.authority && (!e.expires || e.expires > Date.now()))
+      check(cfg.release === (e.release ?? e.config?.release ?? 1))
+      check(cfg.version === (e.config?.version ?? 0) + 1 || cfg.version === e.config?.version)
+      manage(event, 'publish', cfg)
+      return load(event).config
+    })
+  }
+  return { close: () => db.close(), sync, publish, manage: (...args) => transaction(() => manage(...args)) }
 }
 export function http(service, origin) {
   return createServer(async (req, res) => {
@@ -279,13 +296,14 @@ export function http(service, origin) {
       return res.end()
     }
     try {
-      check(req.method === 'POST' && /^\/[a-zA-Z0-9-]+$/.test(req.url))
+      check(req.method === 'POST' && /^\/[a-zA-Z0-9-]+(?:\/publish)?$/.test(req.url))
       let raw = ''
       for await (const chunk of req) {
         raw += chunk
         check(raw.length <= 524288)
       }
-      const data = await service.sync(req.url.slice(1), raw)
+      const [, event, action] = req.url.split('/')
+      const data = action === 'publish' ? await service.publish(event, raw) : await service.sync(event, raw)
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify(data))
     } catch {

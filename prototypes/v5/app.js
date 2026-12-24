@@ -88,7 +88,7 @@ function mount() {
   }).observe(tapeInk)
   const uid = () => crypto.randomUUID().slice(0, 12)
   const store = createSession()
-  const viewport = bindMap(screen, () => store.read().tactical)
+  const viewport = bindMap(screen, () => store.read().tactical, (x,y)=>action('pinAt:'+x+':'+y))
   const browser = bindBrowser({ $, screen, modal, pilot, read: store.read, dispatch })
   const { demoScanner, toast, dismiss, syncHistory } = browser
   function renderContext({

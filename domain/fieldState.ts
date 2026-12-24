@@ -104,6 +104,7 @@ export function initialField(id: string, profile: Profile, now: number) {
     dead: '',
     died: 0,
     revival: 0,
+    revivalStart: null as number | null,
     deaths: 0,
     rescues: 0,
     revivals: 0,
@@ -118,8 +119,19 @@ export function initialField(id: string, profile: Profile, now: number) {
 }
 export type FieldState = ReturnType<typeof initialField>
 
+export const revivalDelay = (s: FieldState) =>
+  900 - 45 * bonus(s, 'darwin') - 60 * bonus(s, 'phoenix') - 30 * bonus(s, 'legend')
+export function reconcileRevival(s: FieldState) {
+  if (!s.revival) {
+    s.revivalStart = null
+    return
+  }
+  const delay = revivalDelay(s)
+  s.revivalStart ??= s.revival - delay
+  s.revival = s.revivalStart + delay
+}
 export function remaining(s: FieldState) {
-  if (!s.dead || s.dead === 'Викид' || s.dead === 'Смертельна доза радіації') return 0
+  if (!s.dead || s.revival || s.dead === 'Викид' || s.dead === 'Смертельна доза радіації') return 0
   return Math.max(0, 90 + 30 * bonus(s, 'breath') - (s.time - s.died))
 }
 export function log(s: FieldState, message: string) {

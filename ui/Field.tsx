@@ -106,7 +106,7 @@ export function Field({
           border: 0
         }}
         data-storage-key={simulationKey(code, run.session, simulation)}
-        data-team={['duty', 'will', 'msop'].includes(skins[run.team]) ? 'free' : skins[run.team]}
+        data-team={skins[run.team]}
         data-sector={
           run.field
             ? JSON.stringify({
@@ -123,6 +123,7 @@ export function Field({
                 fieldTrader: !!run.field.trader,
                 sensor: !!pilot.connected,
                 sensorRules: true,
+                newAwards: run.field.unseen.length,
                 suit: Math.round(protection(run.field).anomaly),
                 gearName: run.field.suit ? suits[run.field.suit.kind].name : 'Без костюма',
                 resistance: protection(run.field),
@@ -131,7 +132,13 @@ export function Field({
                 active: run.field.storm <= run.field.duration ? run.field.storm : 0,
                 name: run.call,
                 bio: run.bio,
-                photo: run.field.profile.photo,
+                photo:
+                  run.field.profile.photo ||
+                  './' +
+                    (['free', 'ghost', 'chemist', 'bandit'].includes(run.field.profile.avatar)
+                      ? run.field.profile.avatar
+                      : 'free') +
+                    '-1.webp',
                 cash: run.field.balance,
                 teamName: run.team > 4 ? ['Долг', 'Воля', 'МСОП'][run.team - 5] : undefined,
                 dead: !!run.field.dead

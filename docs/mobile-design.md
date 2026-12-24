@@ -181,3 +181,11 @@ Wallet shows the balance and a scoped payment or receipt sheet. Cancel keeps the
 ### Edition 2 · Modules
 
 Normal mode uses eight illustrated tiles in two columns. Tactical mode uses an outline list with an extra Map entry. Both retain the profile shortcut and the original docks. Notifications, detector status and settings follow the main entries. Leader and merchant tools appear for granted roles. Settings provides package management, organizer entry where configured, and simulation only for training packs. Keep the integrated player shell free of the workshop strip. Chronology reads the field history. A new award must never redirect Tasks.
+
+### Phase E field workflows
+
+Keep the original v5 dock and player shell. The three extra faction identities use the registration marks, the selected player portrait and a shared v5 casing and suit asset. The task screen separates the faction assignment from acquired work. Home and the map follow the same active quest. Personal pins can be placed at the center or by holding a location, reclassified, moved to the center or removed. The dashed region identifies an approximate detector zone. Only a valid calibrated GPS fix earns the position dot.
+
+The Journal keeps one discovery feed and starting material. Expand a record for its content and individual QR. Closing an audio record pauses playback. The existing waveform follows the installed recording. Tasks, awards, chronology, event service and simulation remain outside the Journal.
+
+Wallet opens a payment sheet. Scanning another player’s ID preselects the recipient. Display the immediate debit before confirmation. Keep the original signed payment on its receipt. Show delivery and application separately. A sale or repair scan requires confirmation before spending. Organizer publication uses a preview with device-local times. Any change to the values invalidates confirmation. A server receipt establishes publication only.

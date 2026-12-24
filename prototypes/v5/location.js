@@ -20,6 +20,12 @@ export function locationCheck(screen,map=()=>null){
  const key='mars.v5.checkUkraine'
  let enabled=false,watch=null,timer,version=0,label='Без GPS',boundary,loading=false
  try{enabled=localStorage.getItem(key)==='on'}catch{}
+ function zone(){
+   const data=map()
+   if(!data?.zone)return null
+   const points=data.markers.filter(m=>m.zone===data.zone)
+   return points.length===1?points[0]:null
+ }
  function show(text){
   label=text
   const land=screen.querySelector('.land')
@@ -29,6 +35,16 @@ export function locationCheck(screen,map=()=>null){
    const dot=document.createElement('span');dot.className='fix'
    dot.style.cssText='position:absolute;pointer-events:none;border:3px solid white;background:#167deb;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);left:'+position[0]*100+'%;top:'+position[1]*100+'%'
    land.append(dot)
+  }
+  land?.querySelector('.zoneFix')?.remove()
+  const point=!position && zone()
+  if(land && point){
+    const circle=document.createElement('span')
+    circle.className='zoneFix'
+    circle.style.left=point.x+'%'
+    circle.style.top=point.y+'%'
+    land.append(circle)
+    text='Зона датчика · '+point.name
   }
   const el=screen.querySelector('.locationState')
   if(!el)return
@@ -89,7 +105,7 @@ export function locationCheck(screen,map=()=>null){
  window.addEventListener('pageshow',sync)
  return {
   sync,
-  get position(){return position},
+  get position(){const z=zone();return position || (z?[z.x/100,z.y/100]:null)},
   option:()=>'<button class="row skinSwitch" data-do="checkUkraine" aria-pressed="'+enabled+'">Перевіряти GPS<span aria-hidden="true"></span></button>'+
    '<p>Перевірка на пристрої, поки відкрито мапу. Координати поза Україною можуть свідчити про спуфінг або похибку. Мапа гри умовна.</p>'+
    '<small>Межі © OpenStreetMap contributors · ODbL · geoBoundaries</small>',

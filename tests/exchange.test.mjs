@@ -68,6 +68,14 @@ test('10 catalog and repair with synthetic grant', async () => {
     const req = repairRequest('MARS:TRAIN:REPR:b:STALK:50:0', game.id)
     const code = await issue(a, game, { ...req, amount }, key),
       before = b.balance
+    b.suit = { kind: 'MIL', dur: 40 }
+    await receive(b, game, code)
+    assert.equal(b.balance, before)
+    b.suit = { kind: 'STALK', dur: 100 }
+    await receive(b, game, code)
+    assert.equal(b.balance, before)
+    b.suit = { kind: 'STALK', dur: 35 }
+    await receive(b, game, code)
     await receive(b, game, code)
     assert.equal(b.suit.dur, 100)
     assert.equal(b.balance, before - amount)

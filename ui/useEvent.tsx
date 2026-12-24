@@ -10,7 +10,7 @@ export function useEvent(game: Game, r: Run, update: Update) {
     latest = useRef(r)
   latest.current = r
   const s = r.field,
-    enabled = !!s && !!game.field?.service
+    enabled = !!s && !!game.field?.service && !game.field.training
   async function sync() {
     if (!enabled || busy.current) return
     busy.current = true
@@ -39,13 +39,28 @@ export function useEvent(game: Game, r: Run, update: Update) {
     if (!enabled) return
     const start = setTimeout(sync, 2500),
       timer = setInterval(sync, s?.dead ? 30000 : 120000)
+    const retry = setInterval(() => {
+      const f = latest.current.field
+      if (f && (f.outbox.length || f.claims.length || f.rejectQueue.length)) void sync()
+    }, 60000)
     window.addEventListener('online', sync)
     return () => {
+      clearInterval(retry)
       clearTimeout(start)
       clearInterval(timer)
       window.removeEventListener('online', sync)
     }
   }, [enabled, !!s?.dead])
+  const newest = s?.dispatchId
+  useEffect(() => {
+    if (!enabled || !newest) return
+    const send = () => {
+      if (busy.current) timer = setTimeout(send, 250)
+      else void sync()
+    }
+    let timer = setTimeout(send, 0)
+    return () => clearTimeout(timer)
+  }, [enabled, newest])
   if (!enabled || !s) return { panel: null, refresh: null }
   const refresh = (
     <>

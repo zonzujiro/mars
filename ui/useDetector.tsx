@@ -26,6 +26,14 @@ export function useDetector(s: FieldState | undefined, update: Update) {
   useEffect(() => {
     if (!enabled) return
     void device.connect(true)
+    const refresh = () => {
+      if (device.active) void device.sync()
+    }
+    const resume = () => {
+      if (!document.hidden) refresh()
+    }
+    const minute = setInterval(refresh, 60000)
+    document.addEventListener('visibilitychange', resume)
     const timer = setInterval(() => {
       if (!device.active) return
       const zone = device.detector.expire(Date.now())
@@ -35,6 +43,8 @@ export function useDetector(s: FieldState | undefined, update: Update) {
         })
     }, 500)
     return () => {
+      clearInterval(minute)
+      document.removeEventListener('visibilitychange', resume)
       clearInterval(timer)
       void device.close(false)
     }

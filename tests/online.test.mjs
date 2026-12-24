@@ -101,6 +101,27 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
     await refresh(client)
   }
 
+  await a.hit('Модулі')
+  await a.f.locator('[data-do="go:Налаштування"]').click()
+  await a.f.locator('[data-do="pilot:organizer"]').click()
+  await a.f.locator('#pilotPanel input[type=file]').setInputFiles({
+    name: 'operator.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(admin))
+  })
+  await a.f.getByText('Розклад · публікація').click()
+  await a.hit('Переглянути зміни')
+  await a.hit('Додати викид')
+  assert.equal(await a.f.getByRole('button', { name: 'Підтвердити публікацію' }).count(), 0)
+  await a.hit('Видалити')
+  await a.hit('Переглянути зміни')
+  await a.shot('publish')
+  await a.hit('Підтвердити публікацію')
+  await a.f.getByText(/Сервер підтвердив/).waitFor()
+  await a.hit('Вийти й видалити ключ')
+  await refresh(b)
+  await b.p.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.configVersion === 1)
+  await panel(a)
   const sender = await a.state(),
     recipient = await b.state()
   const code = await a.p.evaluate(
