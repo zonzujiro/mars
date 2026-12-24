@@ -14,17 +14,14 @@ function inUkraine(boundary,{latitude:y,longitude:x}){
  return inside
 }
 
-import { project } from './position.js'
+import { project, mappedZone, distanceMetres } from './position.js'
 export function locationCheck(screen,map=()=>null){
  let position=null
  const key='mars.v5.checkUkraine'
  let enabled=false,watch=null,timer,version=0,label='Без GPS',boundary,loading=false
  try{enabled=localStorage.getItem(key)==='on'}catch{}
  function zone(){
-   const data=map()
-   if(!data?.zone)return null
-   const points=data.markers.filter(m=>m.zone===data.zone)
-   return points.length===1?points[0]:null
+   return mappedZone(map())
  }
  function show(text){
   label=text
@@ -44,7 +41,7 @@ export function locationCheck(screen,map=()=>null){
     circle.style.left=point.x+'%'
     circle.style.top=point.y+'%'
     land.append(circle)
-    text='Зона датчика · '+point.name
+    text=(map()?.simulated?'Тренування':'Зона датчика')+' · орієнтовно · '+point.name
   }
   const el=screen.querySelector('.locationState')
   if(!el)return
@@ -106,6 +103,10 @@ export function locationCheck(screen,map=()=>null){
  return {
   sync,
   get position(){const z=zone();return position || (z?[z.x/100,z.y/100]:null)},
+  distance(marker){
+    const metres=distanceMetres(map()?.bounds,this.position,marker)
+    return metres===null?'':(position?'GPS':'За зоною')+' · ≈ '+metres+' м'
+  },
   option:()=>'<button class="row skinSwitch" data-do="checkUkraine" aria-pressed="'+enabled+'">Перевіряти GPS<span aria-hidden="true"></span></button>'+
    '<p>Перевірка на пристрої, поки відкрито мапу. Координати поза Україною можуть свідчити про спуфінг або похибку. Мапа гри умовна.</p>'+
    '<small>Межі © OpenStreetMap contributors · ODbL · geoBoundaries</small>',

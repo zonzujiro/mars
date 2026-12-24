@@ -554,7 +554,8 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
           return {
             bounds: game.field?.mapImage ? game.field?.bounds : undefined,
             image: game.field?.mapImage,
-            zone: detector.connected ? state.zone : undefined,
+            simulated: rehearsal && !detector.connected,
+            zone: detector.connected || rehearsal ? state.zone : undefined,
             markers: [
               ...(game.field?.markers ?? []).map((m) =>
                 m.zone?.startsWith('base') ? { ...m, eligible: eligible(run.team, m.zone as Zone) } : m

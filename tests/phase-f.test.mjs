@@ -163,3 +163,14 @@ test('F03 suspended time cannot sample shelter or grant safety', () => {
   assert.equal(s.storm, 593)
   assert.ok(s.rad > 0)
 })
+
+import { mappedZone, distanceMetres } from '../prototypes/v5/position.js'
+test('F12 one mapped base is usable, generic shelter and uncalibrated distance are not', () => {
+  const base = {zone:'base5', x:0, y:100}
+  const markers = [base, {zone:'shelter'}, {zone:'shelter'}]
+  assert.equal(mappedZone({zone:'base5', markers}), base)
+  assert.equal(mappedZone({zone:'shelter', markers}), null)
+  assert.equal(distanceMetres(undefined,[0,0],base), null)
+  assert.equal(distanceMetres([30,50,31,51],null,base), null)
+  assert.equal(distanceMetres([30,50,31,51],[0,0],base),111195)
+})

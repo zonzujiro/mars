@@ -17,7 +17,8 @@ export function onFlip(ctx, { k }) {
 
 export function onPoint(ctx, { k }) {
   const m=ctx.state.p.mapData?.markers[k]
-  if(m)return ctx.ports.browser.actionSheet(title(m.name)+tag(esc(m.type))+(m.eligible===undefined?"":tag(m.eligible?"Відродження доступне":"Чужа база"))+
+  if(m)return ctx.ports.browser.actionSheet(title(m.name)+tag(esc(m.type))+
+  (m.mission?tag(esc(m.mission)):'')+tag(esc(ctx.ports.gps.distance(m)))+(m.eligible===undefined?"":tag(m.eligible?"Відродження доступне":"Чужа база"))+
   (Number.isInteger(m.pin)?b('editPin:'+m.pin,'Змінити тип','row')+b('movePin:'+m.pin,'Перенести в центр мапи','row')+b('pilot:pin:remove:'+m.pin,'Видалити позначку','danger'):''))
 
   return ctx.ports.browser.actionSheet(
