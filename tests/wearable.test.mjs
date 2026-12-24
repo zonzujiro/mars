@@ -108,3 +108,17 @@ test('08 fake GATT select, write, forget, reconnect, drop and late notification'
   assert.equal(remembered, null)
   assert.ok(!radio.active)
 })
+
+test('KPK 1.42 · beacon names and fractional RSSI preserve hazard and base routing', () => {
+  const detector = new Detector()
+  const apply = (frame) => detector.receive(frame, 1, timing())
+  assert.equal(apply('R|1|west|-65'), 'rad3')
+  assert.equal(apply('R|1|7|-77\r\n'), 'rad2')
+  assert.equal(apply('A|1|north|-59.5'), 'mid')
+  assert.equal(apply('A|1|north|-59'), 'mid')
+  assert.equal(apply('A|1|north|-59'), 'contact')
+  assert.equal(apply('B|5|base-5|-82'), 'base7')
+  assert.equal(apply('B|2.5|base-5|-82'), 'clear')
+  assert.equal(apply('S|1|7|-82.0'), 'shelter')
+  for (const raw of ['', 'NaN', 'Infinity']) assert.equal(apply('R|1|west|' + raw), 'clear')
+})

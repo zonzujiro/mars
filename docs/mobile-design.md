@@ -238,3 +238,5 @@ Keep aggregate effects in Досягнення → Сумарні бонуси. 
 Use the existing Хронологія page. Start with all events and let the player filter health, dose and suit history. Keep simultaneous effects distinct. Show live changes from half a point onward, update one row per cause per game minute and separate lives and days. Retain up to 200 rows. Suit history includes repairs. Old saves retain their text, without reconstructing missing effect details.
 
 A verified organizer in a package without a service can edit this PDA’s schedule and signal thresholds. Display active or upcoming emissions from the saved schedule and keep the local save explicit. Live organizers never get training speed controls. Service publication keeps its existing preview and confirmation.
+
+The organizer schedule status follows the running emission first, including its warning after a row is removed. Otherwise it shows the earliest unconsumed scheduled event. Keep the same v5 controls, save action and layout.

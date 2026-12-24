@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { advance, die, elapsed, initialField, remaining, validField } from '../domain/field.ts'
-import { configure, defaultThresholds, trigger } from '../domain/emissions.ts'
+import { configure, defaultThresholds, nextEmission, trigger } from '../domain/emissions.ts'
 import { inject, medicine } from '../domain/items.ts'
 import { sensorConfig } from '../domain/sensor.ts'
 import { checkpoint, markHeard } from '../domain/missions.ts'
@@ -280,4 +280,33 @@ test('F28 event close · reconnect packet, midnight, score and clean next event'
   )
   const next = initialField('next', restored.profile, start + 62000)
   assert.deepEqual([next.schedule, next.done, next.alive, next.used, next.survived], [null, [], 0, [], 0])
+})
+
+test('KPK 1.42 shelter on the first simulated tick after a gap, at both reward thresholds', () => {
+  for (const lead of [15, 14, 5, 4, 1, 0, -1]) {
+    const s = fresh()
+    elapsed(s, 3, now)
+    configure(s, [{ minute: 721, seconds: 600 }], defaultThresholds)
+    s.zone = 'shelter'
+    elapsed(s, 3, now + (59 - lead) * 1000)
+    assert.equal(s.safe, false)
+    elapsed(s, 3, now + (60 - lead) * 1000)
+    assert.equal(s.safe, true)
+    assert.equal(s.perks.includes('made'), lead > 0 && lead < 15)
+    assert.equal(s.perks.includes('hSmoke'), lead > 0 && lead < 5)
+  }
+})
+test('A warning opening on the last tick of another cycle is already consumed', () => {
+  const s = fresh()
+  trigger(s, 60, 0)
+  s.time = 509
+  s.storm = 1
+  s.schedule = [{ minute: 14, seconds: 60 }]
+  advance(s, 3, 2)
+  assert.equal(s.storm, 0)
+  assert.equal(s.survived, 1)
+  assert.deepEqual(s.done, [0])
+  assert.equal(nextEmission(s), undefined)
+  s.schedule.push({ minute: 25, seconds: 60 }, { minute: 19, seconds: 120 })
+  assert.equal(nextEmission(s).minute, 19)
 })

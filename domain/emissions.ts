@@ -51,22 +51,30 @@ export function completeEmission(s: FieldState) {
   s.immune = false
   s.outside = false
 }
+export function nextEmission(s: Pick<FieldState, 'schedule' | 'done' | 'time'>) {
+  return s.schedule
+    ?.filter((row, i) => !s.done.includes(i) && row.minute * 60 + row.seconds > s.time)
+    .sort((a, b) => a.minute - b.minute)[0]
+}
 export function cycle(s: FieldState) {
+  // KPK processes due rows before closing an existing cycle. A newly
+  // scheduled countdown already uses the current second.
+  const running = s.storm > 0
+  scheduleAt(s)
   const sheltered = s.zone.startsWith('base') || s.zone === 'shelter'
-  const entering = sheltered && !s.wasSafe
-  s.wasSafe = sheltered || s.safe
-  if (s.storm > 0) {
-    if (!s.dead && sheltered) {
-      const lead = s.storm - s.duration - 1
-      if (entering && !s.safe && lead > 0) s.arrival = Math.min(s.arrival, lead)
+  const safe = sheltered || s.safe
+  if (running && !--s.storm) completeEmission(s)
+  if (s.storm && !s.dead) {
+    if (sheltered) {
+      const lead = s.storm - s.duration
+      if (!s.wasSafe && lead > 0) s.arrival = Math.min(s.arrival, lead)
       s.safe = true
     }
-    if (!--s.storm) completeEmission(s)
+    if (s.storm <= s.duration && !s.safe && s.immune) s.outside = true
   }
-  scheduleAt(s)
+  s.wasSafe = safe
 }
-export function scheduleAt(s: FieldState) {
-  const sheltered = s.zone.startsWith('base') || s.zone === 'shelter'
+function scheduleAt(s: FieldState) {
   s.schedule?.forEach(({ minute, seconds }, i) => {
     const lead = minute * 60 - s.time
     if (
@@ -76,10 +84,6 @@ export function scheduleAt(s: FieldState) {
     )
       return
     s.done = [...s.done, i]
-    if (!s.storm) {
-      trigger(s, seconds, lead)
-      s.safe = !s.dead && sheltered
-    }
+    if (!s.storm) trigger(s, seconds, lead)
   })
-  if (!s.dead && s.storm && s.storm <= s.duration && !s.safe && s.immune) s.outside = true
 }

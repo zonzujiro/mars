@@ -2,7 +2,13 @@ import { seal } from '../domain/operations'
 import type { Signer } from '../domain/exchange'
 import { sendPacket } from '../infrastructure/eventSync'
 import { useState, useRef } from 'react'
-import { configure, defaultThresholds, validThresholds, validSchedule } from '../domain/emissions'
+import {
+  nextEmission,
+  configure,
+  defaultThresholds,
+  validThresholds,
+  validSchedule
+} from '../domain/emissions'
 import type { FieldState } from '../domain/field'
 import type { Update } from '../domain/fieldState'
 const hhmm = (m: number) => [Math.floor(m / 60), m % 60].map((n) => String(n).padStart(2, '0')).join(':')
@@ -26,9 +32,7 @@ export function Schedule({
   publication?: { event: string; release: number; service: string; key: Signer }
   training?: boolean
 }) {
-  const next = state.schedule
-    ?.filter((row) => row.minute * 60 + row.seconds > state.time)
-    .sort((a, b) => a.minute - b.minute)[0]
+  const next = nextEmission(state)
   const [rows, set] = useState(state.schedule ?? [])
   const [levels, change] = useState(state.thresholds)
   const [pending, busy] = useState(false)
@@ -83,13 +87,15 @@ export function Schedule({
       >
         <fieldset disabled={pending} style={{ display: 'block', padding: 0, border: 0, minWidth: 0 }}>
           <p>
-            {state.storm > 0 && state.storm <= state.duration
-              ? 'Викид триває · залишилося ' + Math.ceil(state.storm / 60) + ' хв'
-              : next
-                ? 'Наступний викид · ' + hhmm(next.minute) + ' · ' + next.seconds / 60 + ' хв'
-                : state.schedule?.length
-                  ? 'Сьогодні викидів більше немає'
-                  : 'Викидів не задано'}
+            {state.storm > state.duration
+              ? 'Викид через ' + (state.storm - state.duration) + ' с · ' + state.duration / 60 + ' хв'
+              : state.storm > 0
+                ? 'Викид триває · залишилося ' + Math.ceil(state.storm / 60) + ' хв'
+                : next
+                  ? 'Наступний викид · ' + hhmm(next.minute) + ' · ' + next.seconds / 60 + ' хв'
+                  : state.schedule?.length
+                    ? 'Сьогодні викидів більше немає'
+                    : 'Викидів не задано'}
           </p>
           <p>Місцевий час · 1× навіть із порожнім розкладом</p>
           {rows.map((row, i) => (
