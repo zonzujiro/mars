@@ -90,6 +90,8 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const state = run.field
   useAlarms(state)
   const [invite, offer] = useState<{ value: string; prompt: string; button: string }>()
+  const [selectedRecord, selectRecord] = useState('')
+  const scanVersion = useRef(0)
   const [recipient, address] = useState('')
   const [notice, tell] = useState('')
   const closing = useRef(false)
@@ -143,7 +145,12 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     }
   }, [state?.dead])
   function read(value: string, confirmed = false) {
+    const version = ++scanVersion.current
     offer(undefined)
+    address('')
+    selectRecord('')
+    let destination = ''
+    let record = ''
     let pending: typeof invite
     const id = playerId(value)
     if (id && current.current.field && !current.current.field.dead && id.id !== current.current.field.id) {
@@ -191,12 +198,35 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             return
           }
         }
+        const raw = value.trim()
+        const [, event, kind, item, index, ...extra] = raw.split(':')
+        const step = s.steps[item]
         reason = value.trim().startsWith(prefix)
           ? await receive(s, game, value.trim())
           : checkpoint(s, game, value.trim()) || scan(s, value, game)
+        if (!dead && event === game.id && !extra.length && raw.startsWith('MARS:')) {
+          if (kind === 'NOTE' && !index && s.notes.includes(raw)) {
+            record = item
+            destination = 'journal'
+          }
+          if ((kind === 'QST' && index === undefined && s.steps[item] !== undefined) ||
+              (kind === 'QSTEP' && s.steps[item] === step + 1)) {
+            if (game.field?.missions?.some(m => m.id === item && s.steps[item] < m.steps.length)) {
+              s.tracked = item
+              destination = 'quest'
+            }
+          }
+        }
         if (dead && !s.dead) reason = ''
       },
       () => {
+        if (version !== scanVersion.current) return
+        if (destination && !current.current.field?.dead) {
+          selectRecord(record)
+          tell(destination === 'quest' ? reason : '')
+          go(destination)
+          return
+        }
         if (pending) {
           offer(pending)
           tell('')
@@ -274,9 +304,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const training = game.field?.training && !detector.connected && (
     <Training game={game} state={state} team={run.team} update={update} />
   )
-  const back = <button onClick={() => go(page === 'finish' ? 'journal' : 'home')}>Назад</button>
+  const back = <button onClick={() => route(page === 'finish' ? 'journal' : 'home')}>Назад</button>
   const view = state.dead ? 'recovery' : error && page === 'home' ? 'error' : page
   function route(target: string) {
+    scanVersion.current++
+    selectRecord('')
     if (current.current.field?.dead) return
     if (target === 'simulation' && !game.field?.training) return
     offer(undefined)
@@ -462,7 +494,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       <h1>Польовий архів</h1>
       <h2>Матеріали з QR-міток</h2>
       {!state.notes.length && !state.copies.length && <p>Поки немає знахідок.</p>}
-      <Journal s={state} game={game} team={run.team} update={update} />
+      <Journal s={state} game={game} team={run.team} update={update} selected={selectedRecord} />
       <h2>Матеріали на старті</h2>
       <details>
         <summary>Вступ</summary>
@@ -483,6 +515,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   ) : (
     <>
       <h1>Завдання</h1>
+      {notice && <p role="status">{notice}</p>}
       <Journal s={state} game={game} team={run.team} update={update} tasks />
     </>
   )

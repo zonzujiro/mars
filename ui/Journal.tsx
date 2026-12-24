@@ -12,13 +12,15 @@ export function Journal({
   game,
   team,
   update,
-  tasks
+  tasks,
+  selected
 }: {
   s: FieldState
   game: Game
   team: number
   update: Update
   tasks?: boolean
+  selected?: string
 }) {
   const [filter, set] = useState(''),
     [qr, show] = useState('')
@@ -106,6 +108,7 @@ export function Journal({
             .map((n) => (
               <details
                 data-record=""
+                open={selected === n.id || undefined}
                 key={n.id}
                 onToggle={(e) => {
                   if (!e.currentTarget.open) {
