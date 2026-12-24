@@ -99,13 +99,11 @@ export function alertsView(ctx) {
     battery(ctx) > 10
   ) {
     const when = (ctx.p.active ? 'Викид' : 'До викиду') + ' · ' + left(ctx.p.active || ctx.p.storm)
-    const instruction = protectedZone(ctx)
-      ? ctx.p.active
-        ? ctx.p.fieldZone?'Ви захищені':'Залишайтеся в укритті'
-        : 'Ви захищені'
-      : ctx.p.sensorRules
-        ? 'Прямуйте в укриття'
-        : 'Прямуйте на базу'
+    const instruction = ctx.p.immune
+      ? 'Анабіотик діє'
+      : protectedZone(ctx)
+        ? ctx.p.active && !ctx.p.fieldZone ? 'Залишайтеся в укритті' : 'Ви захищені'
+        : ctx.p.sensorRules ? 'Прямуйте в укриття' : 'Прямуйте на базу'
     const extra = [
       ctx.p.active && ctx.p.emissionDose ? 'Від викиду +' + ctx.p.emissionDose + '%' : '',
       hazard(ctx),
@@ -113,11 +111,14 @@ export function alertsView(ctx) {
     ]
       .filter(Boolean)
       .join(' · ')
+    const dose = ctx.p.reserve > 0 && !ctx.p.immune && !ctx.p.dead
+      ? b('pilot:inject', 'Вколоти анабіотик · ' + ctx.p.reserve, 'row')
+      : ''
     return b(
       'situation',
       '<strong>' + when + '</strong><span>' + instruction + ' ›</span>' + (extra ? tag(esc(extra)) : ''),
       'warn live'
-    )
+    ) + dose
   }
   const guidance =
     ctx.page === 'Стан' &&

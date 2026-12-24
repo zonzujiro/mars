@@ -12,7 +12,7 @@ import {
   type Zone
 } from './fieldState.ts'
 export * from './fieldState.ts'
-import { completeEmission, scheduleAt, cycle, midnight, validThresholds, validSchedule } from './emissions.ts'
+import { cycle, midnight, validThresholds, validSchedule } from './emissions.ts'
 import { wear, protection } from './equipment.ts'
 import { medicine } from './items.ts'
 import { equipment, timing, supplies } from './fieldState.ts'
@@ -93,7 +93,7 @@ export function validField(s: FieldState) {
       v.duration
     ].every((x) => Number.isSafeInteger(x) && x >= 0) ||
     ![v.removed, v.absorbed].every((n) => Number.isFinite(n) && n >= 0) ||
-    ![v.outside, v.immune].every((b) => typeof b === 'boolean') ||
+    ![v.outside, v.immune, v.wasSafe].every((b) => typeof b === 'boolean') ||
     !Array.isArray(v.done) ||
     !v.done.every(Number.isSafeInteger) ||
     !Number.isSafeInteger(v.day) ||
@@ -149,7 +149,7 @@ export function die(s: FieldState, cause: string) {
   if (s.dead) return
   wear(s, 35, 'Смерть')
   s.dead = cause
-  if (s.zone === 'contact' && cause === 'Загибель в аномалії') s.contactDeath = true
+  if (s.zone === 'contact') s.contactDeath = true
   if (cause === 'Смертельна доза радіації') s.doseDeath = true
   observe(s)
   s.deaths++
@@ -228,6 +228,7 @@ function step(s: FieldState, team: number) {
     s.rad += (100 / 60) * (1 - p.emission / 100)
     wear(s, ((50 / 60) * p.e) / 200, 'Викид')
   }
+  s.vodkaUntil = Math.min(s.vodkaUntil, s.time + 3600)
   if (s.vodkaUntil > s.time) {
     const d = Math.min(s.rad, (5 / 60) * (1 + 0.05 * bonus(s, 'tan') + 0.1 * bonus(s, 'cure')))
     s.removed += d
@@ -260,46 +261,44 @@ export function advance(s: FieldState, team: number, seconds: number) {
   if (Math.floor(hp) !== Math.floor(s.hp)) log(s, 'Здоров’я · ' + diff(s.hp) + '% · ' + zoneLabels[s.zone])
   if (Math.floor(rad) !== Math.floor(s.rad)) log(s, 'Радіація · ' + diff(s.rad) + '% · ' + zoneLabels[s.zone])
 }
-export function elapsed(s: FieldState, team: number, now: number) {
-  if (s.schedule !== null) {
+export function elapsed(s: FieldState, team: number, now: number, training = false) {
+  if (!training || s.schedule !== null) {
+    s.speed = 1
     const day = midnight(now),
       local = Math.floor((now - day) / 1000)
     if (day !== s.day) {
-      const delta = s.day ? Math.floor((day - s.day) / 1000) + local - s.time : 0
-      const active = !!s.day && s.storm > delta && delta > 0
-      if (s.storm > 0 && delta >= s.storm) completeEmission(s)
-      if (s.day && day > s.day) {
-        const shift = Math.floor((day - s.day) / 1000)
-        s.sciUntil = Math.max(0, s.sciUntil - shift)
-        s.vodkaUntil = Math.max(0, s.vodkaUntil - shift)
-      }
-      if (s.dead && s.day && day > s.day) {
-        const shift = Math.floor((day - s.day) / 1000)
-        s.died -= shift
+      // Live saves use local midnight as the epoch. Older relative clocks
+      // move to today's clock without replaying previously simulated hours.
+      const shift = s.day ? Math.floor((s.day - day) / 1000) : local - s.time
+      const delta = local - s.time - shift
+      for (const key of ['vodkaUntil', 'sciUntil'] as const)
+        s[key] = s[key] ? Math.max(0, s[key] + shift) : 0
+      if (s.dead) {
+        s.died += shift
         if (s.revival) {
           reconcileRevival(s)
-          s.revivalStart! -= shift
-          s.revival -= shift
+          s.revivalStart! += shift
+          s.revival += shift
           if (s.revival <= local) revive(s)
         }
       }
       s.day = day
       s.time = local
       s.done = []
-      if (active) s.storm -= delta
+      // KPK clears an expired cycle before the first step of the new day.
+      if (s.storm > 0 && s.storm > delta) s.storm -= delta
       else {
         s.storm = 0
         s.safe = false
         s.immune = false
+        s.outside = false
       }
-      scheduleAt(s)
     } else {
       const gap = local - s.time
       if (gap > 0 && gap <= 5) advance(s, team, gap)
       else if (gap !== 0) {
         s.time = local
-        if (!s.storm) scheduleAt(s)
-        else {
+        if (s.storm) {
           // End credit belongs to the first simulated step after a suspended interval.
           s.storm = Math.max(1, s.storm - gap)
         }

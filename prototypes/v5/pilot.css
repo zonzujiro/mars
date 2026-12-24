@@ -78,3 +78,9 @@ body[data-skin=msop] #phone{--unit:#93bddb;--accent:#93bddb}
 #pilotPanel details[data-record] summary{min-height:44px;cursor:pointer}
 #pilotPanel .excerpt{display:block;color:#cec6b7;font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pilotPanel details[open] .excerpt{display:none}
+
+body.liveSector #phone article button[data-do="pilot:inject"] {
+  width:100%;min-height:48px;padding:10px 12px;
+  border:1px solid currentColor!important;border-radius:6px;
+  color:var(--accent)!important;justify-content:center;text-align:center
+}

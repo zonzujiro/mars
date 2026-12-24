@@ -11,7 +11,7 @@ export async function rehearse(s: FieldState, g: Info, action: string) {
   if (!g.field?.training || g.field.service) throw Error('Тільки локальне тренування')
   if (action === 'reset') {
     const fresh = initialField(s.id, s.profile, Date.now())
-    Object.assign(s, fresh, { publicKey: s.publicKey, faction: s.faction, revision: s.revision })
+    Object.assign(s, fresh, { speed: 10, publicKey: s.publicKey, faction: s.faction, revision: s.revision })
     return 'Тренування скинуто'
   }
   if (action === 'ranking') {

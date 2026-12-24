@@ -30,7 +30,7 @@ export function trigger(s: FieldState, seconds = 600, lead = 330) {
 }
 export function configure(s: FieldState, schedule: EventTime[], thresholds: number[]) {
   if (!validSchedule(schedule) || !validThresholds(thresholds)) return false
-  s.schedule = [...schedule].sort((a, b) => a.minute - b.minute)
+  s.schedule = [...schedule]
   s.thresholds = [...thresholds]
   s.speed = 1
   s.done = []
@@ -47,10 +47,13 @@ export function completeEmission(s: FieldState) {
   s.outside = false
 }
 export function cycle(s: FieldState) {
+  const sheltered = s.zone.startsWith('base') || s.zone === 'shelter'
+  const entering = sheltered && !s.wasSafe
+  s.wasSafe = sheltered || s.safe
   if (s.storm > 0) {
-    if (!s.dead && (s.zone.startsWith('base') || s.zone === 'shelter')) {
+    if (!s.dead && sheltered) {
       const lead = s.storm - s.duration - 1
-      if (!s.safe && lead > 0) s.arrival = Math.min(s.arrival, lead)
+      if (entering && !s.safe && lead > 0) s.arrival = Math.min(s.arrival, lead)
       s.safe = true
     }
     if (!--s.storm) completeEmission(s)
@@ -58,16 +61,14 @@ export function cycle(s: FieldState) {
   scheduleAt(s)
 }
 export function scheduleAt(s: FieldState) {
+  const sheltered = s.zone.startsWith('base') || s.zone === 'shelter'
   s.schedule?.forEach(({ minute, seconds }, i) => {
-    let lead = minute * 60 - s.time
-    if (lead > 0 && lead - 86400 + seconds > 0) lead -= 86400
-    if (lead + seconds <= 0) lead += 86400
-    const index = lead + s.time < 0 ? -1 - i : lead + s.time >= 86400 ? s.schedule!.length + i : i
-    if (lead > 330 || s.done.includes(index)) return
-    s.done = [...s.done, index]
+    const lead = minute * 60 - s.time
+    if (lead + seconds <= 0 || lead > 330 || s.done.includes(i)) return
+    s.done = [...s.done, i]
     if (!s.storm) {
       trigger(s, seconds, lead)
-      s.safe = !s.dead && (s.zone.startsWith('base') || s.zone === 'shelter')
+      s.safe = !s.dead && sheltered
     }
   })
   if (!s.dead && s.storm && s.storm <= s.duration && !s.safe && s.immune) s.outside = true

@@ -1,5 +1,5 @@
 import { Recording } from './Recording'
-import { tracked, stories, records } from '../domain/missions'
+import { tracked, stories, records, markHeard } from '../domain/missions'
 import { useState } from 'react'
 import { device } from '../infrastructure/eventSync'
 import { issue } from '../domain/exchange'
@@ -24,8 +24,7 @@ export function Journal({
     [qr, show] = useState('')
   const entries = records(game).filter((n) => s.copies.includes(n.id) || s.notes.includes(n.code))
   entries.sort((a, b) => (s.acquired[b.id] ?? 0) - (s.acquired[a.id] ?? 0))
-  const mediaId = (id: string) => game.field?.entries?.find((n) => n.id === id)?.audio || 'fallback'
-  const heard = (id: string) => s.heard.some((other) => mediaId(other) === mediaId(id))
+  const heard = (id: string) => s.heard.includes(id)
   const faction = stories(game, team)
   const missions = (game.field?.missions ?? []).filter((m) => s.steps[m.id] !== undefined)
   return (
@@ -143,10 +142,7 @@ export function Journal({
                       onPlaying={() =>
                         !s.copies.includes(n.id) &&
                         !heard(n.id) &&
-                        update((d) => {
-                          if (!d.heard.some((id) => mediaId(id) === mediaId(n.id)))
-                            d.heard = [...d.heard, n.id]
-                        })
+                        update((d) => markHeard(d, game, n.id))
                       }
                     />
                     {heard(n.id) && <small>Прослухано</small>}

@@ -93,3 +93,11 @@ Check the integrated normal and tactical launchers at 390 px plus compact portra
 ### Phase E verification
 
 Run npm test with PREVIEW set to a private screenshot path prefix. Inspect the seven team previews in both modes, receipt, compact and rotated payment sheets, task, pin, Journal copy, recording, publication preview and training actions. Confirm the payment survives restart and Back dismisses the current layer. Exercise the original mobile regression list and inspect each result individually. Run node tests/kpk-reference.cjs with the pinned local reference HTML while isolated from its backend. See [Phase E evidence](phase-e.md) for limitations.
+
+### Phase F · Gameplay regression
+
+- Run `node tests/kpk-reference.cjs <snapshot>` with the offline 1.37 snapshot (commit 3ecfdb89e43529691c471ab9141ce8d5c95a5acb) and deployed 1.39 snapshot. The harness verifies the HTML blob, blocks external traffic and drives the regular game clock. Compare 1/5/6-second gaps, clock reversal, two drinks five minutes apart and the exact midnight boundary with tests/phase-f.test.mjs and the E06 tests.
+- A 23:59 emission ending at midnight resets without survival credit. Longer active emissions continue. The phone checks the new day's schedule on its next simulated step. A wearable can already show a next-day warning. Its packet retains the first eight eligible rows in configured order, including a row exactly at its end.
+- Run tests/sector.test.mjs with PREVIEW. Inspect injection-normal, injection-tactical and protected. Verify one action in reach below the warning, one dose consumed and uninterrupted countdown. Check no action before warning, after use or when dead. Inspect the Journal and finish images and cancel via Back.
+- Run tests/pilot.test.mjs and tests/commerce.test.mjs with PREVIEW. Check empty Journal, received material, record, share, playback, seek, pause on close, finish and completed archive. Play N2 then N4. Opening N4 alone must leave one listening credit. Playback must grant the second credit and the listening award even with shared fallback audio.
+- Browser checks use synthetic game content and simulated GATT. A physical detector trial is separate.
