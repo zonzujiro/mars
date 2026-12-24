@@ -32,11 +32,11 @@ export function Scanner({read,manual=true}:{read:(s:string)=>void,manual?:boolea
     async function start(){
       try{
         stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
-        if(closed)return stop()
+        if(closed){stream.getTracks().forEach(t=>t.stop());return}
         video.srcObject=stream
         await video.play()
         detect()
-      }catch{stop();setError('Камера недоступна. Дозвольте доступ до камери.')}
+      }catch{if(closed)return;stop();setError('Камера недоступна. Дозвольте доступ до камери.')}
     }
     function hide(){if(document.hidden){stop();setError('Камеру вимкнено. Відкрийте сканер знову.')}}
     document.addEventListener('visibilitychange',hide)

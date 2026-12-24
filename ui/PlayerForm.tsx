@@ -64,7 +64,7 @@ export function PlayerForm({
         e.preventDefault()
         const data = new FormData(e.currentTarget)
         const name = String(data.get('name')).trim().replace(/[|.]/g, '').trim()
-        if (name.length < 2) return warn('Вкажіть позивний від 2 символів.')
+        if (name.length < 2 || name.length > 20) return warn('Вкажіть позивний від 2 до 20 символів.')
         save(name, String(data.get('bio')).trim(), Number(data.get('team')), {
           ...p,
           spec: String(data.get('spec')),
