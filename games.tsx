@@ -1,3 +1,4 @@
+import { practiceGame, practiceId } from './packages/practice'
 import { Instrument } from './ui/Instrument'
 import { Archive } from './ui/Archive'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -88,6 +89,14 @@ export function Library({
     send(undefined)
     fail('')
     show(current ? 'library' : 'gate')
+  }
+  const [practice, setPractice] = useState<Game>()
+  if (practice) {
+    const leave = () => setPractice(undefined)
+    return children(practice, leave, undefined, async run => {
+      await finish(practiceId, run)
+      leave()
+    }, status)
   }
   const field=current?.game?.edition===2
   const play=current&&(field||view==='play')?children(current.game, () => show('library'), current.identity, complete, status):null
@@ -189,7 +198,7 @@ export function Library({
             <h1>Вхід у сектор</h1>
           </div>
           <div className="gateActions">
-            <p>Для входу отримайте пакет гри.</p>
+            <p>Оберіть гру або тренування.</p>
             <input
               hidden
               ref={input}
@@ -218,6 +227,7 @@ export function Library({
               Отримати від гравця
             </button>
             <button onClick={() => input.current?.click()}>Імпортувати .mars</button>
+            <button onClick={() => setPractice(practiceGame())}>Тренування без пакета</button>
           </div>
           {personal}
         </div>

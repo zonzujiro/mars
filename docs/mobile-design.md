@@ -240,3 +240,7 @@ Use the existing Хронологія page. Start with all events and let the pl
 A verified organizer in a package without a service can edit this PDA’s schedule and signal thresholds. Display active or upcoming emissions from the saved schedule and keep the local save explicit. Live organizers never get training speed controls. Service publication keeps its existing preview and confirmation.
 
 The organizer schedule status follows the running emission first, including its warning after a row is removed. Otherwise it shows the earliest unconsumed scheduled event. Keep the same v5 controls, save action and layout.
+
+## Offline entry without a package
+
+On the sector entry screen, keep organizer QR, player transfer and file import together. Follow them with Тренування без пакета. It opens the existing v5 player form and PDA using synthetic content. Practice has a separate local save. Reopen it from the same button after a restart. Модулі → Налаштування → Пакети ігор returns to entry. Recovery also provides an exit. Practice uses simulated signals, leaves the real detector alone and creates no event archive or results.

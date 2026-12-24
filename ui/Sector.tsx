@@ -1,3 +1,4 @@
+import { practiceId } from '../packages/practice'
 import type { FieldState } from '../domain/field'
 import { timedLine } from './eventTime'
 import { zoneKey } from '../domain/balance.ts'
@@ -193,7 +194,7 @@ function LiveSector({
       }
     }, after)
   const { panel: online, refresh } = useEvent(game, run, update)
-  const detector = useDetector(state, update)
+  const detector = useDetector(state, update, game.id !== practiceId)
   useEffect(() => {
     if (!run.team) return
     const timer = setInterval(() => update(() => {}), 1000)
@@ -460,6 +461,7 @@ function LiveSector({
   const content = state.dead ? (
     <>
       {refresh}
+      {game.id === practiceId && <button onClick={library}>Вийти з тренування</button>}
       <Recovery call={run.call} update={update} state={state} team={run.team} read={read} notice={notice} />
       {training}
       <details>

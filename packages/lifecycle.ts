@@ -1,3 +1,4 @@
+import { practiceId } from './practice'
 import { packet, sendPacket } from '../infrastructure/eventSync'
 import { resultText } from '../domain/results'
 import { library, load, install, type Package } from './files'
@@ -200,6 +201,7 @@ async function complete(id: string, run: Run, pack?: Package, inactive = false) 
 }
 export const saveProgress = (id: string, run: Run, write: () => boolean, installation?: string) =>
   guard(async () => {
+    if (id === practiceId) return !installation && !!run.field && !(await active()) && write()
     if ((await active()) !== id) return false
     if (id !== 'P1' && (await library((s) => s.get(['installation']))) !== installation) return false
     if (run.team && !run.field) {
@@ -218,7 +220,7 @@ export const saveProgress = (id: string, run: Run, write: () => boolean, install
   })
 export const finish = (id: string, run: Run) =>
   guard(async () => {
-    if ((await active()) !== id) throw Error('stale')
+    if ((await active()) !== (id === practiceId ? undefined : id)) throw Error('stale')
     const progress = openProgress(id)
     const keys = Object.keys({ ...progress.initial, ...run }) as (keyof Run)[]
     if (
@@ -226,6 +228,11 @@ export const finish = (id: string, run: Run) =>
       keys.some((k) => JSON.stringify(progress.initial[k]) !== JSON.stringify(run[k]))
     )
       throw Error('stale')
+    if (id === practiceId) {
+      progress.clearSimulation(run.session)
+      localStorage.removeItem('mars.pilot.' + id.toLowerCase())
+      return
+    }
     await complete(id, run, id === 'P1' ? undefined : await load(id))
   })
 export const discard = (id: string, installation?: string) =>

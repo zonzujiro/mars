@@ -3,7 +3,7 @@ import { BleClient } from '@capacitor-community/bluetooth-le'
 import { Wearable } from '../infrastructure/wearable'
 import { zoneLabels, type FieldState } from '../domain/field'
 import type { Update } from './Survival'
-export function useDetector(s: FieldState | undefined, update: Update) {
+export function useDetector(s: FieldState | undefined, update: Update, allowDevice = true) {
   const ref = useRef(s)
   ref.current = s
   const [status, set] = useState({ message: 'Не підключено', connected: false })
@@ -22,7 +22,7 @@ export function useDetector(s: FieldState | undefined, update: Update) {
         localStorage
       )
   )
-  const enabled = !!s
+  const enabled = !!s && allowDevice
   useEffect(() => {
     if (!enabled) return
     void device.connect(true)
@@ -70,7 +70,9 @@ export function useDetector(s: FieldState | undefined, update: Update) {
     const timer = setTimeout(() => device.sync(), 600)
     return () => clearTimeout(timer)
   }, [s?.offset, s?.schedule, s?.thresholds])
-  const panel = s && (
+  const panel = !allowDevice ? (
+    <p>Тренування без пакета працює без датчика. Для підключення відкрийте пакет гри.</p>
+  ) : s && (
     <>
       <h2>Датчик</h2>
       <p role="status">{status.message}</p>
