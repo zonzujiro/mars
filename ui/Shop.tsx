@@ -3,14 +3,16 @@ import { catalog } from '../domain/trade'
 import type { FieldState, Update } from '../domain/field'
 import type { Operation } from '../domain/operations'
 
-type Product = { name: string; amount: number }
-export function Shop({ shop, state, update, send }: {
+export type Product = { name: string; amount: number }
+export type Cart = (Product & {count: number})[]
+export function Shop({ shop, state, update, send, cart, setCart }: {
+  cart: Cart
+  setCart: React.Dispatch<React.SetStateAction<Cart>>
   shop: string
   state: FieldState
   update: Update
   send: (op: Operation) => void
 }) {
-  const [cart, setCart] = useState<(Product & {count: number})[]>([])
   const [name, rename] = useState('')
   const [price, setPrice] = useState('')
   const [editing, edit] = useState<number>()
@@ -27,12 +29,21 @@ export function Shop({ shop, state, update, send }: {
   function save(rows: Product[]) {
     update(d => {
       if (d.trader && !d.dead) d.priceLists = {...d.priceLists, [shop]:rows}
-    }, () => { edit(undefined); rename(''); setPrice('') })
+    }, () => { setCart([]); edit(undefined); rename(''); setPrice('') })
   }
   const till = state.till.day === new Date().toDateString() ? state.till : {count:0,total:0}
   return <>
     <p>За сьогодні · {till.count} оплат · {till.total} ₴</p>
     <h2>Товари · {shop}</h2>
+    {cart.length > 0 && <>
+      <h2>Чек · {total} ₴</h2>
+      {cart.map((g,i) => <p key={i}>{g.name} × {g.count} · {g.amount*g.count} ₴</p>)}
+      <button disabled={!Number.isSafeInteger(total)} onClick={() => send({
+        kind:'BILL', shop, amount:total,
+        item:cart.map(g => g.name + ' × ' + g.count).join(', ').slice(0, 80)
+      })}>Виставити рахунок · {total} ₴</button>
+      <button onClick={() => setCart([])}>Очистити чек</button>
+    </>}
     {goods.map((g,i) => <button key={i} onClick={() => add(g)}>{g.name} · {g.amount} ₴</button>)}
     <details>
       <summary>Послуга й ціни</summary>
@@ -50,14 +61,5 @@ export function Shop({ shop, state, update, send }: {
       </div>)}
       <button onClick={() => save(catalog(shop))}>Відновити ціни · {shop}</button>
     </details>
-    {cart.length > 0 && <>
-      <h2>Чек · {total} ₴</h2>
-      {cart.map((g,i) => <p key={i}>{g.name} × {g.count} · {g.amount*g.count} ₴</p>)}
-      <button disabled={!Number.isSafeInteger(total)} onClick={() => send({
-        kind:'BILL', shop, amount:total,
-        item:cart.map(g => g.name + ' × ' + g.count).join(', ').slice(0, 80)
-      })}>Виставити рахунок · {total} ₴</button>
-      <button onClick={() => setCart([])}>Очистити чек</button>
-    </>}
   </>
 }

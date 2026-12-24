@@ -137,21 +137,25 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     message = 'Вступ підтверджено'
   } else if (b.kind === 'PAY' && validAmount(b.amount)) {
     const invoice = s.bills.find(row => row.op === b.bill)
-    if (b.bill !== undefined && (!invoice || b.to !== s.id || invoice.paidBy || b.amount !== invoice.amount))
-      return 'Рахунок не знайдено, сума не збігається або вже сплачено'
+    if (b.bill !== undefined && (!invoice || b.to !== s.id || b.amount !== invoice.amount))
+      return 'Рахунок не знайдено або сума не збігається'
     post(s, b.amount, 'Від ' + b.from + (invoice ? ' · ' + invoice.item : ''))
     s.ledger[0].peer = b.from
     s.ledger[0].op = b.op
     contact(s, b.from)
     if (invoice) {
-      s.bills = s.bills.map(row => row === invoice ? {...row, paidBy:b.from} : row)
+      // A distinct offline payer may already have debited another phone.
+      // Keep the original fulfillment and reconcile each signed transfer once.
+      if (!invoice.paidBy) s.bills = s.bills.map(row => row === invoice ? {...row, paidBy:b.from} : row)
+      else s.ledger[0].label += ' · Додаткова оплата'
       if (s.trader) {
         const day = new Date().toDateString()
         const till = s.till.day === day ? s.till : { count:0, total:0 }
         s.till = { day, total:till.total + b.amount, count:till.count + 1 }
       }
     }
-    message = 'Зараховано ' + b.amount + ' ₴ · Від ' + b.from
+    message = 'Зараховано ' + b.amount + ' ₴ · Від ' + b.from +
+      (invoice?.paidBy ? ' · Додаткова оплата вже закритого рахунку' : '')
   } else if (b.kind === 'QRWD' && b.to && (await authorized(g, b, 'trader'))) {
     const m = g.field?.missions?.find((m) => m.id === b.item && m.shop === b.shop)
     if (!m || s.steps[m.id] !== m.steps.length - 1) return 'Перевірте завдання й торговця'

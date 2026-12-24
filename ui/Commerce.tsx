@@ -3,7 +3,7 @@ import { playerId } from '../domain/items'
 import { progress } from '../domain/results'
 import { factions } from '../domain/roles'
 import { teams } from '../domain/field'
-import { Shop } from './Shop'
+import { Shop, type Cart } from './Shop'
 import { repairRequest } from '../domain/trade'
 import { post, receive, readBill } from '../domain/exchange'
 import { useState, useRef, useLayoutEffect } from 'react'
@@ -46,9 +46,18 @@ export function Commerce({
     [reading, read] = useState('')
   const shopRef = useRef(shop)
   shopRef.current = shop
+  const [cart, setCart] = useState<Cart>([])
+  const [cartBill, rememberCart] = useState('')
   const [invoice, lock] = useState(bill)
   const [requestAmount, requestMoney] = useState('')
+  const outgoing = code && [...s.ledger, ...s.pendingPayments].find(row => row.code === code)
   const shown = s.bills.find(row => row.code === code)
+  useLayoutEffect(() => {
+    if (cartBill && s.bills.some(row => row.code === cartBill && row.paidBy)) {
+      setCart([])
+      rememberCart('')
+    }
+  }, [s.bills, cartBill])
   const scanId = useRef(0)
   useLayoutEffect(() => {
     scanId.current++
@@ -106,7 +115,7 @@ export function Commerce({
                   const b = await readBill(s, game.id, v.trim())
                   if (version !== scanId.current) return
                   if (!b) return tell('Потрібен ID або несплачений рахунок')
-                  lock({code:v.trim(), item:b.item!, amount:b.amount!})
+                  lock({code:v.trim(), item:[b.shop,b.item].filter(Boolean).join(' · '), amount:b.amount!})
                   set(String(b.amount))
                   to(b.from)
                   read('')
@@ -175,12 +184,13 @@ export function Commerce({
         }
       },
       () => {
-        if (result && o.kind === 'PAY') {
+        if (o.kind === 'PAY') {
           lock(undefined)
           to('')
           setKey('')
           set('')
         }
+        if (result && o.kind === 'BILL' && o.shop) rememberCart(result)
         show(result)
         tell(error)
       }
@@ -213,7 +223,12 @@ export function Commerce({
       {notice && <p role="alert">{notice}</p>}
       {code ? (
         <>
-          <Code value={code} />
+          {outgoing && <>
+            <h2>Списано · {Math.abs(outgoing.amount)} ₴</h2>
+            <p>{outgoing.label}</p>
+            <small>{outgoing.date ? new Date(outgoing.date).toLocaleString('uk-UA') : outgoing.time + ' с'} · {outgoing.status}</small>
+          </>}
+          {!shown?.paidBy && <Code value={code} />}
           {shown && <>
             <p>{shown.item} · {shown.amount} ₴</p>
             {shown.paidBy ? <p role="status">Сплачено · {shown.paidBy} · Баланс {s.balance} ₴</p> : <>
@@ -300,7 +315,7 @@ export function Commerce({
               )}
             </WalletSheet>
           )}
-          {page !== 'wallet' && fields}
+          {page !== 'wallet' && page !== 'merchant' && fields}
           {(page === 'wallet' || (page === 'merchant' && s.trader)) && (
             <details>
               <summary>Рахунки на оплату</summary>
@@ -315,6 +330,9 @@ export function Commerce({
             <button
               onClick={() => {
                 paid.current = false
+                lock(undefined)
+                to('')
+                read('')
                 check(true)
               }}
             >
@@ -421,6 +439,8 @@ export function Commerce({
                 aria-label="Торговець"
                 value={shop}
                 onChange={(e) => {
+                  setCart([])
+                  rememberCart('')
                   select(e.target.value)
                   prepare(undefined)
                   reward(undefined)
@@ -430,7 +450,7 @@ export function Commerce({
                 <option>T1</option>
                 <option>T2</option>
               </select>
-              <Shop key={shop} shop={shop} state={s} update={update} send={send} />
+              <Shop cart={cart} setCart={next => {rememberCart(''); setCart(next)}} key={shop} shop={shop} state={s} update={update} send={send} />
               <button onClick={() => {
                 prepare(undefined)
                 reward(undefined)
@@ -466,6 +486,7 @@ export function Commerce({
                 <button onClick={() => send(hand)}>Підтвердити винагороду</button>
               )}
               <h2>Каса</h2>
+              {fields}
               <p>Змінює баланс цього КПК торговця.</p>
               {[1, -1].map((d) => (
                 <button

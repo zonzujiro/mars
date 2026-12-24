@@ -140,6 +140,9 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   }, [run.team, detector.connected])
   useEffect(() => {
     if (state?.dead) {
+      scanVersion.current++
+      address('')
+      setBill(undefined)
       go('home')
       offer(undefined)
       tell('')
@@ -220,7 +223,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             record = item
             destination = 'journal'
           }
-          if ((kind === 'QST' && index === undefined && s.steps[item] !== undefined) ||
+          if ((kind === 'QST' && step === undefined && index === undefined && s.steps[item] !== undefined) ||
               (kind === 'QSTEP' && s.steps[item] === step + 1)) {
             if (game.field?.missions?.some(m => m.id === item && s.steps[item] < m.steps.length)) {
               s.tracked = item
@@ -233,7 +236,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       () => {
         if (version !== scanVersion.current) return
         if (invoice && !current.current.field?.dead) {
-          setBill({code:value.trim(),item:invoice.item!,amount:invoice.amount!})
+          setBill({code:value.trim(),item:[invoice.shop,invoice.item].filter(Boolean).join(' · '),amount:invoice.amount!})
           address(invoice.from)
           go('wallet')
           return

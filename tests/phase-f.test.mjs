@@ -174,3 +174,53 @@ test('F12 one mapped base is usable, generic shelter and uncalibrated distance a
   assert.equal(distanceMetres([30,50,31,51],null,base), null)
   assert.equal(distanceMetres([30,50,31,51],[0,0],base),111195)
 })
+
+import { issue, receive, post, readBill } from '../domain/exchange.ts'
+import { keys } from '../domain/operations.ts'
+import { catalog } from '../domain/trade.ts'
+
+test('F14 default shop prices and independent billed payment after reload', async () => {
+  assert.deepEqual(catalog('T1').map(x => x.amount), [300,600,400,100,1000,1000,3000])
+  assert.deepEqual(catalog('T2').map(x => x.amount), [350,650,1500,350,120,900,6000,6000,15000])
+  const seller = {...fresh(), id:'seller', trader:'test', balance:400}
+  const buyer = {...fresh(), id:'buyer', balance:600, hp:32}
+  const game = {id:'train', field:{training:true}}
+  const sellerKey = await keys(), buyerKey = await keys()
+  const bill = await issue(seller,game,{kind:'BILL',shop:'T1',item:'MED50 ×2', amount:600},sellerKey)
+  assert.equal(await readBill(seller,game.id,bill),null)
+  assert.equal(await readBill(buyer,'other',bill),null)
+  const pay = {kind:'PAY', to:seller.id, amount:600, bill}
+  await assert.rejects(issue(buyer,game,{...pay,amount:599},buyerKey))
+  await assert.rejects(issue(buyer,game,{...pay,to:'other'},buyerKey))
+  const code = await issue(buyer,game,pay,buyerKey)
+  assert.deepEqual([buyer.balance,buyer.given,buyer.hp,buyer.meds], [0,0,32,0])
+  assert.equal(await readBill(reload(buyer),game.id,bill),null)
+  const loaded = reload(seller)
+  await receive(loaded,game,code)
+  await receive(loaded,game,code)
+  assert.deepEqual([loaded.balance,loaded.till.total,loaded.till.count],[1000,600,1])
+  const another = {...fresh(),id:'second',balance:600}
+  const second = await issue(another,game,pay,await keys())
+  assert.match(await receive(loaded,game,second), /Додаткова оплата/)
+  await receive(loaded,game,second)
+  assert.equal(loaded.balance,1600)
+  assert.equal(loaded.bills[0].paidBy,buyer.id)
+  assert.ok(validField(loaded))
+})
+test('F15 exact receipt survives unrelated codes and twenty newer ledger entries', async () => {
+  for (const to of ['recipient',undefined]) {
+    const game = {id:'train',field:{training:true}}
+    const s = {...fresh(),balance:500}
+    const key = await keys()
+    const code = await issue(s,game,{kind:'PAY',to,amount:300},key)
+    await issue(s,game,{kind:'BILL',item:'Test',amount:200},key)
+    for (let i=0;i<20;i++) post(s,0,'test')
+    const saved = reload(s)
+    assert.equal(saved.balance,200)
+    assert.equal(saved.pendingPayments[0].code,code)
+    const recipient = {...fresh(),id:'recipient'}
+    await receive(recipient,game,code)
+    await receive(recipient,game,code)
+    assert.equal(recipient.balance,300)
+  }
+})
