@@ -1,3 +1,4 @@
+import { LabChecks } from './LabChecks'
 import { Peers, stock } from '../domain/labExchange'
 import { teams } from '../domain/field'
 import { factions } from '../domain/roles'
@@ -27,6 +28,7 @@ export function Lab({ game, source, offline, exit }: Props) {
 
   const [s, set] = useState(source),
     [message, say] = useState('Лише на цьому КПК'),
+    [checking, freeze] = useState(false),
     [paused, pause] = useState(false),
     [confirm, ask] = useState(false)
   const [signal, radio] = useState(() => new SimulationSignal()),
@@ -50,7 +52,7 @@ export function Lab({ game, source, offline, exit }: Props) {
     }
   }
   useEffect(() => {
-    if (paused || confirm) return
+    if (checking || paused || confirm) return
     const id = setInterval(
       () =>
         run((d) => {
@@ -60,7 +62,7 @@ export function Lab({ game, source, offline, exit }: Props) {
       1000
     )
     return () => clearInterval(id)
-  }, [signal, paused, confirm])
+  }, [signal, paused, confirm, checking])
   const button = (label: string, action: Action, disabled = false) => (
     <button key={label} disabled={disabled} onClick={() => run(action, label)}>
       {label}
@@ -86,7 +88,7 @@ export function Lab({ game, source, offline, exit }: Props) {
           {s.dead || Math.round(s.hp) + '% ЗД'} · ☢ {+s.rad.toFixed(1)}% · {s.balance} ₴
         </b>
         <small>
-          {s.time} с · {paused ? 'Пауза' : s.speed + '×'} · {zoneLabels[s.zone]}{' '}
+          {s.time} с · {checking || paused ? 'Пауза' : s.speed + '×'} · {zoneLabels[s.zone]}{' '}
           {s.suit && suits[s.suit.kind].name + ' ' + Math.floor(s.suit.dur) + '%'}
         </small>
         {!!s.storm && (
@@ -320,6 +322,7 @@ export function Lab({ game, source, offline, exit }: Props) {
           {button('Тестовий рейтинг', (d) => rehearse(d, g, 'ranking'))}
         </div>
       </details>
+      <LabChecks freeze={freeze} />
     </Instrument>
   )
 }
