@@ -47,15 +47,16 @@ type Props = {
   offline: string
   complete: (r: Run) => Promise<void>
 }
+import { freshLab } from '../domain/lab'
 import { Lab } from './Lab'
 
 export function Sector(props: Props) {
-  const [snapshot, setSnapshot] = useState<Run>()
+  const [snapshot, setSnapshot] = useState<ReturnType<typeof freshLab>>()
   // Unmount the live detector, transport and every live write path together.
   // The normal persisted run remains authoritative, including after a crash.
-  if (snapshot?.field) return <Lab key={props.game.id} game={props.game} source={snapshot.field}
+  if (snapshot) return <Lab key={props.game.id} game={props.game} source={snapshot}
     offline={props.offline} exit={() => setSnapshot(undefined)} />
-  return <LiveSector {...props} enterLab={setSnapshot} />
+  return <LiveSector {...props} enterLab={run=>run.field && setSnapshot(freshLab(run.field))} />
 }
 
 function LiveSector({ game, identity, library, offline, complete, enterLab }: Props & {enterLab:(run:Run)=>void}) {
