@@ -1,3 +1,9 @@
+import { Peers, stock } from '../domain/labExchange'
+import { teams } from '../domain/field'
+import { factions } from '../domain/roles'
+import { catalog } from '../domain/trade'
+import { medicines } from '../domain/items'
+import { rehearse } from '../domain/rehearsal'
 import { freshLab, fixture } from '../domain/lab'
 import { SimulationSignal } from '../domain/simulationSignal'
 import { advance, die, zoneLabels, zones, suits } from '../domain/field'
@@ -61,6 +67,8 @@ export function Lab({ game, source, offline, exit }: Props) {
     </button>
   )
   const markers = game.field?.markers?.filter((m) => m.zone === s.zone)
+  const [peers, replacePeers] = useState(() => new Peers())
+  const op = (label: string, action: string) => button(label, (d) => peers.act(d, g, action))
   return (
     <Instrument
       view="lab"
@@ -106,6 +114,7 @@ export function Lab({ game, source, offline, exit }: Props) {
               set((current.current = freshLab(s)))
               radio(new SimulationSignal())
               event(fixture())
+              replacePeers(new Peers())
               ask(false)
               say('Новий тестовий гравець')
             }}
@@ -234,6 +243,81 @@ export function Lab({ game, source, offline, exit }: Props) {
             },
             !s.dead
           )}
+        </div>
+      </details>
+      <details>
+        <summary>Коди і завдання</summary>
+        <div className="labGrid">
+          {Object.entries(medicines).map(([id, name]) => button(name, (d) => stock(d, g, id + ':KIT')))}
+          {Object.entries(suits).map(([id, x]) => button(x.name, (d) => stock(d, g, 'SUIT:' + id)))}
+          {op('Запис', 'NOTE:N1')}
+          {op('ID гравця', 'ID')}
+        </div>
+        {s.notes.length > 0 && <p>{g.field?.entries?.[0].text}</p>}
+        {g.field?.missions?.map((m) => (
+          <section key={m.id}>
+            <h2>
+              {m.title} · {m.shop} · {s.steps[m.id] ?? '—'}/{m.steps.length}
+            </h2>
+            <div className="labGrid">
+              {op('Отримати ' + m.id, 'QST:' + m.id)}
+              {m.steps.slice(0, -1).map((label, i) => op(label, 'QSTEP:' + m.id + ':' + i))}
+              {op('Передати ' + m.id, 'HAND:' + m.id)}
+            </div>
+          </section>
+        ))}
+        <div className="labGrid">
+          {op('Нагорода T1', 'QRWD:T1')}
+          {op('Нагорода T2', 'QRWD:T2')}
+        </div>
+      </details>
+      <details>
+        <summary>Торгівля та перекази</summary>
+        {['T1', 'T2'].map((shop) => (
+          <section key={shop}>
+            <h2>{shop}</h2>
+            <div className="labGrid">
+              {catalog(shop).map((x) => op(x.name + ' · ' + x.amount + ' ₴', 'SALE:' + x.item + ':' + shop))}
+            </div>
+          </section>
+        ))}
+        <div className="labGrid">
+          {op('Ремонт · готівка', 'REPR:cash')}
+          {op('Ремонт · рахунок', 'REPR')}
+          {op('Рахунок · 600 ₴', 'BILL')}
+          {op('Переказ +300 ₴', 'PAY')}
+          {op('Чужий переказ', 'PAY:other')}
+          {op('Без прав торговця', 'wrongRole')}
+          {op('Повторити вхідний код', 'repeat')}
+        </div>
+      </details>
+      <details>
+        <summary>Фракції та ролі</summary>
+        <p>
+          {s.leader ? 'Лідер' : 'Гравець'} {s.trader ? '· Торговець' : ''} · Відзнаки {s.perks.length}
+        </p>
+        <div className="labGrid">
+          {teams.slice(1).map((name, i) =>
+            button(name, (d) => {
+              d.faction = i + 1
+              d.leader = ''
+            })
+          )}
+        </div>
+        <h2>Запрошення</h2>
+        <div className="labGrid">
+          {factions.map((n) => op('Вступ · ' + teams[n], 'JOIN:' + n))}
+          {op('Чуже запрошення', 'JOIN:4:other')}
+        </div>
+        <h2>Організатор</h2>
+        <div className="labGrid">
+          {op('Лідер', 'ROLE:lead:' + s.faction)}
+          {op('Торговець', 'ROLE:trader')}
+          {op('Зняти ролі', 'ROLE:plain')}
+          {op('Вилікувати', 'HEAL')}
+          {op('Відродити', 'REV')}
+          {op('Повернути відзнаку ветерана', 'ACH:vet')}
+          {button('Тестовий рейтинг', (d) => rehearse(d, g, 'ranking'))}
         </div>
       </details>
     </Instrument>
