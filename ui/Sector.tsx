@@ -1,6 +1,6 @@
 import { useEvent } from './useEvent'
 import { Achievements } from './Achievements'
-import { unlock } from '../domain/results'
+import { unlock, score, stats } from '../domain/results'
 import { counters } from '../domain/fieldState'
 import { Journal } from './Journal'
 import { checkpoint, tracked } from '../domain/missions'
@@ -105,7 +105,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         receivedSecond: field.notes.includes(game.audioCode)
       }
     }, after)
-  const online = useEvent(game, run, update)
+  const { panel: online, refresh } = useEvent(game, run, update)
   const detector = useDetector(state, update)
   useEffect(() => {
     if (!run.team) return
@@ -199,10 +199,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const training = game.field?.training && !detector.connected && (
     <Training state={state} team={run.team} update={update} />
   )
-  const back = <button onClick={() => go('home')}>Назад</button>
+  const back = <button onClick={() => go(page === 'finish' ? 'journal' : 'home')}>Назад</button>
   const view = state.dead ? 'recovery' : error && page === 'home' ? 'error' : page
   function route(target: string) {
     if (current.current.field?.dead) return
+    if (target === 'simulation' && !game.field?.training) return
     if (target.startsWith('pin:')) {
       const [, kind, x, y] = target.split(':')
       update((d) => {
@@ -226,11 +227,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       return
     }
     tell('')
-    go(
-      target === 'quest' && current.current.field?.unseen.length && !announced(current.current.field)
-        ? 'awards'
-        : target
-    )
+    go(target)
   }
   if (failed)
     return (
@@ -282,7 +279,6 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   ) : page === 'profile' ? (
     <>
       <h1>{run.call}</h1>
-      {online}
       <p>
         {teams[run.team]} · {profile.spec}
       </p>
@@ -293,6 +289,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     </>
   ) : page === 'edit' ? (
     <PlayerForm call={run.call} bio={run.bio ?? ''} profile={profile} editing save={save} />
+  ) : page === 'timeline' ? (
+    <>
+      <h1>Хронологія</h1>
+      {state.history.length ? state.history.map((x, i) => <p key={i}>{x}</p>) : <p>Ще немає записів</p>}
+    </>
   ) : page === 'simulation' ? (
     <>
       <h1>Симуляція</h1>
@@ -307,11 +308,51 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         <p key={i}>{x}</p>
       ))}
     </>
+  ) : page === 'connection' ? (
+    <>
+      <h1>Сервер гри</h1>
+      {online}
+    </>
+  ) : page === 'ranking' ? (
+    <>
+      <h1>Рейтинг</h1>
+      <h2>
+        {run.call} · {score(stats(state))} балів
+      </h2>
+      {[
+        ['Повні години життя', Math.floor(state.alive / 3600) * 50],
+        ['Завдання', state.completed.length * 100],
+        ['Пережиті викиди', state.survived * 75],
+        ['Досягнення', state.perks.length * 100],
+        ['Знахідки', state.notes.length * 20],
+        ['Загибелі', -25 * state.deaths],
+        ['Додатково за загибель під викидом', -25 * state.stormDeaths]
+      ].map(([label, value]) => (
+        <div className="rankLine" key={label}>
+          <span>{label}</span>
+          <strong>{value}</strong>
+        </div>
+      ))}
+      {game.field?.service ? (
+        <>
+          <h2>Таблиця учасників</h2>
+          <small>
+            {state.refreshed
+              ? 'Оновлено · ' + new Date(state.refreshed).toLocaleString('uk-UA')
+              : 'Ще немає даних'}
+          </small>
+          {refresh}
+          <p style={{ whiteSpace: 'pre-line' }}>{state.rankCache}</p>
+        </>
+      ) : (
+        <p>Особистий результат · гра без сервера</p>
+      )}
+    </>
   ) : page === 'journal' ? (
     <>
-      <h1>Журнал</h1>
-      {online}
-      <button onClick={() => go('awards')}>Досягнення · {state.perks.length}/35</button>
+      <h1>Польовий архів</h1>
+      <h2>Матеріали з QR-міток</h2>
+      {!state.notes.length && <p>Поки немає знахідок.</p>}
       <Journal s={state} game={game} team={run.team} update={update} />
       {state.notes.includes(game.mapCode) && (
         <details>
@@ -336,6 +377,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
           />
         </details>
       )}
+      <h2>Матеріали на старті</h2>
+      <details>
+        <summary>Вступ</summary>
+        <p>{game.brief}</p>
+      </details>
       <button className="danger" onClick={() => go('finish')}>
         Завершити гру
       </button>
@@ -366,9 +412,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
           ? state.storm > state.duration
             ? 'Викид через ' + clock(state.storm - state.duration)
             : 'Викид · ' + clock(state.storm)
-          : state.unseen.length
-            ? 'Нові досягнення · ' + state.unseen.length
-            : (tracked(state, game)?.title ?? game.title),
+          : (tracked(state, game)?.title ?? game.title),
         library,
         syncCharacter: () => {},
         identity: undefined,
@@ -379,6 +423,9 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         retired: false,
         connected: detector.connected,
         sectorRoute: route,
+        training: !!game.field?.training,
+        service: !!game.field?.service,
+        authority: !!game.field?.authority,
         mapData: (() => {
           const m = tracked(state, game),
             p = m?.points?.[state.steps[m.id]]

@@ -85,3 +85,7 @@ Run tests/commerce.test.mjs with PREVIEW and inspect the open payment sheet and 
 ### Results and local service
 
 Check tests/results.test.mjs, tests/service.test.mjs and tests/online.test.mjs. Verify the 460-point example, hidden entries, one-time timestamps, shared ranks, replay across channels, disputed claims, rejection while dead, restart and queued final uploads. Inspect PREVIEW screenshots for the payment sheet at 320×568 and 844×390, map, results QR and connected journal. Keep physical camera and radio validation separate.
+
+### Edition 2 · Modules
+
+Check the integrated normal and tactical launchers at 390 px plus compact portrait and landscape. Verify the correct dock, no workshop strip, reachable Settings and no simulation action in live games. Test offline score, connected score refresh, actual personal standing, role routes, detector, task selection and a Journal free from tasks, rankings and registration. Verify Back from finish confirmation returns to Journal.

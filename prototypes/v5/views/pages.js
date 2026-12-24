@@ -11,6 +11,13 @@ import { home } from './instruments.js'
 import { atlas } from './atlas.js'
 import { scanner } from './scanner.js'
 
+const cup='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3h12v5a6 6 0 0 1-12 0zM6 5H2c0 5 2 7 6 7m10-7h4c0 5-2 7-6 7M12 14v5m-4 2h8l-2-2h-4z"/></svg>'
+function fieldSettings(p) {
+  return b('pilot:library','Пакети ігор ›','row')+
+    (p.service?b('pilot:connection','Сервер гри ›','row'):'')+
+    (p.training||p.authority?b('pilot:organizer','Майстер гри ›','row'):'')+
+    (p.training?b('pilot:simulation','Симуляція','row'):'')
+}
 function launcher(ctx) {
   const { role, tactical, pilot, p } = ctx
   const entries = [
@@ -22,13 +29,17 @@ function launcher(ctx) {
     ['Завдання фракції', 'quest'],
     ['Хронологія', 'time']
   ]
+  if (pilot?.sector) {
+    if(!tactical) entries.splice(4,2,entries[5],entries[4])
+    entries.push(['Рейтинг','ranking'])
+  }
   if (tactical) entries.splice(1, 0, ['Мапа', 1])
   const tools =
     (role === 1 ? b('go:Керування фракцією', symTeam(ctx) + 'Керування фракцією ›', 'row') : '') +
     (merchant(ctx) ? b('go:Торгівля', sym('trade') + 'Торгівля ›', 'row') : '') +
     (role === 3 ? b('go:Майстер гри', sym('settings') + 'Майстер гри ›', 'row') : '')
   return (
-    (pilot && !pilot.simulating ? b('pilot:library', 'Пакети ігор', 'row') : '') +
+    (pilot && !pilot.sector && !pilot.simulating ? b('pilot:library', 'Пакети ігор', 'row') : '') +
     b(
       'go:Профіль',
       picture(ctx, 0) +
@@ -40,15 +51,15 @@ function launcher(ctx) {
         '</strong></span>›',
       'profileLaunch'
     ) +
-    (pilot?.sector ? b('pilot:detector', 'Датчик · '+(p.sensor?'підключено':'підключити')+' ›', 'row') : '') +
-    (pilot?.sector ? (p.fieldTrader?b('pilot:merchant', 'Торгівля ›','row'):'')+(p.fieldLeader?b('pilot:leader','Керування фракцією ›','row'):'')+b('pilot:organizer','Майстер гри ›','row') : tools) +
-    '<div class="apps">' +
+    (pilot?.sector ? (p.fieldTrader?b('pilot:merchant', 'Торгівля ›','row'):'')+(p.fieldLeader?b('pilot:leader','Керування фракцією ›','row'):'') : tools) +
+    (pilot?.sector?'<div class="apps fieldApps">':'<div class="apps">') +
     list(
       entries.filter(([, i]) => role !== 2 || i !== 'quest'),
-      ([t, i]) => b('go:' + t, '<span>' + sym(i) + '</span>' + t)
+      ([t, i]) => b(i==='ranking'?'pilot:ranking':'go:' + t, '<span>' + (i==='ranking'?cup:sym(i)) + '</span>' + (pilot?.sector&&!tactical&&i==='quest'?'Завдання':t))
     ) +
     '</div>' +
     b('notices', bell + 'Сповіщення　' + (pendingNotices(ctx).length || '') + ' ›', 'row') +
+    (pilot?.sector?b('pilot:detector','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 11v10M5 4a10 10 0 0 0 0 14M19 4a10 10 0 0 1 0 14M8 7a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8"/><circle cx="12" cy="11" r="2"/></svg>'+'Датчик <small class="sensorLabel">'+(p.sensor?'● Підключено':'Підключити')+'</small> ›','row'):'')+
     b('go:Налаштування', sym('settings') + 'Налаштування　›', 'row')
   )
 }
@@ -103,6 +114,7 @@ export function pageHTML(ctx, simulationControls) {
     case 'Налаштування':
       return (
         tacticalSwitch(ctx) +
+        (ctx.pilot?.sector?fieldSettings(p):'') +
         '<button class="row skinSwitch" data-do="sound" aria-pressed="' +
         !!p.sound +
         '">Звуки клавіш<span aria-hidden="true"></span></button>'

@@ -25,7 +25,9 @@ export function Journal({
     s.notes.includes('MARS:' + game.id + ':NOTE:' + n.id)
   )
   const missions = (game.field?.missions ?? []).filter(
-    (m) => s.steps[m.id] !== undefined && (tasks ? m.id === tracked(s, game)?.id : !m.team || m.team === team)
+    (m) =>
+      s.steps[m.id] !== undefined &&
+      (tasks ? m.id === tracked(s, game)?.id || !m.team || m.team === team : false)
   )
   return (
     <>
@@ -35,52 +37,53 @@ export function Journal({
           <button onClick={() => show('')}>Закрити QR</button>
         </>
       )}
-      {!missions.length && <p>Немає завдань</p>}
-      {missions.map((m) => {
-        const step = s.steps[m.id]
-        return (
-          <details key={m.id} open={tasks}>
-            <summary>
-              {m.title} · {step}/{m.steps.length}
-            </summary>
-            {step === m.steps.length ? (
-              <p>
-                Виконано · {m.reward} ₴ · {m.prop}
-              </p>
-            ) : (
-              <>
+      {tasks && !missions.length && <p>Немає завдань</p>}
+      {tasks &&
+        missions.map((m) => {
+          const step = s.steps[m.id]
+          return (
+            <details key={m.id} open={tracked(s, game)?.id === m.id}>
+              <summary>
+                {m.title} · {step}/{m.steps.length}
+              </summary>
+              {step === m.steps.length ? (
                 <p>
-                  {m.steps[step]} · {m.shop} · {m.reward} ₴
+                  Виконано · {m.reward} ₴ · {m.prop}
                 </p>
-                <button
-                  onClick={() =>
-                    update((d) => {
-                      d.tracked = m.id
-                    })
-                  }
-                >
-                  {tracked(s, game)?.id === m.id ? 'Відстежується' : 'Відстежувати'}
-                </button>
-                {step === m.steps.length - 1 && (
+              ) : (
+                <>
+                  <p>
+                    {m.steps[step]} · {m.shop} · {m.reward} ₴
+                  </p>
                   <button
-                    onClick={() => {
-                      let value = ''
-                      update(
-                        async (d) => {
-                          value = await issue(d, game, { kind: 'HAND', item: m.id }, await device(d))
-                        },
-                        () => show(value)
-                      )
-                    }}
+                    onClick={() =>
+                      update((d) => {
+                        d.tracked = m.id
+                      })
+                    }
                   >
-                    Здати завдання
+                    {tracked(s, game)?.id === m.id ? 'Відстежується' : 'Відстежувати'}
                   </button>
-                )}
-              </>
-            )}
-          </details>
-        )
-      })}
+                  {step === m.steps.length - 1 && (
+                    <button
+                      onClick={() => {
+                        let value = ''
+                        update(
+                          async (d) => {
+                            value = await issue(d, game, { kind: 'HAND', item: m.id }, await device(d))
+                          },
+                          () => show(value)
+                        )
+                      }}
+                    >
+                      Здати завдання
+                    </button>
+                  )}
+                </>
+              )}
+            </details>
+          )
+        })}
       {!tasks && entries.length > 0 && (
         <>
           <select aria-label="Тип запису" value={filter} onChange={(e) => set(e.target.value)}>
