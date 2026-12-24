@@ -23,7 +23,7 @@ export function picture(ctx, i, t = ctx.p.team) {
     '<i class="art" data-shot="' +
     i +
     '" style="background-image:url(./' +
-    (['duty','msop','will'].includes(t)?'ghost':t) +
+    ({duty:'bandit',will:'free',msop:'ghost'}[t] || t) +
     '.jpg);background-position:' +
     (i % 2 ? '99%' : '1%') +
     ' ' +

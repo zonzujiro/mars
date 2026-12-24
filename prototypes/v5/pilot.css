@@ -67,7 +67,18 @@ body.tactical.liveSector #phone article:has(.fieldApps) .profileLaunch{padding-b
 body[data-skin=duty] #phone{--unit:#df8177;--accent:#df8177}
 body[data-skin=will] #phone{--unit:#a1c98a;--accent:#a1c98a}
 body[data-skin=msop] #phone{--unit:#93bddb;--accent:#93bddb}
-[data-look=stalker]:is([data-skin=duty],[data-skin=will],[data-skin=msop]) #phone{--uniform:url(./factionkit1.webp);--outpost:url(./posts1.webp)}
+/* Reuse the v5 field kit silhouettes and keep the personal portrait independent. */
+[data-look=stalker][data-skin=duty] #phone{--uniform:url(./factionkit3.webp);--outpost:url(./posts3.webp)}
+[data-look=stalker][data-skin=will] #phone{--uniform:url(./factionkit0.webp);--outpost:url(./posts0.webp)}
+[data-look=stalker][data-skin=msop] #phone{--uniform:url(./factionkit1.webp);--outpost:url(./posts2.webp)}
+.liveSector[data-skin=duty]{--stripe:#a9362c;--kit-tone:saturate(.72) contrast(1.2)}
+.liveSector[data-skin=will]{--stripe:#7b9e4b;--kit-tone:sepia(.5) hue-rotate(43deg)}
+.liveSector[data-skin=msop]{--stripe:#6084a0;--kit-tone:sepia(.45) hue-rotate(165deg)}
+.liveSector:is([data-skin=duty],[data-skin=will],[data-skin=msop]) #case{
+ background-blend-mode:soft-light;background-color:var(--stripe);
+ box-shadow:inset 0 -2px var(--stripe)
+}
+.liveSector #phone .uniform{filter:var(--kit-tone)}
 .land .zoneFix{position:absolute;pointer-events:none;border:2px dashed var(--accent);width:48px;height:48px;border-radius:50%;transform:translate(-50%,-50%);background:#e2aa4122}
 #pilotPanel .fieldRecording .playback button{width:48px;flex:0 0 48px;padding:0}
 #pilotPanel .fieldRecording .playback small{flex:0 0 auto;white-space:nowrap}

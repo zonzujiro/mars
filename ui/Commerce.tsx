@@ -481,6 +481,14 @@ export function Commerce({
 }
 export function PlayerID({ state: s, update }: { state: FieldState; update: Update }) {
   const [until, arm] = useState(0)
+  useLayoutEffect(() => {
+    arm(0)
+  }, [s.faction, s.leader])
+  useLayoutEffect(() => {
+    if (!until) return
+    const timer = setTimeout(() => arm(0), Math.max(0, until - Date.now()))
+    return () => clearTimeout(timer)
+  }, [until])
   return (
     <>
       {s.publicKey ? (
@@ -501,7 +509,7 @@ export function PlayerID({ state: s, update }: { state: FieldState; update: Upda
           onClick={() => {
             if (Date.now() < until)
               update((d) => {
-                if (!d.leader && !d.dead) d.faction = 3
+                if (!d.leader && !d.dead && d.faction === s.faction) d.faction = 3
               })
             else arm(Date.now() + 3000)
           }}
