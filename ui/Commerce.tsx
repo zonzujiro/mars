@@ -12,7 +12,7 @@ import { Scanner } from '../scanner'
 import type { Game } from '../packages/files'
 import type { FieldState } from '../domain/field'
 import type { Update } from '../domain/fieldState'
-import { verify, type Operation } from '../domain/operations'
+import { verify, seal, type Operation } from '../domain/operations'
 import { issue, type Signer } from '../domain/exchange'
 
 import { device } from '../infrastructure/eventSync'
@@ -22,9 +22,11 @@ export function Commerce({
   update,
   page,
   recipient,
+  enterLab,
   bill
 }: {
   bill?: { code: string; item: string; amount: number }
+  enterLab: () => void
   recipient: string
   page: string
   state: FieldState
@@ -462,7 +464,11 @@ export function Commerce({
                         if (!file) return
                         const pair = JSON.parse(await file.text())
                         if (!pair.publicKey || pair.publicKey !== game.field?.authority) throw Error()
+                        const challenge = crypto.randomUUID()
+                        const proof = await seal({kind:'CHECK',event:game.id,op:challenge,from:s.id,issuer:pair.publicKey},pair.secret)
+                        if ((await verify(proof,game.id))?.op !== challenge) throw Error()
                         admin(pair)
+                        tell('')
                       } catch {
                         tell('Неправильний ключ')
                       }
@@ -475,6 +481,11 @@ export function Commerce({
                     {game.field?.training ? 'Тренувальний доступ' : 'Ключ завантажено'} · Скануйте ID
                     отримувача
                   </p>
+                  {organizer && !game.field?.training && <>
+                    <button onClick={enterLab}>Відкрити симулятор</button>
+                    <small>Окремий тестовий гравець. Вихід або перезапуск поверне до збереженої гри й завершить доступ майстра.</small>
+                    <button onClick={() => {admin(undefined); to(''); setKey(''); read('')}}>Вийти з режиму майстра</button>
+                  </>}
                   {organizer && game.field?.service && !game.field.training && (
                     <Schedule
                       state={s}

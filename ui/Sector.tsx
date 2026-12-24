@@ -47,7 +47,18 @@ type Props = {
   offline: string
   complete: (r: Run) => Promise<void>
 }
-export function Sector({ game, identity, library, offline, complete }: Props) {
+import { Lab } from './Lab'
+
+export function Sector(props: Props) {
+  const [snapshot, setSnapshot] = useState<Run>()
+  // Unmount the live detector, transport and every live write path together.
+  // The normal persisted run remains authoritative, including after a crash.
+  if (snapshot?.field) return <Lab key={props.game.id} game={props.game} source={snapshot.field}
+    offline={props.offline} exit={() => setSnapshot(undefined)} />
+  return <LiveSector {...props} enterLab={setSnapshot} />
+}
+
+function LiveSector({ game, identity, library, offline, complete, enterLab }: Props & {enterLab:(run:Run)=>void}) {
   const rehearsal = !!game.field?.training && !game.field.service
   const [storage] = useState(() => openProgress(game.id))
   const [run, set] = useState<Run>(() =>
@@ -407,6 +418,19 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     </>
   ) : ['wallet', 'leader', 'organizer', 'merchant'].includes(page) ? (
     <Commerce
+      enterLab={() => update(() => {}, () => {
+        // This callback runs only after the serial commit has succeeded.
+        const saved = openProgress(game.id)
+        if (saved.unavailable || !saved.initial.field || saved.initial.session !== current.current.session ||
+            saved.initial.field.revision !== current.current.field?.revision) {
+          warn('Не вдалося перевірити збереження. Симуляцію не розпочато.')
+          return
+        }
+        if (!saved.initial.field.dead && !closing.current) {
+          closing.current = true
+          enterLab(saved.initial)
+        }
+      })}
       bill={bill}
       recipient={recipient}
       key={page}
