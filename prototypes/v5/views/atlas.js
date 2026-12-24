@@ -35,7 +35,7 @@ export function atlas(ctx, embedded = false) {
           b(
             'point:' + i,
             mapSymbol(ctx, n, Math.min(4,t)) + '<span>' + esc(n) + '</span>',
-            [ctx.marked === i ? 'marked' : '', ctx.tactical && x < 20 ? 'westLabel' : ''].join(' ').trim()
+            [ctx.marked === i ? 'marked' : '', ctx.tactical && x < 20 ? 'westLabel' : '',ctx.p.mapData?.markers[i]?.mission ? (x>50?'taskWest':'taskEast'):''].join(' ').trim()
           ) +
           '</div>'
     ) +

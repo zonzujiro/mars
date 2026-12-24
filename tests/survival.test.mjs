@@ -133,7 +133,8 @@ test('07 veteran lead, crossing, shelter latch and new cycle', () => {
   advance(s, 3, 1)
   s.zone = 'rad3'
   advance(s, 3, 60)
-  assert.ok(Math.abs(s.rad - 10 - 100 / 60) < 0.001)
+  assert.ok(Math.abs(s.rad - 60 - 100 / 60) < 0.001)
+  medicine(s, 'ANTI')
   s.zone = 'clear'
   advance(s, 3, s.storm)
   assert.equal(s.survived, 1)

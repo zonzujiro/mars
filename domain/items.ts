@@ -1,3 +1,4 @@
+import { displayCall } from './operations.ts'
 import { equip, suits, type Suit, bonus } from './equipment.ts'
 export { bonus }
 import type { Info } from '../contracts/package.ts'
@@ -68,8 +69,13 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
   return true
 }
 export function playerId(raw: string) {
-  const match = /^MARS:ID:1:([a-zA-Z0-9-]{1,96})(?::([\w-]{43}))?$/.exec(raw.trim())
-  return match && { id: match[1], key: match[2] || '' }
+  const match = /^MARS:ID:1:([a-zA-Z0-9-]{1,96})(?::([\w-]{43})(?::([^:]{1,240}))?)?$/.exec(raw.trim())
+  if (!match) return null
+  try {
+    return { id: match[1], key: match[2] || '', call: displayCall(decodeURIComponent(match[3] || '')) }
+  } catch {
+    return null
+  }
 }
 export function scan(s: FieldState, raw: string, g: Info) {
   const value = raw.trim()
@@ -107,9 +113,22 @@ export function scan(s: FieldState, raw: string, g: Info) {
   if (s.used.includes(code)) return 'Цей код уже використано.'
   if (k === 'SUIT') {
     const kind = id.split('-')[0] as Suit
+    const previous = s.suit && suits[s.suit.kind].name
     if (!equip(s, kind)) return invalid
     s.used = [...s.used, code]
-    return 'Вдягнуто · ' + suits[kind].name
+    const suit = suits[kind]
+    return (
+      'Вдягнуто · ' +
+      suit.name +
+      (previous ? ' · Замість ' + previous : '') +
+      ' · Аномалії −' +
+      suit.a +
+      '% · Радіація −' +
+      suit.r +
+      '% · Викид −' +
+      suit.e +
+      '%'
+    )
   }
   if (!Object.hasOwn(medicines, k)) return invalid
   if (!medicine(s, k as Medicine)) return s.dead ? invalid : 'Анабіотик діє лише під час оголошеного викиду.'

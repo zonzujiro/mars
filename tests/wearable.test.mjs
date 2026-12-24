@@ -19,7 +19,7 @@ test('08 synthetic firmware frames, calibrated edges, continuity and stale timer
       [-89, 'rad1'],
       [-77, 'rad2'],
       [-65, 'rad3'],
-      [-57, 'core']
+      [-57, 'rad3']
     ],
     S: [
       [-82, 'shelter'],
@@ -36,7 +36,7 @@ test('08 synthetic firmware frames, calibrated edges, continuity and stale timer
   apply('-', 7001)
   assert.equal(apply('A|1|8|-58', 7002), 'mid')
   cfg.offset = -35
-  assert.equal(apply('R|1|3|-75', 8000), 'core')
+  assert.equal(apply('R|1|3|-75', 8000), 'rad3')
 })
 test('08 relative config includes active and next-day events, 3h and eight-event limits', () => {
   const s = timing(),

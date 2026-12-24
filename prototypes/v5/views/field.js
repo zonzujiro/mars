@@ -3,11 +3,14 @@ export { base, eligible, protectedZone, deathStage }
 import { b, clock, esc, grid, list, symTeam, tag, teamName, title } from './controls.js'
 import { factions, icon } from '../visuals.js'
 
+function doseWarning(p) {
+  if (p.fieldZone) return p.fieldHarm ? 'Доза ' + p.rad + '% · −' + p.fieldHarm + '% здоров’я / хв' : ''
+  return p.rad >= 50 ? 'Критична доза ' + p.rad + '%' : ''
+}
 export function radiationRate(ctx) {
   if (ctx.p.fieldZone) {
-    const rates = {rad1:5/3,rad2:5,rad3:10,core:25}
     const r=ctx.p.resistance
-    const rate=(rates[ctx.p.fieldZone]||0)*(1-r.radiation/100)+(ctx.p.active&&!protectedZone(ctx)?100*(1-r.emission/100):0)
+    const rate=ctx.p.fieldDose*(1-r.radiation/100)+(ctx.p.active&&!protectedZone(ctx)?ctx.p.emissionRate*(1-r.emission/100):0)
     return rate?'+'+Number(rate.toFixed(2))+'% / хв':'Без приросту'
   }
   return ctx.p.offline
@@ -86,7 +89,7 @@ export function signal(ctx) {
         (protectedZone(ctx) ? ' · захищено' : ctx.p.sensorRules ? ' · в укриття' : ' · на базу')
     )
   if (hazard(ctx)) rows.push(hazard(ctx))
-  if (ctx.p.rad >= 50) rows.push('Критична доза ' + ctx.p.rad + '%')
+  if (doseWarning(ctx.p)) rows.push(doseWarning(ctx.p))
   return rows.join(' · ')
 }
 export function alertsView(ctx) {
@@ -107,7 +110,7 @@ export function alertsView(ctx) {
     const extra = [
       ctx.p.active && ctx.p.emissionDose ? 'Від викиду +' + ctx.p.emissionDose + '%' : '',
       hazard(ctx),
-      ctx.p.rad >= 50 ? 'Критична доза ' + ctx.p.rad + '%' : ''
+      doseWarning(ctx.p)
     ]
       .filter(Boolean)
       .join(' · ')
@@ -133,7 +136,7 @@ export function alertsView(ctx) {
       icon('M12 3L2 21H22L12 3ZM12 9V14M12 17V18') +
         '<span>Радіація</span><span>' +
         radiationRate(ctx) +
-        '</span><strong>Вийдіть із зони радіації</strong>',
+        '</span><strong>Вийдіть із зони радіації</strong>' + (ctx.p.fieldHarm ? tag(doseWarning(ctx.p)) : ''),
       'warn live fieldRadiation'
     )
   }

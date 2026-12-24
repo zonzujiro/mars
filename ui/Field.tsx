@@ -1,3 +1,5 @@
+import {timedLine} from './eventTime'
+import { balance, doseHarm, doseRate } from '../domain/balance.ts'
 import { announced } from '../domain/items'
 import { protection, suits } from '../domain/equipment'
 import { simulationKey } from '../infrastructure/progress'
@@ -115,6 +117,9 @@ export function Field({
                 rad: Math.round(run.field.rad),
                 zone: run.field.zone === 'clear' ? '' : pilot.zone,
                 fieldZone: run.field.zone,
+                fieldDose: doseRate(run.field.zone),
+                emissionRate: balance.emission.dosePerMinute,
+                fieldHarm: +doseHarm(run.field).toFixed(2),
                 mapData: pilot.mapData,
                 training: pilot.training,
                 service: pilot.service,
@@ -124,8 +129,8 @@ export function Field({
                 sensor: !!pilot.connected,
                 sensorRules: true,
                 newAwards: run.field.unseen.length,
-                recent: run.field.history.slice(0, 5),
-                impacts: run.field.activity.filter(e => ['hp','dose','medicine','death','gear'].includes(e.source)).slice(0, 2).map(e => e.line),
+                recent: run.field.history.slice(0, 5).map(timedLine),
+                impacts: run.field.activity.filter(e => ['hp','dose','medicine','death','gear'].includes(e.source)).slice(0, 2).map(e => timedLine(e.line)),
                 suit: Math.round(protection(run.field).anomaly),
                 gearName: run.field.suit ? suits[run.field.suit.kind].name : 'Без костюма',
                 resistance: protection(run.field),

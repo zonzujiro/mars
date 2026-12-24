@@ -69,20 +69,23 @@ export function Training({
         Зона
         <select
           aria-label="Зона"
-          value={state.zone}
+          value={state.zone === 'core' ? 'rad3' : state.zone}
           onChange={(e) => {
-            const z = zones[e.target.selectedIndex]
+            const z = zones.find((zone) => zone === e.target.value)
+            if (!z) return
             update((s) => {
               s.zone = z
               log(s, 'Зона · ' + zoneLabels[z])
             })
           }}
         >
-          {zones.map((z) => (
-            <option key={z} value={z}>
-              {zoneLabels[z]}
-            </option>
-          ))}
+          {zones
+            .filter((z) => z !== 'core')
+            .map((z) => (
+              <option key={z} value={z}>
+                {zoneLabels[z]}
+              </option>
+            ))}
         </select>
       </label>
       {!state.dead && (
@@ -191,6 +194,7 @@ export function Training({
   )
 }
 export function Recovery({
+  call,
   state: s,
   update,
   team,
@@ -202,6 +206,7 @@ export function Recovery({
   team: number
   read: (code: string) => void
   notice: string
+  call: string
 }) {
   const [scan, show] = useState(false)
   const time = remaining(s)
@@ -264,7 +269,7 @@ export function Recovery({
       )}
       <details>
         <summary>Мій ID · {s.id}</summary>
-        <PlayerID state={s} update={update} />
+        <PlayerID call={call} state={s} update={update} />
       </details>
     </section>
   )

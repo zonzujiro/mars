@@ -1,3 +1,4 @@
+import { balance, doseHarm, doseRate } from './balance.ts'
 import { unlock, observe } from './results.ts'
 import { counters } from './fieldState.ts'
 import { accounts } from './operations.ts'
@@ -164,7 +165,7 @@ export const zoneLabels: Record<Zone, string> = {
   contact: 'Аномалія · впритул',
   rad1: 'Радіація · слабка',
   rad2: 'Радіація · середня',
-  rad3: 'Радіація · потужна',
+  rad3: 'Радіація · центр',
   core: 'Радіація · центр',
   shelter: 'Укриття',
   base3: 'Маяк',
@@ -241,39 +242,34 @@ function step(s: FieldState, team: number) {
     die(s, 'Загибель в аномалії')
     return
   }
-  const damage = s.zone === 'weak' ? 10 : s.zone === 'mid' ? 50 : 0
+  const damage = s.zone === 'weak' || s.zone === 'mid' ? balance.anomaly[s.zone] : 0
   const p = protection(s)
   s.hp -= (damage / 60) * (1 - p.anomaly / 100)
   if (damage) wear(s, ((damage / 60) * p.a) / 100, 'Аномалія')
-  const dose =
-    s.zone === 'rad1'
-      ? 5 / 180
-      : s.zone === 'rad2'
-        ? 5 / 60
-        : s.zone === 'rad3'
-          ? 10 / 60
-          : s.zone === 'core'
-            ? 25 / 60
-            : 0
+  const dose = doseRate(s.zone) / 60
   s.rad += dose * (1 - p.radiation / 100)
   if (dose) wear(s, (dose * p.r) / 200, 'Радіація')
   const exposed = s.storm > 0 && s.storm <= s.duration && !s.safe && !s.immune
   if (exposed) {
-    s.rad += (100 / 60) * (1 - p.emission / 100)
+    s.rad += (balance.emission.dosePerMinute / 60) * (1 - p.emission / 100)
     wear(s, ((50 / 60) * p.e) / 200, 'Викид')
   }
   s.vodkaUntil = Math.min(s.vodkaUntil, s.time + 3600)
   if (s.vodkaUntil > s.time) {
-    const d = Math.min(s.rad, (5 / 60) * (1 + 0.05 * bonus(s, 'tan') + 0.1 * bonus(s, 'cure')))
+    const d = Math.min(
+      s.rad,
+      (balance.radiation.drinkRemoval / 60) * (1 + 0.05 * bonus(s, 'tan') + 0.1 * bonus(s, 'cure'))
+    )
     s.removed += d
     s.rad -= d
   }
-  if (s.rad >= 50 + 5 * bonus(s, 'glow'))
-    s.hp -= 0.1 * (1 - 0.03 * bonus(s, 'wolf') - 0.02 * bonus(s, 'unkill'))
+  s.hp -= doseHarm(s) / 60
   if (home)
     s.hp = Math.min(
       100,
-      s.hp + (5 / 180) * (1 + 0.05 * bonus(s, 'first', 'loyal', 'rich50') + 0.05 * bonus(s, 'loyal'))
+      s.hp +
+        (balance.homeHealing / 60) *
+          (1 + 0.05 * bonus(s, 'first', 'loyal', 'rich50') + 0.05 * bonus(s, 'loyal'))
     )
   if (s.rad >= 100) {
     s.rad = 100
@@ -293,7 +289,16 @@ export function advance(s: FieldState, team: number, seconds: number) {
   }
   const diff = (n: number) => String(Math.round(n * 100) / 100)
   if (Math.floor(hp) !== Math.floor(s.hp))
-    log(s, 'Здоров’я · ' + diff(s.hp) + '% · ' + (s.rad >= 50 ? 'Висока доза' : zoneLabels[s.zone]), 'hp')
+    log(
+      s,
+      'Здоров’я · ' +
+        diff(s.hp) +
+        '% · ' +
+        (s.hp < hp && doseHarm(s) > 0 && s.zone !== 'contact'
+          ? (s.zone === 'weak' || s.zone === 'mid' ? zoneLabels[s.zone] + ' · ' : '') + 'Висока доза'
+          : zoneLabels[s.zone]),
+      'hp'
+    )
   if (Math.floor(rad) !== Math.floor(s.rad))
     log(
       s,

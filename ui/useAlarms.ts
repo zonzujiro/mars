@@ -1,3 +1,4 @@
+import { balance, band } from '../domain/balance.ts'
 import { useEffect, useRef } from 'react'
 import type { FieldState } from '../domain/field'
 import { announced } from '../domain/items'
@@ -44,20 +45,12 @@ export function useAlarms(state: FieldState | undefined) {
         }
         return
       }
-      const count =
-        s.zone === 'core'
-          ? 60
-          : s.zone === 'rad3'
-            ? 12
-            : s.zone === 'rad2'
-              ? 6
-              : s.zone === 'rad1'
-                ? 3
-                : s.storm && s.storm <= s.duration && !s.zone.startsWith('base') && s.zone !== 'shelter'
-                  ? 18
-                  : 0
+      const radiation = band(s.zone)
+      const count = radiation ? balance.radiation.ticksPerSecond[radiation]
+        : s.storm && s.storm <= s.duration && !s.zone.startsWith('base') && s.zone !== 'shelter'
+          ? balance.emission.ticksPerSecond : 0
       for (let i = 0; i < count; i++) beep(3200, 0.005, Math.random(), 'square')
-      if (s.zone === 'core') beep(140, 0.95, 0, 'sawtooth')
+      if (radiation === 'rad3') beep(140, 0.95, 0, 'sawtooth')
       if ((s.zone === 'mid' || s.zone === 'weak') && tick++ % (s.zone === 'mid' ? 1 : 2) === 0)
         beep(1400, 0.08)
       if (announced(s) && s.storm > s.duration && tick % 2 === 0)

@@ -41,18 +41,18 @@ test('two writers cannot consume the same item or overwrite an unknown format', 
 })
 
 import { advance, die, rescue, remaining, eligible, elapsed } from '../domain/field.ts'
-test('KPK 1.30 observed trace and one-use rescue', () => {
+test('KPK 1.41 observed trace and one-use rescue', () => {
   const s = fresh()
   s.zone = 'rad3'
   advance(s, 3, 60)
-  assert.equal(Math.round(s.rad), 10)
+  assert.equal(Math.round(s.rad), 60)
   s.zone = 'contact'
   advance(s, 3, 1)
   assert.equal(s.hp, 0)
   assert.equal(remaining(s), 90)
   assert.ok(rescue(s, 'MARS:OTHER:MED75:X', 'T1', ['X']))
   assert.equal(rescue(s, 'MARS:T1:MED75:X', 'T1', ['X']), '')
-  assert.deepEqual([s.hp, Math.round(s.rad), s.deaths, s.rescues], [30, 10, 1, 1])
+  assert.deepEqual([s.hp, Math.round(s.rad), s.deaths, s.rescues], [30, 60, 1, 1])
   advance(s, 3, 1)
   assert.match(rescue(s, 'MARS:T1:MED75:X', 'T1', ['X']), /використано/)
 })
@@ -84,7 +84,7 @@ test('dose and emission exclude rescue while hp exhaustion and ordinary hits all
   const s = fresh()
   s.rad = 50
   advance(s, 3, 60)
-  assert.equal(Math.round(s.hp), 94)
+  assert.equal(Math.round(s.hp), 92)
   s.hp = 0.05
   advance(s, 3, 1)
   assert.equal(remaining(s), 90)
@@ -103,10 +103,10 @@ test('base healing and hazards, no entry hit, gap above 5s skips damage', () => 
   for (const [zone, hp, rad] of [
     ['weak', 90, 0],
     ['mid', 50, 0],
-    ['rad1', 100, 5 / 3],
-    ['rad2', 100, 5],
-    ['rad3', 100, 10],
-    ['core', 100, 25]
+    ['rad1', 100, 8],
+    ['rad2', 100, 20],
+    ['rad3', 96.8, 60],
+    ['core', 96.8, 60]
   ]) {
     const s = fresh()
     s.zone = zone

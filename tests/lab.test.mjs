@@ -1,3 +1,6 @@
+import decodeQR from 'jsqr'
+import { PNG } from 'pngjs'
+import { verify } from '../domain/operations.ts'
 import { readFileSync } from 'node:fs'
 import { keys } from '../domain/operations.ts'
 import { SimulationSignal } from '../domain/simulationSignal.ts'
@@ -59,6 +62,22 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
     await upload({ ...root, secret: (await keys()).secret })
     await f.getByText('Неправильний ключ').waitFor()
     await upload(root)
+    await f.locator('summary').filter({ hasText: 'Друковані картки' }).click()
+    await f.getByLabel('Номер картки').fill('TEST-01')
+    await hit('Створити підписану картку')
+    await f.locator('.printedCard img').waitFor()
+    const download = p.waitForEvent('download')
+    await hit('Зберегти QR · PNG')
+    const downloaded = await download
+    assert.equal(downloaded.suggestedFilename(), 'MARS-MED50-TEST-01.png')
+    const png = PNG.sync.read(readFileSync(await downloaded.path()))
+    const payload = decodeQR(new Uint8ClampedArray(png.data), png.width, png.height).data
+    const signed = await verify(payload, 'T1')
+    assert.deepEqual(
+      [signed.issuer, signed.kind, signed.item, signed.op],
+      [root.publicKey, 'CARD', 'MED50', 'TEST-01']
+    )
+    if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'print.png' })
     await hit('Відкрити симулятор')
     await click('Пауза')
   }
@@ -103,8 +122,8 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
     .waitFor()
   await expand('Перевірки гри')
   for (let i = 0; i < 2; i++) {
-    await click('Запустити всі 25')
-    await p.getByText('Повторити · 25', { exact: true }).waitFor({ state: 'attached' })
+    await click('Запустити всі 27')
+    await p.getByText('Повторити · 27', { exact: true }).waitFor({ state: 'attached' })
     assert.deepEqual(
       await p
         .locator('section p')
@@ -112,7 +131,7 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
         .allTextContents(),
       []
     )
-    await p.getByText(/25\/25/).waitFor()
+    await p.getByText(/27\/27/).waitFor()
   }
   await click('Скинути')
   await click('Скасувати')
@@ -176,20 +195,19 @@ test('Calibrated frames, stale disconnect and reconnect', () => {
     'mid',
     'rad1',
     'rad2',
-    'rad3',
-    'core'
+    'rad3'
   ]) {
     r.preset(s, z, 0)
     assert.equal(s.zone, z)
   }
   r.connected = false
   r.tick(s, 6000)
-  assert.equal(s.zone, 'core')
+  assert.equal(s.zone, 'rad3')
   r.tick(s, 6001)
   assert.equal(s.zone, 'clear')
   r.connected = true
   r.tick(s, 7000)
-  assert.equal(s.zone, 'core')
+  assert.equal(s.zone, 'rad3')
 })
 
 import { fixture, freshLab } from '../domain/lab.ts'

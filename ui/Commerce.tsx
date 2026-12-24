@@ -1,4 +1,5 @@
 import { Schedule } from './Schedule'
+import { PrintCards } from './PrintCards'
 import { playerId } from '../domain/items'
 import { progress } from '../domain/results'
 import { factions } from '../domain/roles'
@@ -12,7 +13,7 @@ import { Scanner } from '../scanner'
 import type { Game } from '../packages/files'
 import type { FieldState } from '../domain/field'
 import type { Update } from '../domain/fieldState'
-import { verify, seal, type Operation } from '../domain/operations'
+import { party, displayCall, validPlayer, verify, seal, type Operation } from '../domain/operations'
 import { issue, type Signer } from '../domain/exchange'
 
 import { device } from '../infrastructure/eventSync'
@@ -22,11 +23,15 @@ export function Commerce({
   update,
   page,
   recipient,
+  recipientCall,
+  call,
   enterLab,
   bill
 }: {
   bill?: { code: string; item: string; amount: number }
-  enterLab: (authorized:()=>boolean) => void
+  enterLab: (authorized: () => boolean) => void
+  call: string
+  recipientCall: string
   recipient: string
   page: string
   state: FieldState
@@ -40,17 +45,24 @@ export function Commerce({
     [award, setAward] = useState('first')
   const [shop, select] = useState('T1'),
     [request, prepare] = useState<ReturnType<typeof repairRequest>>()
-  const [target, to] = useState(page === 'wallet' ? recipient : ''),
+  const [label, setLabel] = useState(recipientCall)
+  function to(id: string, name = '') {
+    setTarget(id)
+    setLabel(displayCall(name))
+  }
+  const [target, setTarget] = useState(page === 'wallet' ? recipient : ''),
     [amount, set] = useState(bill ? String(bill.amount) : ''),
     [confirm, check] = useState(page === 'wallet' && !!recipient)
   const [notice, tell] = useState(''),
     [code, show] = useState(''),
     [reading, read] = useState('')
   const authorized = useRef(false)
-  useLayoutEffect(()=>{
-    authorized.current = page==='organizer' && !!organizer && organizer.publicKey===game.field?.authority
-    return ()=>{authorized.current=false}
-  },[organizer,page,game.field?.authority])
+  useLayoutEffect(() => {
+    authorized.current = page === 'organizer' && !!organizer && organizer.publicKey === game.field?.authority
+    return () => {
+      authorized.current = false
+    }
+  }, [organizer, page, game.field?.authority])
   const shopRef = useRef(shop)
   shopRef.current = shop
   const [cart, setCart] = useState<Cart>([])
@@ -82,7 +94,7 @@ export function Commerce({
       if (id.id === s.id) return tell('Це ваш ID')
       read('')
       set('')
-      to(id.id)
+      to(id.id, id.call)
       paid.current = false
       check(true)
       return
@@ -102,7 +114,7 @@ export function Commerce({
       return tell('Перевірте магазин або зчитайте ID, оплату, запит ремонту чи завдання')
     read('')
     reward({ kind: 'QRWD', item: m.id, shop, to: b.from })
-    tell(b.from + ' · ' + m.title + ' · ' + m.reward + ' ₴ · ' + (m.prop || ''))
+    tell(party(b.from, b.call) + ' · ' + m.title + ' · ' + m.reward + ' ₴ · ' + (m.prop || ''))
   }
   function scanPayment(raw: string) {
     let result = ''
@@ -152,6 +164,10 @@ export function Commerce({
           >
             Сканувати ID
           </button>
+          {label && page !== 'wallet' && <small>{label}</small>}
+          {page === 'leader' && target && (!validPlayer(target) || target === s.id) && (
+            <p role="alert">Потрібен коректний ID іншого гравця</p>
+          )}
           {reading === 'id' && (
             <Scanner
               read={async (v) => {
@@ -168,13 +184,13 @@ export function Commerce({
                     amount: b.amount!
                   })
                   set(String(b.amount))
-                  to(b.from)
+                  to(b.from, b.call)
                   read('')
                   tell('')
                   return
                 }
                 if (player && player.id !== s.id && (page !== 'organizer' || player.key)) {
-                  to(player.id)
+                  to(player.id, player.call)
                   setKey(player.key)
                   tell('')
                   read('')
@@ -202,6 +218,7 @@ export function Commerce({
   }
   const paid = useRef(false)
   function send(o: Operation) {
+    if (['BILL', 'PAY', 'JOIN', 'RPR'].includes(o.kind)) o = { ...o, call }
     if (o.kind === 'PAY') {
       if (invoice) o = { ...o, bill: invoice.code }
       if (paid.current) return
@@ -228,7 +245,8 @@ export function Commerce({
             d,
             game,
             o,
-            ['ROLE', 'REV', 'HEAL', 'ACH'].includes(o.kind) && organizer ? organizer : await device(d)
+            ['ROLE', 'REV', 'HEAL', 'ACH'].includes(o.kind) && organizer ? organizer : await device(d),
+            label
           )
         } catch (e) {
           error = (e as Error).message
@@ -264,7 +282,7 @@ export function Commerce({
           <h2>{s.balance} ₴</h2>
           <details>
             <summary>Мій ID</summary>
-            <PlayerID state={s} update={update} />
+            <PlayerID call={call} state={s} update={update} />
           </details>
           <p>
             Отримано {s.earned} ₴ · Передано {s.given} ₴
@@ -292,7 +310,7 @@ export function Commerce({
               </p>
               {shown.paidBy ? (
                 <p role="status">
-                  Сплачено · {shown.paidBy} · Баланс {s.balance} ₴
+                  Сплачено · {party(shown.paidBy, shown.payerCall)} · Баланс {s.balance} ₴
                 </p>
               ) : (
                 <>
@@ -371,8 +389,8 @@ export function Commerce({
                         <details>
                           <summary>Нещодавні отримувачі</summary>
                           {s.contacts.map((id) => (
-                            <button key={id} onClick={() => to(id)}>
-                              {id}
+                            <button key={id} onClick={() => to(id, s.contactNames?.[id])}>
+                              {party(id, s.contactNames?.[id])}
                             </button>
                           ))}
                         </details>
@@ -386,7 +404,8 @@ export function Commerce({
                     </p>
                   )}
                   <p>
-                    З рахунку одразу буде списано {amount} ₴ · {target || 'Відкритий QR'}
+                    З рахунку одразу буде списано {amount} ₴ ·{' '}
+                    {target ? party(target, label) : 'Відкритий QR'}
                   </p>
                   {!target && (
                     <p>
@@ -452,7 +471,10 @@ export function Commerce({
             </button>
           )}
           {page === 'leader' && s.leader && (
-            <button disabled={!target} onClick={() => send({ kind: 'JOIN', to: target, team: s.faction })}>
+            <button
+              disabled={!validPlayer(target) || target === s.id}
+              onClick={() => send({ kind: 'JOIN', to: target, team: s.faction })}
+            >
               Прийняти до фракції · {teams[s.faction]}
             </button>
           )}
@@ -470,8 +492,17 @@ export function Commerce({
                         const pair = JSON.parse(await file.text())
                         if (!pair.publicKey || pair.publicKey !== game.field?.authority) throw Error()
                         const challenge = crypto.randomUUID()
-                        const proof = await seal({kind:'CHECK',event:game.id,op:challenge,from:s.id,issuer:pair.publicKey},pair.secret)
-                        if ((await verify(proof,game.id))?.op !== challenge) throw Error()
+                        const proof = await seal(
+                          {
+                            kind: 'CHECK',
+                            event: game.id,
+                            op: challenge,
+                            from: s.id,
+                            issuer: pair.publicKey
+                          },
+                          pair.secret
+                        )
+                        if ((await verify(proof, game.id))?.op !== challenge) throw Error()
                         admin(pair)
                         tell('')
                       } catch {
@@ -486,10 +517,16 @@ export function Commerce({
                     {game.field?.training ? 'Тренувальний доступ' : 'Ключ завантажено'} · Скануйте ID
                     отримувача
                   </p>
-                  {organizer && !game.field?.training && <>
-                    <button onClick={()=>enterLab(()=>authorized.current)}>Відкрити симулятор</button>
-                    <small>Окремий тестовий гравець. Вихід або перезапуск поверне до збереженої гри й завершить доступ майстра.</small>
-                  </>}
+                  {organizer && !game.field?.training && (
+                    <>
+                      <PrintCards game={game} signer={organizer} />
+                      <button onClick={() => enterLab(() => authorized.current)}>Відкрити симулятор</button>
+                      <small>
+                        Окремий тестовий гравець. Вихід або перезапуск поверне до збереженої гри й завершить
+                        доступ майстра.
+                      </small>
+                    </>
+                  )}
                   {organizer && game.field?.service && !game.field.training && (
                     <Schedule
                       state={s}
@@ -634,7 +671,8 @@ export function Commerce({
               {request && (
                 <>
                   <p>
-                    {request.item} · {request.dur}% · {request.to} · Знижка {request.discount}%
+                    {request.item} · {request.dur}% · {party(request.to, request.call)} · Знижка{' '}
+                    {request.discount}%
                   </p>
                   <button onClick={() => send(request)}>Ремонт · {request.amount} ₴</button>
                   <button onClick={() => send({ ...request, amount: 0 })}>
@@ -680,7 +718,7 @@ export function Commerce({
     </>
   )
 }
-export function PlayerID({ state: s, update }: { state: FieldState; update: Update }) {
+export function PlayerID({ state: s, update, call }: { state: FieldState; update: Update; call?: string }) {
   const [until, arm] = useState(0)
   useLayoutEffect(() => {
     arm(0)
@@ -693,7 +731,9 @@ export function PlayerID({ state: s, update }: { state: FieldState; update: Upda
   return (
     <>
       {s.publicKey ? (
-        <Code value={'MARS:ID:1:' + s.id + ':' + s.publicKey} />
+        <Code
+          value={'MARS:ID:1:' + s.id + ':' + s.publicKey + (call ? ':' + encodeURIComponent(call) : '')}
+        />
       ) : (
         <button
           onClick={() =>

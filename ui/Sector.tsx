@@ -1,3 +1,5 @@
+import { timedLine } from './eventTime'
+import { zoneKey } from '../domain/balance.ts'
 import { reconcileRevival, log } from '../domain/fieldState'
 import { useEvent } from './useEvent'
 import { Achievements } from './Achievements'
@@ -6,7 +8,7 @@ import { counters } from '../domain/fieldState'
 import { Journal } from './Journal'
 import { checkpoint, tracked, records } from '../domain/missions'
 import { validTrade } from '../domain/trade'
-import { accounts, prefix, verify } from '../domain/operations'
+import { party, accounts, prefix, verify } from '../domain/operations'
 import { receive, authorized, readBill } from '../domain/exchange'
 import { Commerce, PlayerID } from './Commerce'
 import { useDetector } from './useDetector'
@@ -64,22 +66,41 @@ export function Sector(props: Props) {
     const stored = openProgress(props.game.id)
     if (!snapshot || stored.unavailable || stored.initial.field || stored.initial.call) return leave()
     try {
-      if (await saveProgress(props.game.id, snapshot, () => stored.persist(snapshot), props.game.installation)) leave()
-    } catch { recover(true) }
+      if (
+        await saveProgress(props.game.id, snapshot, () => stored.persist(snapshot), props.game.installation)
+      )
+        leave()
+    } catch {
+      recover(true)
+    }
   }
-  if (recovering) return <Instrument view="recovery">
-    <h1>Збереження недоступне</h1>
-    <p>Тестові зміни відкинуто. Перевірте сховище. Якщо збереження відсутнє, можна повернути стан до симуляції.</p>
-    <button onClick={leave}>Перевірити знову</button>
-    <button onClick={restore}>Відновити відсутнє збереження</button>
-    <button onClick={props.library}>Пакети ігор</button>
-  </Instrument>
+  if (recovering)
+    return (
+      <Instrument view="recovery">
+        <h1>Збереження недоступне</h1>
+        <p>
+          Тестові зміни відкинуто. Перевірте сховище. Якщо збереження відсутнє, можна повернути стан до
+          симуляції.
+        </p>
+        <button onClick={leave}>Перевірити знову</button>
+        <button onClick={restore}>Відновити відсутнє збереження</button>
+        <button onClick={props.library}>Пакети ігор</button>
+      </Instrument>
+    )
   // Unmount the live detector, transport and every live write path together.
-  if (snapshot?.field) return <Lab key={props.game.id} game={props.game} source={freshLab(snapshot.field)} exit={leave} />
+  if (snapshot?.field)
+    return <Lab key={props.game.id} game={props.game} source={freshLab(snapshot.field)} exit={leave} />
   return <LiveSector {...props} enterLab={setSnapshot} />
 }
 
-function LiveSector({ game, identity, library, offline, complete, enterLab }: Props & {enterLab:(run:Run)=>void}) {
+function LiveSector({
+  game,
+  identity,
+  library,
+  offline,
+  complete,
+  enterLab
+}: Props & { enterLab: (run: Run) => void }) {
   const rehearsal = !!game.field?.training && !game.field.service
   const [storage] = useState(() => openProgress(game.id))
   const [run, set] = useState<Run>(() =>
@@ -129,7 +150,8 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
   const [selectedRecord, selectRecord] = useState('')
   const scanVersion = useRef(0)
   const [bill, setBill] = useState<{ code: string; item: string; amount: number }>()
-  const [recipient, address] = useState('')
+  const [recipient, setRecipient] = useState({ id: '', call: '' })
+  const address = (id: string, call = '') => setRecipient({ id, call })
   const [notice, tell] = useState('')
   const closing = useRef(false)
   const inLab = useRef(false)
@@ -198,7 +220,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
     let pending: typeof invite
     const id = playerId(value)
     if (id && current.current.field && !current.current.field.dead && id.id !== current.current.field.id) {
-      address(id.id)
+      address(id.id, id.call)
       tell('')
       go('wallet')
       return
@@ -235,7 +257,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
                   ? ' · Зараз ' +
                     (s.suit?.kind ?? 'без костюма') +
                     ' ' +
-                    (s.suit?.dur ?? 0).toFixed(1) +
+                    Math.floor(s.suit?.dur ?? 0) +
                     '% · Ціна за попередньою оцінкою'
                   : '') +
                 (b.amount ? ' · З рахунку буде списано ' + b.amount + ' ₴' : ' · Сплачено готівкою'),
@@ -254,7 +276,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
           ) {
             pending = {
               value,
-              prompt: 'Вступити до фракції «' + teams[b.team] + '»?',
+              prompt: 'Вступити до фракції «' + teams[b.team] + '»? · ' + party(b.from, b.call),
               button: 'Підтвердити вступ'
             }
             return
@@ -291,7 +313,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
             item: [invoice.shop, invoice.item].filter(Boolean).join(' · '),
             amount: invoice.amount!
           })
-          address(invoice.from)
+          address(invoice.from, invoice.call)
           go('wallet')
           return
         }
@@ -432,7 +454,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
   const content = state.dead ? (
     <>
       {refresh}
-      <Recovery update={update} state={state} team={run.team} read={read} notice={notice} />
+      <Recovery call={run.call} update={update} state={state} team={run.team} read={read} notice={notice} />
       {training}
       <details>
         <summary>Зв’язок з датчиком</summary>
@@ -441,22 +463,33 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
     </>
   ) : ['wallet', 'leader', 'organizer', 'merchant'].includes(page) ? (
     <Commerce
-      enterLab={(authorized) => update(() => {}, () => {
-        // This callback runs only after the serial commit has succeeded.
-        const saved = openProgress(game.id)
-        if (saved.unavailable || !saved.initial.field || saved.initial.session !== current.current.session ||
-            saved.initial.field.revision !== current.current.field?.revision) {
-          warn('Не вдалося перевірити збереження. Симуляцію не розпочато.')
-          return
-        }
-        if (authorized() && !saved.initial.field.dead && !closing.current) {
-          inLab.current = true
-          closing.current = true
-          enterLab(saved.initial)
-        }
-      })}
+      enterLab={(authorized) =>
+        update(
+          () => {},
+          () => {
+            // This callback runs only after the serial commit has succeeded.
+            const saved = openProgress(game.id)
+            if (
+              saved.unavailable ||
+              !saved.initial.field ||
+              saved.initial.session !== current.current.session ||
+              saved.initial.field.revision !== current.current.field?.revision
+            ) {
+              warn('Не вдалося перевірити збереження. Симуляцію не розпочато.')
+              return
+            }
+            if (authorized() && !saved.initial.field.dead && !closing.current) {
+              inLab.current = true
+              closing.current = true
+              enterLab(saved.initial)
+            }
+          }
+        )
+      }
       bill={bill}
-      recipient={recipient}
+      recipient={recipient.id}
+      recipientCall={recipient.call}
+      call={run.call}
       key={page}
       page={page}
       state={state}
@@ -466,7 +499,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
   ) : page === 'detector' ? (
     detector.panel
   ) : page === 'equipment' ? (
-    <Equipment state={state} event={game.id} />
+    <Equipment call={run.call} state={state} event={game.id} update={update} />
   ) : page === 'scan' ? (
     <>
       <h1>Сканер</h1>
@@ -504,6 +537,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
         {teams[run.team]} · {profile.spec}
       </p>
       <p>{profile.origin}</p>
+      {profile.weapon && <p>Зброя · {profile.weapon}</p>}
       {!!profile.names.length && (
         <details>
           <summary>Попередні позивні</summary>
@@ -518,19 +552,23 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
         {state.vodkaUntil > state.time && <p>Виведення радіації · {clock(state.vodkaUntil - state.time)}</p>}
         {state.sciUntil > state.time && <p>Захист від радіації · {clock(state.sciUntil - state.time)}</p>}
         {state.history.slice(0, 5).map((text, index) => (
-          <p key={index}>{text}</p>
+          <p key={index}>{timedLine(text)}</p>
         ))}
       </details>
       <p>{run.bio}</p>
       <button onClick={() => go('edit')}>Редагувати профіль</button>
-      <PlayerID state={state} update={update} />
+      <PlayerID call={run.call} state={state} update={update} />
     </>
   ) : page === 'edit' ? (
     <PlayerForm call={run.call} bio={run.bio ?? ''} profile={profile} editing save={save} />
   ) : page === 'timeline' ? (
     <>
       <h1>Хронологія</h1>
-      {state.history.length ? state.history.map((x, i) => <p key={i}>{x}</p>) : <p>Ще немає записів</p>}
+      {state.history.length ? (
+        state.history.map((x, i) => <p key={i}>{timedLine(x)}</p>)
+      ) : (
+        <p>Ще немає записів</p>
+      )}
     </>
   ) : page === 'simulation' ? (
     <>
@@ -543,7 +581,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
       </p>
       <h2>Події</h2>
       {state.history.map((x, i) => (
-        <p key={i}>{x}</p>
+        <p key={i}>{timedLine(x)}</p>
       ))}
     </>
   ) : page === 'connection' ? (
@@ -613,7 +651,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
     <>
       <h1>Завдання</h1>
       {notice && <p role="status">{notice}</p>}
-      <Journal s={state} game={game} team={run.team} update={update} tasks />
+      <Journal s={state} game={game} team={run.team} update={update} call={run.call} tasks />
     </>
   )
   return (
@@ -624,14 +662,10 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
         go,
         code: game.id,
         view,
-        objective: announced(state)
-          ? state.storm > state.duration
-            ? 'Викид через ' + clock(state.storm - state.duration)
-            : 'Викид · ' + clock(state.storm)
-          : (() => {
-              const m = tracked(state, game)
-              return m ? m.title + ' · ' + m.steps[state.steps[m.id]] : game.title
-            })(),
+        objective: (() => {
+          const m = tracked(state, game)
+          return m ? m.title + ' · ' + m.steps[state.steps[m.id]] : game.title
+        })(),
         library,
         syncCharacter: () => {},
         identity: undefined,
@@ -655,7 +689,11 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
             zone: detector.connected || rehearsal ? state.zone : undefined,
             markers: [
               ...(game.field?.markers ?? []).map((m) =>
-                m.zone?.startsWith('base') ? { ...m, eligible: eligible(run.team, m.zone as Zone) } : m
+                m.zone === 'core'
+                  ? { ...m, zone: zoneKey(m.zone) }
+                  : m.zone?.startsWith('base')
+                    ? { ...m, eligible: eligible(run.team, m.zone as Zone) }
+                    : m
               ),
               ...(m && p
                 ? [{ name: m.steps[state.steps[m.id]], mission: m.title, x: p[0], y: p[1], type: 'Завдання' }]

@@ -67,7 +67,8 @@ export const zones = [
   'base7'
 ] as const
 export type Zone = (typeof zones)[number]
-export type Profile = { avatar: string; photo: string; spec: string; origin: string; names: string[] }
+export const weapons=['Пістолет','Дробовик','Автомат серії АК','Автомат серії АР']
+export type Profile = { weapon?: string; avatar: string; photo: string; spec: string; origin: string; names: string[] }
 export function counters() {
   return {
     activity: [] as { id: string; source: string; line: string; time: number }[],
