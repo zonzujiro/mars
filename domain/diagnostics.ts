@@ -1,3 +1,4 @@
+import { balance } from './balance.ts'
 import { initialField, advance, die, type FieldState, type Zone } from './field.ts'
 import { fixture } from './lab.ts'
 import { Peers, stock } from './labExchange.ts'
@@ -49,7 +50,7 @@ export function checks(qr?: (text: string) => Promise<string>) {
       medicine(s, 'ANTI')
       return [s.rad]
     }),
-    check('Горілка · хвилина і межа', [15, 3600], (s) => {
+    check('Горілка · хвилина і межа', [20 - balance.radiation.drinkRemoval, 3600], (s) => {
       s.rad = 20
       medicine(s, 'VODKA')
       go(s, 60)
@@ -73,12 +74,11 @@ export function checks(qr?: (text: string) => Promise<string>) {
         'clear rad1',
         'rad1 rad2',
         'rad2 rad3',
-        'clear base3',
-        'rad3 core'
+        'clear base3'
       ]
       return [
         boundaries.every((pair, i) => {
-          const threshold = (i === 7 ? s.thresholds[5] + 8 : s.thresholds[i]) + s.offset
+          const threshold = s.thresholds[i] + s.offset
           const read = (v: number) => d.receive((i < 3 ? 'A' : i === 6 ? 'B' : 'R') + '|1|1|' + v, 0, s)
           const [lo, hi] = pair.split(' ')
           return (
@@ -90,7 +90,7 @@ export function checks(qr?: (text: string) => Promise<string>) {
         })
       ]
     }),
-    check('Аномалії', [90, 50, true], (s) => {
+    check('Аномалії', [100 - balance.anomaly.weak, 100 - balance.anomaly.mid, true], (s) => {
       go(s, 60, 'weak')
       const a = round(s.hp)
       s.hp = 100
@@ -99,25 +99,32 @@ export function checks(qr?: (text: string) => Promise<string>) {
       go(s, 1, 'contact')
       return [a, b, !!s.dead]
     }),
-    check('Доза за хвилину', [1.67, 5, 10, 25], (s) =>
-      (['rad1', 'rad2', 'rad3', 'core'] as const).map((z) => {
+    check('Доза за хвилину', Object.values(balance.radiation.dosePerMinute), (s) =>
+      (['rad1', 'rad2', 'rad3'] as const).map((z) => {
         s.rad = 0
         go(s, 60, z)
         return round(s.rad)
       })
     ),
-    check('Доза 50 і 100', [100, 99.9, true], (s) => {
-      s.rad = 49
-      go(s, 1)
-      const a = s.hp
-      s.rad = 50
-      go(s, 1)
-      const b = s.hp
-      s.rad = 100
-      go(s, 1)
-      return [a, b, !!s.dead]
-    }),
-    check('Лікування на базі', [50, 55], (s) => {
+    check(
+      'Шкода від дози',
+      [100, ...balance.radiation.damageBands.map((b) => round(100 - b.loss)), true],
+      (s) => {
+        const results = [
+          balance.radiation.damageBands[0].from - 1,
+          ...balance.radiation.damageBands.map((b) => b.from)
+        ].map((dose) => {
+          s.hp = 100
+          s.rad = dose
+          go(s, 60)
+          return round(s.hp)
+        })
+        s.rad = 100
+        go(s, 1)
+        return [...results, !!s.dead]
+      }
+    ),
+    check('Лікування на базі', [50, round(50 + 3 * balance.homeHealing)], (s) => {
       s.hp = 50
       go(s, 180, 'base4')
       const a = s.hp
@@ -172,7 +179,7 @@ export function checks(qr?: (text: string) => Promise<string>) {
       go(s, 1)
       return [a, b, !!s.dead, s.hp]
     }),
-    check('Костюм', [94, true, 65], (s, g) => {
+    check('Костюм', [Math.round(100 - balance.anomaly.weak * 0.6), true, 65], (s, g) => {
       stock(s, g, 'SUIT:EXO')
       go(s, 60, 'weak')
       const a = s.suit!.dur < 100
@@ -220,7 +227,7 @@ export function checks(qr?: (text: string) => Promise<string>) {
       await p.act(s, g, 'JOIN:4')
       return [a, s.faction]
     }),
-    check('Відзнака', [1, 55.25], (s) => {
+    check('Відзнака', [1, round(50 + 3 * balance.homeHealing * 1.05)], (s) => {
       s.streak = 7200
       unlock(s)
       unlock(s)

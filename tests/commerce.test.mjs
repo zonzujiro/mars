@@ -327,6 +327,16 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await b.shot('free-home')
   await b.hit('Мапа')
   await b.shot('free-map')
+  for(const [width,height] of [[320,568],[844,390],[390,844]]){
+    await b.p.setViewportSize({width,height})
+    const shelter=b.f.locator('.land button').filter({hasText:'Укриття 3'})
+    await shelter.scrollIntoViewIfNeeded()
+    const box=await shelter.boundingBox()
+    await b.p.mouse.click(box.x+box.width/2,box.y+box.height/2)
+    await b.f.locator('dialog[open]').getByText('Укриття 3',{exact:true}).waitFor()
+    await b.shot('shelter-'+width)
+    await b.f.locator('[data-do="close"]:visible').first().click()
+  }
   for (const part of ['QST:Q1', 'QSTEP:Q1:0', 'QSTEP:Q1:1']) {
     await b.scan('MARS:T1:' + part)
     await b.f.locator('[data-view=quest]').waitFor()

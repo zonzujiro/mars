@@ -69,16 +69,17 @@ export function Training({
         Зона
         <select
           aria-label="Зона"
-          value={state.zone}
+          value={state.zone==='core'?'rad3':state.zone}
           onChange={(e) => {
-            const z = zones[e.target.selectedIndex]
+            const z = zones.find(zone=>zone===e.target.value)
+            if (!z) return
             update((s) => {
               s.zone = z
               log(s, 'Зона · ' + zoneLabels[z])
             })
           }}
         >
-          {zones.map((z) => (
+          {zones.filter(z=>z!=='core').map((z) => (
             <option key={z} value={z}>
               {zoneLabels[z]}
             </option>

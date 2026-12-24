@@ -11,7 +11,8 @@ const blob = require('crypto')
 // Phase E plan, index.html at dfa9e584a978151524573ca643fe6a9bd22e230e.
 const phaseB = blob === '9470f9d191ce213ac55934fd8d09f94da941ad0e' || blob === '9f9b8211edfbd48ae978cbb32b41fc88419ae016'
 // Phase F, 3ecfdb89e43529691c471ab9141ce8d5c95a5acb and deployed 1.39
-const phaseF = ['726191b924c06adc6fdd81801960a91c0f8a7ae4','0c001aef1d014d40a8a6c64de565cf1825af2037'].includes(blob)
+const phaseG = blob === '47c9f4c832c20eb10364e71cf10a2fa2e4dbcdb9'
+const phaseF = phaseG || ['726191b924c06adc6fdd81801960a91c0f8a7ae4','0c001aef1d014d40a8a6c64de565cf1825af2037'].includes(blob)
 assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c')
 ;(async () => {
   const browser = await chromium.launch()
@@ -81,7 +82,20 @@ assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c
         }))
       }
       assert.deepEqual(rollover, [[1,0],[0,0],[0,0]])
-      if (blob === '0c001aef1d014d40a8a6c64de565cf1825af2037') {
+      if (phaseG) {
+        const trace = await page.evaluate(() => {
+          const {state,step}=window.ref
+          const s=state(), initial=JSON.stringify(s)
+          function run(place,rad,t=60){
+            Object.assign(s,JSON.parse(initial),{hp:100,place,rad,emiStart:0})
+            for(let i=0;i<t;i++)step()
+            return [Math.round(s.rad),+s.hp.toFixed(2),!!s.dead]
+          }
+          return [['radWeak','radMid','radStrong'].map(z=>run(z,0)),[19,20,35,45,55,65,75,85,95].map(n=>run('clear',n)[1]),run('radStrong',0,100)[2]]
+        })
+        assert.deepEqual(trace,[[[8,100,false],[20,100,false],[60,96.8,false]],[100,98,97,95,92,88,82,73,60],true])
+      }
+      if (phaseG || blob === '0c001aef1d014d40a8a6c64de565cf1825af2037') {
         const checkout = await page.evaluate(() => {
           const {state, mk, useCode, checkout} = window.ref
           const {MY_ID, payMake, payRead} = checkout()

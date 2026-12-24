@@ -1,3 +1,4 @@
+import { zoneKey } from '../domain/balance'
 import { post } from '../domain/exchange'
 import { LabCapabilities } from './LabCapabilities'
 import { LabChecks } from './LabChecks'
@@ -70,7 +71,7 @@ export function Lab({ game, source, exit }: Props) {
       {label}
     </button>
   )
-  const markers = game.field?.markers?.filter((m) => m.zone === s.zone)
+  const markers = game.field?.markers?.filter((m) => m.zone && zoneKey(m.zone) === zoneKey(s.zone))
   const [peers, replacePeers] = useState(() => new Peers())
   const op = (label: string, action: string) => button(label, (d) => peers.act(d, g, action))
   return (
@@ -162,7 +163,7 @@ export function Lab({ game, source, exit }: Props) {
             Орієнтовно · {markers[0].name} ({markers[0].x}%, {markers[0].y}%)
           </p>
         )}
-        <div className="labGrid">{zones.map((z) => button(zoneLabels[z], (d) => signal.preset(d, z)))}</div>
+        <div className="labGrid">{zones.filter(z=>z!=='core').map((z) => button(zoneLabels[z], (d) => signal.preset(d, z)))}</div>
       </details>
       <details>
         <summary>Час і викид</summary>

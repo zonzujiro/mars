@@ -49,7 +49,7 @@ export class Detector {
     if (type === 'A')
       this.zone = near ? (this.near ? 'contact' : 'mid') : r >= am ? 'mid' : r >= aw ? 'weak' : 'clear'
     if (type === 'R')
-      this.zone = r >= rs + 8 ? 'core' : r >= rs ? 'rad3' : r >= rm ? 'rad2' : r >= rw ? 'rad1' : 'clear'
+      this.zone = r >= rs ? 'rad3' : r >= rm ? 'rad2' : r >= rw ? 'rad1' : 'clear'
     if (type === 'B')
       this.zone =
         r >= b && Number(level) >= 1 && Number(level) <= 5

@@ -1,3 +1,5 @@
+import {timedLine} from './eventTime'
+import { zoneKey } from '../domain/balance.ts'
 import { reconcileRevival, log } from '../domain/fieldState'
 import { useEvent } from './useEvent'
 import { Achievements } from './Achievements'
@@ -235,7 +237,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
                   ? ' · Зараз ' +
                     (s.suit?.kind ?? 'без костюма') +
                     ' ' +
-                    (s.suit?.dur ?? 0).toFixed(1) +
+                    Math.floor(s.suit?.dur ?? 0) +
                     '% · Ціна за попередньою оцінкою'
                   : '') +
                 (b.amount ? ' · З рахунку буде списано ' + b.amount + ' ₴' : ' · Сплачено готівкою'),
@@ -466,7 +468,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
   ) : page === 'detector' ? (
     detector.panel
   ) : page === 'equipment' ? (
-    <Equipment state={state} event={game.id} />
+    <Equipment state={state} event={game.id} update={update} />
   ) : page === 'scan' ? (
     <>
       <h1>Сканер</h1>
@@ -504,6 +506,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
         {teams[run.team]} · {profile.spec}
       </p>
       <p>{profile.origin}</p>
+      {profile.weapon&&<p>Зброя · {profile.weapon}</p>}
       {!!profile.names.length && (
         <details>
           <summary>Попередні позивні</summary>
@@ -518,7 +521,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
         {state.vodkaUntil > state.time && <p>Виведення радіації · {clock(state.vodkaUntil - state.time)}</p>}
         {state.sciUntil > state.time && <p>Захист від радіації · {clock(state.sciUntil - state.time)}</p>}
         {state.history.slice(0, 5).map((text, index) => (
-          <p key={index}>{text}</p>
+          <p key={index}>{timedLine(text)}</p>
         ))}
       </details>
       <p>{run.bio}</p>
@@ -530,7 +533,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
   ) : page === 'timeline' ? (
     <>
       <h1>Хронологія</h1>
-      {state.history.length ? state.history.map((x, i) => <p key={i}>{x}</p>) : <p>Ще немає записів</p>}
+      {state.history.length ? state.history.map((x, i) => <p key={i}>{timedLine(x)}</p>) : <p>Ще немає записів</p>}
     </>
   ) : page === 'simulation' ? (
     <>
@@ -543,7 +546,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
       </p>
       <h2>Події</h2>
       {state.history.map((x, i) => (
-        <p key={i}>{x}</p>
+        <p key={i}>{timedLine(x)}</p>
       ))}
     </>
   ) : page === 'connection' ? (
@@ -624,11 +627,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
         go,
         code: game.id,
         view,
-        objective: announced(state)
-          ? state.storm > state.duration
-            ? 'Викид через ' + clock(state.storm - state.duration)
-            : 'Викид · ' + clock(state.storm)
-          : (() => {
+        objective: (() => {
               const m = tracked(state, game)
               return m ? m.title + ' · ' + m.steps[state.steps[m.id]] : game.title
             })(),
@@ -654,7 +653,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
             simulated: rehearsal && !detector.connected,
             zone: detector.connected || rehearsal ? state.zone : undefined,
             markers: [
-              ...(game.field?.markers ?? []).map((m) =>
+              ...(game.field?.markers ?? []).map((m) => m.zone==='core'? {...m,zone:zoneKey(m.zone)} :
                 m.zone?.startsWith('base') ? { ...m, eligible: eligible(run.team, m.zone as Zone) } : m
               ),
               ...(m && p

@@ -1,7 +1,10 @@
+import {timedLine} from './eventTime'
 import { traderSuits, suits, repair, protection } from '../domain/equipment'
 import type { FieldState } from '../domain/field'
+import {Weapon} from './Weapon'
+import type {Update} from '../domain/fieldState'
 import { Code } from '../transfer'
-export function Equipment({ state: s, event }: { state: FieldState; event: string }) {
+export function Equipment({ state: s, event, update }: { state: FieldState; event: string; update:Update }) {
   const p = protection(s),
     quote = repair(s)
   return (
@@ -10,12 +13,15 @@ export function Equipment({ state: s, event }: { state: FieldState; event: strin
       <h2>{s.suit ? suits[s.suit.kind].name : 'Без костюма'}</h2>
       {s.suit && (
         <p>
-          Міцність · {s.suit.dur.toFixed(1)}% {s.suit.dur === 0 && '· Наступне пошкодження знищить костюм'}
+          Міцність · {Math.floor(s.suit.dur)}% {s.suit.dur === 0 && '· Наступне пошкодження знищить костюм'}
         </p>
       )}
+      {s.suit && s.suit.dur<50 && <p role="status">{s.suit.dur===0?'Костюм не захищає':'Міцність нижче 50% · захист костюма знижено'}</p>}
+      <small>Загальний захист із бонусами</small>
       <p>Аномалії · {Math.round(p.anomaly)}%</p>
       <p>Радіація · {Math.round(p.radiation)}%</p>
       <p>Викид · {Math.round(p.emission)}%</p>
+      <Weapon value={s.profile.weapon} change={weapon=>update(d=>{d.profile={...d.profile,weapon}})}/>
       {quote && (
         <details>
           <summary>Ремонт · {quote.cost} ₴</summary>
@@ -45,7 +51,7 @@ export function Equipment({ state: s, event }: { state: FieldState; event: strin
       <details>
         <summary>Історія спорядження</summary>
         {s.gearHistory.map((line, i) => (
-          <p key={i}>{line}</p>
+          <p key={i}>{timedLine(line)}</p>
         ))}
       </details>
     </>

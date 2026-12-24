@@ -21,6 +21,7 @@ const specialties = [
   'Провідник',
   'Барига'
 ]
+import {Weapon} from "./Weapon"
 export function PlayerForm({
   call,
   bio,
@@ -139,6 +140,7 @@ export function PlayerForm({
           ))}
         </select>
       </label>
+      {editing && <Weapon value={p.weapon} change={weapon=>set({...p,weapon})}/>}
       {editing && (
         <label>
           Звідки прийшли

@@ -13,8 +13,8 @@ export class SimulationSignal {
       contact: an + 5,
       rad1: (rw + rm) / 2,
       rad2: (rm + rs) / 2,
-      rad3: rs + 3,
-      core: rs + 12
+      rad3: rs + 5,
+      core: rs + 5
     }
     const kind = zone.startsWith('base')
       ? 'B|' + (+zone.slice(4) - 2)

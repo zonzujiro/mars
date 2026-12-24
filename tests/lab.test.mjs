@@ -176,20 +176,19 @@ test('Calibrated frames, stale disconnect and reconnect', () => {
     'mid',
     'rad1',
     'rad2',
-    'rad3',
-    'core'
+    'rad3'
   ]) {
     r.preset(s, z, 0)
     assert.equal(s.zone, z)
   }
   r.connected = false
   r.tick(s, 6000)
-  assert.equal(s.zone, 'core')
+  assert.equal(s.zone, 'rad3')
   r.tick(s, 6001)
   assert.equal(s.zone, 'clear')
   r.connected = true
   r.tick(s, 7000)
-  assert.equal(s.zone, 'core')
+  assert.equal(s.zone, 'rad3')
 })
 
 import { fixture, freshLab } from '../domain/lab.ts'

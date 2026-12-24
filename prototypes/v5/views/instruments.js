@@ -123,7 +123,7 @@ export function readout(ctx, k, size) {
       const readings = [
         ['Здоров’я', hp, 'heart'],
         ['Доза', rad, 'dose'],
-        ['Захист', ctx.p.suit, 'suit']
+        [ctx.p.fieldZone?'Аномалії':'Захист', ctx.p.suit, 'suit']
       ]
       front =
         '<span class="gauges">' +

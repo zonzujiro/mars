@@ -1,3 +1,4 @@
+import { harmThreshold } from './balance.ts'
 import { log, type FieldState } from './fieldState.ts'
 import { awards } from './roles.ts'
 
@@ -21,7 +22,7 @@ export const effects: Record<string, string> = {
   dance: 'Шкода аномалій −5%',
   walker: 'Шкода аномалій −5%',
   darwin: 'Відродження −45 с',
-  glow: 'Поріг шкоди 55%',
+  glow: 'Поріг шкоди '+harmThreshold(true)+'%',
   liq: 'Доза −5%',
   tan: 'Виведення дози +5%',
   made: 'Доза викиду −5%',
