@@ -1,4 +1,4 @@
-import { practiceId } from '../packages/practice'
+import { practiceId, seedPractice } from '../packages/practice'
 import type { FieldState } from '../domain/field'
 import { timedLine } from './eventTime'
 import { zoneKey } from '../domain/balance.ts'
@@ -105,8 +105,8 @@ function LiveSector({
 }: Props & { enterLab: (run: Run) => void }) {
   const rehearsal = !!game.field?.training && !game.field.service
   const [storage] = useState(() => openProgress(game.id))
-  const [run, set] = useState<Run>(() =>
-    storage.initial.field
+  const [run, set] = useState<Run>(() => {
+    const saved = storage.initial.field
       ? {
           ...storage.initial,
           field: Object.assign(
@@ -139,7 +139,9 @@ function LiveSector({
           )
         }
       : storage.initial
-  )
+    if (saved.field) seedPractice(game, saved.field)
+    return saved
+  })
   const current = useRef(run)
   const queue = useRef(Promise.resolve())
   const [error, warn] = useState('')
@@ -185,6 +187,7 @@ function LiveSector({
       field.revision++
       unlock(field, prev.bio)
       reconcileRevival(field)
+      seedPractice(game, field)
       return {
         ...prev,
         team: field.faction || prev.team,
@@ -377,6 +380,7 @@ function LiveSector({
             if (rehearsal && !f.schedule) f.speed = 10
             else elapsed(f, team, f.at)
             f.faction = team
+            seedPractice(game, f)
             unlock(f, bio)
             return f
           })()

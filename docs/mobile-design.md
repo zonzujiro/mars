@@ -244,3 +244,5 @@ The organizer schedule status follows the running emission first, including its 
 ## Offline entry without a package
 
 On the sector entry screen, keep organizer QR, player transfer and file import together. Follow them with Тренування без пакета. It opens the existing v5 player form and PDA using synthetic content. Practice has a separate local save. Reopen it from the same button after a restart. Модулі → Налаштування → Пакети ігор returns to entry. Recovery also provides an exit. Practice uses simulated signals, leaves the real detector alone and creates no event archive or results.
+
+The bundled practice package uses the v5 terrain, three synthetic routes and existing Journal records. The tracked objective opens from the home card. Enter the checkpoint codes listed in Контрольні точки through the scanner. Final handover uses the regular trader flow. Existing practice saves keep accepted steps.
