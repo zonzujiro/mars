@@ -62,9 +62,21 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
     await hit('Відкрити симулятор')
     await click('Пауза')
   }
+  await f.getByRole('button', { name: 'Модулі', exact: true }).waitFor()
+  await p.evaluate(() => {
+    const run = JSON.parse(localStorage['mars.pilot.t1'])
+    Object.assign(run.field, {
+      balance: 875,
+      steps: { Q3: 1 },
+      pendingPayments: [{ amount: -125, time: 1, label: 'Test', code: 'fixture-pay' }],
+      outbox: ['fixture-pay']
+    })
+    localStorage['mars.pilot.t1'] = JSON.stringify(run)
+  })
+  await p.reload()
   await open()
   const live = await state()
-  assert.equal(live.balance, 0)
+  assert.equal(live.balance, 875)
   await p
     .getByText(/3000 ₴/)
     .first()
@@ -126,7 +138,7 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
     .waitFor()
   await click('Загибель')
   await p.setViewportSize({ width: 740, height: 360 })
-  if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'dead.png' })
+  if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'lab-dead.png' })
   await click('Вийти й повернутися до гри')
   await p.setViewportSize({ width: 390, height: 844 })
   await open()
@@ -137,7 +149,9 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
   await p.reload()
   await f.getByRole('button', { name: 'Модулі', exact: true }).waitFor()
   assert.equal((await state()).id, live.id)
-  assert.equal((await state()).balance, 0)
+  const restored = await state()
+  assert.equal(restored.balance, 875)
+  for (const key of ['outbox', 'steps', 'pendingPayments']) assert.deepEqual(restored[key], live[key])
   assert.equal((await state()).deaths, 0)
 })
 test('Checks distinguish mismatch and missing renderer', async () => {

@@ -42,7 +42,7 @@ test('production web pilot opens v5 offline and retains authentic progress after
   await btn('Ввести').click()
   await btn('Поділитися за QR').click()
   await field.locator('#pilotPanel canvas, #pilotPanel img').first().waitFor()
-  await snap('share')
+  await snap('offline-share')
   await page.reload()
   await field.getByText('Зчитайте мітку на посту.').waitFor()
   await btn('Модулі').click()

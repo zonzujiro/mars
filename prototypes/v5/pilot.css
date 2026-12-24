@@ -32,6 +32,7 @@ body.integrated main #phone{height:100%;max-width:520px;margin:auto;padding:0}
 body.sectorDead #phone :is(nav,#pilotStrip){display:none!important}
 #pilotPanel .practice summary{padding:14px 0}
 #pilotPanel .jumps{display:flex;gap:4px}
+#pilotPanel .transferAmounts button{padding-inline:3px;white-space:nowrap}
 #pilotPanel :is(select,textarea){width:100%;min-height:46px;font:inherit}
 #pilotPanel .portraits{display:flex;gap:4px}
 #pilotPanel .portraits img{width:100%}

@@ -1,3 +1,5 @@
+import decodeQR from 'jsqr'
+import { PNG } from 'pngjs'
 import { readFileSync } from 'node:fs'
 import { keys } from '../domain/operations.ts'
 import { issue, receive } from '../domain/exchange.ts'
@@ -114,6 +116,21 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
     await a.p.setViewportSize({ width, height })
     const button = a.f.getByRole('button', { name: 'Скасувати', exact: true })
     await button.scrollIntoViewIfNeeded()
+    const amounts = a.f.locator('#pilotPanel .transferAmounts button')
+    assert.equal(await amounts.count(), 4)
+    assert.ok(
+      await amounts.evaluateAll((buttons) =>
+        buttons.every((button) => {
+          const text = document.createRange()
+          text.selectNodeContents(button)
+          return (
+            text.getBoundingClientRect().height <= parseFloat(getComputedStyle(button).lineHeight) + 1 &&
+            button.scrollWidth <= button.clientWidth
+          )
+        })
+      ),
+      'Each amount must fit on a single line at ' + width
+    )
     await a.shot('payment-' + width)
     assert.ok((await button.boundingBox()).height >= 44)
   }
@@ -123,23 +140,44 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.hit('Списати й показати QR')
   await a.f.locator('#pilotPanel img:visible').first().waitFor()
   const pay = (await a.state()).lastCode
+  await a.hit('Модулі')
+  await a.f.locator('[data-do="go:Налаштування"]').click()
+  await a.hit('Симуляція')
+  await a.f
+    .locator('.practice summary')
+    .filter({ hasText: /^Тренування/ })
+    .click()
+  await a.hit('Оголосити викид')
+  await a.hit('+1:00')
+  assert.ok((await a.state()).storm > 0)
   await a.p.reload()
   await a.wallet()
   await a.f.locator('#pilotPanel summary').filter({ hasText: 'Історія' }).click()
   await a.f.getByRole('button', { name: /Переказ · QR/ }).click()
+  await a.p.context().setOffline(true)
   await a.shot('receipt')
   await a.hit('Показати QR переказу')
   await a.f.locator('#pilotPanel img:visible').first().waitFor()
   await a.f.getByText('Списано · 300 ₴').waitFor()
   assert.equal((await a.state()).balance, 200)
-  await b.scan(pay)
+  const image = await a.f.locator('#pilotPanel img.transferCode:visible').getAttribute('src')
+  const png = PNG.sync.read(Buffer.from(image.split(',')[1], 'base64'))
+  const reopened = decodeQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data
+  assert.equal(reopened, pay)
+  await a.p.context().setOffline(false)
+  await b.p.context().setOffline(true)
+  await b.scan(reopened)
   await b.f.locator('#pilotPanel').getByText('Зараховано 300 ₴').waitFor()
+  await b.p.context().setOffline(false)
   await b.p.reload()
-  await b.scan(pay)
+  await b.f.locator('article:visible').waitFor()
+  await b.p.context().setOffline(true)
+  await b.scan(reopened)
   await b.f
     .locator('#pilotPanel')
     .getByText(/вже використаний/)
     .waitFor()
+  await b.p.context().setOffline(false)
   assert.equal((await b.state()).balance, 300)
   await a.hit('Модулі')
   await a.f.locator('[data-do="pilot:merchant"]').click()
@@ -285,6 +323,46 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await b.hit('Підтвердити вихід')
   await b.f.locator('body[data-skin=free]').waitFor()
   assert.equal((await b.state()).faction, 3)
+  await b.f.locator('nav [data-do="go:Стан"]').click()
+  await b.shot('free-home')
+  await b.hit('Мапа')
+  await b.shot('free-map')
+  for (const part of ['QST:Q1', 'QSTEP:Q1:0', 'QSTEP:Q1:1']) {
+    await b.scan('MARS:T1:' + part)
+    await b.f.locator('[data-view=quest]').waitFor()
+  }
+  const reward = (shop) => issue(merchant, game, { kind: 'QRWD', item: 'Q1', shop, to: prior.id }, signer)
+  const merchant = initialField('seller', {}, 0)
+  merchant.publicKey = signer.publicKey
+  await receive(
+    merchant,
+    game,
+    await issue(
+      initialField('org', {}, 0),
+      game,
+      { kind: 'ROLE', item: 'trader', to: merchant.id, key: signer.publicKey },
+      await keys()
+    )
+  )
+  const before = (await b.state()).balance
+  await b.scan(await reward('T1'))
+  await b.f
+    .getByText(/Перевірте завдання й торговця/)
+    .first()
+    .waitFor()
+  assert.equal((await b.state()).balance, before)
+  const payout = await reward('T2')
+  await b.enter(payout)
+  await b.f
+    .getByText(/1500 ₴/)
+    .first()
+    .waitFor()
+  await b.scan(payout)
+  await b.f
+    .getByText(/вже використаний/)
+    .first()
+    .waitFor()
+  assert.equal((await b.state()).balance, before + 1500)
   for (const [i, team] of ['Привид', 'Х.І.М.І.К.', 'Вільні', 'Бандити', 'Долг', 'Воля', 'МСОП'].entries()) {
     const c = await player('Гравець', i + 1)
     for (const mode of ['normal', 'tactical']) {
