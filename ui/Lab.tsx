@@ -1,3 +1,5 @@
+import { post } from '../domain/exchange'
+import { LabCapabilities } from './LabCapabilities'
 import { LabChecks } from './LabChecks'
 import { Peers, stock } from '../domain/labExchange'
 import { teams } from '../domain/field'
@@ -17,8 +19,8 @@ import type { Game } from '../packages/files'
 import type { FieldState } from '../domain/field'
 import { Instrument } from './Instrument'
 
-type Props = { game: Game; source: FieldState; offline: string; exit: () => void }
-export function Lab({ game, source, offline, exit }: Props) {
+type Props = { game: Game; source: FieldState; exit: () => void }
+export function Lab({ game, source, exit }: Props) {
   const authority = useRef(game.field?.authority)
   useEffect(() => {
     if (!authority.current || authority.current !== game.field?.authority) exit()
@@ -64,7 +66,7 @@ export function Lab({ game, source, offline, exit }: Props) {
     return () => clearInterval(id)
   }, [signal, paused, confirm, checking])
   const button = (label: string, action: Action, disabled = false) => (
-    <button key={label} disabled={disabled} onClick={() => run(action, label)}>
+    <button key={label} disabled={disabled || checking || confirm} onClick={() => run(action, label)}>
       {label}
     </button>
   )
@@ -85,7 +87,7 @@ export function Lab({ game, source, offline, exit }: Props) {
     >
       <div className="labStatus">
         <b>
-          {s.dead || Math.round(s.hp) + '% ЗД'} · ☢ {+s.rad.toFixed(1)}% · {s.balance} ₴
+          {s.dead || Math.round(s.hp) + '% ЗД'} · Доза {+s.rad.toFixed(1)}% · {s.balance} ₴
         </b>
         <small>
           {s.time} с · {checking || paused ? 'Пауза' : s.speed + '×'} · {zoneLabels[s.zone]}{' '}
@@ -101,8 +103,12 @@ export function Lab({ game, source, offline, exit }: Props) {
       </div>
       <h1>Симулятор</h1>
       <div className="labGrid">
-        <button onClick={() => pause(!paused)}>{paused ? 'Продовжити' : 'Пауза'}</button>
-        <button onClick={() => ask(true)}>Скинути</button>
+        <button disabled={confirm || checking} onClick={() => pause(!paused)}>
+          {paused ? 'Продовжити' : 'Пауза'}
+        </button>
+        <button disabled={checking} onClick={() => ask(true)}>
+          Скинути
+        </button>
       </div>
       {confirm && (
         <section>
@@ -132,6 +138,7 @@ export function Lab({ game, source, offline, exit }: Props) {
             <label>
               Сигнал · {signal.frame} {signal.connected ? '' : '· Від’єднано'}
               <input
+                disabled={checking || confirm}
                 type="range"
                 min="-150"
                 max="0"
@@ -166,9 +173,12 @@ export function Lab({ game, source, offline, exit }: Props) {
             })
           )}
           {[1, 30, 60, 90, 600, 900, 3600].map((n) =>
-            button('+' + (n % 60 ? n + ' с' : n / 60 + ' хв'), (d) => advance(d, d.faction, n))
+            button('+' + (n % 60 ? n + ' с' : n / 60 + ' хв'), (d) => {
+              signal.tick(d)
+              advance(d, d.faction, n)
+            })
           )}
-          {button('Оголосити', (d) => trigger(d, 600, 300), !!s.storm)}
+          {button('Оголосити', (d) => trigger(d, 600, d.perks.includes('vet') ? 330 : 300), !!s.storm)}
           {button(
             'Почати зараз',
             (d) => {
@@ -203,9 +213,13 @@ export function Lab({ game, source, offline, exit }: Props) {
             )
           )}
           {[0, 50, 95].map((n) =>
-            button('Доза ' + n, (d) => {
-              d.rad = n
-            })
+            button(
+              'Доза ' + n,
+              (d) => {
+                d.rad = n
+              },
+              !!s.dead
+            )
           )}
           {[100, 49, 0].map((n) =>
             button(
@@ -213,15 +227,23 @@ export function Lab({ game, source, offline, exit }: Props) {
               (d) => {
                 if (d.suit) d.suit.dur = n
               },
-              !s.suit
+              !!s.dead || !s.suit
             )
           )}
-          {button('0 ₴', (d) => {
-            d.balance = 0
-          })}
-          {button('+5000 ₴', (d) => {
-            d.balance += 5000
-          })}
+          {button(
+            '0 ₴',
+            (d) => {
+              d.balance = 0
+            },
+            !!s.dead
+          )}
+          {button(
+            '+5000 ₴',
+            (d) => {
+              post(d, 5000, 'Тест')
+            },
+            !!s.dead
+          )}
           {button(
             'Загибель',
             (d) => {
@@ -287,10 +309,12 @@ export function Lab({ game, source, offline, exit }: Props) {
           {op('Ремонт · готівка', 'REPR:cash')}
           {op('Ремонт · рахунок', 'REPR')}
           {op('Рахунок · 600 ₴', 'BILL')}
+          {peers.invoice && op('Сплатити 600 ₴', 'settle')}
+          {s.trader && op('Отримати за рахунком · 600 ₴', 'myBill')}
           {op('Переказ +300 ₴', 'PAY')}
           {op('Чужий переказ', 'PAY:other')}
           {op('Без прав торговця', 'wrongRole')}
-          {op('Повторити вхідний код', 'repeat')}
+          {peers.last && op('Повторити підписаний код · ' + peers.lastKind, 'repeat')}
         </div>
       </details>
       <details>
@@ -313,8 +337,16 @@ export function Lab({ game, source, offline, exit }: Props) {
         </div>
         <h2>Організатор</h2>
         <div className="labGrid">
-          {op('Лідер', 'ROLE:lead:' + s.faction)}
-          {op('Торговець', 'ROLE:trader')}
+          {s.leader
+            ? button('Зняти лідера', (d) => {
+                d.leader = ''
+              })
+            : op('Лідер', 'ROLE:lead:' + s.faction)}
+          {s.trader
+            ? button('Зняти торговця', (d) => {
+                d.trader = ''
+              })
+            : op('Торговець', 'ROLE:trader')}
           {op('Зняти ролі', 'ROLE:plain')}
           {op('Вилікувати', 'HEAL')}
           {op('Відродити', 'REV')}
@@ -322,7 +354,8 @@ export function Lab({ game, source, offline, exit }: Props) {
           {button('Тестовий рейтинг', (d) => rehearse(d, g, 'ranking'))}
         </div>
       </details>
-      <LabChecks freeze={freeze} />
+      <LabChecks key={g.id} freeze={freeze} />
+      <LabCapabilities game={game} />
     </Instrument>
   )
 }

@@ -1,9 +1,9 @@
+import QRCode from 'qrcode'
+import decode from 'jsqr'
 import { useEffect, useRef, useState } from 'react'
 import { checks, inspect } from '../domain/diagnostics'
 
 async function pixels(text: string) {
-  const { default: QRCode } = await import('qrcode')
-  const { default: decode } = await import('jsqr')
   const canvas = document.createElement('canvas')
   await QRCode.toCanvas(canvas, text)
   const { width, height } = canvas
@@ -11,7 +11,9 @@ async function pixels(text: string) {
   return decode(data.data, width, height)?.data ?? '—'
 }
 export function LabChecks({ freeze }: { freeze: (on: boolean) => void }) {
-  const tests = checks(document.createElement('canvas').getContext('2d') ? pixels : undefined)
+  const [tests] = useState(() =>
+    checks(document.createElement('canvas').getContext('2d') ? pixels : undefined)
+  )
   const [results, show] = useState<Record<number, Awaited<ReturnType<typeof inspect>>>>({})
   const [running, mark] = useState(false),
     token = useRef(0)

@@ -111,3 +111,9 @@ Use synthetic phones, local packages and the browser harness. Keep the website, 
 - F13 · Inspect the award queue after playback. Compare the actual health gain with history. Check that no award replaces an active warning or handoff.
 - F14–F15 · Inspect cart, buyer sheet, paid state, narrow and rotated payment sheets and reopened receipt. Replay the same signed receipt. Test a second payer separately. Check the previous merchant confirmation is invalid after switching shops, losing the role or scanning another customer.
 - Keep production offline smoke, camera simulations, browser screenshots and physical trials separate. Physical GPS, camera and Bluetooth behavior require field verification.
+
+### Phase F · Organizer rehearsal
+
+Run `PREVIEW=.local/f3- node --test tests/lab.test.mjs` after building. Inspect lab, reset and dead captures. Include a key with a mismatched secret, storage failure, a delayed sign-out, a saved quest and payment, cancellation and reset, a missing save and a reload. Compare the saved run before and during rehearsal and check normal elapsed time after return. Ensure death still permits exit. Check standalone practice, field Journal and tactical navigation separately.
+
+Check all 25 planned cases twice, individual reruns, cancellation and an unavailable renderer. Verify an addressed transfer and replay, both sides of a bill, all three quest handoffs, all catalog items and both repair methods. Try camera denial, missing material, offline mode and unsupported reconnect. Native Bluetooth and real airplane-mode cold starts require physical trials. The pinned KPK 1.39 suite has 27 cases. The PDA combines bill and repair coverage and has no equivalent printed-card signature check. Do not claim full parity with that newer suite.

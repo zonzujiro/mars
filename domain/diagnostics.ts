@@ -38,9 +38,11 @@ export function checks(qr?: (text: string) => Promise<string>) {
       medicine(s, 'MED75')
       const b = s.hp
       medicine(s, 'SCI')
-      const c = s.rad
+      const c = s.rad,
+        healed = s.hp
+      s.hp = 90
       medicine(s, 'MED50')
-      return [a, b, s.hp, c, s.hp]
+      return [a, b, healed, c, s.hp]
     }),
     check('Антирад', [0], (s) => {
       s.rad = 70
@@ -178,14 +180,17 @@ export function checks(qr?: (text: string) => Promise<string>) {
       die(s, 'Тест')
       return [Math.round(s.hp), a, s.suit!.dur]
     }),
-    check('Купівля й ремонт', [2000, 1650, 100], async (s, g) => {
+    check('Купівля й ремонт', [2000, 1650, 100, 1050, 'Каса торговця · 600 ₴'], async (s, g) => {
       const p = new Peers()
       s.balance = 3000
       await p.act(s, g, 'SALE:SUIT-JACK:T1')
       const a = s.balance
       s.suit!.dur = 50
       await p.act(s, g, 'REPR')
-      return [a, s.balance, s.suit!.dur]
+      const b = s.balance,
+        invoice = await p.act(s, g, 'BILL'),
+        till = invoice && (await p.act(s, g, 'settle'))
+      return [a, b, s.suit!.dur, s.balance, till]
     }),
     check('Переказ', [0, 300, 300], async (s, g) => {
       const p = new Peers()

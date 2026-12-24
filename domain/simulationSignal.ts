@@ -24,7 +24,7 @@ export class SimulationSignal {
           ? 'R|1'
           : 'A|1'
     this.connected = true
-    this.frame = zone === 'clear' ? '' : kind + '|1|' + (Math.floor(strengths[zone] ?? b + 5) + s.offset)
+    this.frame = zone === 'clear' ? '' : kind + '|1|' + (Math.floor(strengths[zone] ?? b + 6) + s.offset)
     this.tick(s, now)
     if (zone === 'contact') this.tick(s, now)
   }

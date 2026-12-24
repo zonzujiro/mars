@@ -51,12 +51,32 @@ import { freshLab } from '../domain/lab'
 import { Lab } from './Lab'
 
 export function Sector(props: Props) {
-  const [snapshot, setSnapshot] = useState<ReturnType<typeof freshLab>>()
+  const [snapshot, setSnapshot] = useState<Run>()
+  const [recovering, recover] = useState(false)
+  // Only the retained live run can be restored. Never serialize the lab player.
+  function leave() {
+    const stored = openProgress(props.game.id)
+    if (stored.unavailable || !stored.initial.field) return recover(true)
+    recover(false)
+    setSnapshot(undefined)
+  }
+  async function restore() {
+    const stored = openProgress(props.game.id)
+    if (!snapshot || stored.unavailable || stored.initial.field || stored.initial.call) return leave()
+    try {
+      if (await saveProgress(props.game.id, snapshot, () => stored.persist(snapshot), props.game.installation)) leave()
+    } catch { recover(true) }
+  }
+  if (recovering) return <Instrument view="recovery">
+    <h1>Збереження недоступне</h1>
+    <p>Тестові зміни відкинуто. Перевірте сховище. Якщо збереження відсутнє, можна повернути стан до симуляції.</p>
+    <button onClick={leave}>Перевірити знову</button>
+    <button onClick={restore}>Відновити відсутнє збереження</button>
+    <button onClick={props.library}>Пакети ігор</button>
+  </Instrument>
   // Unmount the live detector, transport and every live write path together.
-  // The normal persisted run remains authoritative, including after a crash.
-  if (snapshot) return <Lab key={props.game.id} game={props.game} source={snapshot}
-    offline={props.offline} exit={() => setSnapshot(undefined)} />
-  return <LiveSector {...props} enterLab={run=>run.field && setSnapshot(freshLab(run.field))} />
+  if (snapshot?.field) return <Lab key={props.game.id} game={props.game} source={freshLab(snapshot.field)} exit={leave} />
+  return <LiveSector {...props} enterLab={setSnapshot} />
 }
 
 function LiveSector({ game, identity, library, offline, complete, enterLab }: Props & {enterLab:(run:Run)=>void}) {
@@ -112,10 +132,12 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
   const [recipient, address] = useState('')
   const [notice, tell] = useState('')
   const closing = useRef(false)
+  const inLab = useRef(false)
   function commit(change: (prev: Run) => Run | Promise<Run>, after?: () => void) {
     if (closing.current) return
     queue.current = queue.current
       .then(async () => {
+        if (inLab.current) return
         const next = await change(current.current)
         if (next === current.current) return
         if (!(await saveProgress(game.id, next, () => storage.persist(next), game.installation)))
@@ -419,7 +441,7 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
     </>
   ) : ['wallet', 'leader', 'organizer', 'merchant'].includes(page) ? (
     <Commerce
-      enterLab={() => update(() => {}, () => {
+      enterLab={(authorized) => update(() => {}, () => {
         // This callback runs only after the serial commit has succeeded.
         const saved = openProgress(game.id)
         if (saved.unavailable || !saved.initial.field || saved.initial.session !== current.current.session ||
@@ -427,7 +449,8 @@ function LiveSector({ game, identity, library, offline, complete, enterLab }: Pr
           warn('Не вдалося перевірити збереження. Симуляцію не розпочато.')
           return
         }
-        if (!saved.initial.field.dead && !closing.current) {
+        if (authorized() && !saved.initial.field.dead && !closing.current) {
+          inLab.current = true
           closing.current = true
           enterLab(saved.initial)
         }

@@ -18,6 +18,8 @@ export class Peers {
   signer = keys()
   authority = keys()
   last = ''
+  lastKind = ''
+  invoice?: { peer: FieldState; bill: string }
   hand = ''
 
   async act(s: FieldState, g: Info, action: string) {
@@ -31,7 +33,10 @@ export class Peers {
     const root = initialField('operator', s.profile, Date.now())
     const command = async (target: FieldState, kind: string, item?: string, team?: number) =>
       issue(root, g, { kind, item, team, to: target.id, key: target.publicKey }, await this.authority)
-    const accept = async (raw: string) => receive(s, g, (this.last = raw))
+    const accept = async (raw: string) => {
+      this.lastKind = kind
+      return receive(s, g, (this.last = raw))
+    }
     const send = async (op: Operation) => accept(await issue(peer, g, op, key))
     if (kind === 'repeat') return receive(s, g, this.last)
     if (kind === 'ID') return scan(s, 'MARS:ID:1:' + peer.id + ':' + key.publicKey, g)
@@ -63,8 +68,18 @@ export class Peers {
       const offer = catalog(shop).find((x) => x.item === item)
       if (offer) return send({ kind, item, shop, to: s.id, amount: offer.amount })
     }
+    if (kind === 'myBill') {
+      const bill = await issue(s, g, { kind: 'BILL', amount: 600, item: 'Аптечка ×2', shop: 'T1' }, signer)
+      post(peer, 600, 'Тест')
+      return send({ kind: 'PAY', to: s.id, amount: 600, bill })
+    }
     if (kind === 'BILL') {
       const bill = await issue(peer, g, { kind, amount: 600, item: 'Аптечка ×2', shop: 'T1' }, key)
+      this.invoice = { peer, bill }
+      return 'Аптечка ×2 · 600 ₴ · підтвердіть оплату'
+    }
+    if (kind === 'settle' && this.invoice) {
+      const { peer, bill } = this.invoice
       const payment = await issue(s, g, { kind: 'PAY', bill, to: peer.id, amount: 600 }, signer)
       await receive(peer, g, payment)
       return 'Каса торговця · ' + peer.till.total + ' ₴'

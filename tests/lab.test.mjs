@@ -1,0 +1,257 @@
+import { readFileSync } from 'node:fs'
+import { keys } from '../domain/operations.ts'
+import { SimulationSignal } from '../domain/simulationSignal.ts'
+import { initialField } from '../domain/field.ts'
+import { checks, inspect } from '../domain/diagnostics.ts'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+import { publisher } from './publisher.js'
+
+test('Organizer simulation · private save, diagnostics and return', async (t) => {
+  const server = await createServer({
+    server: { host: '127.0.0.1', port: 0, watch: null },
+    optimizeDeps: { entries: ['index.html'] }
+  })
+  t.after(() => server.close())
+  await server.listen()
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+
+  const { key, pack } = publisher(t, readFileSync('public/field/radio0.mp3'))
+
+  const root = await keys()
+  const file = pack({
+    edition: 2,
+    field: { version: 1, training: false, authority: root.publicKey, armyKits: ['KIT-01'] }
+  })
+  const name = 'Сигнал',
+    team = 4
+  const url = server.resolvedUrls.local[0]
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  p.setDefaultTimeout(5000)
+  p.on('pageerror', (e) => console.log(e.message))
+  await p.route('**/pack-key.json*', (r) =>
+    r.fulfill({ contentType: 'application/javascript', body: 'export default ' + key })
+  )
+  await p.goto(url)
+  await p.locator('input[type=file]').setInputFiles(file)
+  await p.getByLabel('Позивний').fill(name)
+  await p.locator('[name=team]').selectOption(String(team))
+  await p.getByRole('button', { name: 'Увійти в Зону' }).click()
+  const f = p.frameLocator('iframe')
+  const state = () => p.evaluate(() => JSON.parse(localStorage['mars.pilot.t1']).field)
+  const hit = (n) => f.getByRole('button', { name: n, exact: true }).click()
+
+  const click = (name) => p.getByRole('button', { name, exact: true }).click()
+  const expand = (name) => p.locator('summary').filter({ hasText: name }).click()
+  async function open() {
+    await hit('Модулі')
+    await f.locator('[data-do="go:Налаштування"]').first().click()
+    await f.locator('[data-do="pilot:organizer"]').click()
+    const upload = (pair) =>
+      f.locator('#pilotPanel input[type=file]').setInputFiles({
+        name: 'key.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(pair))
+      })
+    await upload({ ...root, secret: (await keys()).secret })
+    await f.getByText('Неправильний ключ').waitFor()
+    await upload(root)
+    await hit('Відкрити симулятор')
+    await click('Пауза')
+  }
+  await open()
+  const live = await state()
+  assert.equal(live.balance, 0)
+  await p
+    .getByText(/3000 ₴/)
+    .first()
+    .waitFor()
+  if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'lab.png' })
+  await expand('Можливості КПК')
+  await p.context().setOffline(true)
+  await click('Перевірити КПК')
+  await p.getByText(/Мапу та аудіо прочитано/).waitFor()
+  await p.getByText(/Без мережі/).waitFor()
+  await p.context().setOffline(false)
+  await p.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException('blocked', 'NotAllowedError')
+    }
+  })
+  await click('Відкрити й закрити камеру')
+  await p.getByText('Доступ заборонено', { exact: true }).waitFor()
+  await expand('Торгівля')
+  await click('Переказ +300 ₴')
+  await p
+    .getByText(/3300 ₴/)
+    .first()
+    .waitFor()
+  await expand('Перевірки гри')
+  for (let i = 0; i < 2; i++) {
+    await click('Запустити всі 25')
+    await p.getByText('Повторити · 25', { exact: true }).waitFor({ state: 'attached' })
+    assert.deepEqual(
+      await p
+        .locator('section p')
+        .filter({ hasText: /Помилка|Недоступно/ })
+        .allTextContents(),
+      []
+    )
+    await p.getByText(/25\/25/).waitFor()
+  }
+  await click('Скинути')
+  await click('Скасувати')
+  await p
+    .getByText(/3300 ₴/)
+    .first()
+    .waitFor()
+  await expand('Стан гравця')
+  await click('Загибель')
+  await p
+    .getByText(/Убито в бою/)
+    .first()
+    .waitFor()
+  assert.deepEqual(await state(), live)
+  await p.setViewportSize({ width: 320, height: 568 })
+  await click('Скинути')
+  await p.getByText('Скинути гравця', { exact: true }).scrollIntoViewIfNeeded()
+  if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'reset.png' })
+  await click('Скинути гравця')
+  await p
+    .getByText(/3000 ₴/)
+    .first()
+    .waitFor()
+  await click('Загибель')
+  await p.setViewportSize({ width: 740, height: 360 })
+  if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'dead.png' })
+  await click('Вийти й повернутися до гри')
+  await p.setViewportSize({ width: 390, height: 844 })
+  await open()
+  await p.evaluate(() => localStorage.removeItem('mars.pilot.t1'))
+  await click('Вийти й повернутися до гри')
+  await click('Відновити відсутнє збереження')
+  await open()
+  await p.reload()
+  await f.getByRole('button', { name: 'Модулі', exact: true }).waitFor()
+  assert.equal((await state()).id, live.id)
+  assert.equal((await state()).balance, 0)
+  assert.equal((await state()).deaths, 0)
+})
+test('Checks distinguish mismatch and missing renderer', async () => {
+  const all = checks()
+  for (const c of all.slice(0, -1)) assert.equal((await inspect(c)).status, 'Пройдено', c.name)
+  assert.equal((await inspect({ ...all[0], expected: [-1] })).status, 'Помилка')
+  assert.equal((await inspect(all.at(-1))).status, 'Недоступно')
+})
+test('Calibrated frames, stale disconnect and reconnect', () => {
+  const s = initialField('test', {}, 0),
+    r = new SimulationSignal()
+  for (const z of [
+    'base3',
+    'base4',
+    'base5',
+    'base6',
+    'base7',
+    'shelter',
+    'clear',
+    'contact',
+    'weak',
+    'mid',
+    'rad1',
+    'rad2',
+    'rad3',
+    'core'
+  ]) {
+    r.preset(s, z, 0)
+    assert.equal(s.zone, z)
+  }
+  r.connected = false
+  r.tick(s, 6000)
+  assert.equal(s.zone, 'core')
+  r.tick(s, 6001)
+  assert.equal(s.zone, 'clear')
+  r.connected = true
+  r.tick(s, 7000)
+  assert.equal(s.zone, 'core')
+})
+
+import { fixture, freshLab } from '../domain/lab.ts'
+import { Peers } from '../domain/labExchange.ts'
+import { catalog } from '../domain/trade.ts'
+test('F17 retained settings and reset do not share player, roles, queue or claims', () => {
+  const live = initialField('live', { names: ['A'] }, 0)
+  Object.assign(live, {
+    time: 21,
+    faction: 5,
+    schedule: [{ minute: 500, seconds: 600 }],
+    done: [0],
+    balance: 23,
+    dead: 'dead',
+    outbox: ['test'],
+    claims: ['test'],
+    publicKey: 'test',
+    trader: 'test',
+    steps: { Q1: 1 }
+  })
+  const d = freshLab(live)
+  assert.deepEqual(
+    [
+      d.time,
+      d.faction,
+      d.done,
+      d.hp,
+      d.rad,
+      d.balance,
+      d.dead,
+      d.outbox,
+      d.claims,
+      d.publicKey,
+      d.trader,
+      d.steps
+    ],
+    [21, 5, [0], 100, 0, 3000, '', [], [], '', '', {}]
+  )
+  d.profile.names.push('B')
+  d.schedule[0].minute++
+  d.thresholds[0]++
+  assert.equal(live.profile.names.length, 1)
+  assert.equal(live.schedule[0].minute, 500)
+  assert.notEqual(live.thresholds[0], d.thresholds[0])
+})
+test('F20 merchant, cash repair, insufficient funds, invoice replay and all quests', async () => {
+  const s = initialField('tester', {}, 0),
+    g = fixture(),
+    peers = new Peers()
+  const act = (x) => peers.act(s, g, x)
+  await assert.rejects(act('wrongRole'))
+  await act('BILL')
+  await assert.rejects(act('settle'))
+  s.balance = 600
+  await act('settle')
+  assert.equal(s.balance, 0)
+  await assert.rejects(act('settle'))
+  await act('ROLE:trader')
+  await act('myBill')
+  await act('repeat')
+  assert.equal(s.till.total, 600)
+  for (const shop of ['T1', 'T2'])
+    for (const row of catalog(shop)) {
+      s.balance = row.amount
+      await act('SALE:' + row.item + ':' + shop)
+      assert.equal(s.balance, 0)
+    }
+  s.suit.dur = 40
+  await act('REPR:cash')
+  assert.equal(s.suit.dur, 100)
+  for (const m of g.field.missions) {
+    await act('QST:' + m.id)
+    for (let i = 0; i < m.steps.length - 1; i++) await act('QSTEP:' + m.id + ':' + i)
+    await act('HAND:' + m.id)
+    await act('QRWD:' + m.shop)
+    await act('repeat')
+  }
+  assert.equal(s.balance, 2900)
+})

@@ -26,7 +26,7 @@ export function Commerce({
   bill
 }: {
   bill?: { code: string; item: string; amount: number }
-  enterLab: () => void
+  enterLab: (authorized:()=>boolean) => void
   recipient: string
   page: string
   state: FieldState
@@ -46,6 +46,11 @@ export function Commerce({
   const [notice, tell] = useState(''),
     [code, show] = useState(''),
     [reading, read] = useState('')
+  const authorized = useRef(false)
+  useLayoutEffect(()=>{
+    authorized.current = page==='organizer' && !!organizer && organizer.publicKey===game.field?.authority
+    return ()=>{authorized.current=false}
+  },[organizer,page,game.field?.authority])
   const shopRef = useRef(shop)
   shopRef.current = shop
   const [cart, setCart] = useState<Cart>([])
@@ -482,9 +487,8 @@ export function Commerce({
                     отримувача
                   </p>
                   {organizer && !game.field?.training && <>
-                    <button onClick={enterLab}>Відкрити симулятор</button>
+                    <button onClick={()=>enterLab(()=>authorized.current)}>Відкрити симулятор</button>
                     <small>Окремий тестовий гравець. Вихід або перезапуск поверне до збереженої гри й завершить доступ майстра.</small>
-                    <button onClick={() => {admin(undefined); to(''); setKey(''); read('')}}>Вийти з режиму майстра</button>
                   </>}
                   {organizer && game.field?.service && !game.field.training && (
                     <Schedule
