@@ -52,6 +52,7 @@ export function Journal({
                 <>
                   <p>
                     {m.steps[step]} · {m.shop} · {m.reward} ₴
+                    {step === m.steps.length - 1 && m.prop && <small> · Заберіть у торговця · {m.prop}</small>}
                   </p>
                   <button
                     onClick={() =>

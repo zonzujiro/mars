@@ -559,7 +559,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
               ...(game.field?.markers ?? []).map((m) =>
                 m.zone?.startsWith('base') ? { ...m, eligible: eligible(run.team, m.zone as Zone) } : m
               ),
-              ...(m && p ? [{ name: m.steps[state.steps[m.id]], x: p[0], y: p[1], type: 'Завдання' }] : []),
+              ...(m && p ? [{ name: m.steps[state.steps[m.id]], mission: m.title, x: p[0], y: p[1], type: 'Завдання' }] : []),
               ...state.pins.map((v, pin) => ({ ...v, pin }))
             ]
           }
