@@ -105,10 +105,36 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await b.enter('MARS:ID:1:' + id.id + ':' + id.publicKey)
   await b.hit('Торговець')
   await b.f.locator('#pilotPanel img:visible').first().waitFor()
-  await a.scan((await b.state()).lastCode)
-  await a.f.locator('#pilotPanel').getByText('Роль оновлено').waitFor()
-  await a.hit('Модулі')
-  await a.f.locator('[data-do="pilot:merchant"]').click()
+  const traderGrant = (await b.state()).lastCode
+  await b.shot('role-grant')
+  const copyButton = b.f.getByRole('button', { name: 'Копіювати код' })
+  await b.p.evaluate(() => {
+    const win = window
+    Object.defineProperty(win.navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async () => {
+          throw new Error('denied')
+        }
+      }
+    })
+  })
+  await copyButton.click()
+  await b.f.getByText(/Не вдалося скопіювати/).waitFor()
+  await b.p.evaluate(() => {
+    const win = window
+    win.navigator.clipboard.writeText = async (value) => {
+      win.copiedRole = value
+    }
+  })
+  await copyButton.click()
+  await b.f.getByText('Код скопійовано').waitFor()
+  assert.equal(await b.p.evaluate(() => window.copiedRole), traderGrant)
+  await b.p.evaluate(() => delete navigator.clipboard)
+  await a.scan(traderGrant)
+  await a.f.locator('[data-view=merchant]').waitFor()
+  await a.f.getByText(/Модулі → Торгівля/).waitFor()
+  await a.shot('merchant-open')
   await a.f.getByLabel('Сума, ₴').fill('500')
   await a.hit('Нарахувати · 500 ₴')
   await a.wallet()
@@ -387,6 +413,29 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
     .first()
     .waitFor()
   assert.equal((await b.state()).balance, before + 1500)
+  await a.hit('Скасувати')
+  await a.scan(traderGrant)
+  await a.f
+    .getByText(/вже використаний/)
+    .first()
+    .waitFor()
+  const grantFor = async (item) =>
+    issue(merchant, game, { kind: 'ROLE', item, to: id.id, key: id.publicKey, team: 6 }, signer)
+  await a.hit('Модулі')
+  await a.f.locator('[data-do="go:Налаштування"]').click()
+  await a.f.locator('article [data-do="tactical"]').click()
+  await a.scan(await grantFor('lead'))
+  await a.f.getByText(/Скануйте ID кандидата/).waitFor()
+  await a.shot('leader-open')
+  assert.equal((await a.state()).faction, 6)
+  assert.equal((await a.state()).trader, traderGrant)
+  await a.scan(await grantFor('plain'))
+  await a.f
+    .getByText(/Повноваження знято/)
+    .first()
+    .waitFor()
+  assert.equal((await a.state()).leader, '')
+  assert.equal((await a.state()).trader, '')
   for (const [i, team] of ['Привид', 'Х.І.М.І.К.', 'Вільні', 'Бандити', 'Долг', 'Воля', 'МСОП'].entries()) {
     const c = await player('Гравець', i + 1)
     for (const mode of ['normal', 'tactical']) {

@@ -18,6 +18,7 @@ import { issue, type Signer } from '../domain/exchange'
 
 import { device } from '../infrastructure/eventSync'
 export function Commerce({
+  activation,
   state: s,
   game,
   update,
@@ -28,6 +29,7 @@ export function Commerce({
   enterLab,
   bill
 }: {
+  activation: string
   bill?: { code: string; item: string; amount: number }
   enterLab: (authorized: () => boolean) => void
   call: string
@@ -216,6 +218,7 @@ export function Commerce({
     setKey('')
     tell('')
   }
+  const [roleLabel, setRoleLabel] = useState('')
   const paid = useRef(false)
   function send(o: Operation) {
     if (['BILL', 'PAY', 'JOIN', 'RPR'].includes(o.kind)) o = { ...o, call }
@@ -260,6 +263,17 @@ export function Commerce({
           set('')
         }
         if (result && o.kind === 'BILL' && o.shop) rememberCart(result)
+        setRoleLabel(
+          o.kind === 'ROLE'
+            ? (o.item === 'lead'
+                ? 'Лідер · ' + teams[o.team!]
+                : o.item === 'trader'
+                  ? 'Торговець'
+                  : 'Зняти повноваження') +
+                ' · ' +
+                party(o.to!, label)
+            : ''
+        )
         show(result)
         tell(error)
       }
@@ -289,6 +303,10 @@ export function Commerce({
           </p>
         </>
       )}
+      {activation && !code && !reading && !target && <p role="status">{activation}</p>}
+      {page === 'leader' && s.leader && !code && !target && (
+        <p>Ви лідер фракції «{teams[s.faction]}». Скануйте ID кандидата й покажіть йому QR запрошення.</p>
+      )}
       {notice && !shown?.paidBy && <p role="alert">{notice}</p>}
       {code ? (
         <>
@@ -302,7 +320,22 @@ export function Commerce({
               </small>
             </>
           )}
+          {roleLabel && <p>{roleLabel}</p>}
           {!shown?.paidBy && <Code value={code} />}
+          {roleLabel && (
+            <button
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(code)
+                  tell('Код скопійовано')
+                } catch {
+                  tell('Не вдалося скопіювати. Покажіть QR гравцю.')
+                }
+              }}
+            >
+              Копіювати код
+            </button>
+          )}
           {shown && (
             <>
               <p>
@@ -323,6 +356,10 @@ export function Commerce({
           <button
             onClick={() => {
               show('')
+              if (roleLabel) {
+                setRoleLabel('')
+                tell('')
+              }
               read('')
             }}
           >

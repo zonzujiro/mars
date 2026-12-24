@@ -222,3 +222,11 @@ Keep the four transfer increments on one line each, including +1000 at 320 px. P
 Status keeps the tracked task visible during dose warnings. Both modes show current health loss in clean air and prioritize the emission countdown and injection action. Map labels must leave neighboring targets tappable. Show local clock times in task and field history.
 
 Use the existing profile and equipment sheets for weapons and suit condition. Show a supplied callsign alongside the player ID. The ID remains authoritative. Organizer card printing stays behind the event key. Preserve Journal discovery, media, individual sharing and completion. See [hazard settings](pda-balance.md).
+
+### Phase H · KPK 1.42 roles and detector
+
+Use the existing organizer QR sheet after scanning a player's ID. Show the role and intended recipient together. Copy shares that same signed code. If clipboard access fails, the QR remains usable. Unlike a generic role code, the existing M5 grant is tied to one player and device key.
+
+On successful activation, open Trade or Faction Management inside the current shell. Confirm the role and show how to return through Modules. A leader sees the faction and how to invite a recruit. A replay, wrong recipient or rejected grant must never open privileged tools. Returning to ordinary player status removes both roles. Keep Journal, registration and the two navigation modes unchanged.
+
+The detector clears a stale zone after more than six seconds. As in KPK 1.42, silence preserves the previous near-anomaly sample while another packet outside that range breaks the sequence. A disconnect also clears the zone while preserving the previous sample for reconnect during the same session.
