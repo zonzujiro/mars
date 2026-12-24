@@ -117,3 +117,9 @@ Use synthetic phones, local packages and the browser harness. Keep the website, 
 Run `PREVIEW=.local/f3- node --test tests/lab.test.mjs` after building. Inspect lab, reset and dead captures. Include a key with a mismatched secret, storage failure, a delayed sign-out, a saved quest and payment, cancellation and reset, a missing save and a reload. Compare the saved run before and during rehearsal and check normal elapsed time after return. Ensure death still permits exit. Check standalone practice, field Journal and tactical navigation separately.
 
 Check all 25 planned cases twice, individual reruns, cancellation and an unavailable renderer. Verify an addressed transfer and replay, both sides of a bill, all three quest handoffs, all catalog items and both repair methods. Try camera denial, missing material, offline mode and unsupported reconnect. Native Bluetooth and real airplane-mode cold starts require physical trials. The pinned KPK 1.39 suite has 27 cases. The PDA combines bill and repair coverage and has no equivalent printed-card signature check. Do not claim full parity with that newer suite.
+
+### F28 · Interrupted journeys
+
+At 320×568, 390×844 and 844×390, check each Wallet shortcut for wrapped or clipped digits. Open the original payment receipt after an emission and reload. Decode the reopened image, compare it with the original transfer and redeem twice offline. Check one credit. Keep the integrated cold-start test separate from receipt access after a development reload. In tactical mode, deny camera access during a warning and reach the single-use injection on Status. Save separate death captures for live recovery and the organizer simulator.
+
+For map rotation, complete the pan before resizing and check exact restoration on return. See [release evidence](phase-f-release.md) and [physical trials](phase-f-field-trials.md).

@@ -76,7 +76,20 @@ const dir=process.argv[2]
    await tap('back','layers','checkUkraine')
    assert.equal(await status.innerText(),'Без GPS')
    await tap('zoom','layers','layer:1')
-   await view.evaluate(v=>v.scrollTo(92,130))
+   // Complete the pan before changing dimensions. Chromium dispatches scroll asynchronously.
+   await view.evaluate(v=>new Promise((resolve,reject)=>{
+    const x=Math.min(92,v.scrollWidth-v.clientWidth),y=Math.min(130,v.scrollHeight-v.clientHeight)
+    const timer=setTimeout(()=>reject(Error('Map pan did not settle at '+[x,y])),3000)
+    function settled(){
+     if(v.scrollLeft!==x||v.scrollTop!==y)return
+     clearTimeout(timer)
+     v.removeEventListener('scroll',settled)
+     resolve()
+    }
+    if(v.scrollLeft===x&&v.scrollTop===y)return settled()
+    v.addEventListener('scroll',settled)
+    v.scrollTo(x,y)
+   }))
    const before=await position()
    assert.ok(before.every(n=>n>0))
    if(width===390){

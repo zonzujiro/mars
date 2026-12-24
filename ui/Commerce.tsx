@@ -360,7 +360,7 @@ export function Commerce({
                   {notice && <p role="alert">{notice}</p>}
                   {!invoice && !reading && (
                     <>
-                      <div className="jumps">
+                      <div className="jumps transferAmounts">
                         {[100, 300, 500, 1000].map((n) => (
                           <button key={n} onClick={() => set(String((Number(amount) || 0) + n))}>
                             +{n}

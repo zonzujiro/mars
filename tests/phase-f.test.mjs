@@ -261,3 +261,23 @@ test('F13 field feedback keeps actual changes and separates consecutive sources'
   assert.equal(s.activity.length, 2)
   assert.ok(validField(reload(s)))
 })
+
+test('F28 event close · reconnect packet, midnight, score and clean next event', () => {
+  const start = +new Date(2026, 1, 10, 23, 58, 59)
+  const s = fresh()
+  elapsed(s, 3, start)
+  s.zone = 'shelter'
+  assert.ok(configure(s, [{ minute: 1439, seconds: 60 }], defaultThresholds))
+  assert.equal(sensorConfig(s, new Date(start))[1], 'E|1,60')
+  for (let sec = 1; sec <= 60; sec++) elapsed(s, 3, start + sec * 1000)
+  const restored = reload(s)
+  assert.equal(sensorConfig(restored, new Date(start + 60000))[1], 'E|-59,60')
+  assert.ok(restored.safe)
+  elapsed(restored, 3, start + 61000)
+  assert.deepEqual(
+    [restored.storm, restored.safe, restored.survived, score(stats(restored))],
+    [0, false, 0, 0]
+  )
+  const next = initialField('next', restored.profile, start + 62000)
+  assert.deepEqual([next.schedule, next.done, next.alive, next.used, next.survived], [null, [], 0, [], 0])
+})

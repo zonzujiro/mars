@@ -212,3 +212,7 @@ Open Settings → Майстер гри and verify the organizer signing key for
 Entry waits for the normal save and checks its session and revision. Rehearsal runs in memory with disposable identities and signatures. Closing it or restarting resumes the saved game with normal elapsed time. Reset keeps the profile, faction, clock, schedule, handled events and calibration. It clears simulated encounters, roles, equipment, notes, quests, payments and awards. A missing save can be restored from the original run while still in this session. Unreadable or conflicting saves must never be replaced by rehearsal data.
 
 Use Середовище for calibrated signal presets and manual strength. Час і викид advances the field clock. Стан гравця separates MED75 rescue and forced revival. Codes, trade and roles use synthetic counterparties. The 25 Phase F checks run on disposable players. Local capability checks distinguish permission, API support and actual exercise. Camera exercise requires a separate tap. Neither a cached shell nor a remembered detector proves offline launch or successful reconnection.
+
+### F28 · Wallet amount shortcuts
+
+Keep the four transfer increments on one line each, including +1000 at 320 px. Preserve button height and spacing between targets. Only the Wallet shortcut row uses reduced horizontal padding.
