@@ -45,7 +45,7 @@ function launcher(ctx) {
       picture(ctx, 0) +
         avatar(ctx) +
         '<span>' +
-        tag(teamName(ctx, p.team)) +
+        tag((pilot?.sector && ['duty','will','msop'].includes(p.team)?symTeam(ctx)+' ':'')+teamName(ctx, p.team)) +
         '<strong>' +
         esc(p.name) +
         '</strong></span>›',
@@ -55,7 +55,7 @@ function launcher(ctx) {
     (pilot?.sector?'<div class="apps fieldApps">':'<div class="apps">') +
     list(
       entries.filter(([, i]) => role !== 2 || i !== 'quest'),
-      ([t, i]) => b(i==='ranking'?'pilot:ranking':'go:' + t, '<span>' + (i==='ranking'?cup:sym(i)) + '</span>' + (pilot?.sector&&!tactical&&i==='quest'?'Завдання':t))
+      ([t, i]) => b(i==='ranking'?'pilot:ranking':'go:' + t, '<span>' + (i==='ranking'?cup:sym(i)) + '</span>' + (pilot?.sector&&!tactical&&i==='quest'?'Завдання':t)+(i==='badge'&&ctx.p.newAwards?' •':''))
     ) +
     '</div>' +
     b('notices', bell + 'Сповіщення　' + (pendingNotices(ctx).length || '') + ' ›', 'row') +

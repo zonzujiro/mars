@@ -1,7 +1,10 @@
+import { seal } from '../domain/operations'
+import type { Signer } from '../domain/exchange'
+import { sendPacket } from '../infrastructure/eventSync'
 import { useState } from 'react'
 import { configure, defaultThresholds } from '../domain/emissions'
 import type { FieldState } from '../domain/field'
-import type { Update } from './Survival'
+import type { Update } from '../domain/fieldState'
 const hhmm = (m: number) => [Math.floor(m / 60), m % 60].map((n) => String(n).padStart(2, '0')).join(':')
 const labels = [
   'Аномалія · слабка',
@@ -15,21 +18,48 @@ const labels = [
 export function Schedule({
   state,
   update,
-  connected
+  connected,
+  publication
 }: {
   state: FieldState
   update: Update
+  publication?: { event: string; release: number; service: string; key: Signer }
   connected: boolean
 }) {
   const [rows, set] = useState(state.schedule ?? [])
   const [levels, change] = useState(state.thresholds)
+  const [pending, busy] = useState(false)
+  const [draft, preview] = useState('')
+  const [published, mark] = useState(0)
+  const [baseline, base] = useState(state.configVersion)
+  const stale = state.configVersion > Math.max(baseline, published)
+  const candidate =
+    publication && !stale
+      ? JSON.stringify({
+          version: Math.max(state.configVersion, published) + 1,
+          release: publication.release,
+          schedule: rows,
+          thresholds: levels,
+          clock: 'local'
+        })
+      : ''
   const [message, say] = useState('')
   return (
-    <details className="practice" onInput={() => say('')}>
-      <summary>Майстер гри · локальні налаштування</summary>
+    <details
+      className="practice"
+      onInput={() => {
+        say('')
+        preview('')
+      }}
+    >
+      <summary>{publication ? 'Розклад · публікація' : 'Майстер гри · локальні налаштування'}</summary>
       <form
         onSubmit={(e) => {
           e.preventDefault()
+          if (publication) {
+            preview(candidate)
+            return
+          }
           update(
             (s) => {
               configure(s, rows, levels)
@@ -38,88 +68,156 @@ export function Schedule({
           )
         }}
       >
-        <p>Місцевий час · 1× навіть із порожнім розкладом</p>
-        {rows.map((row, i) => (
-          <fieldset key={i}>
-            <label>
-              Викид о
-              <input
-                type="time"
-                required
-                value={hhmm(row.minute)}
-                onChange={(e) => {
-                  const [h, m] = e.target.value.split(':').map(Number)
-                  set(rows.map((r, j) => (i === j ? { ...r, minute: h * 60 + m } : r)))
+        <fieldset disabled={pending} style={{ display: 'block', padding: 0, border: 0, minWidth: 0 }}>
+          <p>Місцевий час · 1× навіть із порожнім розкладом</p>
+          {rows.map((row, i) => (
+            <fieldset key={i}>
+              <label>
+                Викид о
+                <input
+                  type="time"
+                  required
+                  value={hhmm(row.minute)}
+                  onChange={(e) => {
+                    const [h, m] = e.target.value.split(':').map(Number)
+                    set(rows.map((r, j) => (i === j ? { ...r, minute: h * 60 + m } : r)))
+                  }}
+                />
+              </label>
+              <label>
+                Тривалість, хв
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  step="1"
+                  value={row.seconds / 60 || ''}
+                  onChange={(e) =>
+                    set(rows.map((r, j) => (i === j ? { ...r, seconds: e.target.valueAsNumber * 60 } : r)))
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  set(rows.filter((_, j) => i !== j))
+                  say('')
                 }}
-              />
-            </label>
-            <label>
-              Тривалість, хв
-              <input
-                type="number"
-                required
-                min="1"
-                step="1"
-                value={row.seconds / 60 || ''}
-                onChange={(e) =>
-                  set(rows.map((r, j) => (i === j ? { ...r, seconds: e.target.valueAsNumber * 60 } : r)))
-                }
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                set(rows.filter((_, j) => i !== j))
-                say('')
-              }}
-            >
-              Видалити
-            </button>
-          </fieldset>
-        ))}
-        <button
-          type="button"
-          onClick={() => {
-            set([
-              ...rows,
-              {
-                minute: Math.min(1439, rows.length ? Math.max(...rows.map((r) => r.minute)) + 30 : 720),
-                seconds: 600
-              }
-            ])
-            say('')
-          }}
-        >
-          Додати викид
-        </button>
-        <details>
-          <summary>Пороги сигналу · дБм</summary>
-          {levels.map((n, i) => (
-            <label key={i}>
-              {labels[i]}
-              <input
-                type="number"
-                step="1"
-                required
-                value={Number.isFinite(n) ? n : ''}
-                onChange={(e) => change(levels.map((v, j) => (j === i ? e.target.valueAsNumber : v)))}
-              />
-            </label>
+              >
+                Видалити
+              </button>
+            </fieldset>
           ))}
           <button
             type="button"
             onClick={() => {
-              change(defaultThresholds)
+              set([
+                ...rows,
+                {
+                  minute: Math.min(1439, rows.length ? Math.max(...rows.map((r) => r.minute)) + 30 : 720),
+                  seconds: 600
+                }
+              ])
               say('')
             }}
           >
-            Стандартні пороги
+            Додати викид
           </button>
-        </details>
-        <button type="submit">Зберегти на КПК</button>
+          <details>
+            <summary>Пороги сигналу · дБм</summary>
+            {levels.map((n, i) => (
+              <label key={i}>
+                {labels[i]}
+                <input
+                  type="number"
+                  step="1"
+                  required
+                  value={Number.isFinite(n) ? n : ''}
+                  onChange={(e) => change(levels.map((v, j) => (j === i ? e.target.valueAsNumber : v)))}
+                />
+              </label>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                change(defaultThresholds)
+                say('')
+              }}
+            >
+              Стандартні пороги
+            </button>
+          </details>
+          {stale && publication && (
+            <button
+              type="button"
+              onClick={() => {
+                set(state.schedule ?? [])
+                change(state.thresholds)
+                base(state.configVersion)
+                preview('')
+                say('')
+              }}
+            >
+              Є нова редакція · замінити чернетку даними КПК
+            </button>
+          )}
+          <button disabled={pending || (!!publication && stale)} type="submit">
+            {publication ? 'Переглянути зміни' : 'Зберегти на КПК'}
+          </button>
+          {publication && (
+            <p>
+              Версія гри {publication.release} · На КПК {state.configVersion} · На сервері{' '}
+              {published || 'не перевірено'}
+            </p>
+          )}
+          {draft && draft === candidate && publication && (
+            <>
+              <p>
+                Редакція {JSON.parse(draft).version} ·{' '}
+                {rows.map((r) => hhmm(r.minute) + ' · ' + r.seconds / 60 + ' хв').join(', ') || 'Без викидів'}{' '}
+                · Пороги {levels.join(', ')}
+              </p>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={async () => {
+                  const { event, service, key } = publication
+                  busy(true)
+                  say('Очікуємо підтвердження…')
+                  try {
+                    const raw = await seal(
+                      {
+                        kind: 'CONFIG',
+                        item: draft,
+                        op: crypto.randomUUID(),
+                        event,
+                        issuer: key.publicKey,
+                        from: state.id
+                      },
+                      key.secret
+                    )
+                    const cfg = await sendPacket({ url: service + '/' + event + '/publish', raw })
+                    if (JSON.stringify(cfg) !== draft) throw Error()
+                    mark(cfg.version)
+                    preview('')
+                    say('Сервер підтвердив розклад. Отримання КПК та датчиками ще не підтверджено.')
+                  } catch {
+                    say(
+                      'Без підтвердження. Повторіть або оновіть розклад через Налаштування і перевірте редакцію.'
+                    )
+                  } finally {
+                    busy(false)
+                  }
+                }}
+              >
+                Підтвердити публікацію
+              </button>
+            </>
+          )}
+        </fieldset>
         <p role="status">{message}</p>
       </form>
-      {state.schedule && !connected && (
+      {!publication && state.schedule && !connected && (
         <button
           onClick={() =>
             update((s) => {

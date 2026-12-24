@@ -34,3 +34,9 @@ A player sees the top 20 plus their own rank. Equal scores share a competition r
 The service stores event records until the operator removes them. Stop the service and back up the private database before recovery work. Test restoration with a copy. For a real deployment, agree retention, key custody, clock, settlement and lost-device procedures, and provision authenticated TLS hosting. Keep this loopback pilot isolated from the public internet.
 
 Run node --test tests/service.test.mjs and npm test for service and integrated browser coverage. The development and APK training packs remain offline by default.
+
+### Local schedule publication
+
+POST /{event}/publish accepts only a signed CONFIG envelope from the provisioned event authority. Its item is the serialized local schedule, seven thresholds, release, clock and version. Provision release on creation, or the existing configuration release applies with a default of 1. Submit the next revision or retry the identical current revision. The server reads back the persisted version. Reconcile other devices through normal sync. Training cannot publish. Keep the private operator JSON outside packages and Git. Sign out in the operator view to remove the in-memory reference. This does not delete the original file.
+
+The local pilot returns all participant-visible PAY statuses so late changes survive recent-history rollover. Size and retention need field review before deployment.

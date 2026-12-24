@@ -142,8 +142,15 @@ if (typeof window !== 'undefined') window.addEventListener('online', flush)
 async function complete(id: string, run: Run, pack?: Package, inactive = false) {
   const documents = openedMaterials(run).map((item) => documentFor(item, pack))
   if (run.field) documents.push({ title: 'Підсумки гри', text: resultText(run.field) })
+  for (const [item,record] of [['radio','@map'],['post','@radio']] as const) {
+    if(pack && run.field?.copies?.includes(record) && !openedMaterials(run).includes(item)){
+      const doc=documentFor(item,pack)
+      documents.push({...doc,text:'Від гравця · '+doc.text})
+    }
+  }
   for (const n of pack?.info.field?.entries ?? []) {
-    if (!run.field?.notes.includes('MARS:' + id + ':NOTE:' + n.id)) continue
+    const copy = run.field?.copies?.includes(n.id)
+    if (!copy && !run.field?.notes.includes('MARS:' + id + ':NOTE:' + n.id)) continue
     const media =
       n.type !== 'audio'
         ? undefined
@@ -152,10 +159,10 @@ async function complete(id: string, run: Run, pack?: Package, inactive = false) 
               type: 'audio/mpeg'
             })
           : documentFor('post', pack).media
-    documents.push({ title: n.title, text: n.text, media })
+    documents.push({ title: n.title, text: (copy ? "Від гравця · " : "")+n.text, media })
   }
   const pending: { url: string; raw: string; key: string[] }[] = []
-  if (run.field && pack?.info.field?.service) {
+  if (run.field && pack?.info.field?.service && !pack.info.field.training) {
     const f = run.field
     for (let i = 0; i < Math.max(1, f.outbox.length, f.claims.length, f.rejectQueue.length); i += 25) {
       const { url, raw } = await packet(

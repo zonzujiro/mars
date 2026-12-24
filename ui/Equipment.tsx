@@ -19,7 +19,13 @@ export function Equipment({ state: s, event }: { state: FieldState; event: strin
       {quote && (
         <details>
           <summary>Ремонт · {quote.cost} ₴</summary>
-          <p>Покажіть торговцю</p>
+          <p>
+            Покажіть торговцю · {quote.dur}% · знижка {quote.discount}%
+          </p>
+          <p>
+            Після зміни костюма чи міцності покажіть новий QR. Старий чек для тієї ж моделі збереже попередню
+            ціну.
+          </p>
           <Code value={['MARS', event, 'REPR', s.id, quote.kind, quote.dur, quote.discount].join(':')} />
         </details>
       )}

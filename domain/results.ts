@@ -1,4 +1,4 @@
-import type { FieldState } from './fieldState.ts'
+import { log, type FieldState } from './fieldState.ts'
 import { awards } from './roles.ts'
 
 export function observe(s: FieldState) {
@@ -86,11 +86,12 @@ export function progress(s: FieldState, bio = '') {
 }
 export function unlock(s: FieldState, bio = '', now = Date.now()) {
   observe(s)
-  for (const { id, value, goal } of progress(s, bio))
+  for (const { id, value, goal, label } of progress(s, bio))
     if (value >= goal && !s.perks.includes(id)) {
       s.perks = [...s.perks, id]
       s.granted = { ...s.granted, [id]: now }
       s.unseen = [...s.unseen, id]
+      log(s, 'Досягнення · ' + label)
     }
 }
 export type Stats = {

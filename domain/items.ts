@@ -23,6 +23,8 @@ export function inject(s: FieldState) {
   return true
 }
 export function medicine(s: FieldState, k: Medicine, purchased = false) {
+  const hp = s.hp,
+    rad = s.rad
   if (s.dead) {
     if (k !== 'MED75' || !remaining(s)) return false
     s.dead = ''
@@ -56,8 +58,18 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
     }
   }
   if (['MED50', 'MED75', 'SCI'].includes(k)) s.meds++
-  log(s, medicines[k])
+  const changes = [
+    s.hp > hp && '+' + +(s.hp - hp).toFixed(2) + '% здоров’я',
+    rad > s.rad && '−' + +(rad - s.rad).toFixed(2) + '% радіації',
+    k === 'VODKA' && 'до ' + s.vodkaUntil + ' с',
+    k === 'ANABIO' && (purchased ? 'У запасі · ' + s.reserve : 'Захист активний')
+  ].filter(Boolean)
+  log(s, medicines[k] + ' · ' + (changes.join(' · ') || 'Без змін показників'))
   return true
+}
+export function playerId(raw: string) {
+  const match = /^MARS:ID:1:([a-zA-Z0-9-]{1,96})(?::([\w-]{43}))?$/.exec(raw.trim())
+  return match && { id: match[1], key: match[2] || '' }
 }
 export function scan(s: FieldState, raw: string, g: Info) {
   const value = raw.trim()
@@ -65,11 +77,18 @@ export function scan(s: FieldState, raw: string, g: Info) {
   if (note >= 0) {
     const title = note ? g.audioTitle : g.mapTitle
     if (s.notes.includes(value)) return 'У журналі · ' + title
+    const item = note ? '@radio' : '@map'
+    s.copies = s.copies.filter((k) => k !== item)
+    s.acquired = { ...s.acquired, [item]: s.time }
     s.notes = [...s.notes, value]
     log(s, title)
     return 'Новий запис · ' + title
   }
-  if (!s.dead && /^MARS:ID:1:[a-zA-Z0-9-]{1,64}$/.test(value)) return 'ID гравця · ' + value.slice(10)
+  const player = playerId(value)
+  if (!s.dead && player)
+    return player.id === s.id
+      ? 'Це ваш ID'
+      : 'ID гравця · ' + player.id + ' · Для переказу відкрийте Гаманець'
   const code = value.toUpperCase()
   const [prefix, event, k, id, target, ...rest] = code.split(':')
   const invalid = s.dead ? 'Потрібна армійська аптечка цієї гри.' : 'Невідомий код цієї гри.'
@@ -95,5 +114,5 @@ export function scan(s: FieldState, raw: string, g: Info) {
   if (!Object.hasOwn(medicines, k)) return invalid
   if (!medicine(s, k as Medicine)) return s.dead ? invalid : 'Анабіотик діє лише під час оголошеного викиду.'
   s.used = [...s.used, code]
-  return medicines[k as Medicine] + ' · застосовано'
+  return s.history[0].split(' · ').slice(1).join(' · ')
 }

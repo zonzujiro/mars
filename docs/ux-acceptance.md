@@ -89,3 +89,7 @@ Check tests/results.test.mjs, tests/service.test.mjs and tests/online.test.mjs. 
 ### Edition 2 · Modules
 
 Check the integrated normal and tactical launchers at 390 px plus compact portrait and landscape. Verify the correct dock, no workshop strip, reachable Settings and no simulation action in live games. Test offline score, connected score refresh, actual personal standing, role routes, detector, task selection and a Journal free from tasks, rankings and registration. Verify Back from finish confirmation returns to Journal.
+
+### Phase E verification
+
+Run npm test with PREVIEW set to a private screenshot path prefix. Inspect the seven team previews in both modes, receipt, compact and rotated payment sheets, task, pin, Journal copy, recording, publication preview and training actions. Confirm the payment survives restart and Back dismisses the current layer. Exercise the original mobile regression list and inspect each result individually. Run node tests/kpk-reference.cjs with the pinned local reference HTML while isolated from its backend. See [Phase E evidence](phase-e.md) for limitations.

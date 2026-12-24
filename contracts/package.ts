@@ -66,7 +66,7 @@ export function decode(bytes: ArrayBuffer) {
     fail()
   if (edition===2) {
     const field=info.field
-    if(field?.version!==1 || !validContent(field) || (field.service && !field.authority) || (field.authority!==undefined&&(typeof field.authority!=='string'||!/^[\w-]{43}$/.test(field.authority))) || (field.schedule!==undefined&&!validSchedule(field.schedule)) || (field.thresholds!==undefined&&!validThresholds(field.thresholds)) || typeof field.training!=='boolean' ||
+    if(field?.version!==1 || !validContent(field) || (field.service && (!field.authority || field.training)) || (field.authority!==undefined&&(typeof field.authority!=='string'||!/^[\w-]{43}$/.test(field.authority))) || (field.schedule!==undefined&&!validSchedule(field.schedule)) || (field.thresholds!==undefined&&!validThresholds(field.thresholds)) || typeof field.training!=='boolean' ||
       (field.stock!==undefined && (!Array.isArray(field.stock)||field.stock.some(v=>typeof v!=='string'||!/^((MED50|MED75|SCI|ANTI|VODKA|ANABIO):|SUIT:(JACK|STALK|MIL|SCI|EXO)-)[A-Z0-9-]{1,48}(:[A-Z0-9-]{1,64})?$/.test(v))||new Set(field.stock).size!==field.stock.length)) ||
       !Array.isArray(field.armyKits) ||
       field.armyKits.some(k=>typeof k!=='string'||!/^[A-Z0-9-]{1,48}$/.test(k)) ||

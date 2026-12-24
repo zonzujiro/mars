@@ -1,3 +1,5 @@
+import { records } from './missions.ts'
+import { log } from './fieldState.ts'
 import { command, factions } from './roles.ts'
 import { purchase, validTrade } from './trade.ts'
 import type { FieldState } from './fieldState.ts'
@@ -9,6 +11,8 @@ export function post(s: FieldState, amount: number, label: string) {
     throw Error('Недостатньо коштів або некоректна сума')
   s.balance += amount
   if (amount > 0) s.earned += amount
+  const evicted = s.ledger[19]
+  if (evicted?.code && evicted.status !== 'Застосовано') s.pendingPayments = [evicted, ...s.pendingPayments]
   s.ledger = [{ time: s.time, amount, label }, ...s.ledger].slice(0, 20)
 }
 export async function authorized(g: Info, b: Envelope, role: string) {
@@ -43,6 +47,10 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer) {
       (o.to !== undefined && !/^[a-zA-Z0-9-]{1,96}$/.test(o.to))
     )
       throw Error('Перевірте суму та отримувача')
+  } else if (o.kind === 'COPY') {
+    const record = records(g).find((r) => r.id === o.item)
+    if (!record || !(s.notes.includes(record.code) || s.copies.includes(record.id)))
+      throw Error('Спочатку відкрийте матеріал')
   } else if (o.kind === 'HAND') {
     const m = g.field?.missions?.find((m) => m.id === o.item)
     if (!m || s.steps[m.id] !== m.steps.length - 1) throw Error('Етап не завершено')
@@ -53,17 +61,34 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer) {
   const code = await seal(b, key.secret)
   if (o.kind === 'PAY') {
     post(s, -o.amount!, 'Переказ · ' + (o.to || 'QR'))
+    s.ledger[0].code = code
+    s.ledger[0].op = b.op
+    s.ledger[0].status = o.to && g.field?.service ? 'У черзі' : 'QR · отримання невідоме'
     s.given += o.amount!
+    log(s, 'Переказ · −' + o.amount + ' ₴')
   }
   s.lastCode = code
-  if (g.field?.service && ['PAY', 'ROLE', 'HEAL', 'ACH', 'REV'].includes(o.kind))
+  if (g.field?.service && !g.field.training && ['PAY', 'ROLE', 'HEAL', 'ACH', 'REV'].includes(o.kind)) {
+    s.dispatchId = b.op
     s.outbox = [...s.outbox, code]
+  }
   return code
 }
 export async function receive(s: FieldState, g: Info, raw: string) {
   const b = await verify(raw, g.id)
   if (!b || b.from === s.id || (b.to && b.to !== s.id) || s.used.includes(b.op) || s.rejected.includes(b.op))
     return 'Код недійсний, чужий або вже використаний'
+  if (b.kind === 'COPY') {
+    const n = records(g).find((n) => n.id === b.item)
+    if (!n) return 'Невідомий матеріал'
+    if (s.notes.includes(n.code) || s.copies.includes(n.id)) return 'Уже в журналі'
+    s.copies = [...s.copies, n.id]
+    s.acquired = { ...s.acquired, [n.id]: s.time }
+    s.used = [...s.used, b.op]
+    log(s, 'Від гравця · ' + n.title)
+    return 'Від гравця · ' + n.title
+  }
+  if (b.kind === 'HAND') return 'Відкрийте Торгівлю · Здача завдання'
   let message = ''
   if (
     ['ROLE', 'HEAL', 'ACH', 'REV'].includes(b.kind) &&
@@ -79,6 +104,7 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     factions.includes(b.team!) &&
     (await authorized(g, b, 'lead'))
   ) {
+    if (s.faction === b.team) return 'Ви вже у цій фракції'
     s.faction = b.team!
     message = 'Вступ підтверджено'
   } else if (b.kind === 'PAY' && validAmount(b.amount)) {
@@ -97,7 +123,8 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     if (b.amount) post(s, -b.amount, name)
     message = name + ' · сплачено ' + b.amount + ' ₴'
   } else return 'Код не прийнято'
-  if (g.field?.service) s.claims = [...s.claims, raw]
+  log(s, message)
+  if (g.field?.service && !g.field.training) s.claims = [...s.claims, raw]
   s.used = [...s.used, b.op]
   return message
 }

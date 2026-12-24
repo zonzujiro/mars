@@ -36,6 +36,16 @@ export function configure(s: FieldState, schedule: EventTime[], thresholds: numb
   s.done = []
   return true
 }
+export function completeEmission(s: FieldState) {
+  if (!s.dead) {
+    s.survived++
+    if (s.outside) s.drugSurvivals++
+  }
+  s.storm = 0
+  s.safe = false
+  s.immune = false
+  s.outside = false
+}
 export function cycle(s: FieldState) {
   if (s.storm > 0) {
     if (!s.dead && (s.zone.startsWith('base') || s.zone === 'shelter')) {
@@ -43,21 +53,19 @@ export function cycle(s: FieldState) {
       if (!s.safe && lead > 0) s.arrival = Math.min(s.arrival, lead)
       s.safe = true
     }
-    if (!--s.storm) {
-      if (!s.dead) {
-        s.survived++
-        if (s.outside) s.drugSurvivals++
-      }
-      s.safe = false
-      s.immune = false
-      s.outside = false
-    }
+    if (!--s.storm) completeEmission(s)
   }
+  scheduleAt(s)
+}
+export function scheduleAt(s: FieldState) {
   s.schedule?.forEach(({ minute, seconds }, i) => {
-    const lead = minute * 60 - s.time
-    if (lead > 330 || s.done.includes(i)) return
-    s.done = [...s.done, i]
-    if (!s.storm && lead + seconds > 0) {
+    let lead = minute * 60 - s.time
+    if (lead > 0 && lead - 86400 + seconds > 0) lead -= 86400
+    if (lead + seconds <= 0) lead += 86400
+    const index = lead + s.time < 0 ? -1 - i : lead + s.time >= 86400 ? s.schedule!.length + i : i
+    if (lead > 330 || s.done.includes(index)) return
+    s.done = [...s.done, index]
+    if (!s.storm) {
       trigger(s, seconds, lead)
       s.safe = !s.dead && (s.zone.startsWith('base') || s.zone === 'shelter')
     }

@@ -30,14 +30,19 @@ export function action(ctx, cmd) {
     return
   }
   queueMicrotask(ctx.ports.browser.syncHistory)
-  if(ctx.state.p.mapData&&cmd==='newPin'){
+  if(ctx.state.p.mapData && (cmd==='newPin'||/^pinAt:[\d.]+:[\d.]+$/.test(cmd)||/^(editPin|movePin):\d+$/.test(cmd))){
+    const index=cmd.startsWith('pinAt:')?NaN:Number(cmd.split(':')[1])
+    const old=ctx.state.p.mapData.markers.find(m=>m.pin===index)
     const v=ctx.ports.screen.querySelector('.viewport')
-    const pos=[(v.scrollLeft+v.clientWidth/2)/v.scrollWidth,(v.scrollTop+v.clientHeight/2)/v.scrollHeight].map(n=>(n*100).toFixed(2)).join(':')
-    return ctx.ports.browser.actionSheet(['Сховок','Небезпека','Ворог','Точка'].map(n=>'<button class="row" data-do="pilot:pin:'+n+':'+pos+'">'+n+'</button>').join(''))
+    const pos=cmd.startsWith('pinAt:') ? cmd.slice(6) : old && cmd.startsWith('editPin:') ? old.x+':'+old.y : [(v.scrollLeft+v.clientWidth/2)/v.scrollWidth,(v.scrollTop+v.clientHeight/2)/v.scrollHeight].map(n=>(n*100).toFixed(2)).join(':')
+    if(old && cmd.startsWith('movePin:'))return action(ctx,'pilot:pin:'+old.name+':'+pos+':'+index)
+    return ctx.ports.browser.actionSheet(['Сховок','Небезпека','Ворог','Точка'].map(n=>'<button class="row" data-do="pilot:pin:'+n+':'+pos+(old?':'+index:'')+'">'+n+'</button>').join(''))
   }
   if(ctx.state.p.mapData&&cmd==='centerMap'){
     ctx.ports.browser.close()
-    return ctx.ports.viewport.center(ctx.ports.gps.position)
+    const position=ctx.ports.gps.position
+    if(!position)return ctx.ports.browser.actionSheet(tag('Позиція невідома · потрібен точний GPS або зона датчика на мапі'))
+    return ctx.ports.viewport.center(position)
   }
   if (cmd === 'expand') {
     ctx.ports.modal.classList.toggle('expanded')

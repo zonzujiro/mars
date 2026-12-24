@@ -1,3 +1,4 @@
+import { bonus, revivalDelay } from '../domain/fieldState'
 import { useState } from 'react'
 import type { FieldState, Update } from '../domain/field'
 import { effects, progress, resultText, stats } from '../domain/results'
@@ -55,27 +56,43 @@ export function Achievements({
       ) : (
         <button onClick={() => show(true)}>Підсумки QR</button>
       )}
-      {progress(s, bio).map(({ id, label, value, goal }) => {
-        const got = s.perks.includes(id)
-        return (
-          <p key={id}>
-            {!got && /^h[A-Z]/.test(id) ? (
-              'Приховане досягнення'
-            ) : (
-              <>
-                {s.unseen.includes(id) ? 'Нове · ' : ''}
-                {label}
-                <br />
-                <small>{effects[id] ?? 'Без бонусу'}</small>
-                <br />
-                {got
-                  ? '✓ ' + new Date(s.granted[id]).toLocaleString('uk-UA')
-                  : Math.floor(value) + ' / ' + goal}
-              </>
-            )}
-          </p>
-        )
-      })}
+      <details>
+        <summary>Сумарні бонуси</summary>
+        <p>
+          Аптечки +{5 * bonus(s, 'hair', 'medic')}% · Ремонт −{5 * bonus(s, 'arch', 'listen', 'fix')}%
+        </p>
+        <p>
+          Знос −{8 * bonus(s, 'fash') + 5 * bonus(s, 'skin')}% · Відродження −{900 - revivalDelay(s)} с
+        </p>
+      </details>
+      {[true, false].map((earned) => (
+        <section key={String(earned)}>
+          <h2>{earned ? 'Здобуті' : 'Ще не здобуті'}</h2>
+          {progress(s, bio)
+            .filter((row) => s.perks.includes(row.id) === earned)
+            .map(({ id, label, value, goal }) => {
+              const got = s.perks.includes(id)
+              return (
+                <p key={id}>
+                  {!got && /^h[A-Z]/.test(id) ? (
+                    'Приховане досягнення'
+                  ) : (
+                    <>
+                      {s.unseen.includes(id) ? 'Нове · ' : ''}
+                      {label}
+                      <br />
+                      <small>{effects[id] ?? 'Без бонусу'}</small>
+                      <br />
+                      {got
+                        ? '✓ ' + new Date(s.granted[id]).toLocaleString('uk-UA')
+                        : Math.floor(value) + ' / ' + goal}
+                    </>
+                  )}
+                </p>
+              )
+            })}
+        </section>
+      ))}
     </>
   )
 }

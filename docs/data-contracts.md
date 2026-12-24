@@ -91,3 +91,9 @@ An absent schedule runs simulated time at 10× by default. An array, including a
 ### Edition 2 · event participation and operations
 
 Signed packs can provide entries, missions, normalized markers and a map image with geographic bounds. The optional service requires authority and release. Use a unique event ID per game. Player ID, session, release, configuration version, progress revision and operation ID are independent. In an M5 envelope the signature covers the event, issuer, operation ID and effect. A role proof binds a trader or leader to their device key. A service SYNC envelope also contains the participation session, snapshot, issued codes and applied or refused receipts. Public ranking rows expose callsign, player ID, score and rank to participants. Photos, biography, raw locations, sensor frames and journal text stay on device. See [local service](../server/README.md).
+
+### Phase E additions
+
+Mission definitions accept an optional nonempty unique teams array of IDs 1 through 7 instead of the single team field. Neither field means unrestricted. Optional issuer and narrative are text. A marker may have a validated detector zone. Ambiguous mappings give no position.
+
+The signed COPY item identifies a package entry, @map or @radio. The recipient looks up local content. Copies, acquisition times, quest acceptance times and the original revival start have separate save fields. Saved payments carry the signed code, operation ID and status. Unresolved rows leaving the latest twenty move into pendingPayments. An old debit alone cannot regenerate the signed code. A new dispatchId triggers an immediate service attempt without continuously resending a rotated retry batch. Training packs cannot specify a service.

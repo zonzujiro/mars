@@ -8,7 +8,8 @@ const blob = require('crypto')
   .update('blob ' + Buffer.byteLength(html) + '\0')
   .update(html)
   .digest('hex')
-const phaseB = blob === '9f9b8211edfbd48ae978cbb32b41fc88419ae016'
+// Phase E plan, index.html at dfa9e584a978151524573ca643fe6a9bd22e230e.
+const phaseB = blob === '9470f9d191ce213ac55934fd8d09f94da941ad0e' || blob === '9f9b8211edfbd48ae978cbb32b41fc88419ae016'
 assert.ok(phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c')
 ;(async () => {
   const browser = await chromium.launch()

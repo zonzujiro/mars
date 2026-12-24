@@ -1,9 +1,18 @@
 import { unlock, observe } from './results.ts'
 import { counters } from './fieldState.ts'
 import { accounts } from './operations.ts'
-import { bonus, suits, log, remaining, zones, type FieldState, type Zone } from './fieldState.ts'
+import {
+  reconcileRevival,
+  bonus,
+  suits,
+  log,
+  remaining,
+  zones,
+  type FieldState,
+  type Zone
+} from './fieldState.ts'
 export * from './fieldState.ts'
-import { cycle, midnight, validThresholds, validSchedule } from './emissions.ts'
+import { completeEmission, scheduleAt, cycle, midnight, validThresholds, validSchedule } from './emissions.ts'
 import { wear, protection } from './equipment.ts'
 import { medicine } from './items.ts'
 import { equipment, timing, supplies } from './fieldState.ts'
@@ -11,6 +20,8 @@ const initialExtras = () => ({ ...equipment(), ...timing(), ...supplies() })
 export function validField(s: FieldState) {
   if (
     !s?.id ||
+    !Number.isSafeInteger(s.died) ||
+    (s.revivalStart != null && !Number.isSafeInteger(s.revivalStart)) ||
     typeof s.id !== 'string' ||
     s.version !== 1 ||
     !zones.includes(s.zone) ||
@@ -20,10 +31,10 @@ export function validField(s: FieldState) {
     return false
   const v = { ...initialExtras(), ...counters(), ...accounts(), ...s }
   if (
-    ![v.steps, v.granted].every(
+    ![v.steps, v.granted, v.accepted].every(
       (o) => o && typeof o === 'object' && !Array.isArray(o) && Object.values(o).every(Number.isSafeInteger)
     ) ||
-    ![v.rankCache, v.delivery, v.tracked, v.publicKey, v.lastCode, v.leader, v.trader].every(
+    ![v.dispatchId, v.rankCache, v.delivery, v.tracked, v.publicKey, v.lastCode, v.leader, v.trader].every(
       (x) => typeof x === 'string'
     ) ||
     v.faction > 7 ||
@@ -35,9 +46,20 @@ export function validField(s: FieldState) {
       (p) =>
         p && typeof p.name === 'string' && typeof p.type === 'string' && [p.x, p.y].every(Number.isFinite)
     ) ||
+    !v.acquired ||
+    typeof v.acquired !== 'object' ||
+    Array.isArray(v.acquired) ||
+    !Object.values(v.acquired).every((t) => Number.isFinite(t) && t >= 0) ||
     !Array.isArray(v.ledger) ||
-    !v.ledger.every(
-      (l) => l && typeof l.label === 'string' && Number.isFinite(l.time) && Number.isSafeInteger(l.amount)
+    !Array.isArray(v.pendingPayments) ||
+    ![...v.ledger, ...v.pendingPayments].every(
+      (l) =>
+        l &&
+        [l.op, l.status].every((x) => x === undefined || typeof x === 'string') &&
+        (l.code === undefined || typeof l.code === 'string') &&
+        typeof l.label === 'string' &&
+        Number.isFinite(l.time) &&
+        Number.isSafeInteger(l.amount)
     ) ||
     ![v.streak, v.mid, v.entries, v.exposure, v.home, v.arrival].every(
       (n) => Number.isSafeInteger(n) && n >= 0
@@ -50,6 +72,7 @@ export function validField(s: FieldState) {
       v.worn,
       v.unseen,
       v.completed,
+      v.copies,
       v.read,
       v.heard,
       v.outbox,
@@ -94,19 +117,9 @@ export function validField(s: FieldState) {
     [p.spec, p.origin, p.photo, p.avatar].every((x) => typeof x === 'string') &&
     [p.names, s.used, s.history].every((a) => Array.isArray(a) && a.every((x) => typeof x === 'string')) &&
     [s.hp, s.rad].every((n) => Number.isFinite(n) && n >= 0 && n <= 100) &&
-    [
-      s.at,
-      s.time,
-      s.revival,
-      s.died,
-      s.deaths,
-      s.rescues,
-      s.revivals,
-      s.earned,
-      s.balance,
-      s.alive,
-      s.storm
-    ].every((n) => Number.isSafeInteger(n) && n >= 0)
+    [s.at, s.time, s.revival, s.deaths, s.rescues, s.revivals, s.earned, s.balance, s.alive, s.storm].every(
+      (n) => Number.isSafeInteger(n) && n >= 0
+    )
   )
 }
 
@@ -157,24 +170,31 @@ export function rescue(s: FieldState, value: string, event: string, kits: string
 }
 // Advance a private draft only. A second is the reference unit, including
 // its order of exposure, drain, healing and lethal checks.
+function revive(s: FieldState) {
+  s.dead = ''
+  s.hp = 100
+  s.rad = 0
+  s.revival = 0
+  s.revivalStart = null
+  s.revivals++
+  if (s.own) s.home++
+  log(s, 'Відродження · здоров’я 100%, радіація 0%')
+}
 function step(s: FieldState, team: number) {
   observe(s)
   s.time++
   const home = eligible(team, s.zone)
   cycle(s)
   if (s.dead) {
+    reconcileRevival(s)
     if (!s.revival && home && !remaining(s)) {
       s.own = team !== 3 || s.zone === 'base3'
-      s.revival = s.time + 900 - 45 * bonus(s, 'darwin') - 60 * bonus(s, 'phoenix') - 30 * bonus(s, 'legend')
+      s.revivalStart = s.time
+      s.revival = s.time + 900
+      reconcileRevival(s)
       log(s, 'Початок відродження')
     } else if (s.revival && s.time >= s.revival) {
-      s.dead = ''
-      s.hp = 100
-      s.rad = 0
-      s.revival = 0
-      s.revivals++
-      if (s.own) s.home++
-      log(s, 'Відродження · здоров’я 100%, радіація 0%')
+      revive(s)
     }
     return
   }
@@ -245,18 +265,41 @@ export function elapsed(s: FieldState, team: number, now: number) {
     const day = midnight(now),
       local = Math.floor((now - day) / 1000)
     if (day !== s.day) {
+      const delta = s.day ? Math.floor((day - s.day) / 1000) + local - s.time : 0
+      const active = !!s.day && s.storm > delta && delta > 0
+      if (s.storm > 0 && delta >= s.storm) completeEmission(s)
+      if (s.day && day > s.day) {
+        const shift = Math.floor((day - s.day) / 1000)
+        s.sciUntil = Math.max(0, s.sciUntil - shift)
+        s.vodkaUntil = Math.max(0, s.vodkaUntil - shift)
+      }
+      if (s.dead && s.day && day > s.day) {
+        const shift = Math.floor((day - s.day) / 1000)
+        s.died -= shift
+        if (s.revival) {
+          reconcileRevival(s)
+          s.revivalStart! -= shift
+          s.revival -= shift
+          if (s.revival <= local) revive(s)
+        }
+      }
       s.day = day
       s.time = local
       s.done = []
-      s.storm = 0
-      s.safe = false
-      s.immune = false
+      if (active) s.storm -= delta
+      else {
+        s.storm = 0
+        s.safe = false
+        s.immune = false
+      }
+      scheduleAt(s)
     } else {
       const gap = local - s.time
       if (gap > 0 && gap <= 5) advance(s, team, gap)
       else if (gap !== 0) {
         s.time = local
-        if (s.storm) {
+        if (!s.storm) scheduleAt(s)
+        else {
           // End credit belongs to the first simulated step after a suspended interval.
           s.storm = Math.max(1, s.storm - gap)
         }

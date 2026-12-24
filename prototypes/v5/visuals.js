@@ -6,6 +6,12 @@ const factions={
  bandit:['Бандити','Околиці','Бар Лиса','Муткі','Схованка','Справа','Куди поділася зміна?','У барі кажуть, пост замовк посеред розмови. Глянь, що залишилось у рації в черговій кімнаті.','#66382f','M3 5L21 19M21 5L3 19M4 9V4H9M15 4H20V9M4 15V20H9M15 20H20V15'],
  free:['Вільні','Маяк','Польові нотатки','Завдання','Щоденник','Спостереження','Що сталося на посту?','З Маяка чули уривок передачі. Для експедиції варто звірити його із записом рації в черговій кімнаті.','#4d685e','M5 21H19M8 21L10 10H14L16 21M8 10H16V6L12 3L8 6ZM2 5L6 7M22 5L18 7M2 11L6 9M22 11L18 9']
 }
+// Additional sector identities use the registration marks. No workshop quest text.
+for(const [key,name,paint,mark] of [
+ ['duty','Долг','#984d45','M12 2L21 6V13L12 22L3 13V6Z M12 6V17M7 11H17'],
+ ['will','Воля','#69945b','M2 6L12 20L22 6L12 12Z'],
+ ['msop','МСОП','#577790','M3 4H21V19H3Z M7 8H17M7 12H17M7 16H17']
+]) factions[key]=[name,name,'Завдання','Завдання','Журнал','','','',paint,mark]
 const paths=['M2 12h5l3-8 4 16 3-8h5','M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15','M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6M3 12h18','M5 3h15v18H5zM9 3v18M12 8h5M12 12h5','M4 6h16M4 12h16M4 18h16']
 const icon=d=>'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="'+d+'"/></svg>'
 const symbols={

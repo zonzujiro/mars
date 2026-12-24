@@ -17,8 +17,8 @@ export function onFlip(ctx, { k }) {
 
 export function onPoint(ctx, { k }) {
   const m=ctx.state.p.mapData?.markers[k]
-  if(m)return ctx.ports.browser.actionSheet(title(esc(m.name))+tag(esc(m.type))+
-  (Number.isInteger(m.pin)?b('pilot:pin:remove:'+m.pin,'Видалити позначку','danger'):''))
+  if(m)return ctx.ports.browser.actionSheet(title(m.name)+tag(esc(m.type))+(m.eligible===undefined?"":tag(m.eligible?"Відродження доступне":"Чужа база"))+
+  (Number.isInteger(m.pin)?b('editPin:'+m.pin,'Змінити тип','row')+b('movePin:'+m.pin,'Перенести в центр мапи','row')+b('pilot:pin:remove:'+m.pin,'Видалити позначку','danger'):''))
 
   return ctx.ports.browser.actionSheet(
     title(points[k][0]) +
@@ -61,7 +61,7 @@ export function onLayers(ctx) {
           'layer:' + i,
           sym(['layers', 'base', 'shelter', 'trade', 'quest','quest','quest'][i]),
           t,
-          i === ctx.state.layer
+          ctx.state.p.mapData ? (i ? !(ctx.state.layer & (1<<i)) : !ctx.state.layer) : i === ctx.state.layer
         )
       ) +
       (ctx.state.p.mapData?b('centerMap','До моєї позиції','row')+b('newPin','Позначити центр мапи','row')+ctx.ports.gps.option():ctx.state.tactical ? ctx.ports.gps.option() : '')
@@ -74,7 +74,7 @@ export function onCheckUkraine(ctx) {
 }
 
 export function onLayer(ctx, { k }) {
-  ctx.patch({ layer: +k })
+  ctx.patch({ layer: ctx.state.p.mapData && +k ? ctx.state.layer ^ (1<<+k) : +k })
   return draw(ctx)
 }
 

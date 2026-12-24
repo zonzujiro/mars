@@ -1,3 +1,7 @@
+import { revivalDelay } from '../domain/fieldState'
+import { rehearse } from '../domain/rehearsal'
+import type { Info } from '../contracts/package'
+import { device } from '../infrastructure/eventSync'
 import { medicine } from '../domain/items'
 import { trigger } from '../domain/emissions'
 import { equip, suits, type Suit } from '../domain/equipment'
@@ -8,7 +12,33 @@ import { advance, eligible, log, remaining, teams, zones, zoneLabels, type Field
 import type { Update } from '../domain/fieldState'
 export type { Update } from '../domain/fieldState'
 export const clock = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
-export function Training({ state, team, update }: { state: FieldState; team: number; update: Update }) {
+export function Training({
+  state,
+  team,
+  update,
+  game
+}: {
+  game: Info
+  state: FieldState
+  team: number
+  update: Update
+}) {
+  const [message, tell] = useState('')
+  const [reset, ask] = useState(false)
+  if (!game.field?.training || game.field.service) return null
+  function run(action: string) {
+    let result = ''
+    update(
+      async (d) => {
+        if (!d.publicKey) d.publicKey = (await device(d)).publicKey
+        result = await rehearse(d, game, action)
+      },
+      () => {
+        tell(result)
+        ask(false)
+      }
+    )
+  }
   return (
     <details className="practice">
       <summary>Тренування · {zoneLabels[state.zone]}</summary>
@@ -110,6 +140,53 @@ export function Training({ state, team, update }: { state: FieldState; team: num
           Оголосити викид
         </button>
       )}
+      <h2>Навчальні дії</h2>
+      {state.dead ? (
+        <button onClick={() => run('rescue')}>Спробувати MED75</button>
+      ) : (
+        <>
+          {Object.entries({
+            fund: '+500 ₴',
+            pay: 'Отримати переказ · 300 ₴',
+            find: 'Наступна знахідка',
+            trader: 'Роль торговця',
+            plain: 'Скинути ролі',
+            join: 'Запрошення до іншої фракції',
+            award: 'Досягнення · Ветеран',
+            die: 'Загинути'
+          }).map(([action, label]) => (
+            <button key={action} onClick={() => run(action)}>
+              {label}
+            </button>
+          ))}
+          {game.field.missions?.map((m) => (
+            <button key={m.id} onClick={() => run(m.id)}>
+              {m.title} ·{' '}
+              {state.steps[m.id] === undefined
+                ? 'Отримати'
+                : state.steps[m.id] === m.steps.length
+                  ? 'Виконано'
+                  : state.steps[m.id] === m.steps.length - 1
+                    ? 'Підтвердити у торговця'
+                    : 'Наступний етап'}
+            </button>
+          ))}
+        </>
+      )}
+      <button onClick={() => run('ranking')}>Навчальний рейтинг</button>
+      <p role="status">{message}</p>
+      {reset ? (
+        <>
+          <p>
+            Очистити стан, баланс, ролі, знахідки, завдання, спорядження, мітки, досягнення й розклад цього
+            тренування? Профіль і фракція залишаться.
+          </p>
+          <button onClick={() => run('reset')}>Так, скинути тренування</button>
+          <button onClick={() => ask(false)}>Скасувати</button>
+        </>
+      ) : (
+        <button onClick={() => ask(true)}>Скинути тренування</button>
+      )}
     </details>
   )
 }
@@ -163,7 +240,7 @@ export function Recovery({
               .filter((z) => eligible(team, z))
               .map((z) => zoneLabels[z])
               .join(' / ')}
-            . Час відродження — 15 хв.
+            . Час відродження — {clock(revivalDelay(s))}.
           </p>
           {zombie && (
             <ul>

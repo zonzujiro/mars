@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { content } from './content.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -15,14 +16,14 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   const browser = await chromium.launch()
   t.after(() => browser.close())
 
-  const { key, pack } = publisher(t)
+  const { key, pack } = publisher(t, readFileSync('public/field/radio0.mp3'))
   const file = pack({
     edition: 2,
     field: { ...content, version: 1, training: true, armyKits: ['KIT-01'], stock: ['SUIT:SCI-A', 'MED50:A'] }
   })
 
   const url = server.resolvedUrls.local[0]
-  async function player(name) {
+  async function player(name, team = 1) {
     const p = await browser.newPage({ viewport: { width: 390, height: 844 } })
     p.setDefaultTimeout(5000)
     p.on('pageerror', (e) => console.log(e.message))
@@ -32,7 +33,7 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
     await p.goto(url)
     await p.locator('input[type=file]').setInputFiles(file)
     await p.getByLabel('Позивний').fill(name)
-    await p.locator('[name=team]').selectOption('1')
+    await p.locator('[name=team]').selectOption(String(team))
     await p.getByRole('button', { name: 'Увійти в Зону' }).click()
     const f = p.frameLocator('iframe')
     const state = () => p.evaluate(() => JSON.parse(localStorage['mars.pilot.t1']).field)
@@ -99,8 +100,8 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.hit('Нарахувати · 500 ₴')
   await a.wallet()
   await a.f.locator('#pilotPanel h2').filter({ hasText: '500 ₴' }).first().waitFor()
-  await a.f.getByLabel('Сума, ₴').fill('300')
   await a.hit('Переказати')
+  await a.f.getByLabel('Сума, ₴').fill('300')
   await a.shot('payment')
   for (const [width, height] of [
     [320, 568],
@@ -119,6 +120,14 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.hit('Списати й показати QR')
   await a.f.locator('#pilotPanel img:visible').first().waitFor()
   const pay = (await a.state()).lastCode
+  await a.p.reload()
+  await a.wallet()
+  await a.f.locator('#pilotPanel summary').filter({ hasText: 'Історія' }).click()
+  await a.f.getByRole('button', { name: /Переказ · QR/ }).click()
+  await a.shot('receipt')
+  await a.hit('Показати QR переказу')
+  await a.f.locator('#pilotPanel img:visible').first().waitFor()
+  assert.equal((await a.state()).balance, 200)
   await b.scan(pay)
   await b.f.locator('#pilotPanel').getByText('Зараховано 300 ₴').waitFor()
   await b.p.reload()
@@ -128,7 +137,7 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
     .getByText(/вже використаний/)
     .waitFor()
   assert.equal((await b.state()).balance, 300)
-  await b.enter('MARS:T1:QST:Q1')
+  await b.enter('MARS:T1:QST:Q2')
   await b.f
     .locator('#pilotPanel')
     .getByText(/Нове завдання/)
@@ -137,9 +146,11 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await b.f.locator('article [data-do="go:Завдання фракції"]').click()
   await b.f
     .locator('#pilotPanel')
-    .getByText(/Посилка/)
+    .getByText(/Заміри/)
     .first()
     .waitFor()
+  await b.f.getByText('Завдання фракції · Борг').waitFor()
+  await b.shot('tasks')
   await b.hit('Модулі')
   await b.f.locator('article [data-do="go:Досягнення"]').click()
   await b.hit('Підсумки QR')
@@ -162,5 +173,60 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await b.hit('Сховок')
   await b.f.locator('.land').getByText('Сховок').waitFor()
   await b.shot('pins')
-  assert.equal((await b.state()).steps.Q1, 0)
+  await b.f.locator('.land').getByText('Сховок').click()
+  await b.hit('Змінити тип')
+  await b.hit('Ворог')
+  await b.f.locator('.land').getByText('Ворог').waitFor()
+  assert.equal((await b.state()).pins.length, 1)
+  await b.f.locator('.land').getByText('Ворог').click()
+  await b.hit('Видалити позначку')
+  await b.f.locator('.land').getByText('Ворог').waitFor({ state: 'detached' })
+  assert.equal((await b.state()).steps.Q2, 0)
+  await b.scan('MARS:T1:NOTE:N1')
+  await b.hit('Модулі')
+  await b.f.locator('article [data-do="go:Журнал"]').click()
+  await b.f.locator('summary').filter({ hasText: 'Тест 1' }).click()
+  await b.hit('Передати через QR')
+  await b.f.locator('#pilotPanel img:visible').first().waitFor()
+  await b.shot('share')
+  await a.scan((await b.state()).lastCode)
+  await a.f.getByText(/Від гравця · Тест 1/).waitFor()
+  await a.p.reload()
+  await a.hit('Модулі')
+  await a.f.locator('article [data-do="go:Журнал"]').click()
+  await a.f.locator('summary').filter({ hasText: 'Тест 1' }).click()
+  await a.f.locator('#pilotPanel small').filter({ hasText: 'Від гравця' }).waitFor()
+  await a.shot('copy')
+  await a.f.locator('body').evaluate((el) => el.ownerDocument.defaultView.history.back())
+  await a.f.locator('[data-view=journal] details[data-record]:not([open])').first().waitFor()
+  await a.scan('MARS:T1:NOTE:N2')
+  await a.hit('Модулі')
+  await a.f.locator('article [data-do="go:Журнал"]').click()
+  await a.f.locator('summary').filter({ hasText: 'Тест 2' }).click()
+  await a.f.locator('#pilotPanel .playback').waitFor()
+  await a.f.locator('#pilotPanel .soundBars i').first().waitFor()
+  await a.hit('Відтворити')
+  await a.f.getByText('Прослухано', { exact: true }).waitFor()
+  await a.f.locator('#pilotPanel .soundTrack input').press('ArrowRight')
+  await a.shot('audio')
+  await a.f.locator('summary').filter({ hasText: 'Тест 2' }).click()
+  assert.ok(await a.f.locator('#pilotPanel audio').evaluate((el) => el.paused))
+  await a.scan('MARS:ID:1:' + (await b.state()).id)
+  await a.f.locator('[data-view=wallet]').waitFor()
+  assert.equal(await a.f.getByLabel(/ID отримувача/).inputValue(), (await b.state()).id)
+  for (const [i, team] of ['Привид', 'Х.І.М.І.К.', 'Вільні', 'Бандити', 'Долг', 'Воля', 'МСОП'].entries()) {
+    const c = await player('Гравець', i + 1)
+    for (const mode of ['normal', 'tactical']) {
+      await c.hit('Модулі')
+      await c.f.locator('article').getByText(team, { exact: true }).first().waitFor()
+      await c.f
+        .locator('article img.face')
+        .first()
+        .evaluate((img) => img.decode())
+      await c.shot('team' + (i + 1) + mode)
+      await c.f.locator('[data-do="go:Налаштування"]').click()
+      await c.f.locator('article [data-do="tactical"]').click()
+    }
+    await c.p.close()
+  }
 })

@@ -138,6 +138,12 @@ export async function applyReply(
     review: 'Перевірка',
     conflict: 'Конфлікт'
   }
+  const reconcile = (row: FieldState['ledger'][number]) => {
+    const match = row.op && reply.status.find((v) => v.id === row.op && v.kind === 'PAY')
+    return match ? { ...row, status: labels[match.status] ?? match.status } : row
+  }
+  s.ledger = s.ledger.map(reconcile)
+  s.pendingPayments = s.pendingPayments.map(reconcile)
   s.delivery = [
     ...reply.issues.map((v) => labels[v] ?? v),
     ...reply.status.map(

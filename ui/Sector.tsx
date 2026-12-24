@@ -1,11 +1,13 @@
+import { reconcileRevival, log } from '../domain/fieldState'
 import { useEvent } from './useEvent'
 import { Achievements } from './Achievements'
 import { unlock, score, stats } from '../domain/results'
 import { counters } from '../domain/fieldState'
 import { Journal } from './Journal'
 import { checkpoint, tracked } from '../domain/missions'
-import { accounts, prefix } from '../domain/operations'
-import { receive } from '../domain/exchange'
+import { validTrade } from '../domain/trade'
+import { accounts, prefix, verify } from '../domain/operations'
+import { receive, authorized } from '../domain/exchange'
 import { Commerce, PlayerID } from './Commerce'
 import { useDetector } from './useDetector'
 import { Schedule } from './Schedule'
@@ -13,12 +15,21 @@ import { useAlarms } from './useAlarms'
 import { timing, configure, defaultThresholds } from '../domain/emissions'
 import { Equipment } from './Equipment'
 import { equipment } from '../domain/equipment'
-import { scan, supplies, inject, announced } from '../domain/items'
+import { playerId, scan, supplies, inject, announced } from '../domain/items'
 import { useState, useEffect, useRef } from 'react'
 import { Instrument } from './Instrument'
 import { PlayerForm, portrait } from './PlayerForm'
 import { Recovery, Training, clock, type Update } from './Survival'
-import { initialField, teams, type Profile, elapsed, die, zoneLabels } from '../domain/field'
+import {
+  initialField,
+  eligible,
+  teams,
+  type Profile,
+  elapsed,
+  die,
+  zoneLabels,
+  type Zone
+} from '../domain/field'
 import { type Run, empty } from '../domain/pilot'
 import { saveProgress, type Identity } from '../packages/lifecycle'
 import { openProgress } from '../infrastructure/progress'
@@ -72,6 +83,8 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const onFailure = useCallback(() => fail(true), [])
   const state = run.field
   useAlarms(state)
+  const [invite, offer] = useState<{ value: string; prompt: string; button: string }>()
+  const [recipient, address] = useState('')
   const [notice, tell] = useState('')
   const closing = useRef(false)
   function commit(change: (prev: Run) => Run | Promise<Run>, after?: () => void) {
@@ -94,9 +107,13 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       if (!prev.field) return prev
       const field = { ...prev.field }
       elapsed(field, prev.team, Date.now())
+      reconcileRevival(field)
+      const team = field.faction
       await change(field)
+      if (field.faction !== team) log(field, teams[team] + ' → ' + teams[field.faction])
       field.revision++
       unlock(field, prev.bio)
+      reconcileRevival(field)
       return {
         ...prev,
         team: field.faction || prev.team,
@@ -115,20 +132,70 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   useEffect(() => {
     if (state?.dead) {
       go('home')
+      offer(undefined)
       tell('')
     }
   }, [state?.dead])
-  function read(value: string) {
+  function read(value: string, confirmed = false) {
+    offer(undefined)
+    let pending: typeof invite
+    const id = playerId(value)
+    if (id && current.current.field && !current.current.field.dead && id.id !== current.current.field.id) {
+      address(id.id)
+      tell('')
+      go('wallet')
+      return
+    }
     let reason = ''
     update(
       async (s) => {
         const dead = s.dead
+        if (!dead && !confirmed && value.trim().startsWith(prefix)) {
+          const b = await verify(value.trim(), game.id)
+          if (
+            b &&
+            validTrade(b) &&
+            (!b.to || b.to === s.id) &&
+            b.from !== s.id &&
+            !s.used.includes(b.op) &&
+            (await authorized(game, b, 'trader'))
+          ) {
+            const item = b.kind === 'RPR' ? 'Ремонт · ' + b.item + ' · оцінка ' + b.dur + '%' : b.item
+            pending = {
+              value,
+              prompt: item + ' · З рахунку буде списано ' + b.amount + ' ₴',
+              button: 'Підтвердити оплату'
+            }
+            return
+          }
+          if (
+            b?.kind === 'JOIN' &&
+            b.team &&
+            b.team !== s.faction &&
+            !s.leader &&
+            b.to === s.id &&
+            !s.used.includes(b.op) &&
+            (await authorized(game, b, 'lead'))
+          ) {
+            pending = {
+              value,
+              prompt: 'Вступити до фракції «' + teams[b.team] + '»?',
+              button: 'Підтвердити вступ'
+            }
+            return
+          }
+        }
         reason = value.trim().startsWith(prefix)
           ? await receive(s, game, value.trim())
           : checkpoint(s, game, value.trim()) || scan(s, value, game)
         if (dead && !s.dead) reason = ''
       },
       () => {
+        if (pending) {
+          offer(pending)
+          tell('')
+          return
+        }
         tell(reason)
         if (!reason) go('home')
       }
@@ -197,22 +264,27 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       </div>
     )
   const training = game.field?.training && !detector.connected && (
-    <Training state={state} team={run.team} update={update} />
+    <Training game={game} state={state} team={run.team} update={update} />
   )
   const back = <button onClick={() => go(page === 'finish' ? 'journal' : 'home')}>Назад</button>
   const view = state.dead ? 'recovery' : error && page === 'home' ? 'error' : page
   function route(target: string) {
     if (current.current.field?.dead) return
     if (target === 'simulation' && !game.field?.training) return
+    offer(undefined)
+    address('')
     if (target.startsWith('pin:')) {
-      const [, kind, x, y] = target.split(':')
+      const [, kind, x, y, edit] = target.split(':')
       update((d) => {
         if (kind === 'remove') d.pins = d.pins.filter((_, i) => i !== Number(x))
         else if (
           ['Сховок', 'Небезпека', 'Ворог', 'Точка'].includes(kind) &&
           [+x, +y].every((n) => n >= 0 && n <= 100)
-        )
-          d.pins = [...d.pins, { name: kind, x: +x, y: +y, type: 'Особисті' }]
+        ) {
+          const pin = { name: kind, x: +x, y: +y, type: 'Особисті' }
+          d.pins =
+            edit === undefined ? [...d.pins, pin] : d.pins.map((p, i) => (i === Number(edit) ? pin : p))
+        }
       })
       return
     }
@@ -240,7 +312,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const profile = state.profile
   const content = state.dead ? (
     <>
-      {online}
+      {refresh}
       <Recovery update={update} state={state} team={run.team} read={read} notice={notice} />
       {training}
       <details>
@@ -249,7 +321,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       </details>
     </>
   ) : ['wallet', 'leader', 'organizer', 'merchant'].includes(page) ? (
-    <Commerce page={page} state={state} game={game} update={update} />
+    <Commerce recipient={recipient} key={page} page={page} state={state} game={game} update={update} />
   ) : page === 'detector' ? (
     detector.panel
   ) : page === 'equipment' ? (
@@ -257,7 +329,15 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   ) : page === 'scan' ? (
     <>
       <h1>Сканер</h1>
-      <Scanner read={read} />
+      {invite ? (
+        <>
+          <p>{invite.prompt}</p>
+          <button onClick={() => read(invite.value, true)}>{invite.button}</button>
+          <button onClick={() => offer(undefined)}>Скасувати</button>
+        </>
+      ) : (
+        <Scanner read={read} />
+      )}
       {state.vodkaUntil > state.time && <p>Горілка · {clock(state.vodkaUntil - state.time)}</p>}
       {announced(state) && (
         <p>
@@ -283,6 +363,23 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         {teams[run.team]} · {profile.spec}
       </p>
       <p>{profile.origin}</p>
+      {!!profile.names.length && (
+        <details>
+          <summary>Попередні позивні</summary>
+          <p>{profile.names.join(' · ')}</p>
+        </details>
+      )}
+      <details>
+        <summary>Ефекти</summary>
+        <p>
+          Здоров’я {Math.round(state.hp)}% · Радіація {Math.round(state.rad)}%
+        </p>
+        {state.vodkaUntil > state.time && <p>Виведення радіації · {clock(state.vodkaUntil - state.time)}</p>}
+        {state.sciUntil > state.time && <p>Захист від радіації · {clock(state.sciUntil - state.time)}</p>}
+        {state.history.slice(0, 5).map((text, index) => (
+          <p key={index}>{text}</p>
+        ))}
+      </details>
       <p>{run.bio}</p>
       <button onClick={() => go('edit')}>Редагувати профіль</button>
       <PlayerID state={state} update={update} />
@@ -333,7 +430,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
           <strong>{value}</strong>
         </div>
       ))}
-      {game.field?.service ? (
+      {game.field?.service && !game.field.training ? (
         <>
           <h2>Таблиця учасників</h2>
           <small>
@@ -352,31 +449,8 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     <>
       <h1>Польовий архів</h1>
       <h2>Матеріали з QR-міток</h2>
-      {!state.notes.length && <p>Поки немає знахідок.</p>}
+      {!state.notes.length && !state.copies.length && <p>Поки немає знахідок.</p>}
       <Journal s={state} game={game} team={run.team} update={update} />
-      {state.notes.includes(game.mapCode) && (
-        <details>
-          <summary>{game.mapTitle}</summary>
-          <p>{game.mapText}</p>
-          <img style={{ maxWidth: '100%' }} src={game.map} alt={game.mapTitle} />
-        </details>
-      )}
-      {state.notes.includes(game.audioCode) && (
-        <details>
-          <summary>{game.audioTitle}</summary>
-          <p>{game.audioText}</p>
-          <audio
-            controls
-            style={{ maxWidth: '100%' }}
-            src={game.audio}
-            onPlay={() =>
-              update((s) => {
-                s.heard = [...new Set([...s.heard, game.audioCode])]
-              })
-            }
-          />
-        </details>
-      )}
       <h2>Матеріали на старті</h2>
       <details>
         <summary>Вступ</summary>
@@ -396,7 +470,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     </>
   ) : (
     <>
-      <h1>Завдання фракції</h1>
+      <h1>Завдання</h1>
       <Journal s={state} game={game} team={run.team} update={update} tasks />
     </>
   )
@@ -412,7 +486,10 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
           ? state.storm > state.duration
             ? 'Викид через ' + clock(state.storm - state.duration)
             : 'Викид · ' + clock(state.storm)
-          : (tracked(state, game)?.title ?? game.title),
+          : (() => {
+              const m = tracked(state, game)
+              return m ? m.title + ' · ' + m.steps[state.steps[m.id]] : game.title
+            })(),
         library,
         syncCharacter: () => {},
         identity: undefined,
@@ -424,7 +501,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         connected: detector.connected,
         sectorRoute: route,
         training: !!game.field?.training,
-        service: !!game.field?.service,
+        service: !!game.field?.service && !game.field.training,
         authority: !!game.field?.authority,
         mapData: (() => {
           const m = tracked(state, game),
@@ -432,8 +509,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
           return {
             bounds: game.field?.mapImage ? game.field?.bounds : undefined,
             image: game.field?.mapImage,
+            zone: detector.connected ? state.zone : undefined,
             markers: [
-              ...(game.field?.markers ?? []),
+              ...(game.field?.markers ?? []).map((m) =>
+                m.zone?.startsWith('base') ? { ...m, eligible: eligible(run.team, m.zone as Zone) } : m
+              ),
               ...(m && p ? [{ name: m.steps[state.steps[m.id]], x: p[0], y: p[1], type: 'Завдання' }] : []),
               ...state.pins.map((v, pin) => ({ ...v, pin }))
             ]
