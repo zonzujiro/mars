@@ -9,6 +9,7 @@ export type Operation = {
   dur?: number
   discount?: number
   stamp?: number
+  bill?: string
 }
 export type Envelope = Operation & { event: string; op: string; from: string; issuer: string; proof?: string }
 export type Receipt = {
@@ -18,8 +19,14 @@ export type Receipt = {
   code?: string
   op?: string
   status?: string
+  date?: number
+  peer?: string
 }
 export const accounts = () => ({
+  contacts: [] as string[],
+  priceLists: {} as Record<string, {name: string; amount: number}[]>,
+  bills: [] as {op:string; amount:number; item:string; code:string; paidBy?:string}[],
+  till: {day:'', total:0, count:0},
   pins: [] as { name: string; x: number; y: number; type: string }[],
   tracked: '',
   accepted: {} as Record<string, number>,

@@ -52,12 +52,23 @@ export function validField(s: FieldState) {
     !Object.values(v.acquired).every((t) => Number.isFinite(t) && t >= 0) ||
     !Number.isSafeInteger(v.eventSequence) || !Array.isArray(v.activity) ||
     !v.activity.every(e => e && Number.isFinite(e.time) && [e.id,e.source,e.line].every(x => typeof x === 'string')) ||
+    !Array.isArray(v.contacts) || !v.contacts.every(id => typeof id === 'string') ||
+    !v.priceLists || typeof v.priceLists !== 'object' || Array.isArray(v.priceLists) ||
+    !Object.entries(v.priceLists).every(([shop,rows]) => ['T1','T2'].includes(shop) &&
+      Array.isArray(rows) && rows.every(row => row && typeof row.name === 'string' &&
+        Number.isSafeInteger(row.amount) && row.amount > 0)) ||
+    !Array.isArray(v.bills) || !v.bills.every(b => b && typeof b.op === 'string' &&
+      typeof b.code === 'string' && typeof b.item === 'string' && Number.isSafeInteger(b.amount) &&
+      b.amount > 0 && (b.paidBy === undefined || typeof b.paidBy === 'string')) ||
+    !v.till || typeof v.till.day !== 'string' || !Number.isSafeInteger(v.till.total) ||
+    !Number.isSafeInteger(v.till.count) ||
     !Array.isArray(v.ledger) ||
     !Array.isArray(v.pendingPayments) ||
     ![...v.ledger, ...v.pendingPayments].every(
       (l) =>
         l &&
-        [l.op, l.status].every((x) => x === undefined || typeof x === 'string') &&
+        (l.date === undefined || Number.isFinite(l.date)) &&
+        [l.op, l.status, l.peer].every((x) => x === undefined || typeof x === 'string') &&
         (l.code === undefined || typeof l.code === 'string') &&
         typeof l.label === 'string' &&
         Number.isFinite(l.time) &&

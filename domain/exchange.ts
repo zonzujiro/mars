@@ -6,6 +6,16 @@ import type { FieldState } from './fieldState.ts'
 import { validAmount, verify, seal, type Operation, type Envelope } from './operations.ts'
 import type { Info } from '../contracts/package.ts'
 export type Signer = { publicKey: string; secret: string }
+function contact(s: FieldState, id: string) {
+  s.contacts = [id, ...s.contacts.filter(other => other !== id)].slice(0, 6)
+}
+export async function readBill(s: FieldState, event: string, raw: string) {
+  const b = await verify(raw, event)
+  if (b?.kind !== 'BILL' || b.from === s.id || !validAmount(b.amount) ||
+    typeof b.item !== 'string' || !b.item.trim() || b.item.length > 80 ||
+    s.used.includes('BILL:' + b.from + ':' + b.op)) return null
+  return b
+}
 export function post(s: FieldState, amount: number, label: string) {
   if (!Number.isSafeInteger(amount) || s.balance + amount < 0 || !Number.isSafeInteger(s.balance + amount))
     throw Error('Недостатньо коштів або некоректна сума')
@@ -13,7 +23,7 @@ export function post(s: FieldState, amount: number, label: string) {
   if (amount > 0) s.earned += amount
   const evicted = s.ledger[19]
   if (evicted?.code && evicted.status !== 'Застосовано') s.pendingPayments = [evicted, ...s.pendingPayments]
-  s.ledger = [{ time: s.time, amount, label }, ...s.ledger].slice(0, 20)
+  s.ledger = [{ time: s.time, date: Date.now(), amount, label }, ...s.ledger].slice(0, 20)
 }
 export async function authorized(g: Info, b: Envelope, role: string) {
   if (!b.proof) return false
@@ -39,7 +49,17 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer) {
     b.proof = s.leader
     if (!o.to || !factions.includes(o.team!) || !(await authorized(g, b, 'lead')))
       throw Error('Лише для лідера')
+  } else if (o.kind === 'BILL') {
+    if (!validAmount(o.amount) || !o.item?.trim() || o.item.length > 80 ||
+        (o.shop && (!s.trader || !['T1','T2'].includes(o.shop)))) throw Error('Перевірте рахунок')
   } else if (o.kind === 'PAY') {
+    if (o.bill !== undefined) {
+      const request = await readBill(s, g.id, o.bill)
+      if (!request || request.from !== o.to || request.amount !== o.amount)
+        throw Error('Рахунок недійсний або вже сплачений')
+      b.bill = request.op
+      b.item = request.item
+    }
     if (
       !validAmount(o.amount) ||
       o.to === s.id ||
@@ -59,13 +79,21 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer) {
     if (!(await authorized(g, b, 'trader'))) throw Error('Лише для торговця')
   } else throw Error('Доступ заборонено')
   const code = await seal(b, key.secret)
+  if (o.kind === 'BILL') {
+    s.bills = [{op:b.op, amount:o.amount!, item:o.item!, code}, ...s.bills]
+  }
   if (o.kind === 'PAY') {
     post(s, -o.amount!, 'Переказ · ' + (o.to || 'QR'))
     s.ledger[0].code = code
     s.ledger[0].op = b.op
     s.ledger[0].status = o.to && g.field?.service ? 'У черзі' : 'QR · отримання невідоме'
-    s.given += o.amount!
-    log(s, 'Переказ · −' + o.amount + ' ₴')
+    s.ledger[0].peer = o.to
+    if (o.to) contact(s, o.to)
+    if (b.bill) {
+      s.used = [...s.used, 'BILL:' + b.to + ':' + b.bill]
+      s.ledger[0].label = 'Рахунок · ' + b.item + ' · ' + b.to
+    } else s.given += o.amount!
+    log(s, s.ledger[0].label + ' · −' + o.amount + ' ₴', 'PAY', b.op)
   }
   s.lastCode = code
   if (g.field?.service && !g.field.training && ['PAY', 'ROLE', 'HEAL', 'ACH', 'REV'].includes(o.kind)) {
@@ -96,7 +124,7 @@ export async function receive(s: FieldState, g: Info, raw: string) {
   ) {
     message = command(s, b, raw)
     if (!message) return 'Перевірте роль, стан та отримувача'
-  } else if (s.dead) return 'Спочатку відродіться'
+  } else if (s.dead && b.kind !== 'PAY') return 'Спочатку відродіться'
   else if (
     b.kind === 'JOIN' &&
     b.to &&
@@ -108,8 +136,22 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     s.faction = b.team!
     message = 'Вступ підтверджено'
   } else if (b.kind === 'PAY' && validAmount(b.amount)) {
-    post(s, b.amount, 'Від ' + b.from)
-    message = 'Зараховано ' + b.amount + ' ₴'
+    const invoice = s.bills.find(row => row.op === b.bill)
+    if (b.bill !== undefined && (!invoice || b.to !== s.id || invoice.paidBy || b.amount !== invoice.amount))
+      return 'Рахунок не знайдено, сума не збігається або вже сплачено'
+    post(s, b.amount, 'Від ' + b.from + (invoice ? ' · ' + invoice.item : ''))
+    s.ledger[0].peer = b.from
+    s.ledger[0].op = b.op
+    contact(s, b.from)
+    if (invoice) {
+      s.bills = s.bills.map(row => row === invoice ? {...row, paidBy:b.from} : row)
+      if (s.trader) {
+        const day = new Date().toDateString()
+        const till = s.till.day === day ? s.till : { count:0, total:0 }
+        s.till = { day, total:till.total + b.amount, count:till.count + 1 }
+      }
+    }
+    message = 'Зараховано ' + b.amount + ' ₴ · Від ' + b.from
   } else if (b.kind === 'QRWD' && b.to && (await authorized(g, b, 'trader'))) {
     const m = g.field?.missions?.find((m) => m.id === b.item && m.shop === b.shop)
     if (!m || s.steps[m.id] !== m.steps.length - 1) return 'Перевірте завдання й торговця'

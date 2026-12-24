@@ -7,7 +7,7 @@ import { Journal } from './Journal'
 import { checkpoint, tracked, records } from '../domain/missions'
 import { validTrade } from '../domain/trade'
 import { accounts, prefix, verify } from '../domain/operations'
-import { receive, authorized } from '../domain/exchange'
+import { receive, authorized, readBill } from '../domain/exchange'
 import { Commerce, PlayerID } from './Commerce'
 import { useDetector } from './useDetector'
 import { Schedule } from './Schedule'
@@ -92,6 +92,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const [invite, offer] = useState<{ value: string; prompt: string; button: string }>()
   const [selectedRecord, selectRecord] = useState('')
   const scanVersion = useRef(0)
+  const [bill, setBill] = useState<{code:string; item:string; amount:number}>()
   const [recipient, address] = useState('')
   const [notice, tell] = useState('')
   const closing = useRef(false)
@@ -148,7 +149,9 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     const version = ++scanVersion.current
     offer(undefined)
     address('')
+    setBill(undefined)
     selectRecord('')
+    let invoice: Awaited<ReturnType<typeof readBill>> = null
     let destination = ''
     let record = ''
     let pending: typeof invite
@@ -165,6 +168,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         const dead = s.dead
         if (!dead && !confirmed && value.trim().startsWith(prefix)) {
           const b = await verify(value.trim(), game.id)
+          if (b?.kind === 'BILL') {
+            invoice = await readBill(s, game.id, value.trim())
+            reason = 'Рахунок недійсний або вже сплачений'
+            return
+          }
           if (
             b &&
             validTrade(b) &&
@@ -176,7 +184,10 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             const item = b.kind === 'RPR' ? 'Ремонт · ' + b.item + ' · оцінка ' + b.dur + '%' : b.item
             pending = {
               value,
-              prompt: item + ' · З рахунку буде списано ' + b.amount + ' ₴',
+              prompt: item + ' · ' + (b.shop ?? 'Торговець') + ' · ' + b.from +
+                (b.kind === 'RPR' ? ' · Зараз ' + (s.suit?.kind ?? 'без костюма') + ' ' +
+                  (s.suit?.dur ?? 0).toFixed(1) + '% · Ціна за попередньою оцінкою' : '') +
+                (b.amount ? ' · З рахунку буде списано ' + b.amount + ' ₴' : ' · Сплачено готівкою'),
               button: 'Підтвердити оплату'
             }
             return
@@ -221,6 +232,12 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       },
       () => {
         if (version !== scanVersion.current) return
+        if (invoice && !current.current.field?.dead) {
+          setBill({code:value.trim(),item:invoice.item!,amount:invoice.amount!})
+          address(invoice.from)
+          go('wallet')
+          return
+        }
         if (destination && !current.current.field?.dead) {
           selectRecord(record)
           tell(destination === 'quest' ? reason : '')
@@ -313,6 +330,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     if (target === 'simulation' && !game.field?.training) return
     offer(undefined)
     address('')
+    setBill(undefined)
     if (target.startsWith('pin:')) {
       const [, kind, x, y, edit] = target.split(':')
       update((d) => {
@@ -365,7 +383,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       </details>
     </>
   ) : ['wallet', 'leader', 'organizer', 'merchant'].includes(page) ? (
-    <Commerce recipient={recipient} key={page} page={page} state={state} game={game} update={update} />
+    <Commerce bill={bill} recipient={recipient} key={page} page={page} state={state} game={game} update={update} />
   ) : page === 'detector' ? (
     detector.panel
   ) : page === 'equipment' ? (
