@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { initialField, advance, die, validField } from '../domain/field.ts'
-import { progress, unlock, score } from '../domain/results.ts'
+import { initialField, advance, die, validField, log } from '../domain/field.ts'
+import { progress, unlock, score, perkTotals } from '../domain/results.ts'
 import { awards } from '../domain/roles.ts'
 const fresh = () => initialField('P', { spec: 's', origin: 'o', avatar: '', photo: 'p', names: [] }, 0)
 test('14 thresholds, timestamps, hidden awards and reload', () => {
@@ -109,6 +109,76 @@ test('F07 saved profile needs all fields and a full legend to earn the award onc
     assert.ok(!s.perks.includes('legend'))
     unlock(s, 'x'.repeat(100))
     unlock(s, 'x'.repeat(101))
-    assert.equal(s.perks.filter(id => id === 'legend').length, 1)
+    assert.equal(s.perks.filter((id) => id === 'legend').length, 1)
   }
+})
+
+test('KPK 1.42 combined effects exclude gear and track the scientific kit expiry', () => {
+  const s = fresh()
+  s.perks = [...awards]
+  s.suit = { kind: 'SCI', dur: 100 }
+  s.sciUntil = s.time + 1
+  assert.deepEqual(perkTotals(s), {
+    anomaly: 10,
+    radiation: 10,
+    emission: 10,
+    damage: 5,
+    threshold: 25,
+    warning: 30,
+    medicine: 10,
+    removal: 5 * (1 + 0.05 + 0.1),
+    duration: 660,
+    healing: 20,
+    revival: 765,
+    wear: 13,
+    repair: 15,
+    rescue: 120
+  })
+  advance(s, 3, 1)
+  assert.equal(perkTotals(s).radiation, 5)
+})
+
+test('KPK 1.42 · concurrent wear and damage are grouped by source, including across reload', () => {
+  const s = Object.assign(fresh(), { time: 0, zone: 'mid', suit: { kind: 'SCI', dur: 100 } })
+  advance(s, 3, 1)
+  assert.equal(s.gearHistory.length, 0)
+  const restored = JSON.parse(JSON.stringify(s))
+  advance(restored, 3, 59)
+  assert.equal(restored.gearHistory.length, 1)
+  assert.match(restored.gearHistory[0], /−7.5%/)
+  assert.deepEqual(
+    restored.activity
+      .filter((x) => x.delta)
+      .map((x) => +x.delta.toFixed(1))
+      .sort(),
+    [-42.5, -7.5]
+  )
+  assert.ok(validField(restored))
+})
+test('Chronology separates removal from exposure and starts a new row after death', () => {
+  const s = Object.assign(fresh(), { time: 0, zone: 'rad2', rad: 20, vodkaUntil: 100 })
+  advance(s, 3, 15)
+  const changes = s.activity.filter((e) => e.source === 'dose')
+  assert.deepEqual(changes.map((e) => +e.delta.toFixed(2)).sort(), [-1.25, 5])
+  die(s, 'hit')
+  s.dead = ''
+  s.hp = 30
+  advance(s, 3, 15)
+  assert.equal(s.activity.filter((e) => e.source === 'dose').length, 4)
+})
+
+test('Chronology retains 200 entries and separates the same minute on different days', () => {
+  const s = Object.assign(fresh(), { time: 0, zone: 'mid' })
+  advance(s, 3, 2)
+  s.day += 86400000
+  s.time = 0
+  advance(s, 3, 2)
+  assert.equal(s.activity.filter((e) => e.source === 'hp').length, 2)
+  for (let i = 0; i < 201; i++) log(s, String(i))
+  assert.equal(s.history.length, 200)
+  assert.deepEqual(
+    s.activity.map((e) => e.line),
+    s.history
+  )
+  assert.equal(s.history.at(-1), '2 с · 1')
 })

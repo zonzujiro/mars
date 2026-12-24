@@ -564,11 +564,13 @@ export function Commerce({
                       </small>
                     </>
                   )}
+                  {organizer && !game.field?.service && !game.field?.training && (
+                    <Schedule state={s} update={update} />
+                  )}
                   {organizer && game.field?.service && !game.field.training && (
                     <Schedule
                       state={s}
                       update={update}
-                      connected={false}
                       publication={{
                         event: game.id,
                         release: game.field.release!,

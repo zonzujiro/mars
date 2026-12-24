@@ -13,7 +13,11 @@ Edit the exported `balance` object in [domain/balance.ts](../domain/balance.ts).
 | anomaly.weak, mid | Unprotected health loss per minute. Contact remains lethal. |
 | emission.dosePerMinute, ticksPerSecond | Exposure rate and detector feedback during an unprotected emission. |
 | homeHealing | Base health points restored per minute. |
+| suit | Maximum protection, durability lost at death, emission wear rate and repair price factor. Both sides of a repair use the same price calculation. |
+| recovery | Rescue window, revival duration and minimum, and reductions for Darwin, Phoenix and Legend. Time fields use seconds. |
+| drink | Seconds per drink, extra seconds with the Bar perk and maximum remaining duration. |
+| warning | Ordinary warning in seconds and extra lead time for veterans. |
 
-At the KPK 1.41 defaults a player with 44% dose loses five health points per minute after leaving the zone, before modifiers. To adjust only this band, edit the loss on the row starting at 40. To change how quickly players reach it, edit dosePerMinute instead. Signal calibration stays in the event settings.
+At the KPK 1.42 defaults a player with 44% dose loses five health points per minute after leaving the zone, before modifiers. To adjust only this band, edit the loss on the row starting at 40. To change how quickly players reach it, edit dosePerMinute instead. Signal calibration stays in the event settings.
 
-Run the simulator diagnostics after tuning. Run `node --test tests/phase-g.test.mjs tests/field.test.mjs tests/lab.test.mjs` for regression coverage. Reference tests independently pin KPK values so intentional departures need explicit review. Keep the KPK reference intact when testing a local variant.
+Run the simulator diagnostics after tuning. Run `node --test tests/phase-g.test.mjs tests/field.test.mjs tests/results.test.mjs tests/lab.test.mjs` for regression coverage. Reference tests independently pin KPK values so intentional departures need explicit review. Keep the KPK reference intact when testing a local variant.

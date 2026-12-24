@@ -1,3 +1,4 @@
+import { balance, rescueWindow, count as bonus } from './balance.ts'
 import { accounts } from './operations.ts'
 export type EventTime = { minute: number; seconds: number }
 export const defaultThresholds = [-72, -55, -42, -72, -60, -48, -65]
@@ -31,7 +32,7 @@ export const equipment = () => ({
   gearHistory: [] as string[],
   absorbed: 0
 })
-export const bonus = (s: FieldState, ...keys: string[]) => keys.filter((k) => s.perks.includes(k)).length
+export { bonus }
 
 export function supplies() {
   return {
@@ -67,11 +68,28 @@ export const zones = [
   'base7'
 ] as const
 export type Zone = (typeof zones)[number]
-export const weapons=['Пістолет','Дробовик','Автомат серії АК','Автомат серії АР']
-export type Profile = { weapon?: string; avatar: string; photo: string; spec: string; origin: string; names: string[] }
+export const weapons = ['Пістолет', 'Дробовик', 'Автомат серії АК', 'Автомат серії АР']
+export type Profile = {
+  weapon?: string
+  avatar: string
+  photo: string
+  spec: string
+  origin: string
+  names: string[]
+}
 export function counters() {
   return {
-    activity: [] as { id: string; source: string; line: string; time: number }[],
+    pendingEffects: [] as { source: string; cause: string; delta: number; minute: number; day: number }[],
+    activity: [] as {
+      id: string
+      source: string
+      line: string
+      time: number
+      day?: number
+      cause?: string
+      delta?: number
+      vitals?: string[]
+    }[],
     eventSequence: 0,
     completed: [] as string[],
     streak: 0,
@@ -124,7 +142,14 @@ export function initialField(id: string, profile: Profile, now: number) {
 export type FieldState = ReturnType<typeof initialField>
 
 export const revivalDelay = (s: FieldState) =>
-  900 - 45 * bonus(s, 'darwin') - 60 * bonus(s, 'phoenix') - 30 * bonus(s, 'legend')
+  Math.max(
+    balance.recovery.minimumSeconds,
+    Math.round(
+      balance.recovery.revivalSeconds * (1 - (balance.recovery.darwinPercent * bonus(s, 'darwin')) / 100)
+    ) -
+      balance.recovery.phoenixSeconds * bonus(s, 'phoenix') -
+      balance.recovery.legendSeconds * bonus(s, 'legend')
+  )
 export function reconcileRevival(s: FieldState) {
   if (!s.revival) {
     s.revivalStart = null
@@ -136,22 +161,69 @@ export function reconcileRevival(s: FieldState) {
 }
 export function remaining(s: FieldState) {
   if (!s.dead || s.revival || s.dead === 'Викид' || s.dead === 'Смертельна доза радіації') return 0
-  return Math.max(0, 90 + 30 * bonus(s, 'breath') - (s.time - s.died))
+  return Math.max(0, rescueWindow(s) - (s.time - s.died))
 }
-export function log(s: FieldState, message: string, source = 'field', op?: string) {
+export const historyLimit = 200
+type Entry = FieldState['activity'][number]
+export function log(
+  s: FieldState,
+  message: string,
+  source = 'field',
+  op?: string,
+  details: Pick<Entry, 'cause' | 'delta' | 'vitals'> = {}
+) {
+  if (source === 'death') s.pendingEffects = []
   const line = s.time + ' с · ' + message
-  const previous = s.activity?.[0]
-  const continuous =
-    (source === 'hp' || source === 'dose') &&
-    previous?.source === source &&
-    s.time >= previous.time &&
-    s.time - previous.time <= 5 &&
-    previous.line.split(' · ').at(-1) === message.split(' · ').at(-1)
-  const skip = continuous ? 1 : 0
   s.eventSequence = (s.eventSequence ?? 0) + 1
-  const id = op ?? (continuous ? previous.id : 'local-' + s.eventSequence)
-  s.activity = [{ id, source, line, time: s.time }, ...(s.activity ?? []).slice(skip, skip + 99)]
-  s.history = [line, ...s.history.slice(skip)].slice(0, 100)
+  const id = op ?? 'local-' + s.eventSequence
+  s.activity = [
+    { id, source, line, time: s.time, day: s.day, ...details },
+    ...(s.activity ?? []).slice(0, historyLimit - 1)
+  ]
+  s.history = [line, ...s.history].slice(0, historyLimit)
   return line
+}
+
+// Coalesce the same effect within a game minute, even when two hazards alternate.
+export function vitalChange(s: FieldState, source: 'hp' | 'dose' | 'gear', cause: string, change: number) {
+  if (!change) return
+  const minute = Math.ceil(s.time / 60)
+  const boundary = s.activity.findIndex(
+    (e) => e.source === 'death' || e.time > s.time || (source === 'gear' && e.source === 'gear' && !e.cause)
+  )
+  const previous = s.activity.find(
+    (e, i) =>
+      (boundary < 0 || i < boundary) &&
+      e.source === source &&
+      e.day === s.day &&
+      e.cause === cause &&
+      Math.ceil(e.time / 60) === minute
+  )
+  const pending = (s.pendingEffects ?? []).filter((e) => e.day === s.day && e.minute === minute)
+  const same = (e: (typeof pending)[number]) => e.source === source && e.cause === cause
+  const delta = (previous?.delta ?? pending.find(same)?.delta ?? 0) + change
+  s.pendingEffects = pending.filter((e) => !same(e))
+  if (Math.abs(delta) < 0.5) {
+    s.pendingEffects.push({ source, cause, delta, minute, day: s.day })
+    return
+  }
+  if (previous) {
+    s.activity = s.activity.filter((e) => e !== previous)
+    const index = s.history.indexOf(previous.line)
+    if (index >= 0) s.history = s.history.filter((_, i) => i !== index)
+    if (source === 'gear') {
+      const index = s.gearHistory.indexOf(previous.line)
+      if (index >= 0) s.gearHistory = s.gearHistory.filter((_, i) => i !== index)
+    }
+  }
+  const label = source === 'hp' ? 'Здоров’я' : source === 'gear' ? 'Міцність' : 'Доза'
+  const line = log(
+    s,
+    label + ' ' + (delta < 0 ? '−' : '+') + Math.round(Math.abs(delta) * 10) / 10 + '% · ' + cause,
+    source,
+    previous?.id,
+    { delta, cause }
+  )
+  if (source === 'gear') s.gearHistory = [line, ...s.gearHistory].slice(0, historyLimit)
 }
 export type Update = (change: (s: FieldState) => void, after?: () => void) => void

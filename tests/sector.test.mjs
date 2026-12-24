@@ -345,6 +345,27 @@ test('field installation, competing registration, profile, reload and finish', a
         )
     )
   )
+  const filter = f.getByLabel('Тип події')
+  await filter.selectOption('dose')
+  await f
+    .locator('[data-view=timeline]')
+    .getByText(/Доза [−+]/)
+    .first()
+    .waitFor()
+  await shot('dose-history')
+  await filter.selectOption('hp')
+  await shot('hp-history')
+  await filter.selectOption('gear')
+  assert.deepEqual(
+    await f.locator('[data-view=timeline] p').allTextContents(),
+    (await state()).field.gearHistory.map((x) =>
+      x.replace(
+        /^(\d+) с · /,
+        (_, seconds) => new Date(Number(seconds) * 1000).toISOString().slice(11, 19) + ' · '
+      )
+    )
+  )
+  await shot('gear-history')
   await hit('Модулі')
   await f.locator('article [data-do="go:Журнал"]').click()
   await shot('journal')

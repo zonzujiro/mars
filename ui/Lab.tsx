@@ -1,4 +1,4 @@
-import { zoneKey } from '../domain/balance'
+import { balance, warningBonus, zoneKey } from '../domain/balance'
 import { post } from '../domain/exchange'
 import { LabCapabilities } from './LabCapabilities'
 import { LabChecks } from './LabChecks'
@@ -163,7 +163,9 @@ export function Lab({ game, source, exit }: Props) {
             Орієнтовно · {markers[0].name} ({markers[0].x}%, {markers[0].y}%)
           </p>
         )}
-        <div className="labGrid">{zones.filter(z=>z!=='core').map((z) => button(zoneLabels[z], (d) => signal.preset(d, z)))}</div>
+        <div className="labGrid">
+          {zones.filter((z) => z !== 'core').map((z) => button(zoneLabels[z], (d) => signal.preset(d, z)))}
+        </div>
       </details>
       <details>
         <summary>Час і викид</summary>
@@ -179,7 +181,7 @@ export function Lab({ game, source, exit }: Props) {
               advance(d, d.faction, n)
             })
           )}
-          {button('Оголосити', (d) => trigger(d, 600, d.perks.includes('vet') ? 330 : 300), !!s.storm)}
+          {button('Оголосити', (d) => trigger(d, 600, balance.warning.seconds + warningBonus(d)), !!s.storm)}
           {button(
             'Почати зараз',
             (d) => {

@@ -1,4 +1,4 @@
-import { equip, suits, traderSuits, type Suit } from './equipment.ts'
+import { repairPrice, recordGear, equip, suits, traderSuits, type Suit } from './equipment.ts'
 import { medicine, medicines } from './items.ts'
 import type { FieldState } from './fieldState.ts'
 import { displayCall, type Operation } from './operations.ts'
@@ -26,7 +26,7 @@ export function quote(item: string, dur: number, discount: number) {
     ![0, 5, 10, 15].includes(discount)
   )
     return 0
-  return Math.ceil((((suits[item as Suit].price * (100 - dur)) / 100) * 0.7 * (1 - discount / 100)) / 10) * 10
+  return repairPrice(item as Suit, dur, discount)
 }
 export function repairRequest(raw: string, event: string) {
   const [prefix, game, type, to, item, dur, discount, ...extra] = raw.trim().split(':')
@@ -68,9 +68,9 @@ export function purchase(s: FieldState, o: Operation) {
   if (s.dead || !validTrade(o) || s.balance < o.amount!) return ''
   if (o.kind === 'RPR') {
     if (!s.suit || s.suit.kind !== o.item || s.suit.dur === 100) return ''
+    recordGear(s, 'Ремонт · міцність +' + +(100 - s.suit.dur).toFixed(1) + '%')
     s.suit = { ...s.suit, dur: 100 }
     s.repairs++
-    s.gearHistory = [s.time + ' с · Ремонт · 100%', ...s.gearHistory].slice(0, 100)
     return 'Ремонт'
   }
   const g = catalog(o.shop!).find((g) => g.item === o.item)!

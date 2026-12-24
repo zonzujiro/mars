@@ -1,3 +1,4 @@
+import { balance, warningBonus, medicineBonus, drinkDuration } from './balance.ts'
 import { displayCall } from './operations.ts'
 import { equip, suits, type Suit, bonus } from './equipment.ts'
 export { bonus }
@@ -15,7 +16,7 @@ export const medicines = {
 }
 type Medicine = keyof typeof medicines
 export const announced = (s: FieldState) =>
-  s.storm > 0 && s.storm <= (s.duration ?? 600) + 300 + 30 * bonus(s, 'vet')
+  s.storm > 0 && s.storm <= (s.duration ?? 600) + balance.warning.seconds + warningBonus(s)
 export function inject(s: FieldState) {
   if (s.dead || !announced(s) || s.immune || !s.reserve) return false
   s.reserve--
@@ -33,7 +34,7 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
     s.revival = 0
     s.rescues++
   } else {
-    const strength = 1 + 0.05 * bonus(s, 'hair', 'medic')
+    const strength = 1 + medicineBonus(s) / 100
     switch (k) {
       case 'MED50':
       case 'MED75':
@@ -50,7 +51,10 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
         break
       case 'VODKA':
         s.drinks++
-        s.vodkaUntil = Math.min(s.time + 3600, Math.max(s.time, s.vodkaUntil) + 600 + 60 * bonus(s, 'bar'))
+        s.vodkaUntil = Math.min(
+          s.time + balance.drink.maximumSeconds,
+          Math.max(s.time, s.vodkaUntil) + drinkDuration(s)
+        )
         break
       case 'ANABIO':
         if (purchased) s.reserve++
@@ -65,7 +69,9 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
     k === 'VODKA' && 'до ' + s.vodkaUntil + ' с',
     k === 'ANABIO' && (purchased ? 'У запасі · ' + s.reserve : 'Захист активний')
   ].filter(Boolean)
-  log(s, medicines[k] + ' · ' + (changes.join(' · ') || 'Без змін показників'), 'medicine')
+  log(s, medicines[k] + ' · ' + (changes.join(' · ') || 'Без змін показників'), 'medicine', undefined, {
+    vitals: [...(s.hp > hp ? ['hp'] : []), ...(rad > s.rad || k === 'VODKA' ? ['dose'] : [])]
+  })
   return true
 }
 export function playerId(raw: string) {

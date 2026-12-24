@@ -1,7 +1,6 @@
-import { bonus, revivalDelay } from '../domain/fieldState'
 import { useState } from 'react'
 import type { FieldState, Update } from '../domain/field'
-import { effects, progress, resultText, stats } from '../domain/results'
+import { effects, perkTotals, progress, resultText, stats } from '../domain/results'
 import { icon } from './identity'
 import { Code } from '../transfer'
 const titles: Record<string, string> = {
@@ -54,6 +53,9 @@ export function Achievements({
   bio: string
   update: Update
 }) {
+  const totals = perkTotals(s)
+  const percent = (n: number) => (n === 0 ? '0%' : (n > 0 ? '+' : '−') + Math.abs(n) + '%')
+  const duration = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
   const [qr, show] = useState(false)
   const next = progress(s, bio).find((row) => row.id === s.unseen[0] && s.perks.includes(row.id))
   return (
@@ -116,10 +118,26 @@ export function Achievements({
       <details>
         <summary>Сумарні бонуси</summary>
         <p>
-          Аптечки +{5 * bonus(s, 'hair', 'medic')}% · Ремонт −{5 * bonus(s, 'arch', 'listen', 'fix')}%
+          Аномалії {percent(-totals.anomaly)} · Шкода від дози {percent(-totals.damage)}
         </p>
         <p>
-          Знос −{8 * bonus(s, 'fash') + 5 * bonus(s, 'skin')}% · Відродження −{900 - revivalDelay(s)} с
+          Накопичення дози {percent(-totals.radiation)} · Поріг шкоди {totals.threshold}%
+        </p>
+        <p>
+          Доза викиду {percent(-totals.emission)} ·{' '}
+          {totals.warning ? 'Попередження на ' + totals.warning + ' с раніше' : 'Звичайне попередження'}
+        </p>
+        <p>
+          Аптечки {percent(totals.medicine)} · Лікування на базі {percent(totals.healing)}
+        </p>
+        <p>
+          Горілка · −{Math.round(totals.removal * 10) / 10}% дози/хв · {duration(totals.duration)}
+        </p>
+        <p>
+          Реанімація · {duration(totals.rescue)} · Відродження · {duration(totals.revival)}
+        </p>
+        <p>
+          Знос {percent(-totals.wear)} · Ремонт {percent(-totals.repair)}
         </p>
       </details>
       {[true, false].map((earned) => (

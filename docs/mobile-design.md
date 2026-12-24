@@ -230,3 +230,11 @@ Use the existing organizer QR sheet after scanning a player's ID. Show the role 
 On successful activation, open Trade or Faction Management inside the current shell. Confirm the role and show how to return through Modules. A leader sees the faction and how to invite a recruit. A replay, wrong recipient or rejected grant must never open privileged tools. Returning to ordinary player status removes both roles. Keep Journal, registration and the two navigation modes unchanged.
 
 The detector clears a stale zone after more than six seconds. As in KPK 1.42, silence preserves the previous near-anomaly sample while another packet outside that range breaks the sequence. A disconnect also clears the zone while preserving the previous sample for reconnect during the same session.
+
+### PDA 1.42 · Active effects, Chronology and local schedules
+
+Keep aggregate effects in Досягнення → Сумарні бонуси. Show the active dose threshold, medicine, drink, recovery, protection, warning, repair and wear effects, including temporary science protection. Equipment continues to show combined protection including the suit.
+
+Use the existing Хронологія page. Start with all events and let the player filter health, dose and suit history. Keep simultaneous effects distinct. Show live changes from half a point onward, update one row per cause per game minute and separate lives and days. Retain up to 200 rows. Suit history includes repairs. Old saves retain their text, without reconstructing missing effect details.
+
+A verified organizer in a package without a service can edit this PDA’s schedule and signal thresholds. Display active or upcoming emissions from the saved schedule and keep the local save explicit. Live organizers never get training speed controls. Service publication keeps its existing preview and confirmation.
