@@ -1,3 +1,4 @@
+import { balance } from './balance.ts'
 import type { EventTime, FieldState } from './fieldState.ts'
 export { timing, defaultThresholds, type EventTime } from './fieldState.ts'
 export function validSchedule(data: unknown): data is EventTime[] {
@@ -21,7 +22,11 @@ export function midnight(now: number) {
   const d = new Date(now)
   return d.setHours(0, 0, 0, 0)
 }
-export function trigger(s: FieldState, seconds = 600, lead = 330) {
+export function trigger(
+  s: FieldState,
+  seconds = 600,
+  lead = balance.warning.seconds + balance.warning.extraSeconds
+) {
   s.duration = seconds
   s.storm = seconds + lead
   s.safe = false
@@ -64,7 +69,12 @@ export function scheduleAt(s: FieldState) {
   const sheltered = s.zone.startsWith('base') || s.zone === 'shelter'
   s.schedule?.forEach(({ minute, seconds }, i) => {
     const lead = minute * 60 - s.time
-    if (lead + seconds <= 0 || lead > 330 || s.done.includes(i)) return
+    if (
+      lead + seconds <= 0 ||
+      lead > balance.warning.seconds + balance.warning.extraSeconds ||
+      s.done.includes(i)
+    )
+      return
     s.done = [...s.done, i]
     if (!s.storm) {
       trigger(s, seconds, lead)

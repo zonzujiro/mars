@@ -17,7 +17,7 @@ test('09 PAY persists debit and targeted receipt once', async () => {
     await receive(s, game, code)
     // Live KPK accepts incoming money during recovery but forbids spending.
     assert.equal(s.balance, s === c ? 0 : 300)
-    if (s.dead) await assert.rejects(issue(s, game, {kind:'PAY',amount:1},key))
+    if (s.dead) await assert.rejects(issue(s, game, { kind: 'PAY', amount: 1 }, key))
   }
   b.dead = ''
   await receive(b, game, code)
@@ -113,6 +113,12 @@ test('11 signed grants, restricted leadership, commands and removal', async () =
   assert.ok(leader.dead)
   await grant('REV')
   assert.ok(!leader.dead)
+  assert.deepEqual(leader.activity[0].vitals, ['hp', 'dose'])
+  leader.hp = 20
+  leader.rad = 50
+  await grant('HEAL')
+  assert.equal(leader.hp, 100)
+  assert.deepEqual(leader.activity[0].vitals, ['hp', 'dose'])
   await grant('ACH', 'vet')
   assert.ok(leader.perks.includes('vet'))
 })

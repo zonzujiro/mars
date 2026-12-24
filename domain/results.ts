@@ -1,6 +1,36 @@
-import { balance, harmThreshold } from './balance.ts'
-import { log, type FieldState } from './fieldState.ts'
+import {
+  balance,
+  harmThreshold,
+  defenses,
+  doseReduction,
+  warningBonus,
+  medicineBonus,
+  wearReduction,
+  repairDiscount,
+  healingBonus,
+  drinkRate,
+  drinkDuration,
+  rescueWindow
+} from './balance.ts'
+import { revivalDelay, log, type FieldState } from './fieldState.ts'
 import { awards } from './roles.ts'
+
+export function perkTotals(s: FieldState) {
+  return {
+    ...defenses(s),
+    damage: doseReduction(s),
+    threshold: harmThreshold(s.perks.includes('glow')),
+    warning: warningBonus(s),
+    medicine: medicineBonus(s),
+    removal: drinkRate(s),
+    duration: drinkDuration(s),
+    healing: healingBonus(s),
+    revival: revivalDelay(s),
+    wear: wearReduction(s),
+    repair: repairDiscount(s),
+    rescue: rescueWindow(s)
+  }
+}
 
 export function observe(s: FieldState) {
   const anomaly = (z: string) => ['weak', 'mid', 'contact'].includes(z)
@@ -21,27 +51,30 @@ export const effects: Record<string, string> = {
   unkill: 'Шкода від дози −' + balance.radiation.unkillReduction + '%',
   dance: 'Шкода аномалій −5%',
   walker: 'Шкода аномалій −5%',
-  darwin: 'Відродження −45 с',
+  darwin:
+    'Відродження −' +
+    Math.round((balance.recovery.revivalSeconds * balance.recovery.darwinPercent) / 100) +
+    ' с',
   glow: 'Поріг шкоди ' + harmThreshold(true) + '%',
   liq: 'Доза −5%',
   tan: 'Виведення дози +5%',
   made: 'Доза викиду −5%',
   chem: 'Доза викиду −5%',
-  vet: 'Попередження на 30 с раніше',
+  vet: 'Попередження на ' + balance.warning.extraSeconds + ' с раніше',
   medic: 'Аптечки +5%',
   sci: 'Після наукової аптечки доза −5% на 10 хв',
   cure: 'Виведення дози +10%',
-  bar: 'Тривалість напою 11 хв',
-  breath: 'Реанімація до 120 с',
+  bar: 'Тривалість напою ' + drinkDuration({ perks: ['bar'] }) / 60 + ' хв',
+  breath: 'Реанімація до ' + rescueWindow({ perks: ['breath'] }) + ' с',
   rich50: 'На базі +5% лікування',
   arch: 'Ремонт −5%',
   listen: 'Ремонт −5%',
   fash: 'Знос −8%',
   skin: 'Знос −5%',
   fix: 'Ремонт −5%',
-  phoenix: 'Відродження −60 с',
+  phoenix: 'Відродження −' + balance.recovery.phoenixSeconds + ' с',
   loyal: 'На базі +10% лікування',
-  legend: 'Відродження −30 с'
+  legend: 'Відродження −' + balance.recovery.legendSeconds + ' с'
 }
 export function progress(s: FieldState, bio = '') {
   const p = s.profile,

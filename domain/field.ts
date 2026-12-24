@@ -1,17 +1,8 @@
-import { balance, doseHarm, doseRate } from './balance.ts'
+import { balance, doseHarm, doseRate, drinkRate, healingBonus } from './balance.ts'
 import { unlock, observe } from './results.ts'
-import { counters } from './fieldState.ts'
+import { counters, vitalChange } from './fieldState.ts'
 import { accounts } from './operations.ts'
-import {
-  reconcileRevival,
-  bonus,
-  suits,
-  log,
-  remaining,
-  zones,
-  type FieldState,
-  type Zone
-} from './fieldState.ts'
+import { reconcileRevival, suits, log, remaining, zones, type FieldState, type Zone } from './fieldState.ts'
 export * from './fieldState.ts'
 import { cycle, midnight, validThresholds, validSchedule } from './emissions.ts'
 import { wear, protection } from './equipment.ts'
@@ -52,9 +43,26 @@ export function validField(s: FieldState) {
     Array.isArray(v.acquired) ||
     !Object.values(v.acquired).every((t) => Number.isFinite(t) && t >= 0) ||
     !Number.isSafeInteger(v.eventSequence) ||
+    (v.pendingEffects !== undefined &&
+      (!Array.isArray(v.pendingEffects) ||
+        !v.pendingEffects.every(
+          (e) =>
+            e &&
+            typeof e.source === 'string' &&
+            typeof e.cause === 'string' &&
+            [e.delta, e.minute, e.day].every(Number.isFinite)
+        ))) ||
     !Array.isArray(v.activity) ||
     !v.activity.every(
-      (e) => e && Number.isFinite(e.time) && [e.id, e.source, e.line].every((x) => typeof x === 'string')
+      (e) =>
+        e &&
+        (e.day === undefined || Number.isSafeInteger(e.day)) &&
+        (e.delta === undefined || Number.isFinite(e.delta)) &&
+        (e.cause === undefined || typeof e.cause === 'string') &&
+        (e.vitals === undefined ||
+          (Array.isArray(e.vitals) && e.vitals.every((x) => x === 'hp' || x === 'dose'))) &&
+        Number.isFinite(e.time) &&
+        [e.id, e.source, e.line].every((x) => typeof x === 'string')
     ) ||
     !Array.isArray(v.contacts) ||
     !v.contacts.every((id) => typeof id === 'string') ||
@@ -182,7 +190,7 @@ export function eligible(team: number, zone: Zone) {
 }
 export function die(s: FieldState, cause: string) {
   if (s.dead) return
-  wear(s, 35, 'Смерть')
+  wear(s, balance.suit.deathWear, 'Смерть')
   s.dead = cause
   if (s.zone === 'contact') s.contactDeath = true
   if (cause === 'Смертельна доза радіації') s.doseDeath = true
@@ -213,7 +221,7 @@ function revive(s: FieldState) {
   s.revivalStart = null
   s.revivals++
   if (s.own) s.home++
-  log(s, 'Відродження · здоров’я 100%, радіація 0%')
+  log(s, 'Відродження · здоров’я 100%, радіація 0%', 'field', undefined, { vitals: ['hp', 'dose'] })
 }
 function step(s: FieldState, team: number) {
   observe(s)
@@ -225,7 +233,7 @@ function step(s: FieldState, team: number) {
     if (!s.revival && home && !remaining(s)) {
       s.own = team !== 3 || s.zone === 'base3'
       s.revivalStart = s.time
-      s.revival = s.time + 900
+      s.revival = s.time + balance.recovery.revivalSeconds
       reconcileRevival(s)
       log(s, 'Початок відродження')
     } else if (s.revival && s.time >= s.revival) {
@@ -238,39 +246,44 @@ function step(s: FieldState, team: number) {
   s.mid = s.zone === 'mid' ? s.mid + 1 : 0
   if (s.zone.startsWith('rad') || s.zone === 'core') s.exposure++
   if (s.zone === 'contact') {
+    vitalChange(s, 'hp', zoneLabels[s.zone], -s.hp)
     s.hp = 0
     die(s, 'Загибель в аномалії')
     return
   }
   const damage = s.zone === 'weak' || s.zone === 'mid' ? balance.anomaly[s.zone] : 0
   const p = protection(s)
-  s.hp -= (damage / 60) * (1 - p.anomaly / 100)
+  const hit = (damage / 60) * (1 - p.anomaly / 100)
+  vitalChange(s, 'hp', zoneLabels[s.zone], -hit)
+  s.hp -= hit
   if (damage) wear(s, ((damage / 60) * p.a) / 100, 'Аномалія')
   const dose = doseRate(s.zone) / 60
-  s.rad += dose * (1 - p.radiation / 100)
+  const received = dose * (1 - p.radiation / 100)
+  vitalChange(s, 'dose', zoneLabels[s.zone], received)
+  s.rad += received
   if (dose) wear(s, (dose * p.r) / 200, 'Радіація')
   const exposed = s.storm > 0 && s.storm <= s.duration && !s.safe && !s.immune
   if (exposed) {
-    s.rad += (balance.emission.dosePerMinute / 60) * (1 - p.emission / 100)
-    wear(s, ((50 / 60) * p.e) / 200, 'Викид')
+    const stormDose = (balance.emission.dosePerMinute / 60) * (1 - p.emission / 100)
+    vitalChange(s, 'dose', 'Викид', stormDose)
+    s.rad += stormDose
+    wear(s, ((balance.suit.emissionWearBase / 60) * p.e) / 200, 'Викид')
   }
-  s.vodkaUntil = Math.min(s.vodkaUntil, s.time + 3600)
+  s.vodkaUntil = Math.min(s.vodkaUntil, s.time + balance.drink.maximumSeconds)
   if (s.vodkaUntil > s.time) {
-    const d = Math.min(
-      s.rad,
-      (balance.radiation.drinkRemoval / 60) * (1 + 0.05 * bonus(s, 'tan') + 0.1 * bonus(s, 'cure'))
-    )
+    const d = Math.min(s.rad, drinkRate(s) / 60)
+    vitalChange(s, 'dose', 'Горілка', -d)
     s.removed += d
     s.rad -= d
   }
-  s.hp -= doseHarm(s) / 60
-  if (home)
-    s.hp = Math.min(
-      100,
-      s.hp +
-        (balance.homeHealing / 60) *
-          (1 + 0.05 * bonus(s, 'first', 'loyal', 'rich50') + 0.05 * bonus(s, 'loyal'))
-    )
+  const harm = doseHarm(s) / 60
+  vitalChange(s, 'hp', 'Висока доза', -harm)
+  s.hp -= harm
+  if (home && s.hp < 100) {
+    const healed = Math.min(100 - s.hp, (balance.homeHealing / 60) * (1 + healingBonus(s) / 100))
+    vitalChange(s, 'hp', 'Лікування на базі', healed)
+    s.hp += healed
+  }
   if (s.rad >= 100) {
     s.rad = 100
     s.hp = Math.max(0, s.hp)
@@ -281,33 +294,10 @@ function step(s: FieldState, team: number) {
   }
 }
 export function advance(s: FieldState, team: number, seconds: number) {
-  const hp = s.hp,
-    rad = s.rad
   for (let i = 0; i < seconds; i++) {
     step(s, team)
     unlock(s)
   }
-  const diff = (n: number) => String(Math.round(n * 100) / 100)
-  if (Math.floor(hp) !== Math.floor(s.hp))
-    log(
-      s,
-      'Здоров’я · ' +
-        diff(s.hp) +
-        '% · ' +
-        (s.hp < hp && doseHarm(s) > 0 && s.zone !== 'contact'
-          ? (s.zone === 'weak' || s.zone === 'mid' ? zoneLabels[s.zone] + ' · ' : '') + 'Висока доза'
-          : zoneLabels[s.zone]),
-      'hp'
-    )
-  if (Math.floor(rad) !== Math.floor(s.rad))
-    log(
-      s,
-      'Радіація · ' +
-        diff(s.rad) +
-        '% · ' +
-        (s.storm && s.storm <= s.duration && !s.safe && !s.immune ? 'Викид' : zoneLabels[s.zone]),
-      'dose'
-    )
 }
 export function elapsed(s: FieldState, team: number, now: number, training = false) {
   if (!training || s.schedule !== null) {
@@ -329,6 +319,7 @@ export function elapsed(s: FieldState, team: number, now: number, training = fal
           if (s.revival <= local) revive(s)
         }
       }
+      s.pendingEffects = []
       s.day = day
       s.time = local
       s.done = []

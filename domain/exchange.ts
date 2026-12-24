@@ -118,7 +118,7 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, r
     if (o.to) contact(s, o.to, recipientCall)
     if (b.bill) {
       s.used = [...s.used, 'BILL:' + b.to + ':' + b.bill]
-      s.ledger[0].label = 'Рахунок · ' + b.item + ' · ' + party(b.to!,recipientCall)
+      s.ledger[0].label = 'Рахунок · ' + b.item + ' · ' + party(b.to!, recipientCall)
     } else s.given += o.amount!
     log(s, s.ledger[0].label + ' · −' + o.amount + ' ₴', 'PAY', b.op)
   }
@@ -216,7 +216,13 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     if (b.amount) post(s, -b.amount, name)
     message = name + ' · сплачено ' + b.amount + ' ₴'
   } else return 'Код не прийнято'
-  log(s, message, b.kind, b.op)
+  log(
+    s,
+    message,
+    b.kind,
+    b.op,
+    b.kind === 'REV' || b.kind === 'HEAL' ? { vitals: ['hp', 'dose'] } : undefined
+  )
   if (g.field?.service && !g.field.training) s.claims = [...s.claims, raw]
   s.used = [...s.used, b.op]
   return message

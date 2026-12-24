@@ -135,3 +135,9 @@ Decode the downloaded organizer PNG. Verify a test serial without consuming stoc
 Use the KPK 1.42 HTML snapshot with Git blob a2edd585391b2dd379f92edbd8c7bd8c7ede3ac5 for tests/kpk-reference.cjs. Verify merchant then leader activation, retained trader privileges, replay rejection and removal. Confirm that signal timeout clears the zone and the next near reading completes contact. Test a full disconnect separately in tests/wearable.test.mjs.
 
 Run tests/commerce.test.mjs with PREVIEW. Inspect role-grant, merchant-open and leader-open. Deny clipboard access and retry, compare the copied payload with the signed grant, and verify the scanner opens the appropriate role tools directly. Repeat on physical phones before claiming optical or system clipboard coverage.
+
+### PDA 1.42 · Active effects, Chronology and local schedules
+
+In normal and tactical mode inspect combined bonuses, including a science kit expiring. Check dose and health filters during simultaneous damage and recovery. In one minute in a medium anomaly with a fresh science suit and no perks, expect 42.5 health and 7.5 durability lost in two separate rows. Cross a minute, a death and a day boundary and verify that amounts are separate.
+
+Use an offline package signed with a synthetic event key. An invalid organizer key must not expose settings. Save a local schedule with a valid key and check its time, local-only confirmation and absence of training speed controls. Open and leave rehearsal and check that the live save survives. See [the 1.42 comparison](pda-142.md).

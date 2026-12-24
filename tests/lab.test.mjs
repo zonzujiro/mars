@@ -61,7 +61,22 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
       })
     await upload({ ...root, secret: (await keys()).secret })
     await f.getByText('Неправильний ключ').waitFor()
+    const settings = f.getByText('Майстер гри · локальні налаштування', { exact: true })
+    assert.equal(await settings.count(), 0)
     await upload(root)
+    await settings.click()
+    if (!(await state()).schedule?.length) {
+      await hit('Додати викид')
+      const time = f.getByLabel('Викид о')
+      const start = (Math.floor((await state()).time / 60) + 60) % 1440
+      await time.fill([Math.floor(start / 60), start % 60].map((n) => String(n).padStart(2, '0')).join(':'))
+      await hit('Зберегти на КПК')
+      await f.getByText(/не опубліковано/).waitFor()
+      assert.equal((await state()).schedule[0].minute, start)
+      if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'organizer-local.png' })
+    }
+    assert.equal(await f.getByText(/Повернути симуляцію/).count(), 0)
+    await settings.click()
     await f.locator('summary').filter({ hasText: 'Друковані картки' }).click()
     await f.getByLabel('Номер картки').fill('TEST-01')
     await hit('Створити підписану картку')

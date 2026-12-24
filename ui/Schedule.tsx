@@ -1,8 +1,8 @@
 import { seal } from '../domain/operations'
 import type { Signer } from '../domain/exchange'
 import { sendPacket } from '../infrastructure/eventSync'
-import { useState } from 'react'
-import { configure, defaultThresholds } from '../domain/emissions'
+import { useState, useRef } from 'react'
+import { configure, defaultThresholds, validThresholds, validSchedule } from '../domain/emissions'
 import type { FieldState } from '../domain/field'
 import type { Update } from '../domain/fieldState'
 const hhmm = (m: number) => [Math.floor(m / 60), m % 60].map((n) => String(n).padStart(2, '0')).join(':')
@@ -18,14 +18,17 @@ const labels = [
 export function Schedule({
   state,
   update,
-  connected,
+  training = false,
   publication
 }: {
   state: FieldState
   update: Update
   publication?: { event: string; release: number; service: string; key: Signer }
-  connected: boolean
+  training?: boolean
 }) {
+  const next = state.schedule
+    ?.filter((row) => row.minute * 60 + row.seconds > state.time)
+    .sort((a, b) => a.minute - b.minute)[0]
   const [rows, set] = useState(state.schedule ?? [])
   const [levels, change] = useState(state.thresholds)
   const [pending, busy] = useState(false)
@@ -44,31 +47,50 @@ export function Schedule({
         })
       : ''
   const [message, say] = useState('')
+  const revision = useRef(0)
+  function edit() {
+    revision.current++
+    say('')
+    preview('')
+  }
   return (
-    <details
-      className="practice"
-      onInput={() => {
-        say('')
-        preview('')
-      }}
-    >
+    <details className="practice" onInput={edit}>
       <summary>{publication ? 'Розклад · публікація' : 'Майстер гри · локальні налаштування'}</summary>
       <form
         onSubmit={(e) => {
           e.preventDefault()
+          if (!validSchedule(rows) || !validThresholds(levels)) {
+            say('Перевірте час, тривалість і пороги сигналу.')
+            return
+          }
           if (publication) {
             preview(candidate)
             return
           }
+          const saving = ++revision.current
+          const sorted = [...rows].sort((a, b) => a.minute - b.minute)
           update(
             (s) => {
-              configure(s, rows, levels)
+              configure(s, sorted, levels)
             },
-            () => say('Збережено на цьому КПК · не опубліковано')
+            () => {
+              if (saving !== revision.current) return
+              set(sorted)
+              say('Збережено на цьому КПК · не опубліковано')
+            }
           )
         }}
       >
         <fieldset disabled={pending} style={{ display: 'block', padding: 0, border: 0, minWidth: 0 }}>
+          <p>
+            {state.storm > 0 && state.storm <= state.duration
+              ? 'Викид триває · залишилося ' + Math.ceil(state.storm / 60) + ' хв'
+              : next
+                ? 'Наступний викид · ' + hhmm(next.minute) + ' · ' + next.seconds / 60 + ' хв'
+                : state.schedule?.length
+                  ? 'Сьогодні викидів більше немає'
+                  : 'Викидів не задано'}
+          </p>
           <p>Місцевий час · 1× навіть із порожнім розкладом</p>
           {rows.map((row, i) => (
             <fieldset key={i}>
@@ -101,7 +123,7 @@ export function Schedule({
                 type="button"
                 onClick={() => {
                   set(rows.filter((_, j) => i !== j))
-                  say('')
+                  edit()
                 }}
               >
                 Видалити
@@ -118,7 +140,7 @@ export function Schedule({
                   seconds: 600
                 }
               ])
-              say('')
+              edit()
             }}
           >
             Додати викид
@@ -141,7 +163,7 @@ export function Schedule({
               type="button"
               onClick={() => {
                 change(defaultThresholds)
-                say('')
+                edit()
               }}
             >
               Стандартні пороги
@@ -155,7 +177,7 @@ export function Schedule({
                 change(state.thresholds)
                 base(state.configVersion)
                 preview('')
-                say('')
+                edit()
               }}
             >
               Є нова редакція · замінити чернетку даними КПК
@@ -217,7 +239,7 @@ export function Schedule({
         </fieldset>
         <p role="status">{message}</p>
       </form>
-      {!publication && state.schedule && !connected && (
+      {!publication && state.schedule && training && (
         <button
           onClick={() =>
             update((s) => {

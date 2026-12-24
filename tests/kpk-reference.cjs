@@ -30,7 +30,7 @@ assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c
           contentType: 'text/html',
           body: html.replace('setInterval(() => { if (sensSeen &&', 'setInterval(window.expireSignal = () => { if (sensSeen &&').replace(
             'draw();\n\n// офлайн',
-            'draw();window.ref={role:()=>({useCmd,view:()=>cur,sensDrop,sensOff}),state:()=>S,step,gameTick,useCode,mk,traderScan,draw,showRes,sensApply,repairCost,emiPhase,checkout:()=>({payMake,payRead,MY_ID})};\n// офлайн'
+            'draw();window.ref={role:()=>({useCmd,view:()=>cur,sensDrop,sensOff}),perks:()=>P(),flush:()=>flushAcc(),state:()=>S,step,gameTick,useCode,mk,traderScan,draw,showRes,sensApply,repairCost,emiPhase,checkout:()=>({payMake,payRead,MY_ID})};\n// офлайн'
           )
         })
       if (path === '/pack/manifest.json')
@@ -117,6 +117,27 @@ assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c
         assert.deepEqual(checkout,[0,true,true,true,1000,600,1])
       }
       if (phaseH) {
+        const changes = await page.evaluate(() => {
+          const {state,step,flush} = window.ref
+          const s = state(), saved = JSON.stringify(s)
+          flush()
+          Object.assign(s, { t:0, hp:100, rad:0, ach:{}, dead:false, place:'anomMid', suit:{k:'SCI',dur:100}, emiStart:0, ev:[] })
+          for(let i=0;i<60;i++) step()
+          const rows = s.ev.map(e=>[e.k,e.d]).sort()
+          Object.assign(s, JSON.parse(saved))
+          return rows
+        })
+        assert.deepEqual(changes,[['hp',-42.5],['suit',-7.5]])
+        const perks = await page.evaluate(() => {
+          const state = window.ref.state()
+          const { ach, sciUntil } = state
+          state.ach = Object.fromEntries('dance walker wolf unkill liq glow tan cure bar made chem hair medic darwin phoenix legend arch listen fix fash skin breath first loyal rich50 vet'.split(' ').map(id => [id, 1]))
+          state.sciUntil = state.t + 1
+          const totals = window.ref.perks()
+          Object.assign(state, { ach, sciUntil })
+          return totals
+        })
+        assert.deepEqual(perks, { anom:10, dmg:5, rad:10, thr:25, vodka:1+.05+.1, vodkaDur:660, emi:10, med:10, revive:765, repDisc:15, wear:13, reanim:120, heal:1+.05+.1+.05, warn:30 })
         const detector = await page.evaluate(() => {
           const { sensApply, state } = window.ref
           const sample = kind => { sensApply([kind,'1','8','-58']); return state().place }

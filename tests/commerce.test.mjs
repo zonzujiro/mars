@@ -332,6 +332,13 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.f.getByText('Радіослухач').first().waitFor()
   await a.shot('award')
   await a.hit('Переглянуто')
+  await a.f.getByText('Сумарні бонуси').click()
+  await a.f
+    .getByText(/Ремонт −5%/)
+    .first()
+    .waitFor()
+  await a.f.getByText(/Поріг шкоди 20%/).scrollIntoViewIfNeeded()
+  await a.shot('bonuses')
   await a.scan('MARS:ID:1:' + (await b.state()).id)
   await a.f.locator('[data-view=wallet]').waitFor()
   assert.equal(await a.f.getByLabel(/ID отримувача/).inputValue(), (await b.state()).id)

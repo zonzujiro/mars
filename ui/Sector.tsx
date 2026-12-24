@@ -1,3 +1,4 @@
+import type { FieldState } from '../domain/field'
 import { timedLine } from './eventTime'
 import { zoneKey } from '../domain/balance.ts'
 import { reconcileRevival, log } from '../domain/fieldState'
@@ -568,20 +569,13 @@ function LiveSector({
   ) : page === 'edit' ? (
     <PlayerForm call={run.call} bio={run.bio ?? ''} profile={profile} editing save={save} />
   ) : page === 'timeline' ? (
-    <>
-      <h1>Хронологія</h1>
-      {state.history.length ? (
-        state.history.map((x, i) => <p key={i}>{timedLine(x)}</p>)
-      ) : (
-        <p>Ще немає записів</p>
-      )}
-    </>
+    <Chronology state={state} />
   ) : page === 'simulation' ? (
     <>
       <h1>Симуляція</h1>
       {notice && <p role="alert">{notice}</p>}
       {training || 'Тренування вимкнено'}
-      {game.field?.training && <Schedule connected={detector.connected} state={state} update={update} />}
+      {game.field?.training && <Schedule training={!detector.connected} state={state} update={update} />}
       <p>
         Пережито викидів · {state.survived} · Загибель під викидом · {state.stormDeaths}
       </p>
@@ -715,5 +709,32 @@ function LiveSector({
       {view === 'error' ? <button onClick={() => warn('')}>Закрити</button> : content}
       {!state.dead && view !== 'error' && back}
     </Field>
+  )
+}
+
+function Chronology({ state }: { state: FieldState }) {
+  const [filter, select] = useState('')
+  const lines =
+    filter === 'gear'
+      ? state.gearHistory
+      : filter
+        ? state.activity
+            .filter(
+              (e) =>
+                e.source === filter || e.vitals?.includes(filter) || (filter === 'hp' && e.source === 'death')
+            )
+            .map((e) => e.line)
+        : state.history
+  return (
+    <>
+      <h1>Хронологія</h1>
+      <select aria-label="Тип події" value={filter} onChange={(e) => select(e.target.value)}>
+        <option value="">Усі події</option>
+        <option value="hp">Здоров’я</option>
+        <option value="dose">Доза</option>
+        <option value="gear">Костюм</option>
+      </select>
+      {lines.length ? lines.map((x, i) => <p key={i}>{timedLine(x)}</p>) : <p>Ще немає записів</p>}
+    </>
   )
 }
