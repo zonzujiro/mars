@@ -35,8 +35,14 @@ test('08 synthetic firmware frames, calibrated edges, continuity and stale timer
   assert.equal(apply('A|1|8|-58', 7000), 'mid')
   apply('-', 7001)
   assert.equal(apply('A|1|8|-58', 7002), 'mid')
+  assert.equal(d.expire(13003), 'clear')
+  assert.equal(apply('A|1|8|-58', 13004), 'contact')
+  d.clear()
+  assert.equal(apply('A|1|8|-58', 13005), 'mid')
+  assert.equal(apply('X|1|8|-58', 13006), 'clear')
+  assert.equal(apply('A|1|8|-58', 13007), 'mid')
   cfg.offset = -35
-  assert.equal(apply('R|1|3|-75', 8000), 'rad3')
+  assert.equal(apply('R|1|3|-75', 14000), 'rad3')
 })
 test('08 relative config includes active and next-day events, 3h and eight-event limits', () => {
   const s = timing(),
@@ -95,6 +101,7 @@ test('08 fake GATT select, write, forget, reconnect, drop and late notification'
   receive(data('S|1|2|-59'))
   assert.equal(zones.at(-1), 'clear')
   await radio.connect(true)
+  assert.equal(zones.at(-1), 'contact')
   assert.equal(select, 1)
   assert.ok(radio.active)
   await radio.close()

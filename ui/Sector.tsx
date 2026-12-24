@@ -285,9 +285,14 @@ function LiveSector({
         const raw = value.trim()
         const [, event, kind, item, index, ...extra] = raw.split(':')
         const step = s.steps[item]
+        const previousRole = s.rolesAt
         reason = value.trim().startsWith(prefix)
           ? await receive(s, game, value.trim())
           : checkpoint(s, game, value.trim()) || scan(s, value, game)
+        if (!dead && s.rolesAt > previousRole) {
+          if (s.leader === raw) destination = 'leader'
+          if (s.trader === raw) destination = 'merchant'
+        }
         if (!dead && event === game.id && !extra.length && raw.startsWith('MARS:')) {
           if (kind === 'NOTE' && !index && s.notes.includes(raw)) {
             record = item
@@ -319,7 +324,7 @@ function LiveSector({
         }
         if (destination && !current.current.field?.dead) {
           selectRecord(record)
-          tell(destination === 'quest' ? reason : '')
+          tell(destination === 'journal' ? '' : reason)
           go(destination)
           return
         }
@@ -486,6 +491,7 @@ function LiveSector({
           }
         )
       }
+      activation={page === 'leader' || page === 'merchant' ? notice : ''}
       bill={bill}
       recipient={recipient.id}
       recipientCall={recipient.call}

@@ -24,13 +24,17 @@ export class Detector {
   packet = ''
   clear() {
     this.near = false
+    return this.loseSignal()
+  }
+  // KPK 1.42 keeps contact history until another packet breaks the sequence.
+  loseSignal() {
     this.last = null
     this.packet = ''
     this.zone = 'clear'
     return this.zone
   }
   expire(now: number) {
-    if (this.last !== null && now - this.last > 6000) return this.clear()
+    if (this.last !== null && now - this.last > 6000) return this.loseSignal()
     return this.zone
   }
   receive(value: string, now: number, s: Settings) {
@@ -38,6 +42,7 @@ export class Detector {
     const match = /^([ARBS])\|(\d+)\|(\d+)\|(-?\d+)$/.exec(value)
     if (!match) {
       this.near = false
+      if (value.split('|').length === 4) return this.clear()
       return this.zone
     }
     const [, type, level, , raw] = match

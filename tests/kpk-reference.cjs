@@ -11,7 +11,8 @@ const blob = require('crypto')
 // Phase E plan, index.html at dfa9e584a978151524573ca643fe6a9bd22e230e.
 const phaseB = blob === '9470f9d191ce213ac55934fd8d09f94da941ad0e' || blob === '9f9b8211edfbd48ae978cbb32b41fc88419ae016'
 // Phase F, 3ecfdb89e43529691c471ab9141ce8d5c95a5acb and deployed 1.39
-const phaseG = blob === '47c9f4c832c20eb10364e71cf10a2fa2e4dbcdb9'
+const phaseH = blob === 'a2edd585391b2dd379f92edbd8c7bd8c7ede3ac5'
+const phaseG = phaseH || blob === '47c9f4c832c20eb10364e71cf10a2fa2e4dbcdb9'
 const phaseF = phaseG || ['726191b924c06adc6fdd81801960a91c0f8a7ae4','0c001aef1d014d40a8a6c64de565cf1825af2037'].includes(blob)
 assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c')
 ;(async () => {
@@ -27,9 +28,9 @@ assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c
       if (path === '/')
         return r.fulfill({
           contentType: 'text/html',
-          body: html.replace(
+          body: html.replace('setInterval(() => { if (sensSeen &&', 'setInterval(window.expireSignal = () => { if (sensSeen &&').replace(
             'draw();\n\n// офлайн',
-            'draw();window.ref={state:()=>S,step,gameTick,useCode,mk,traderScan,draw,showRes,sensApply,repairCost,emiPhase,checkout:()=>({payMake,payRead,MY_ID})};\n// офлайн'
+            'draw();window.ref={role:()=>({useCmd,view:()=>cur,sensDrop,sensOff}),state:()=>S,step,gameTick,useCode,mk,traderScan,draw,showRes,sensApply,repairCost,emiPhase,checkout:()=>({payMake,payRead,MY_ID})};\n// офлайн'
           )
         })
       if (path === '/pack/manifest.json')
@@ -115,7 +116,40 @@ assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c
         })
         assert.deepEqual(checkout,[0,true,true,true,1000,600,1])
       }
-      console.log('Phase F offline reference checks passed', blob)
+      if (phaseH) {
+        const detector = await page.evaluate(() => {
+          const { sensApply, state } = window.ref
+          const sample = kind => { sensApply([kind,'1','8','-58']); return state().place }
+          sample('X')
+          const first = sample('A')
+          const now = Date.now
+          try {
+            Date.now = () => now() + 7000
+            window.expireSignal()
+          } finally { Date.now = now }
+          const after = [first, state().place, sample('A'), sample('X'), sample('A')]
+          for (const disconnect of [window.ref.role().sensDrop, window.ref.role().sensOff]) {
+            disconnect()
+            after.push(state().place, sample('A'))
+          }
+          return after
+        })
+        assert.deepEqual(detector, ['anomMid','clear','anomNear','clear','anomMid','clear','anomNear','clear','anomNear'])
+        const trace = await page.evaluate(() => {
+          const { useCmd, view } = window.ref.role()
+          const grant = (r) => useCmd({ t: 'R', r, n: 'test-' + r, f: 5 })
+          grant('trader')
+          const trader = view()
+          grant('lead')
+          const s = window.ref.state()
+          const active = [trader, view(), s.leader, s.trader, !document.querySelector('#joinCard').hidden]
+          const replay = !!grant('lead').e
+          grant('plain')
+          return [...active, replay, s.leader, s.trader]
+        })
+        assert.deepEqual(trace, ['trade', 'lead', 'Воля', true, true, true, '', false])
+      }
+      console.log('Offline reference checks passed', blob)
       return
     }
     const result = await page.evaluate(() => {

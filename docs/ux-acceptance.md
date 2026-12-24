@@ -129,3 +129,9 @@ For map rotation, complete the pan before resizing and check exact restoration o
 At 320×568, 844×390 and 390×844 open shelter 3 beside Q2, then return to the map. Accumulate dose, leave the zone and check the continuing health loss, tracked task and emergency injection in both modes. Compare field history times with the game clock.
 
 Decode the downloaded organizer PNG. Verify a test serial without consuming stock, reject a forged card and replay a real card on the same PDA. Check legacy stock codes. Reopen a receipt offline from the production cache and scan twice on the receiving PDA. Check callsigns alongside IDs and older ID-only codes. Physical camera, wearable and two-phone trials remain separate.
+
+### Phase H · KPK 1.42 roles and detector
+
+Use the KPK 1.42 HTML snapshot with Git blob a2edd585391b2dd379f92edbd8c7bd8c7ede3ac5 for tests/kpk-reference.cjs. Verify merchant then leader activation, retained trader privileges, replay rejection and removal. Confirm that signal timeout clears the zone and the next near reading completes contact. Test a full disconnect separately in tests/wearable.test.mjs.
+
+Run tests/commerce.test.mjs with PREVIEW. Inspect role-grant, merchant-open and leader-open. Deny clipboard access and retry, compare the copied payload with the signed grant, and verify the scanner opens the appropriate role tools directly. Repeat on physical phones before claiming optical or system clipboard coverage.
