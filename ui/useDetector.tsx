@@ -74,6 +74,9 @@ export function useDetector(s: FieldState | undefined, update: Update) {
     <>
       <h2>Датчик</h2>
       <p role="status">{status.message}</p>
+      {!status.connected && !status.message.startsWith('Пошук') && (
+        <small>Можна продовжити без датчика. Для підключення увімкніть Bluetooth, дозвольте доступ до пристроїв поруч і відкрийте КПК в Android APK або браузері з підтримкою Web Bluetooth.</small>
+      )}
       <p>
         {zoneLabels[s.zone]}
         {status.connected && device.detector.packet && ' · ' + device.detector.packet.split('|')[3] + ' дБм'}

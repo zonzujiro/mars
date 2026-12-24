@@ -101,3 +101,13 @@ Run npm test with PREVIEW set to a private screenshot path prefix. Inspect the s
 - Run tests/sector.test.mjs with PREVIEW. Inspect injection-normal, injection-tactical and protected. Verify one action in reach below the warning, one dose consumed and uninterrupted countdown. Check no action before warning, after use or when dead. Inspect the Journal and finish images and cancel via Back.
 - Run tests/pilot.test.mjs and tests/commerce.test.mjs with PREVIEW. Check empty Journal, received material, record, share, playback, seek, pause on close, finish and completed archive. Play N2 then N4. Opening N4 alone must leave one listening credit. Playback must grant the second credit and the listening award even with shared fallback audio.
 - Browser checks use synthetic game content and simulated GATT. A physical detector trial is separate.
+
+### Phase F · Batch 2 verification
+
+Use synthetic phones, local packages and the browser harness. Keep the website, CRM and event backend out of this run. Run the offline reference harness against KPK 1.39 HTML blob `0c001aef1d014d40a8a6c64de565cf1825af2037`. The billing case checks a 600 ₴ invoice, an unchanged health value, no transfer bonus, replay rejection and a trader starting at 400 ₴ receiving 600 ₴ once.
+
+- F08–F09 · Check onboarding, interrupted installation, rejection, reload, optional detector guidance and camera denial. In the Sector test change and remove the profile photo and rename six times. In commerce scan a NOTE twice and play two originals sharing media. Check the received copy separately. Back closes the reader before leaving Journal.
+- F10–F12 · Inspect active task and faction context, skipped then accepted checkpoints, pins, movement and reload. Test calibration, stale GPS, a mapped base and ambiguous shelter. Inspect normal and tactical Modules for all seven teams, a signed invitation, departure and persisted identity.
+- F13 · Inspect the award queue after playback. Compare the actual health gain with history. Check that no award replaces an active warning or handoff.
+- F14–F15 · Inspect cart, buyer sheet, paid state, narrow and rotated payment sheets and reopened receipt. Replay the same signed receipt. Test a second payer separately. Check the previous merchant confirmation is invalid after switching shops, losing the role or scanning another customer.
+- Keep production offline smoke, camera simulations, browser screenshots and physical trials separate. Physical GPS, camera and Bluetooth behavior require field verification.

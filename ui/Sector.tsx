@@ -7,7 +7,7 @@ import { Journal } from './Journal'
 import { checkpoint, tracked, records } from '../domain/missions'
 import { validTrade } from '../domain/trade'
 import { accounts, prefix, verify } from '../domain/operations'
-import { receive, authorized } from '../domain/exchange'
+import { receive, authorized, readBill } from '../domain/exchange'
 import { Commerce, PlayerID } from './Commerce'
 import { useDetector } from './useDetector'
 import { Schedule } from './Schedule'
@@ -65,8 +65,12 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             {
               speed: rehearsal && !storage.initial.field.schedule ? (storage.initial.field.speed ?? 10) : 1,
               heard: records(game)
-                .filter((n) => n.type === 'audio' && storage.initial.field?.notes?.includes(n.code) &&
-                  storage.initial.field.heard?.includes(n.id))
+                .filter(
+                  (n) =>
+                    n.type === 'audio' &&
+                    storage.initial.field?.notes?.includes(n.code) &&
+                    storage.initial.field.heard?.includes(n.id)
+                )
                 .map((n) => n.id),
               faction: storage.initial.field.faction || storage.initial.team,
               completed:
@@ -90,6 +94,9 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const state = run.field
   useAlarms(state)
   const [invite, offer] = useState<{ value: string; prompt: string; button: string }>()
+  const [selectedRecord, selectRecord] = useState('')
+  const scanVersion = useRef(0)
+  const [bill, setBill] = useState<{ code: string; item: string; amount: number }>()
   const [recipient, address] = useState('')
   const [notice, tell] = useState('')
   const closing = useRef(false)
@@ -137,13 +144,23 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   }, [run.team, detector.connected])
   useEffect(() => {
     if (state?.dead) {
+      scanVersion.current++
+      address('')
+      setBill(undefined)
       go('home')
       offer(undefined)
       tell('')
     }
   }, [state?.dead])
   function read(value: string, confirmed = false) {
+    const version = ++scanVersion.current
     offer(undefined)
+    address('')
+    setBill(undefined)
+    selectRecord('')
+    let invoice: Awaited<ReturnType<typeof readBill>> = null
+    let destination = ''
+    let record = ''
     let pending: typeof invite
     const id = playerId(value)
     if (id && current.current.field && !current.current.field.dead && id.id !== current.current.field.id) {
@@ -158,6 +175,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
         const dead = s.dead
         if (!dead && !confirmed && value.trim().startsWith(prefix)) {
           const b = await verify(value.trim(), game.id)
+          if (b?.kind === 'BILL') {
+            invoice = await readBill(s, game.id, value.trim())
+            reason = 'Рахунок недійсний або вже сплачений'
+            return
+          }
           if (
             b &&
             validTrade(b) &&
@@ -169,7 +191,20 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             const item = b.kind === 'RPR' ? 'Ремонт · ' + b.item + ' · оцінка ' + b.dur + '%' : b.item
             pending = {
               value,
-              prompt: item + ' · З рахунку буде списано ' + b.amount + ' ₴',
+              prompt:
+                item +
+                ' · ' +
+                (b.shop ?? 'Торговець') +
+                ' · ' +
+                b.from +
+                (b.kind === 'RPR'
+                  ? ' · Зараз ' +
+                    (s.suit?.kind ?? 'без костюма') +
+                    ' ' +
+                    (s.suit?.dur ?? 0).toFixed(1) +
+                    '% · Ціна за попередньою оцінкою'
+                  : '') +
+                (b.amount ? ' · З рахунку буде списано ' + b.amount + ' ₴' : ' · Сплачено готівкою'),
               button: 'Підтвердити оплату'
             }
             return
@@ -191,12 +226,47 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             return
           }
         }
+        const raw = value.trim()
+        const [, event, kind, item, index, ...extra] = raw.split(':')
+        const step = s.steps[item]
         reason = value.trim().startsWith(prefix)
           ? await receive(s, game, value.trim())
           : checkpoint(s, game, value.trim()) || scan(s, value, game)
+        if (!dead && event === game.id && !extra.length && raw.startsWith('MARS:')) {
+          if (kind === 'NOTE' && !index && s.notes.includes(raw)) {
+            record = item
+            destination = 'journal'
+          }
+          if (
+            (kind === 'QST' && step === undefined && index === undefined && s.steps[item] !== undefined) ||
+            (kind === 'QSTEP' && s.steps[item] === step + 1)
+          ) {
+            if (game.field?.missions?.some((m) => m.id === item && s.steps[item] < m.steps.length)) {
+              s.tracked = item
+              destination = 'quest'
+            }
+          }
+        }
         if (dead && !s.dead) reason = ''
       },
       () => {
+        if (version !== scanVersion.current) return
+        if (invoice && !current.current.field?.dead) {
+          setBill({
+            code: value.trim(),
+            item: [invoice.shop, invoice.item].filter(Boolean).join(' · '),
+            amount: invoice.amount!
+          })
+          address(invoice.from)
+          go('wallet')
+          return
+        }
+        if (destination && !current.current.field?.dead) {
+          selectRecord(record)
+          tell(destination === 'quest' ? reason : '')
+          go(destination)
+          return
+        }
         if (pending) {
           offer(pending)
           tell('')
@@ -274,13 +344,16 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const training = game.field?.training && !detector.connected && (
     <Training game={game} state={state} team={run.team} update={update} />
   )
-  const back = <button onClick={() => go(page === 'finish' ? 'journal' : 'home')}>Назад</button>
+  const back = <button onClick={() => route(page === 'finish' ? 'journal' : 'home')}>Назад</button>
   const view = state.dead ? 'recovery' : error && page === 'home' ? 'error' : page
   function route(target: string) {
+    scanVersion.current++
+    selectRecord('')
     if (current.current.field?.dead) return
     if (target === 'simulation' && !game.field?.training) return
     offer(undefined)
     address('')
+    setBill(undefined)
     if (target.startsWith('pin:')) {
       const [, kind, x, y, edit] = target.split(':')
       update((d) => {
@@ -333,7 +406,15 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       </details>
     </>
   ) : ['wallet', 'leader', 'organizer', 'merchant'].includes(page) ? (
-    <Commerce recipient={recipient} key={page} page={page} state={state} game={game} update={update} />
+    <Commerce
+      bill={bill}
+      recipient={recipient}
+      key={page}
+      page={page}
+      state={state}
+      game={game}
+      update={update}
+    />
   ) : page === 'detector' ? (
     detector.panel
   ) : page === 'equipment' ? (
@@ -462,7 +543,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       <h1>Польовий архів</h1>
       <h2>Матеріали з QR-міток</h2>
       {!state.notes.length && !state.copies.length && <p>Поки немає знахідок.</p>}
-      <Journal s={state} game={game} team={run.team} update={update} />
+      <Journal s={state} game={game} team={run.team} update={update} selected={selectedRecord} />
       <h2>Матеріали на старті</h2>
       <details>
         <summary>Вступ</summary>
@@ -483,6 +564,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   ) : (
     <>
       <h1>Завдання</h1>
+      {notice && <p role="status">{notice}</p>}
       <Journal s={state} game={game} team={run.team} update={update} tasks />
     </>
   )
@@ -521,12 +603,15 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
           return {
             bounds: game.field?.mapImage ? game.field?.bounds : undefined,
             image: game.field?.mapImage,
-            zone: detector.connected ? state.zone : undefined,
+            simulated: rehearsal && !detector.connected,
+            zone: detector.connected || rehearsal ? state.zone : undefined,
             markers: [
               ...(game.field?.markers ?? []).map((m) =>
                 m.zone?.startsWith('base') ? { ...m, eligible: eligible(run.team, m.zone as Zone) } : m
               ),
-              ...(m && p ? [{ name: m.steps[state.steps[m.id]], x: p[0], y: p[1], type: 'Завдання' }] : []),
+              ...(m && p
+                ? [{ name: m.steps[state.steps[m.id]], mission: m.title, x: p[0], y: p[1], type: 'Завдання' }]
+                : []),
               ...state.pins.map((v, pin) => ({ ...v, pin }))
             ]
           }

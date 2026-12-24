@@ -15,7 +15,9 @@ test('09 PAY persists debit and targeted receipt once', async () => {
   for (const s of [a, c, b]) {
     if (s === b) s.dead = 'x'
     await receive(s, game, code)
-    assert.equal(s.balance, s === a ? 300 : 0)
+    // Live KPK accepts incoming money during recovery but forbids spending.
+    assert.equal(s.balance, s === c ? 0 : 300)
+    if (s.dead) await assert.rejects(issue(s, game, {kind:'PAY',amount:1},key))
   }
   b.dead = ''
   await receive(b, game, code)

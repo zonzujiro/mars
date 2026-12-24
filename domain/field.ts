@@ -50,12 +50,46 @@ export function validField(s: FieldState) {
     typeof v.acquired !== 'object' ||
     Array.isArray(v.acquired) ||
     !Object.values(v.acquired).every((t) => Number.isFinite(t) && t >= 0) ||
+    !Number.isSafeInteger(v.eventSequence) ||
+    !Array.isArray(v.activity) ||
+    !v.activity.every(
+      (e) => e && Number.isFinite(e.time) && [e.id, e.source, e.line].every((x) => typeof x === 'string')
+    ) ||
+    !Array.isArray(v.contacts) ||
+    !v.contacts.every((id) => typeof id === 'string') ||
+    !v.priceLists ||
+    typeof v.priceLists !== 'object' ||
+    Array.isArray(v.priceLists) ||
+    !Object.entries(v.priceLists).every(
+      ([shop, rows]) =>
+        ['T1', 'T2'].includes(shop) &&
+        Array.isArray(rows) &&
+        rows.every(
+          (row) => row && typeof row.name === 'string' && Number.isSafeInteger(row.amount) && row.amount > 0
+        )
+    ) ||
+    !Array.isArray(v.bills) ||
+    !v.bills.every(
+      (b) =>
+        b &&
+        typeof b.op === 'string' &&
+        typeof b.code === 'string' &&
+        typeof b.item === 'string' &&
+        Number.isSafeInteger(b.amount) &&
+        b.amount > 0 &&
+        (b.paidBy === undefined || typeof b.paidBy === 'string')
+    ) ||
+    !v.till ||
+    typeof v.till.day !== 'string' ||
+    !Number.isSafeInteger(v.till.total) ||
+    !Number.isSafeInteger(v.till.count) ||
     !Array.isArray(v.ledger) ||
     !Array.isArray(v.pendingPayments) ||
     ![...v.ledger, ...v.pendingPayments].every(
       (l) =>
         l &&
-        [l.op, l.status].every((x) => x === undefined || typeof x === 'string') &&
+        (l.date === undefined || Number.isFinite(l.date)) &&
+        [l.op, l.status, l.peer].every((x) => x === undefined || typeof x === 'string') &&
         (l.code === undefined || typeof l.code === 'string') &&
         typeof l.label === 'string' &&
         Number.isFinite(l.time) &&
@@ -156,7 +190,7 @@ export function die(s: FieldState, cause: string) {
   if (cause === 'Викид') s.stormDeaths++
   s.died = s.time
   s.revival = 0
-  log(s, cause)
+  log(s, cause, 'death')
 }
 export function rescue(s: FieldState, value: string, event: string, kits: string[]) {
   if (!remaining(s)) return 'Час реанімації минув.'
@@ -258,8 +292,17 @@ export function advance(s: FieldState, team: number, seconds: number) {
     unlock(s)
   }
   const diff = (n: number) => String(Math.round(n * 100) / 100)
-  if (Math.floor(hp) !== Math.floor(s.hp)) log(s, 'Здоров’я · ' + diff(s.hp) + '% · ' + zoneLabels[s.zone])
-  if (Math.floor(rad) !== Math.floor(s.rad)) log(s, 'Радіація · ' + diff(s.rad) + '% · ' + zoneLabels[s.zone])
+  if (Math.floor(hp) !== Math.floor(s.hp))
+    log(s, 'Здоров’я · ' + diff(s.hp) + '% · ' + (s.rad >= 50 ? 'Висока доза' : zoneLabels[s.zone]), 'hp')
+  if (Math.floor(rad) !== Math.floor(s.rad))
+    log(
+      s,
+      'Радіація · ' +
+        diff(s.rad) +
+        '% · ' +
+        (s.storm && s.storm <= s.duration && !s.safe && !s.immune ? 'Викид' : zoneLabels[s.zone]),
+      'dose'
+    )
 }
 export function elapsed(s: FieldState, team: number, now: number, training = false) {
   if (!training || s.schedule !== null) {
@@ -271,8 +314,7 @@ export function elapsed(s: FieldState, team: number, now: number, training = fal
       // move to today's clock without replaying previously simulated hours.
       const shift = s.day ? Math.floor((s.day - day) / 1000) : local - s.time
       const delta = local - s.time - shift
-      for (const key of ['vodkaUntil', 'sciUntil'] as const)
-        s[key] = s[key] ? Math.max(0, s[key] + shift) : 0
+      for (const key of ['vodkaUntil', 'sciUntil'] as const) s[key] = s[key] ? Math.max(0, s[key] + shift) : 0
       if (s.dead) {
         s.died += shift
         if (s.revival) {

@@ -54,8 +54,11 @@ export function checkpoint(s: FieldState, g: Info, raw: string) {
   }
   if (kind === 'QSTEP') {
     if (step === undefined) return 'Спочатку отримайте завдання'
+    if (index !== undefined && /^(0|[1-9]\d*)$/.test(index) && Number(index) < step)
+      return 'Етап уже виконано'
     if (index !== String(step)) return 'Перевірте черговість етапів'
     if (step >= m.steps.length - 1) return 'Здайте завдання торговцю'
+    s.tracked = id
     s.steps = { ...s.steps, [id]: step + 1 }
     log(s, m.title + ' · ' + m.steps[step])
     return 'Виконано · ' + m.steps[step]

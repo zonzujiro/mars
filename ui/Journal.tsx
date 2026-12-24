@@ -12,13 +12,15 @@ export function Journal({
   game,
   team,
   update,
-  tasks
+  tasks,
+  selected
 }: {
   s: FieldState
   game: Game
   team: number
   update: Update
   tasks?: boolean
+  selected?: string
 }) {
   const [filter, set] = useState(''),
     [qr, show] = useState('')
@@ -50,6 +52,9 @@ export function Journal({
                 <>
                   <p>
                     {m.steps[step]} · {m.shop} · {m.reward} ₴
+                    {step === m.steps.length - 1 && m.prop && (
+                      <small> · Заберіть у торговця · {m.prop}</small>
+                    )}
                   </p>
                   <button
                     onClick={() =>
@@ -80,7 +85,7 @@ export function Journal({
               {step > 0 && (
                 <ol>
                   {m.steps.slice(0, step).map((name, i) => (
-                    <li key={i}>✓ {name}</li>
+                    <li key={i}>Виконано · {name}</li>
                   ))}
                 </ol>
               )}
@@ -106,6 +111,7 @@ export function Journal({
             .map((n) => (
               <details
                 data-record=""
+                open={selected === n.id || undefined}
                 key={n.id}
                 onToggle={(e) => {
                   if (!e.currentTarget.open) {

@@ -30,7 +30,15 @@ export function quote(item: string, dur: number, discount: number) {
 }
 export function repairRequest(raw: string, event: string) {
   const [prefix, game, type, to, item, dur, discount, ...extra] = raw.trim().split(':')
-  if (prefix !== 'MARS' || game !== event || type !== 'REPR' || !to || !dur || !discount || extra.length)
+  if (
+    prefix !== 'MARS' ||
+    game !== event ||
+    type !== 'REPR' ||
+    !/^[a-zA-Z0-9-]{1,96}$/.test(to) ||
+    !/^\d{1,2}$/.test(dur) ||
+    !/^\d{1,2}$/.test(discount) ||
+    extra.length
+  )
     return
   const amount = quote(item, +dur, +discount)
   if (amount) return { kind: 'RPR', to, item, amount, dur: +dur, discount: +discount }

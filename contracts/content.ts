@@ -29,7 +29,7 @@ export type Content = {
   bounds?: number[]
 }
 export function validContent(c: Content) {
-  const text = (v: unknown) => typeof v === 'string' && v.length > 0
+  const text = (v: unknown) => typeof v === 'string' && v.trim().length > 0
   const id = (v: unknown) => text(v) && /^[A-Z0-9-]{1,48}$/.test(String(v))
   const xy = (v: number) => Number.isFinite(v) && v >= 0 && v <= 100
   const collection = <T extends { id: string }>(rows: T[] | undefined, ok: (row: T) => boolean) =>

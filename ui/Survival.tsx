@@ -257,7 +257,7 @@ export function Recovery({
       )}
       {!time && (
         <details onToggle={(e) => show(e.currentTarget.open)}>
-          <summary>Сканувати запис або команду</summary>
+          <summary>Сканувати запис, оплату або команду</summary>
           {scan && <Scanner read={read} />}
           {notice && <p role="status">{notice}</p>}
         </details>

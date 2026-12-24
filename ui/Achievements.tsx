@@ -2,7 +2,45 @@ import { bonus, revivalDelay } from '../domain/fieldState'
 import { useState } from 'react'
 import type { FieldState, Update } from '../domain/field'
 import { effects, progress, resultText, stats } from '../domain/results'
+import { icon } from './identity'
 import { Code } from '../transfer'
+const titles: Record<string, string> = {
+  first: 'Перший вихід',
+  wolf: 'Самітник',
+  hair: 'На волосині',
+  unkill: 'Незламний',
+  dance: 'Танець з аномалією',
+  walker: 'Ходок',
+  darwin: 'Небезпечний дотик',
+  glow: 'Другий шанс',
+  liq: 'Ліквідатор',
+  tan: 'Променева хвороба',
+  made: 'Вчасно',
+  chem: 'Хімічний захист',
+  vet: 'Ветеран викидів',
+  medic: 'Польовий медик',
+  sci: 'Науковець',
+  cure: 'Чиста кров',
+  bar: 'Завсідник',
+  breath: 'Друге дихання',
+  coin: 'Перший капітал',
+  rich: 'Заможний',
+  rich50: 'Магнат',
+  gen: 'Щедрість',
+  arch: 'Архіваріус',
+  listen: 'Радіослухач',
+  fash: 'Колекціонер',
+  skin: 'Броня',
+  fix: 'Майстер',
+  phoenix: 'Фенікс',
+  loyal: 'Вірність',
+  legend: 'Легенда',
+  hSmoke: 'Остання мить',
+  hCat: 'Котяче життя',
+  hBroke: 'До копійки',
+  hVodka: 'Завсідник бару',
+  hWard: 'Повний комплект'
+}
 export function Achievements({
   s,
   event,
@@ -17,10 +55,29 @@ export function Achievements({
   update: Update
 }) {
   const [qr, show] = useState(false)
+  const next = progress(s, bio).find((row) => row.id === s.unseen[0] && s.perks.includes(row.id))
   return (
     <>
       <h1>Досягнення · {s.perks.length}/35</h1>
-      {s.unseen.length > 0 && (
+      {next && !qr && (
+        <section>
+          <h2>
+            {icon('M6 2h12l-3 8H9z M12 10a6 6 0 1 0 .01 0 M12 13v6 M9 16h6')} {titles[next.id]}
+          </h2>
+          <p>{next.label}</p>
+          <p>{effects[next.id] ?? 'Без бонусу'}</p>
+          <button
+            onClick={() =>
+              update((d) => {
+                d.unseen = d.unseen.filter((id) => id !== next.id)
+              })
+            }
+          >
+            Переглянуто
+          </button>
+        </section>
+      )}
+      {s.unseen.length > 1 && (
         <button
           onClick={() =>
             update((d) => {
@@ -79,12 +136,12 @@ export function Achievements({
                   ) : (
                     <>
                       {s.unseen.includes(id) ? 'Нове · ' : ''}
-                      {label}
+                      <strong>{titles[id]}</strong> · {label}
                       <br />
                       <small>{effects[id] ?? 'Без бонусу'}</small>
                       <br />
                       {got
-                        ? '✓ ' + new Date(s.granted[id]).toLocaleString('uk-UA')
+                        ? 'Здобуто · ' + new Date(s.granted[id]).toLocaleString('uk-UA')
                         : Math.floor(value) + ' / ' + goal}
                     </>
                   )}

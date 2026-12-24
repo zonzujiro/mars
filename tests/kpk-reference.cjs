@@ -28,7 +28,7 @@ assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c
           contentType: 'text/html',
           body: html.replace(
             'draw();\n\n// офлайн',
-            'draw();window.ref={state:()=>S,step,gameTick,useCode,mk,traderScan,draw,showRes,sensApply,repairCost,emiPhase};\n// офлайн'
+            'draw();window.ref={state:()=>S,step,gameTick,useCode,mk,traderScan,draw,showRes,sensApply,repairCost,emiPhase,checkout:()=>({payMake,payRead,MY_ID})};\n// офлайн'
           )
         })
       if (path === '/pack/manifest.json')
@@ -81,7 +81,27 @@ assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c
         }))
       }
       assert.deepEqual(rollover, [[1,0],[0,0],[0,0]])
-      console.log('Phase F offline clock, drink and midnight traces passed', blob)
+      if (blob === '0c001aef1d014d40a8a6c64de565cf1825af2037') {
+        const checkout = await page.evaluate(() => {
+          const {state, mk, useCode, checkout} = window.ref
+          const {MY_ID, payMake, payRead} = checkout()
+          const s=state()
+          s.bal=600
+          const bill=mk('BILL','OTHER.600.42.Seller.MED50').split('|')
+          const request=payRead(bill)
+          const before=[s.hp,s.st.given]
+          payMake(request,request.amt)
+          const paid=[s.bal,s.hp===before[0],s.st.given===before[1],!!payRead(bill).e]
+          s.bal=400
+          s.trader=true
+          const code=mk('PAY','OTHER.12.600.'+MY_ID+'.5.Buyer')
+          useCode(code)
+          useCode(code)
+          return [...paid,s.bal,s.till.sum,s.till.n]
+        })
+        assert.deepEqual(checkout,[0,true,true,true,1000,600,1])
+      }
+      console.log('Phase F offline reference checks passed', blob)
       return
     }
     const result = await page.evaluate(() => {
