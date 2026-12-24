@@ -10,7 +10,9 @@ const blob = require('crypto')
   .digest('hex')
 // Phase E plan, index.html at dfa9e584a978151524573ca643fe6a9bd22e230e.
 const phaseB = blob === '9470f9d191ce213ac55934fd8d09f94da941ad0e' || blob === '9f9b8211edfbd48ae978cbb32b41fc88419ae016'
-assert.ok(phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c')
+// Phase F, 3ecfdb89e43529691c471ab9141ce8d5c95a5acb and deployed 1.39
+const phaseF = ['726191b924c06adc6fdd81801960a91c0f8a7ae4','0c001aef1d014d40a8a6c64de565cf1825af2037'].includes(blob)
+assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c')
 ;(async () => {
   const browser = await chromium.launch()
   try {
@@ -26,7 +28,7 @@ assert.ok(phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c')
           contentType: 'text/html',
           body: html.replace(
             'draw();\n\n// офлайн',
-            'draw();window.ref={state:()=>S,step,useCode,mk,traderScan,draw,showRes,sensApply,repairCost,emiPhase};\n// офлайн'
+            'draw();window.ref={state:()=>S,step,gameTick,useCode,mk,traderScan,draw,showRes,sensApply,repairCost,emiPhase};\n// офлайн'
           )
         })
       if (path === '/pack/manifest.json')
@@ -37,6 +39,51 @@ assert.ok(phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c')
     await page.click('#regPackBtn')
     await page.fill('#regCs', 'Test')
     await page.click('#regGo')
+    if (phaseF) {
+      const start = Date.UTC(2026, 1, 10, 12)
+      await page.clock.setFixedTime(start)
+      await page.evaluate(() => window.ref.gameTick())
+      const trace = []
+      for (const seconds of [1,6,12,10]) {
+        await page.clock.setFixedTime(start + seconds * 1000)
+        trace.push(await page.evaluate(() => {
+          const { gameTick, state } = window.ref
+          gameTick()
+          return [state().speed, state().st.aliveTotal]
+        }))
+      }
+      assert.deepEqual(trace, [[1,1],[1,6],[1,6],[1,6]])
+      assert.equal(await page.evaluate(() => {
+        const { useCode, mk, state, step } = window.ref
+        useCode(mk('VODKA','one'))
+        for (let i=0;i<300;i++) step()
+        useCode(mk('VODKA','two'))
+        return state().vodkaUntil - state().t
+      }), 900)
+      // Cold seek just before midnight. The next ordinary step starts the
+      // already active event. Rollover clears it before end credit runs.
+      const midnight = await page.evaluate(() => {
+        const d = new Date()
+        return d.setHours(24, 0, 0, 0)
+      })
+      await page.clock.setFixedTime(midnight - 2000)
+      await page.evaluate(() => {
+        window.ref.state().cfg = { emis: [{ c: 1439, on: 60 }] }
+        window.ref.gameTick()
+      })
+      const rollover = []
+      for (const offset of [-1000, 0, 1000]) {
+        await page.clock.setFixedTime(midnight + offset)
+        rollover.push(await page.evaluate(() => {
+          const { gameTick, state, emiPhase } = window.ref
+          gameTick()
+          return [emiPhase()?.on ?? 0, state().st.emiSurv]
+        }))
+      }
+      assert.deepEqual(rollover, [[1,0],[0,0],[0,0]])
+      console.log('Phase F offline clock, drink and midnight traces passed', blob)
+      return
+    }
     const result = await page.evaluate(() => {
       const { state, step, useCode, mk, traderScan } = window.ref,
         s = state()

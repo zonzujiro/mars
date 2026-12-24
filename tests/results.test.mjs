@@ -96,3 +96,19 @@ test('14 warning clock and contact-only death', () => {
     assert.equal(s.perks.includes('darwin'), zone === 'contact')
   }
 })
+
+test('F07 saved profile needs all fields and a full legend to earn the award once', () => {
+  for (const key of ['photo', 'spec', 'origin']) {
+    const s = fresh()
+    const original = s.profile[key]
+    s.profile[key] = ''
+    unlock(s, 'x'.repeat(100))
+    assert.ok(!s.perks.includes('legend'))
+    s.profile[key] = original
+    unlock(s, 'x'.repeat(99))
+    assert.ok(!s.perks.includes('legend'))
+    unlock(s, 'x'.repeat(100))
+    unlock(s, 'x'.repeat(101))
+    assert.equal(s.perks.filter(id => id === 'legend').length, 1)
+  }
+})

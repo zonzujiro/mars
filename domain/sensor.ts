@@ -5,15 +5,13 @@ export function sensorConfig(s: Settings, d: Date) {
   const entries = []
   for (const m of s.schedule ?? []) {
     let start = m.minute * 60 - seconds
-    if (start > 0 && start - 86400 + m.seconds > 0) start -= 86400
-    if (start + m.seconds <= 0) start += 86400
+    if (start + m.seconds < 0) start += 86400
     if (start <= 10800) entries.push({ start, seconds: m.seconds })
   }
   return [
     'C|' + s.thresholds.map((n) => Math.round(n + s.offset)).join('|'),
     'E|' +
       entries
-        .sort((a, b) => a.start - b.start)
         .slice(0, 8)
         .map((e) => e.start + ',' + e.seconds)
         .join(';')

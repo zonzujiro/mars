@@ -127,6 +127,8 @@ export function Field({
                 suit: Math.round(protection(run.field).anomaly),
                 gearName: run.field.suit ? suits[run.field.suit.kind].name : 'Без костюма',
                 resistance: protection(run.field),
+                reserve: run.field.reserve,
+                immune: run.field.immune,
                 safe: run.field.safe || run.field.immune,
                 storm: !announced(run.field) ? 0 : Math.max(0, run.field.storm - run.field.duration),
                 active: run.field.storm <= run.field.duration ? run.field.storm : 0,

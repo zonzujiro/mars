@@ -4,7 +4,7 @@ import { Achievements } from './Achievements'
 import { unlock, score, stats } from '../domain/results'
 import { counters } from '../domain/fieldState'
 import { Journal } from './Journal'
-import { checkpoint, tracked } from '../domain/missions'
+import { checkpoint, tracked, records } from '../domain/missions'
 import { validTrade } from '../domain/trade'
 import { accounts, prefix, verify } from '../domain/operations'
 import { receive, authorized } from '../domain/exchange'
@@ -48,6 +48,7 @@ type Props = {
   complete: (r: Run) => Promise<void>
 }
 export function Sector({ game, identity, library, offline, complete }: Props) {
+  const rehearsal = !!game.field?.training && !game.field.service
   const [storage] = useState(() => openProgress(game.id))
   const [run, set] = useState<Run>(() =>
     storage.initial.field
@@ -62,6 +63,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             counters(),
             storage.initial.field,
             {
+              speed: rehearsal && !storage.initial.field.schedule ? (storage.initial.field.speed ?? 10) : 1,
+              heard: records(game)
+                .filter((n) => n.type === 'audio' && storage.initial.field?.notes?.includes(n.code) &&
+                  storage.initial.field.heard?.includes(n.id))
+                .map((n) => n.id),
               faction: storage.initial.field.faction || storage.initial.team,
               completed:
                 storage.initial.field.completed ??
@@ -106,7 +112,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     commit(async (prev) => {
       if (!prev.field) return prev
       const field = { ...prev.field }
-      elapsed(field, prev.team, Date.now())
+      elapsed(field, prev.team, Date.now(), rehearsal && !detector.connected)
       reconcileRevival(field)
       const team = field.faction
       await change(field)
@@ -128,7 +134,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
     if (!run.team) return
     const timer = setInterval(() => update(() => {}), 1000)
     return () => clearInterval(timer)
-  }, [run.team])
+  }, [run.team, detector.connected])
   useEffect(() => {
     if (state?.dead) {
       go('home')
@@ -235,6 +241,8 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             if (game.field?.schedule)
               configure(f, game.field.schedule, game.field.thresholds ?? defaultThresholds)
             else if (game.field?.thresholds) f.thresholds = game.field.thresholds
+            if (rehearsal && !f.schedule) f.speed = 10
+            else elapsed(f, team, f.at)
             f.faction = team
             unlock(f, bio)
             return f
@@ -286,6 +294,10 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             edit === undefined ? [...d.pins, pin] : d.pins.map((p, i) => (i === Number(edit) ? pin : p))
         }
       })
+      return
+    }
+    if (target === 'inject') {
+      update((s) => inject(s))
       return
     }
     if (target === 'library') return library()

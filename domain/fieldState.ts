@@ -3,7 +3,8 @@ export type EventTime = { minute: number; seconds: number }
 export const defaultThresholds = [-72, -55, -42, -72, -60, -48, -65]
 export function timing() {
   return {
-    speed: 10,
+    speed: 1,
+    wasSafe: false,
     schedule: null as EventTime[] | null,
     thresholds: [...defaultThresholds],
     offset: -17,

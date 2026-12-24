@@ -34,7 +34,7 @@ test('05 signed inventory, target, repeat, treatment and discovery', () => {
   advance(s, 1, 60)
   assert.ok(Math.abs(s.rad - 5) < 1e-6)
   use('VODKA:B')
-  assert.equal(s.vodkaUntil, 660)
+  assert.equal(s.vodkaUntil, 1200)
   die(s, 'hit')
   scan(s, 'MAP', game)
   scan(s, 'MAP', game)
@@ -97,10 +97,11 @@ import { announced } from '../domain/items.ts'
 test('07 configured midnight clock, empty list, gap and late join', () => {
   const now = new Date(2026, 5, 8, 12, 0, 0).getTime(),
     s = fresh()
-  elapsed(s, 3, 1000)
+  s.speed = 10
+  elapsed(s, 3, 1000, true)
   assert.equal(s.time, 10)
   s.speed = 60
-  elapsed(s, 3, 2000)
+  elapsed(s, 3, 2000, true)
   assert.equal(s.time, 70)
   configure(s, [], defaultThresholds)
   elapsed(s, 3, now)

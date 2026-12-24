@@ -49,7 +49,7 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
         break
       case 'VODKA':
         s.drinks++
-        s.vodkaUntil = s.time + 600 + 60 * bonus(s, 'bar')
+        s.vodkaUntil = Math.min(s.time + 3600, Math.max(s.time, s.vodkaUntil) + 600 + 60 * bonus(s, 'bar'))
         break
       case 'ANABIO':
         if (purchased) s.reserve++

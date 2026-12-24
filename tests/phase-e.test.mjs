@@ -173,18 +173,21 @@ test('E25 isolated rehearsal, rewards and reset', async () => {
   assert.equal(a.trader, '')
   assert.deepEqual(a.notes, [])
 })
-test('E06 rolling warnings and active emissions cross midnight on both devices', () => {
+test('E06 phone and wearable follow independent midnight rules', () => {
   for (const minute of [1439, 3]) {
     const a = fresh('clock')
     a.schedule = [{ minute, seconds: 600 }]
     const before = new Date(2026, 1, 10, 23, 59, 59)
+    elapsed(a, 3, +before - 1000)
     elapsed(a, 3, +before)
-    assert.equal(a.storm, minute === 3 ? 781 : 541)
-    a.safe = true
+    assert.equal(a.storm, minute === 3 ? 0 : 541)
+    a.safe = !!a.storm
     elapsed(a, 3, +before + 1000)
-    assert.ok(a.safe)
-    assert.equal(a.storm, minute === 3 ? 780 : 540)
-    assert.equal(sensorConfig(a, new Date(+before + 1000))[1], 'E|' + (a.storm - 600) + ',600')
+    assert.equal(a.safe, minute === 1439)
+    assert.equal(a.storm, minute === 3 ? 0 : 540)
+    elapsed(a, 3, +before + 2000)
+    assert.equal(a.storm, minute === 3 ? 779 : 539)
+    assert.equal(sensorConfig(a, new Date(+before + 1000))[1], minute === 3 ? 'E|180,600' : 'E|')
   }
 })
 import { Wearable } from '../infrastructure/wearable.ts'
@@ -215,13 +218,15 @@ test('E06 failed wearable write reports failure, overlapping updates coalesce', 
   assert.equal(sent.length, 5)
   assert.match(messages.at(-1), /передано/)
 })
-test('E06 exact midnight credits a completed cycle once', () => {
+test('E06 exact midnight resets an expired cycle before credit', () => {
   const s = fresh('clock')
   s.schedule = [{ minute: 1439, seconds: 60 }]
   const before = new Date(2026, 1, 10, 23, 59, 59)
+  elapsed(s, 3, +before - 1000)
   elapsed(s, 3, +before)
+  assert.equal(s.storm, 1)
   s.immune = s.outside = true
   elapsed(s, 3, +before + 1000)
   elapsed(s, 3, +before + 2000)
-  assert.deepEqual([s.survived, s.drugSurvivals, s.storm, s.immune, s.outside], [1, 1, 0, false, false])
+  assert.deepEqual([s.survived, s.drugSurvivals, s.storm, s.immune, s.outside], [0, 0, 0, false, false])
 })

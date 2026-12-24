@@ -9,6 +9,13 @@ export function records(g: Info): (Entry & { code: string })[] {
     ...(g.field?.entries ?? []).map((n) => ({ ...n, code: 'MARS:' + g.id + ':NOTE:' + n.id }))
   ]
 }
+// The package record identifies a discovery even when multiple recordings
+// fall back to the same media file. Copies never grant original credit.
+export function markHeard(s: FieldState, g: Info, id: string) {
+  const record = records(g).find((n) => n.id === id)
+  if (record?.type !== 'audio' || !s.notes.includes(record.code) || s.heard.includes(id)) return
+  s.heard = [...s.heard, id]
+}
 export function stories(g: Info, team: number) {
   return (g.field?.missions ?? []).filter((m) =>
     m.teams ? m.teams.includes(team) : !m.team || m.team === team

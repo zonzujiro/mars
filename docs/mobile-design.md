@@ -189,3 +189,7 @@ Keep the original v5 dock and player shell. The three extra faction identities u
 The Journal keeps one discovery feed and starting material. Expand a record for its content and individual QR. Closing an audio record pauses playback. The existing waveform follows the installed recording. Tasks, awards, chronology, event service and simulation remain outside the Journal.
 
 Wallet opens a payment sheet. Scanning another player’s ID preselects the recipient. Display the immediate debit before confirmation. Keep the original signed payment on its receipt. Show delivery and application separately. A sale or repair scan requires confirmation before spending. Organizer publication uses a preview with device-local times. Any change to the values invalidates confirmation. A server receipt establishes publication only.
+
+### Phase F · Live play and emergency treatment
+
+An ordinary game runs at 1× with or without a schedule or detector. Only a local training package can accelerate play. On Стан keep the existing emission warning above the instrument readings. While the player has a reserve and can use it, place one Вколоти анабіотик action with the quantity immediately below the warning. Keep the warning and countdown visible after injection and show Анабіотик діє in both modes. Scanner and Status use the same dose and guard. No additional Journal destinations or controls. Count playback separately for each original audio record, including records with the same media.
