@@ -123,7 +123,7 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     if (b.amount) post(s, -b.amount, name)
     message = name + ' · сплачено ' + b.amount + ' ₴'
   } else return 'Код не прийнято'
-  log(s, message)
+  log(s, message, b.kind, b.op)
   if (g.field?.service && !g.field.training) s.claims = [...s.claims, raw]
   s.used = [...s.used, b.op]
   return message

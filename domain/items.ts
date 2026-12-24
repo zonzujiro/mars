@@ -64,7 +64,7 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
     k === 'VODKA' && 'до ' + s.vodkaUntil + ' с',
     k === 'ANABIO' && (purchased ? 'У запасі · ' + s.reserve : 'Захист активний')
   ].filter(Boolean)
-  log(s, medicines[k] + ' · ' + (changes.join(' · ') || 'Без змін показників'))
+  log(s, medicines[k] + ' · ' + (changes.join(' · ') || 'Без змін показників'), 'medicine')
   return true
 }
 export function playerId(raw: string) {

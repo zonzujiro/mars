@@ -50,6 +50,8 @@ export function validField(s: FieldState) {
     typeof v.acquired !== 'object' ||
     Array.isArray(v.acquired) ||
     !Object.values(v.acquired).every((t) => Number.isFinite(t) && t >= 0) ||
+    !Number.isSafeInteger(v.eventSequence) || !Array.isArray(v.activity) ||
+    !v.activity.every(e => e && Number.isFinite(e.time) && [e.id,e.source,e.line].every(x => typeof x === 'string')) ||
     !Array.isArray(v.ledger) ||
     !Array.isArray(v.pendingPayments) ||
     ![...v.ledger, ...v.pendingPayments].every(
@@ -156,7 +158,7 @@ export function die(s: FieldState, cause: string) {
   if (cause === 'Викид') s.stormDeaths++
   s.died = s.time
   s.revival = 0
-  log(s, cause)
+  log(s, cause, 'death')
 }
 export function rescue(s: FieldState, value: string, event: string, kits: string[]) {
   if (!remaining(s)) return 'Час реанімації минув.'
@@ -258,8 +260,8 @@ export function advance(s: FieldState, team: number, seconds: number) {
     unlock(s)
   }
   const diff = (n: number) => String(Math.round(n * 100) / 100)
-  if (Math.floor(hp) !== Math.floor(s.hp)) log(s, 'Здоров’я · ' + diff(s.hp) + '% · ' + zoneLabels[s.zone])
-  if (Math.floor(rad) !== Math.floor(s.rad)) log(s, 'Радіація · ' + diff(s.rad) + '% · ' + zoneLabels[s.zone])
+  if (Math.floor(hp) !== Math.floor(s.hp)) log(s, 'Здоров’я · ' + diff(s.hp) + '% · ' + (s.rad >= 50 ? 'Висока доза' : zoneLabels[s.zone]), 'hp')
+  if (Math.floor(rad) !== Math.floor(s.rad)) log(s, 'Радіація · ' + diff(s.rad) + '% · ' + (s.storm && s.storm <= s.duration && !s.safe && !s.immune ? 'Викид' : zoneLabels[s.zone]), 'dose')
 }
 export function elapsed(s: FieldState, team: number, now: number, training = false) {
   if (!training || s.schedule !== null) {

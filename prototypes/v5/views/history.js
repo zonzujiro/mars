@@ -290,7 +290,13 @@ export const exposureHistory = (ctx) =>
   ctx.p.log.filter((...args) => visibleEvent(ctx, ...args)).filter(exposure)
 export const impacts = (ctx) =>
   ctx.p.log.filter((...args) => visibleEvent(ctx, ...args)).filter(personalImpact)
+function fieldRows(rows) {
+  return '<span class="fieldEvents">' + (list(rows, line =>
+    '<span><time>' + esc(line.split(' · ')[0]) + '</time><span>' +
+    esc(line.split(' · ').slice(1).join(' · ')) + '</span></span>') || 'Поки немає записів') + '</span>'
+}
 export function recentEvents(ctx, size) {
+  if (ctx.p.recent) return fieldRows(ctx.p.recent.slice(0, size))
   if (ctx.tactical) {
     const events = ctx.p.log.filter((...args) => visibleEvent(ctx, ...args)).slice(0, size)
     return (
@@ -352,6 +358,7 @@ export const twoFaces = (ctx, k, size = 1) => {
   }
 }
 export function latestImpacts(ctx) {
+  if (ctx.p.impacts) return fieldRows(ctx.p.impacts)
   const rows = impacts(ctx).slice(0, ctx.p.offline ? 1 : 2)
   const stale = ctx.p.offline ? tag('Останні дані · ' + clock(ctx.p.offline)) : ''
   return (

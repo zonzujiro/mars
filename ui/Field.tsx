@@ -124,6 +124,8 @@ export function Field({
                 sensor: !!pilot.connected,
                 sensorRules: true,
                 newAwards: run.field.unseen.length,
+                recent: run.field.history.slice(0, 5),
+                impacts: run.field.activity.filter(e => ['hp','dose','medicine','death','gear'].includes(e.source)).slice(0, 2).map(e => e.line),
                 suit: Math.round(protection(run.field).anomaly),
                 gearName: run.field.suit ? suits[run.field.suit.kind].name : 'Без костюма',
                 resistance: protection(run.field),
