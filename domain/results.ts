@@ -1,4 +1,4 @@
-import { harmThreshold } from './balance.ts'
+import { balance, harmThreshold } from './balance.ts'
 import { log, type FieldState } from './fieldState.ts'
 import { awards } from './roles.ts'
 
@@ -16,13 +16,13 @@ export function observe(s: FieldState) {
 }
 export const effects: Record<string, string> = {
   first: 'На базі +5% лікування',
-  wolf: 'Шкода від дози −3%',
+  wolf: 'Шкода від дози −' + balance.radiation.wolfReduction + '%',
   hair: 'Аптечки +5%',
-  unkill: 'Шкода від дози −2%',
+  unkill: 'Шкода від дози −' + balance.radiation.unkillReduction + '%',
   dance: 'Шкода аномалій −5%',
   walker: 'Шкода аномалій −5%',
   darwin: 'Відродження −45 с',
-  glow: 'Поріг шкоди '+harmThreshold(true)+'%',
+  glow: 'Поріг шкоди ' + harmThreshold(true) + '%',
   liq: 'Доза −5%',
   tan: 'Виведення дози +5%',
   made: 'Доза викиду −5%',

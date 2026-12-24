@@ -48,12 +48,12 @@ export function LabChecks({ freeze }: { freeze: (on: boolean) => void }) {
   return (
     <details>
       <summary>
-        Перевірки гри · {Object.values(results).filter((r) => r.status === 'Пройдено').length}/25
+        Перевірки гри · {Object.values(results).filter((r) => r.status === 'Пройдено').length}/{tests.length}
       </summary>
       {running ? (
         <button onClick={stop}>Зупинити</button>
       ) : (
-        <button onClick={() => start(tests.map((_, i) => i))}>Запустити всі 25</button>
+        <button onClick={() => start(tests.map((_, i) => i))}>Запустити всі {tests.length}</button>
       )}
       {tests.map((c, i) => (
         <section key={i}>

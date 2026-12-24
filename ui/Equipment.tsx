@@ -1,10 +1,20 @@
-import {timedLine} from './eventTime'
+import { timedLine } from './eventTime'
 import { traderSuits, suits, repair, protection } from '../domain/equipment'
 import type { FieldState } from '../domain/field'
-import {Weapon} from './Weapon'
-import type {Update} from '../domain/fieldState'
+import { Weapon } from './Weapon'
+import type { Update } from '../domain/fieldState'
 import { Code } from '../transfer'
-export function Equipment({ state: s, event, update }: { state: FieldState; event: string; update:Update }) {
+export function Equipment({
+  call,
+  state: s,
+  event,
+  update
+}: {
+  call: string
+  state: FieldState
+  event: string
+  update: Update
+}) {
   const p = protection(s),
     quote = repair(s)
   return (
@@ -16,12 +26,23 @@ export function Equipment({ state: s, event, update }: { state: FieldState; even
           Міцність · {Math.floor(s.suit.dur)}% {s.suit.dur === 0 && '· Наступне пошкодження знищить костюм'}
         </p>
       )}
-      {s.suit && s.suit.dur<50 && <p role="status">{s.suit.dur===0?'Костюм не захищає':'Міцність нижче 50% · захист костюма знижено'}</p>}
+      {s.suit && s.suit.dur < 50 && (
+        <p role="status">
+          {s.suit.dur === 0 ? 'Костюм не захищає' : 'Міцність нижче 50% · захист костюма знижено'}
+        </p>
+      )}
       <small>Загальний захист із бонусами</small>
       <p>Аномалії · {Math.round(p.anomaly)}%</p>
       <p>Радіація · {Math.round(p.radiation)}%</p>
       <p>Викид · {Math.round(p.emission)}%</p>
-      <Weapon value={s.profile.weapon} change={weapon=>update(d=>{d.profile={...d.profile,weapon}})}/>
+      <Weapon
+        value={s.profile.weapon}
+        change={(weapon) =>
+          update((d) => {
+            d.profile = { ...d.profile, weapon }
+          })
+        }
+      />
       {quote && (
         <details>
           <summary>Ремонт · {quote.cost} ₴</summary>
@@ -32,7 +53,18 @@ export function Equipment({ state: s, event, update }: { state: FieldState; even
             Після зміни костюма чи міцності покажіть новий QR. Старий чек для тієї ж моделі збереже попередню
             ціну.
           </p>
-          <Code value={['MARS', event, 'REPR', s.id, quote.kind, quote.dur, quote.discount].join(':')} />
+          <Code
+            value={[
+              'MARS',
+              event,
+              'REPR',
+              s.id,
+              quote.kind,
+              quote.dur,
+              quote.discount,
+              ...(call ? ['name=' + encodeURIComponent(call)] : [])
+            ].join(':')}
+          />
         </details>
       )}
       <details>

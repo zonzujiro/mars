@@ -123,3 +123,9 @@ Check all 25 planned cases twice, individual reruns, cancellation and an unavail
 At 320×568, 390×844 and 844×390, check each Wallet shortcut for wrapped or clipped digits. Open the original payment receipt after an emission and reload. Decode the reopened image, compare it with the original transfer and redeem twice offline. Check one credit. Keep the integrated cold-start test separate from receipt access after a development reload. In tactical mode, deny camera access during a warning and reach the single-use injection on Status. Save separate death captures for live recovery and the organizer simulator.
 
 For map rotation, complete the pan before resizing and check exact restoration on return. See [release evidence](phase-f-release.md) and [physical trials](phase-f-field-trials.md).
+
+### Phase G · Field feedback and offline exchange
+
+At 320×568, 844×390 and 390×844 open shelter 3 beside Q2, then return to the map. Accumulate dose, leave the zone and check the continuing health loss, tracked task and emergency injection in both modes. Compare field history times with the game clock.
+
+Decode the downloaded organizer PNG. Verify a test serial without consuming stock, reject a forged card and replay a real card on the same PDA. Check legacy stock codes. Reopen a receipt offline from the production cache and scan twice on the receiving PDA. Check callsigns alongside IDs and older ID-only codes. Physical camera, wearable and two-phone trials remain separate.

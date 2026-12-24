@@ -1,3 +1,4 @@
+import { printCard } from './cards.ts'
 import { balance } from './balance.ts'
 import { initialField, advance, die, type FieldState, type Zone } from './field.ts'
 import { fixture } from './lab.ts'
@@ -140,7 +141,7 @@ export function checks(qr?: (text: string) => Promise<string>) {
     }),
     check('Викид просто неба', [false, true], (s) => {
       trigger(s, 600, 0)
-      go(s, 59)
+      go(s, Math.ceil(6000 / balance.emission.dosePerMinute) - 1)
       const a = !!s.dead
       go(s, 1)
       return [a, !!s.dead]
@@ -187,17 +188,42 @@ export function checks(qr?: (text: string) => Promise<string>) {
       die(s, 'Тест')
       return [Math.round(s.hp), a, s.suit!.dur]
     }),
-    check('Купівля й ремонт', [2000, 1650, 100, 1050, 'Каса торговця · 600 ₴'], async (s, g) => {
+    check('Купівля й ремонт', [2000, 1650, 100], async (s, g) => {
       const p = new Peers()
       s.balance = 3000
       await p.act(s, g, 'SALE:SUIT-JACK:T1')
       const a = s.balance
       s.suit!.dur = 50
       await p.act(s, g, 'REPR')
-      const b = s.balance,
-        invoice = await p.act(s, g, 'BILL'),
-        till = invoice && (await p.act(s, g, 'settle'))
-      return [a, b, s.suit!.dur, s.balance, till]
+      return [a, s.balance, s.suit!.dur]
+    }),
+    check('Підписана картка', [10, 10, 60, 60], async (s, g) => {
+      const key = await keys()
+      g.field!.authority = key.publicKey
+      s.hp = 10
+      const card = await printCard(g, key, 'MED50', 'T1-01')
+      await receive(s, g, card.slice(0, -5) + '!')
+      const a = s.hp
+      await receive(s, g, await printCard(g, key, 'MED50', 'TEST-01'))
+      const b = s.hp
+      await receive(s, g, card)
+      const c = s.hp
+      await receive(s, g, card)
+      return [a, b, c, s.hp]
+    }),
+    check('Рахунок і повторна оплата', [400, 'Каса торговця · 600 ₴', true], async (s, g) => {
+      const p = new Peers()
+      s.balance = 1000
+      await p.act(s, g, 'BILL')
+      const till = await p.act(s, g, 'settle')
+      s.balance += 600
+      let refused = false
+      try {
+        await p.act(s, g, 'settle')
+      } catch {
+        refused = true
+      }
+      return [s.balance - 600, till, refused]
     }),
     check('Переказ', [0, 300, 300], async (s, g) => {
       const p = new Peers()

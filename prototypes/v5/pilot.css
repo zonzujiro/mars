@@ -105,3 +105,9 @@ body.liveSector #phone article button[data-do="pilot:inject"] {
 #phone .atlas .land[data-field] button[data-do^="point:"]{width:44px;height:48px;overflow:visible}
 #phone .atlas .land[data-field] button[data-do^="point:"] span{pointer-events:none;max-width:108px;overflow:hidden;text-overflow:ellipsis;flex:none}
 #phone .atlas .land[data-field] button[data-do^="point:"] svg{flex:none}
+
+#phone .atlas .land[data-field] button.taskWest span{align-self:flex-end}
+#phone .atlas .land[data-field] button.taskEast span{align-self:flex-start}
+#phone .fieldEvents>span{grid-template-columns:max-content minmax(0,1fr) auto}
+#phone .fieldEvents time{white-space:nowrap;font-variant-numeric:tabular-nums}
+#phone .fieldRadiation.live small{grid-column:1/-1}

@@ -8,20 +8,30 @@ import { content } from './content.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
+import { build, preview } from 'vite'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { resolve, join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { execFileSync } from 'node:child_process'
 import { publisher } from './publisher.js'
 
 test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
-  const server = await createServer({
-    server: { host: '127.0.0.1', port: 0, watch: null },
-    optimizeDeps: { entries: ['index.html'] }
+  // Isolated production build with a synthetic publisher, including the real offline worker.
+  const { key, pack } = publisher(t, readFileSync('public/field/radio0.mp3'))
+  const dir = mkdtempSync(join(tmpdir(), 'mars-offline-'))
+  const outDir = join(dir, 'dist')
+  const publicKey = join(dir, 'public-key.json')
+  writeFileSync(publicKey, key)
+  await build({ logLevel: 'error', resolve: { alias: { '../pack-key.json': publicKey } }, build: { outDir } })
+  execFileSync(process.execPath, [resolve('prepare.mjs'), '--offline'], { cwd: dir })
+  const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 } })
+  t.after(async () => {
+    await server.close()
+    rmSync(dir, { recursive: true, force: true })
   })
-  t.after(() => server.close())
-  await server.listen()
   const browser = await chromium.launch()
   t.after(() => browser.close())
 
-  const { key, pack } = publisher(t, readFileSync('public/field/radio0.mp3'))
   const file = pack({
     edition: 2,
     field: { ...content, version: 1, training: true, armyKits: ['KIT-01'], stock: ['SUIT:SCI-A', 'MED50:A'] }
@@ -32,10 +42,8 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
     const p = await browser.newPage({ viewport: { width: 390, height: 844 } })
     p.setDefaultTimeout(5000)
     p.on('pageerror', (e) => console.log(e.message))
-    await p.route('**/pack-key.json*', (r) =>
-      r.fulfill({ contentType: 'application/javascript', body: 'export default ' + key })
-    )
     await p.goto(url)
+    await p.getByText(/Готово офлайн/).waitFor({ timeout: 15000 })
     await p.locator('input[type=file]').setInputFiles(file)
     await p.getByLabel('Позивний').fill(name)
     await p.locator('[name=team]').selectOption(String(team))
@@ -150,11 +158,13 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.hit('Оголосити викид')
   await a.hit('+1:00')
   assert.ok((await a.state()).storm > 0)
-  await a.p.reload()
+  await a.p.context().setOffline(true)
+  await a.p.goto('about:blank')
+  const response = await a.p.goto(url)
+  assert.ok(response.fromServiceWorker())
   await a.wallet()
   await a.f.locator('#pilotPanel summary').filter({ hasText: 'Історія' }).click()
   await a.f.getByRole('button', { name: /Переказ · QR/ }).click()
-  await a.p.context().setOffline(true)
   await a.shot('receipt')
   await a.hit('Показати QR переказу')
   await a.f.locator('#pilotPanel img:visible').first().waitFor()
@@ -168,10 +178,8 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await b.p.context().setOffline(true)
   await b.scan(reopened)
   await b.f.locator('#pilotPanel').getByText('Зараховано 300 ₴').waitFor()
-  await b.p.context().setOffline(false)
   await b.p.reload()
   await b.f.locator('article:visible').waitFor()
-  await b.p.context().setOffline(true)
   await b.scan(reopened)
   await b.f
     .locator('#pilotPanel')
@@ -189,6 +197,10 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   const bill = (await a.state()).lastCode
   await b.enter(bill)
   await b.f.getByText('Рахунок · 300 ₴', { exact: true }).waitFor()
+  await b.f
+    .getByText(/Альфа · /)
+    .first()
+    .waitFor()
   await b.shot('buyer')
   await b.hit('Списати й показати QR')
   await b.f.locator('#pilotPanel img:visible').first().waitFor()
@@ -327,14 +339,16 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await b.shot('free-home')
   await b.hit('Мапа')
   await b.shot('free-map')
-  for(const [width,height] of [[320,568],[844,390],[390,844]]){
-    await b.p.setViewportSize({width,height})
-    const shelter=b.f.locator('.land button').filter({hasText:'Укриття 3'})
-    await shelter.scrollIntoViewIfNeeded()
-    const box=await shelter.boundingBox()
-    await b.p.mouse.click(box.x+box.width/2,box.y+box.height/2)
-    await b.f.locator('dialog[open]').getByText('Укриття 3',{exact:true}).waitFor()
-    await b.shot('shelter-'+width)
+  for (const [width, height] of [
+    [320, 568],
+    [844, 390],
+    [390, 844]
+  ]) {
+    await b.p.setViewportSize({ width, height })
+    const shelter = b.f.locator('.land button').filter({ hasText: 'Укриття 3' })
+    await shelter.click({ position: { x: 22, y: 24 } })
+    await b.f.locator('dialog[open]').getByText('Укриття 3', { exact: true }).waitFor()
+    await b.shot('shelter-' + width)
     await b.f.locator('[data-do="close"]:visible').first().click()
   }
   for (const part of ['QST:Q1', 'QSTEP:Q1:0', 'QSTEP:Q1:1']) {
@@ -357,7 +371,7 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   const before = (await b.state()).balance
   await b.scan(await reward('T1'))
   await b.f
-    .getByText(/Перевірте завдання й торговця/)
+    .getByText(/Здайте завдання у T2/)
     .first()
     .waitFor()
   assert.equal((await b.state()).balance, before)

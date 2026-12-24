@@ -216,3 +216,9 @@ Use Середовище for calibrated signal presets and manual strength. Ча
 ### F28 · Wallet amount shortcuts
 
 Keep the four transfer increments on one line each, including +1000 at 320 px. Preserve button height and spacing between targets. Only the Wallet shortcut row uses reduced horizontal padding.
+
+### Phase G · Field feedback and offline exchange
+
+Status keeps the tracked task visible during dose warnings. Both modes show current health loss in clean air and prioritize the emission countdown and injection action. Map labels must leave neighboring targets tappable. Show local clock times in task and field history.
+
+Use the existing profile and equipment sheets for weapons and suit condition. Show a supplied callsign alongside the player ID. The ID remains authoritative. Organizer card printing stays behind the event key. Preserve Journal discovery, media, individual sharing and completion. See [hazard settings](pda-balance.md).

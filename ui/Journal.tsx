@@ -1,4 +1,5 @@
 import { Recording } from './Recording'
+import { eventTime } from './eventTime'
 import { tracked, stories, records, markHeard } from '../domain/missions'
 import { useState } from 'react'
 import { device } from '../infrastructure/eventSync'
@@ -12,6 +13,7 @@ export function Journal({
   game,
   team,
   update,
+  call,
   tasks,
   selected
 }: {
@@ -19,6 +21,7 @@ export function Journal({
   game: Game
   team: number
   update: Update
+  call?: string
   tasks?: boolean
   selected?: string
 }) {
@@ -43,7 +46,7 @@ export function Journal({
               </summary>
               {m.issuer && <p>{m.issuer}</p>}
               {m.narrative && <p>{m.narrative}</p>}
-              {s.accepted[m.id] !== undefined && <small>Отримано · {s.accepted[m.id]} с</small>}
+              {s.accepted[m.id] !== undefined && <small>Отримано · {eventTime(s.accepted[m.id])}</small>}
               {step === m.steps.length ? (
                 <p>
                   Виконано · {m.reward} ₴ · {m.prop}
@@ -71,7 +74,7 @@ export function Journal({
                         let value = ''
                         update(
                           async (d) => {
-                            value = await issue(d, game, { kind: 'HAND', item: m.id }, await device(d))
+                            value = await issue(d, game, { kind: 'HAND', call, item: m.id }, await device(d))
                           },
                           () => show(m.id + '|' + value)
                         )
@@ -146,9 +149,7 @@ export function Journal({
                     <Recording
                       src={n.audio || game.audio}
                       onPlaying={() =>
-                        !s.copies.includes(n.id) &&
-                        !heard(n.id) &&
-                        update((d) => markHeard(d, game, n.id))
+                        !s.copies.includes(n.id) && !heard(n.id) && update((d) => markHeard(d, game, n.id))
                       }
                     />
                     {heard(n.id) && <small>Прослухано</small>}

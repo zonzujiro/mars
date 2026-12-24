@@ -17,7 +17,7 @@ test('field installation, competing registration, profile, reload and finish', a
   const { key, pack } = publisher(t)
   const file = pack({
     edition: 2,
-    field: { version: 1, training: true, armyKits: ['KIT-01'], stock: ['SUIT:SCI-A', 'MED50:A'] }
+    field: { version: 1, training: true, armyKits: ['KIT-01'], stock: ['SUIT:SCI-A', 'MED50:A', 'ANTI:01'] }
   })
   await context.route('**/pack-key.json*', (r) =>
     r.fulfill({ contentType: 'application/javascript', body: 'export default ' + key })
@@ -134,10 +134,13 @@ test('field installation, competing registration, profile, reload and finish', a
   await f.getByText('Викид · 30%').waitFor()
   await f.getByText('Костюми в торговців').click()
   await f.getByText('Екзоскелет · 15000 ₴').waitFor()
+  await f.getByLabel('Зброя', { exact: true }).selectOption('Пістолет')
   await shot('gear')
   await hit('Модулі')
   await f.locator('[data-do="go:Профіль"]:visible').first().click()
   await hit('Редагувати профіль')
+  assert.equal(await f.getByLabel('Зброя', { exact: true }).inputValue(), 'Пістолет')
+  await f.getByLabel('Зброя', { exact: true }).selectOption('Дробовик')
   const photo = f.locator('input[type=file]')
   await photo.setInputFiles('public/512.png')
   await hit('Прибрати фото')
@@ -148,6 +151,7 @@ test('field installation, competing registration, profile, reload and finish', a
   await home()
   await page.reload()
   await home()
+  assert.equal((await state()).field.profile.weapon, 'Дробовик')
   assert.equal((await state()).call, 'Сокіл')
   assert.match((await state()).field.profile.photo, /^data:image\/jpeg/)
   for (const call of ['Один', 'Два', 'Три', 'Чотири', 'П’ять', 'Сокіл']) {
@@ -205,7 +209,7 @@ test('field installation, competing registration, profile, reload and finish', a
     .filter({ hasText: /^Тренування/ })
     .click()
   await zone.selectOption('base7')
-  await page.waitForFunction(()=>JSON.parse(localStorage['mars.pilot.t1']).field.zone==='base7')
+  await page.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.zone === 'base7')
   await hit('+1:30')
   await f.getByText('Відродження', { exact: true }).waitFor()
   await shot('revival')
@@ -216,6 +220,22 @@ test('field installation, competing registration, profile, reload and finish', a
   await f.locator('[data-do="go:Налаштування"]').click()
   await hit('Симуляція')
   assert.equal((await state()).field.hp, 100)
+  await f
+    .locator('.practice summary')
+    .filter({ hasText: /^Тренування/ })
+    .click()
+  await zone.selectOption('rad3')
+  await hit('+1:00')
+  await zone.selectOption('clear')
+  await f.locator('nav [data-do="go:Стан"]').click()
+  await f
+    .getByText(/здоров’я \/ хв/)
+    .first()
+    .waitFor()
+  await shot('high-dose')
+  await hit('Модулі')
+  await f.locator('[data-do="go:Налаштування"]').click()
+  await hit('Симуляція')
   await f
     .locator('.practice summary')
     .filter({ hasText: /^Тренування/ })
@@ -247,6 +267,9 @@ test('field installation, competing registration, profile, reload and finish', a
   assert.equal((await state()).field.reserve, 0)
   assert.equal(await injection.count(), 0)
   await shot('protected')
+  await f.locator('nav [data-do="go:Сканер"]').click()
+  await enter('MARS:T1:ANTI:01')
+  await page.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.rad === 0)
   await hit('Модулі')
   await f.locator('[data-do="go:Налаштування"]').click()
   await hit('Симуляція')
@@ -276,7 +299,7 @@ test('field installation, competing registration, profile, reload and finish', a
     .filter({ hasText: /^Тренування/ })
     .click()
   await zone.selectOption('base7')
-  await page.waitForFunction(()=>JSON.parse(localStorage['mars.pilot.t1']).field.zone==='base7')
+  await page.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.zone === 'base7')
   await hit('+0:01')
   await f.getByText('Відродження', { exact: true }).waitFor()
   await hit('+15:00')
@@ -312,7 +335,16 @@ test('field installation, competing registration, profile, reload and finish', a
   await hit('Модулі')
   await f.locator('article [data-do="go:Хронологія"]').click()
   await f.locator('#pilotPanel').getByText('Хронологія').waitFor()
-  assert.ok((await f.locator('#pilotPanel').innerText()).includes((await state()).field.history.at(-1)))
+  assert.ok(
+    (await f.locator('#pilotPanel').innerText()).includes(
+      (await state()).field.history
+        .at(-1)
+        .replace(
+          /^(\d+) с · /,
+          (_, seconds) => new Date(Number(seconds) * 1000).toISOString().slice(11, 19) + ' · '
+        )
+    )
+  )
   await hit('Модулі')
   await f.locator('article [data-do="go:Журнал"]').click()
   await shot('journal')

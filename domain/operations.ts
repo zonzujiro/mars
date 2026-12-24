@@ -1,4 +1,18 @@
+export const validPlayer = (id: string) => /^[a-zA-Z0-9-]{1,96}$/.test(id)
+export function displayCall(value: unknown) {
+  return typeof value === 'string' &&
+    value.length <= 20 &&
+    !/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(value)
+    ? value.trim()
+    : ''
+}
+export function party(id: string, call?: string) {
+  const name = displayCall(call)
+  return name ? name + ' · ' + id : id
+}
+export type Signer = { publicKey: string; secret: string }
 export type Operation = {
+  call?: string
   kind: string
   to?: string
   amount?: number
@@ -23,9 +37,17 @@ export type Receipt = {
   peer?: string
 }
 export const accounts = () => ({
+  contactNames: {} as Record<string, string>,
   contacts: [] as string[],
   priceLists: {} as Record<string, { name: string; amount: number }[]>,
-  bills: [] as { op: string; amount: number; item: string; code: string; paidBy?: string }[],
+  bills: [] as {
+    op: string
+    amount: number
+    item: string
+    code: string
+    paidBy?: string
+    payerCall?: string
+  }[],
   till: { day: '', total: 0, count: 0 },
   pins: [] as { name: string; x: number; y: number; type: string }[],
   tracked: '',

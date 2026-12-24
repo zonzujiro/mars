@@ -1,7 +1,7 @@
 import { equip, suits, traderSuits, type Suit } from './equipment.ts'
 import { medicine, medicines } from './items.ts'
 import type { FieldState } from './fieldState.ts'
-import type { Operation } from './operations.ts'
+import { displayCall, type Operation } from './operations.ts'
 export function catalog(shop: string) {
   if (shop !== 'T1' && shop !== 'T2') return []
   const prices =
@@ -37,11 +37,22 @@ export function repairRequest(raw: string, event: string) {
     !/^[a-zA-Z0-9-]{1,96}$/.test(to) ||
     !/^\d{1,2}$/.test(dur) ||
     !/^\d{1,2}$/.test(discount) ||
-    extra.length
+    extra.length > 1 ||
+    (extra.length === 1 && !extra[0].startsWith('name='))
   )
     return
+  let call = ''
+  if (extra.length) {
+    try {
+      call = displayCall(decodeURIComponent(extra[0].slice(5)))
+    } catch {
+      return
+    }
+    if (!call) return
+  }
   const amount = quote(item, +dur, +discount)
-  if (amount) return { kind: 'RPR', to, item, amount, dur: +dur, discount: +discount }
+  if (amount)
+    return { kind: 'RPR', ...(call ? { call } : {}), to, item, amount, dur: +dur, discount: +discount }
 }
 export function validTrade(o: Operation) {
   if (o.kind === 'RPR')

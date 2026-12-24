@@ -1,13 +1,27 @@
+import { redeemCard } from './cards.ts'
 import { records } from './missions.ts'
-import { log } from './fieldState.ts'
+import { log, teams } from './fieldState.ts'
 import { command, factions } from './roles.ts'
 import { purchase, validTrade } from './trade.ts'
 import type { FieldState } from './fieldState.ts'
-import { validAmount, verify, seal, type Operation, type Envelope } from './operations.ts'
+import {
+  displayCall,
+  party,
+  validPlayer,
+  validAmount,
+  verify,
+  seal,
+  type Operation,
+  type Envelope
+} from './operations.ts'
 import type { Info } from '../contracts/package.ts'
-export type Signer = { publicKey: string; secret: string }
-function contact(s: FieldState, id: string) {
+export type { Signer } from './operations.ts'
+import type { Signer } from './operations.ts'
+function contact(s: FieldState, id: string, call?: string) {
   s.contacts = [id, ...s.contacts.filter((other) => other !== id)].slice(0, 6)
+  s.contactNames = Object.fromEntries(
+    s.contacts.map((key) => [key, (id === key && displayCall(call)) || s.contactNames?.[key] || ''])
+  )
 }
 export async function readBill(s: FieldState, event: string, raw: string) {
   const b = await verify(raw, event)
@@ -45,7 +59,7 @@ export async function authorized(g: Info, b: Envelope, role: string) {
     (role !== 'lead' || grant.team === b.team)
   )
 }
-export async function issue(s: FieldState, g: Info, o: Operation, key: Signer) {
+export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, recipientCall = '') {
   if (s.dead) throw Error('Спочатку відродіться')
   const b: Envelope = { ...o, event: g.id, op: crypto.randomUUID(), from: s.id, issuer: key.publicKey }
   if (['ROLE', 'REV', 'HEAL', 'ACH'].includes(o.kind)) {
@@ -53,6 +67,7 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer) {
       throw Error('Потрібні ключ організатора та ID')
     b.stamp = Date.now()
   } else if (o.kind === 'JOIN') {
+    if (!o.to || o.to === s.id || !validPlayer(o.to)) throw Error('Потрібен коректний ID іншого гравця')
     b.proof = s.leader
     if (!o.to || !factions.includes(o.team!) || !(await authorized(g, b, 'lead')))
       throw Error('Лише для лідера')
@@ -95,15 +110,15 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer) {
     s.bills = [{ op: b.op, amount: o.amount!, item: o.item!, code }, ...s.bills]
   }
   if (o.kind === 'PAY') {
-    post(s, -o.amount!, 'Переказ · ' + (o.to || 'QR'))
+    post(s, -o.amount!, 'Переказ · ' + (o.to ? party(o.to, recipientCall) : 'QR'))
     s.ledger[0].code = code
     s.ledger[0].op = b.op
     s.ledger[0].status = o.to && g.field?.service ? 'У черзі' : 'QR · отримання невідоме'
     s.ledger[0].peer = o.to
-    if (o.to) contact(s, o.to)
+    if (o.to) contact(s, o.to, recipientCall)
     if (b.bill) {
       s.used = [...s.used, 'BILL:' + b.to + ':' + b.bill]
-      s.ledger[0].label = 'Рахунок · ' + b.item + ' · ' + b.to
+      s.ledger[0].label = 'Рахунок · ' + b.item + ' · ' + party(b.to!,recipientCall)
     } else s.given += o.amount!
     log(s, s.ledger[0].label + ' · −' + o.amount + ' ₴', 'PAY', b.op)
   }
@@ -116,6 +131,7 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer) {
 }
 export async function receive(s: FieldState, g: Info, raw: string) {
   const b = await verify(raw, g.id)
+  if (b?.kind === 'CARD') return redeemCard(s, g, b)
   if (!b || b.from === s.id || (b.to && b.to !== s.id) || s.used.includes(b.op) || s.rejected.includes(b.op))
     return 'Код недійсний, чужий або вже використаний'
   if (b.kind === 'COPY') {
@@ -145,21 +161,29 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     (await authorized(g, b, 'lead'))
   ) {
     if (s.faction === b.team) return 'Ви вже у цій фракції'
+    const old = teams[s.faction]
     s.faction = b.team!
-    message = 'Вступ підтверджено'
+    message =
+      'Вступ підтверджено · ' +
+      (old ? old + ' → ' : '') +
+      teams[b.team!] +
+      ' · Відродження · ' +
+      teams[[0, 5, 6][b.team!] ?? b.team!]
   } else if (b.kind === 'PAY' && validAmount(b.amount)) {
     const invoice = s.bills.find((row) => row.op === b.bill)
     if (b.bill !== undefined && (!invoice || b.to !== s.id || b.amount !== invoice.amount))
       return 'Рахунок не знайдено або сума не збігається'
-    post(s, b.amount, 'Від ' + b.from + (invoice ? ' · ' + invoice.item : ''))
+    post(s, b.amount, 'Від ' + party(b.from, b.call) + (invoice ? ' · ' + invoice.item : ''))
     s.ledger[0].peer = b.from
     s.ledger[0].op = b.op
-    contact(s, b.from)
+    contact(s, b.from, b.call)
     if (invoice) {
       // A distinct offline payer may already have debited another phone.
       // Keep the original fulfillment and reconcile each signed transfer once.
       if (!invoice.paidBy)
-        s.bills = s.bills.map((row) => (row === invoice ? { ...row, paidBy: b.from } : row))
+        s.bills = s.bills.map((row) =>
+          row === invoice ? { ...row, paidBy: b.from, payerCall: displayCall(b.call) } : row
+        )
       else s.ledger[0].label += ' · Додаткова оплата'
       if (s.trader) {
         const day = new Date().toDateString()
@@ -171,11 +195,17 @@ export async function receive(s: FieldState, g: Info, raw: string) {
       'Зараховано ' +
       b.amount +
       ' ₴ · Від ' +
-      b.from +
+      party(b.from, b.call) +
       (invoice?.paidBy ? ' · Додаткова оплата вже закритого рахунку' : '')
   } else if (b.kind === 'QRWD' && b.to && (await authorized(g, b, 'trader'))) {
     const m = g.field?.missions?.find((m) => m.id === b.item && m.shop === b.shop)
-    if (!m || s.steps[m.id] !== m.steps.length - 1) return 'Перевірте завдання й торговця'
+    if (!m) {
+      const expected = g.field?.missions?.find((m) => m.id === b.item)
+      return expected ? 'Здайте завдання у ' + expected.shop : 'Невідоме завдання'
+    }
+    if (s.steps[m.id] === undefined) return 'Спочатку отримайте завдання'
+    if (s.steps[m.id] === m.steps.length) return 'Нагороду вже отримано'
+    if (s.steps[m.id] !== m.steps.length - 1) return 'Спочатку завершіть усі етапи'
     post(s, m.reward, m.title)
     s.completed = [...s.completed, m.id]
     s.steps = { ...s.steps, [m.id]: m.steps.length }

@@ -256,7 +256,10 @@ function step(s: FieldState, team: number) {
   }
   s.vodkaUntil = Math.min(s.vodkaUntil, s.time + 3600)
   if (s.vodkaUntil > s.time) {
-    const d = Math.min(s.rad, (balance.radiation.drinkRemoval / 60) * (1 + 0.05 * bonus(s, 'tan') + 0.1 * bonus(s, 'cure')))
+    const d = Math.min(
+      s.rad,
+      (balance.radiation.drinkRemoval / 60) * (1 + 0.05 * bonus(s, 'tan') + 0.1 * bonus(s, 'cure'))
+    )
     s.removed += d
     s.rad -= d
   }
@@ -264,7 +267,9 @@ function step(s: FieldState, team: number) {
   if (home)
     s.hp = Math.min(
       100,
-      s.hp + (balance.homeHealing / 60) * (1 + 0.05 * bonus(s, 'first', 'loyal', 'rich50') + 0.05 * bonus(s, 'loyal'))
+      s.hp +
+        (balance.homeHealing / 60) *
+          (1 + 0.05 * bonus(s, 'first', 'loyal', 'rich50') + 0.05 * bonus(s, 'loyal'))
     )
   if (s.rad >= 100) {
     s.rad = 100
@@ -284,7 +289,16 @@ export function advance(s: FieldState, team: number, seconds: number) {
   }
   const diff = (n: number) => String(Math.round(n * 100) / 100)
   if (Math.floor(hp) !== Math.floor(s.hp))
-    log(s, 'Здоров’я · ' + diff(s.hp) + '% · ' + (doseHarm(s) > 0 ? 'Висока доза' : zoneLabels[s.zone]), 'hp')
+    log(
+      s,
+      'Здоров’я · ' +
+        diff(s.hp) +
+        '% · ' +
+        (s.hp < hp && doseHarm(s) > 0 && s.zone !== 'contact'
+          ? (s.zone === 'weak' || s.zone === 'mid' ? zoneLabels[s.zone] + ' · ' : '') + 'Висока доза'
+          : zoneLabels[s.zone]),
+      'hp'
+    )
   if (Math.floor(rad) !== Math.floor(s.rad))
     log(
       s,

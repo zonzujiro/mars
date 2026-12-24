@@ -17,7 +17,14 @@ export function command(s: FieldState, b: Envelope, raw: string) {
     } else if (b.item === 'trader') s.trader = raw
     else return ''
     s.rolesAt = b.stamp!
-    return 'Роль оновлено'
+    return (
+      'Роль оновлено · ' +
+      (b.item === 'lead'
+        ? 'Лідер · Модулі → Керування фракцією'
+        : b.item === 'trader'
+          ? 'Торговець · Модулі → Торгівля'
+          : 'Повноваження знято')
+    )
   }
   if ((b.kind === 'HEAL' && !s.dead) || (b.kind === 'REV' && s.dead)) {
     s.dead = ''
