@@ -7,13 +7,20 @@ import { validAmount, verify, seal, type Operation, type Envelope } from './oper
 import type { Info } from '../contracts/package.ts'
 export type Signer = { publicKey: string; secret: string }
 function contact(s: FieldState, id: string) {
-  s.contacts = [id, ...s.contacts.filter(other => other !== id)].slice(0, 6)
+  s.contacts = [id, ...s.contacts.filter((other) => other !== id)].slice(0, 6)
 }
 export async function readBill(s: FieldState, event: string, raw: string) {
   const b = await verify(raw, event)
-  if (b?.kind !== 'BILL' || b.from === s.id || !validAmount(b.amount) ||
-    typeof b.item !== 'string' || !b.item.trim() || b.item.length > 80 ||
-    s.used.includes('BILL:' + b.from + ':' + b.op)) return null
+  if (
+    b?.kind !== 'BILL' ||
+    b.from === s.id ||
+    !validAmount(b.amount) ||
+    typeof b.item !== 'string' ||
+    !b.item.trim() ||
+    b.item.length > 80 ||
+    s.used.includes('BILL:' + b.from + ':' + b.op)
+  )
+    return null
   return b
 }
 export function post(s: FieldState, amount: number, label: string) {
@@ -50,8 +57,13 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer) {
     if (!o.to || !factions.includes(o.team!) || !(await authorized(g, b, 'lead')))
       throw Error('Лише для лідера')
   } else if (o.kind === 'BILL') {
-    if (!validAmount(o.amount) || !o.item?.trim() || o.item.length > 80 ||
-        (o.shop && (!s.trader || !['T1','T2'].includes(o.shop)))) throw Error('Перевірте рахунок')
+    if (
+      !validAmount(o.amount) ||
+      !o.item?.trim() ||
+      o.item.length > 80 ||
+      (o.shop && (!s.trader || !['T1', 'T2'].includes(o.shop)))
+    )
+      throw Error('Перевірте рахунок')
   } else if (o.kind === 'PAY') {
     if (o.bill !== undefined) {
       const request = await readBill(s, g.id, o.bill)
@@ -80,7 +92,7 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer) {
   } else throw Error('Доступ заборонено')
   const code = await seal(b, key.secret)
   if (o.kind === 'BILL') {
-    s.bills = [{op:b.op, amount:o.amount!, item:o.item!, code}, ...s.bills]
+    s.bills = [{ op: b.op, amount: o.amount!, item: o.item!, code }, ...s.bills]
   }
   if (o.kind === 'PAY') {
     post(s, -o.amount!, 'Переказ · ' + (o.to || 'QR'))
@@ -136,7 +148,7 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     s.faction = b.team!
     message = 'Вступ підтверджено'
   } else if (b.kind === 'PAY' && validAmount(b.amount)) {
-    const invoice = s.bills.find(row => row.op === b.bill)
+    const invoice = s.bills.find((row) => row.op === b.bill)
     if (b.bill !== undefined && (!invoice || b.to !== s.id || b.amount !== invoice.amount))
       return 'Рахунок не знайдено або сума не збігається'
     post(s, b.amount, 'Від ' + b.from + (invoice ? ' · ' + invoice.item : ''))
@@ -146,15 +158,20 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     if (invoice) {
       // A distinct offline payer may already have debited another phone.
       // Keep the original fulfillment and reconcile each signed transfer once.
-      if (!invoice.paidBy) s.bills = s.bills.map(row => row === invoice ? {...row, paidBy:b.from} : row)
+      if (!invoice.paidBy)
+        s.bills = s.bills.map((row) => (row === invoice ? { ...row, paidBy: b.from } : row))
       else s.ledger[0].label += ' · Додаткова оплата'
       if (s.trader) {
         const day = new Date().toDateString()
-        const till = s.till.day === day ? s.till : { count:0, total:0 }
-        s.till = { day, total:till.total + b.amount, count:till.count + 1 }
+        const till = s.till.day === day ? s.till : { count: 0, total: 0 }
+        s.till = { day, total: till.total + b.amount, count: till.count + 1 }
       }
     }
-    message = 'Зараховано ' + b.amount + ' ₴ · Від ' + b.from +
+    message =
+      'Зараховано ' +
+      b.amount +
+      ' ₴ · Від ' +
+      b.from +
       (invoice?.paidBy ? ' · Додаткова оплата вже закритого рахунку' : '')
   } else if (b.kind === 'QRWD' && b.to && (await authorized(g, b, 'trader'))) {
     const m = g.field?.missions?.find((m) => m.id === b.item && m.shop === b.shop)

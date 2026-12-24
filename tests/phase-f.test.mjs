@@ -9,7 +9,7 @@ import { unlock, stats, score } from '../domain/results.ts'
 
 const now = +new Date(2026, 1, 10, 12)
 const fresh = () => initialField('P', { spec: 's', origin: 'o', avatar: '', photo: 'p', names: [] }, now)
-const reload = s => JSON.parse(JSON.stringify(s))
+const reload = (s) => JSON.parse(JSON.stringify(s))
 
 test('F02 ordinary sessions always use the real clock, including legacy speeds', () => {
   for (const schedule of [null, [], [{ minute: 900, seconds: 600 }]]) {
@@ -47,11 +47,19 @@ test('F03 KPK gameTick gaps and detector packet in input order', () => {
   for (const n of [0, 1, 6, 12, 10]) elapsed(s, 1, now + n * 1000)
   assert.equal(s.alive, 6)
   assert.equal(s.time, 43210)
-  configure(s, [728,719,727,726,725,724,723,722,721].map(minute => ({minute,seconds:60})), defaultThresholds)
+  configure(
+    s,
+    [728, 719, 727, 726, 725, 724, 723, 722, 721].map((minute) => ({ minute, seconds: 60 })),
+    defaultThresholds
+  )
   assert.equal(sensorConfig(s, new Date(now))[1], 'E|480,60;-60,60;420,60;360,60;300,60;240,60;180,60;120,60')
 })
 test('F04 drinks extend remaining time, including a newly earned perk and expiry', () => {
-  for (const [first, second, expected] of [[false,false,900],[false,true,960],[true,true,1020]]) {
+  for (const [first, second, expected] of [
+    [false, false, 900],
+    [false, true, 960],
+    [true, true, 1020]
+  ]) {
     const s = fresh()
     if (first) s.perks = ['bar']
     medicine(s, 'VODKA')
@@ -60,7 +68,7 @@ test('F04 drinks extend remaining time, including a newly earned perk and expiry
     const restored = reload(s)
     medicine(restored, 'VODKA', true)
     assert.equal(restored.vodkaUntil - restored.time, expected)
-    for (let n=0;n<8;n++) medicine(restored, 'VODKA')
+    for (let n = 0; n < 8; n++) medicine(restored, 'VODKA')
     assert.equal(restored.vodkaUntil - restored.time, 3600)
     restored.time = restored.vodkaUntil + 1
     medicine(restored, 'VODKA')
@@ -68,7 +76,7 @@ test('F04 drinks extend remaining time, including a newly earned perk and expiry
   }
 })
 test('F05 a reserve works only once per announced cycle', () => {
-  for (const veteran of [false,true]) {
+  for (const veteran of [false, true]) {
     const s = fresh()
     if (veteran) s.perks = ['vet']
     medicine(s, 'ANABIO', true)
@@ -94,14 +102,15 @@ test('F05 a reserve works only once per announced cycle', () => {
 })
 test('F06 two originals sharing fallback audio count independently, copies earn nothing', () => {
   const s = fresh()
-  const entries = Array.from({length: 6}, (_, i) => ({
-    id: 'N' + (i + 1), type: [1,3].includes(i) ? 'audio' : 'document'
+  const entries = Array.from({ length: 6 }, (_, i) => ({
+    id: 'N' + (i + 1),
+    type: [1, 3].includes(i) ? 'audio' : 'document'
   }))
-  const game = {id:'G', field:{entries}}
+  const game = { id: 'G', field: { entries } }
   s.copies = ['N2']
   markHeard(s, game, 'N2')
   assert.deepEqual(s.heard, [])
-  for (const {id} of entries) {
+  for (const { id } of entries) {
     const code = 'MARS:G:NOTE:' + id
     checkpoint(s, game, code)
     checkpoint(s, game, code)
@@ -114,8 +123,8 @@ test('F06 two originals sharing fallback audio count independently, copies earn 
   markHeard(restored, game, 'N2')
   markHeard(restored, game, 'N4')
   unlock(restored)
-  assert.deepEqual(restored.heard, ['N2','N4'])
-  assert.ok(['arch','listen'].every(id => restored.perks.includes(id)))
+  assert.deepEqual(restored.heard, ['N2', 'N4'])
+  assert.ok(['arch', 'listen'].every((id) => restored.perks.includes(id)))
 })
 test('F07 death in contact and rescue in existing shelter use actual zone history', () => {
   const s = fresh()
@@ -154,7 +163,7 @@ test('F03 moving back across midnight rebases the same deadlines', () => {
 test('F03 suspended time cannot sample shelter or grant safety', () => {
   const s = fresh()
   elapsed(s, 1, now)
-  configure(s, [{minute: 720, seconds: 600}], defaultThresholds)
+  configure(s, [{ minute: 720, seconds: 600 }], defaultThresholds)
   s.zone = 'shelter'
   elapsed(s, 1, now + 6000)
   assert.equal(s.safe, false)
@@ -166,13 +175,13 @@ test('F03 suspended time cannot sample shelter or grant safety', () => {
 
 import { mappedZone, distanceMetres } from '../prototypes/v5/position.js'
 test('F12 one mapped base is usable, generic shelter and uncalibrated distance are not', () => {
-  const base = {zone:'base5', x:0, y:100}
-  const markers = [base, {zone:'shelter'}, {zone:'shelter'}]
-  assert.equal(mappedZone({zone:'base5', markers}), base)
-  assert.equal(mappedZone({zone:'shelter', markers}), null)
-  assert.equal(distanceMetres(undefined,[0,0],base), null)
-  assert.equal(distanceMetres([30,50,31,51],null,base), null)
-  assert.equal(distanceMetres([30,50,31,51],[0,0],base),111195)
+  const base = { zone: 'base5', x: 0, y: 100 }
+  const markers = [base, { zone: 'shelter' }, { zone: 'shelter' }]
+  assert.equal(mappedZone({ zone: 'base5', markers }), base)
+  assert.equal(mappedZone({ zone: 'shelter', markers }), null)
+  assert.equal(distanceMetres(undefined, [0, 0], base), null)
+  assert.equal(distanceMetres([30, 50, 31, 51], null, base), null)
+  assert.equal(distanceMetres([30, 50, 31, 51], [0, 0], base), 111195)
 })
 
 import { issue, receive, post, readBill } from '../domain/exchange.ts'
@@ -180,47 +189,75 @@ import { keys } from '../domain/operations.ts'
 import { catalog } from '../domain/trade.ts'
 
 test('F14 default shop prices and independent billed payment after reload', async () => {
-  assert.deepEqual(catalog('T1').map(x => x.amount), [300,600,400,100,1000,1000,3000])
-  assert.deepEqual(catalog('T2').map(x => x.amount), [350,650,1500,350,120,900,6000,6000,15000])
-  const seller = {...fresh(), id:'seller', trader:'test', balance:400}
-  const buyer = {...fresh(), id:'buyer', balance:600, hp:32}
-  const game = {id:'train', field:{training:true}}
-  const sellerKey = await keys(), buyerKey = await keys()
-  const bill = await issue(seller,game,{kind:'BILL',shop:'T1',item:'MED50 ×2', amount:600},sellerKey)
-  assert.equal(await readBill(seller,game.id,bill),null)
-  assert.equal(await readBill(buyer,'other',bill),null)
-  const pay = {kind:'PAY', to:seller.id, amount:600, bill}
-  await assert.rejects(issue(buyer,game,{...pay,amount:599},buyerKey))
-  await assert.rejects(issue(buyer,game,{...pay,to:'other'},buyerKey))
-  const code = await issue(buyer,game,pay,buyerKey)
-  assert.deepEqual([buyer.balance,buyer.given,buyer.hp,buyer.meds], [0,0,32,0])
-  assert.equal(await readBill(reload(buyer),game.id,bill),null)
+  assert.deepEqual(
+    catalog('T1').map((x) => x.amount),
+    [300, 600, 400, 100, 1000, 1000, 3000]
+  )
+  assert.deepEqual(
+    catalog('T2').map((x) => x.amount),
+    [350, 650, 1500, 350, 120, 900, 6000, 6000, 15000]
+  )
+  const seller = { ...fresh(), id: 'seller', trader: 'test', balance: 400 }
+  const buyer = { ...fresh(), id: 'buyer', balance: 600, hp: 32 }
+  const game = { id: 'train', field: { training: true } }
+  const sellerKey = await keys(),
+    buyerKey = await keys()
+  const bill = await issue(
+    seller,
+    game,
+    { kind: 'BILL', shop: 'T1', item: 'MED50 ×2', amount: 600 },
+    sellerKey
+  )
+  assert.equal(await readBill(seller, game.id, bill), null)
+  assert.equal(await readBill(buyer, 'other', bill), null)
+  const pay = { kind: 'PAY', to: seller.id, amount: 600, bill }
+  await assert.rejects(issue(buyer, game, { ...pay, amount: 599 }, buyerKey))
+  await assert.rejects(issue(buyer, game, { ...pay, to: 'other' }, buyerKey))
+  const code = await issue(buyer, game, pay, buyerKey)
+  assert.deepEqual([buyer.balance, buyer.given, buyer.hp, buyer.meds], [0, 0, 32, 0])
+  assert.equal(await readBill(reload(buyer), game.id, bill), null)
   const loaded = reload(seller)
-  await receive(loaded,game,code)
-  await receive(loaded,game,code)
-  assert.deepEqual([loaded.balance,loaded.till.total,loaded.till.count],[1000,600,1])
-  const another = {...fresh(),id:'second',balance:600}
-  const second = await issue(another,game,pay,await keys())
-  assert.match(await receive(loaded,game,second), /Додаткова оплата/)
-  await receive(loaded,game,second)
-  assert.equal(loaded.balance,1600)
-  assert.equal(loaded.bills[0].paidBy,buyer.id)
+  await receive(loaded, game, code)
+  await receive(loaded, game, code)
+  assert.deepEqual([loaded.balance, loaded.till.total, loaded.till.count], [1000, 600, 1])
+  const another = { ...fresh(), id: 'second', balance: 600 }
+  const second = await issue(another, game, pay, await keys())
+  assert.match(await receive(loaded, game, second), /Додаткова оплата/)
+  await receive(loaded, game, second)
+  assert.equal(loaded.balance, 1600)
+  assert.equal(loaded.bills[0].paidBy, buyer.id)
   assert.ok(validField(loaded))
 })
 test('F15 exact receipt survives unrelated codes and twenty newer ledger entries', async () => {
-  for (const to of ['recipient',undefined]) {
-    const game = {id:'train',field:{training:true}}
-    const s = {...fresh(),balance:500}
+  for (const to of ['recipient', undefined]) {
+    const game = { id: 'train', field: { training: true } }
+    const s = { ...fresh(), balance: 500 }
     const key = await keys()
-    const code = await issue(s,game,{kind:'PAY',to,amount:300},key)
-    await issue(s,game,{kind:'BILL',item:'Test',amount:200},key)
-    for (let i=0;i<20;i++) post(s,0,'test')
+    const code = await issue(s, game, { kind: 'PAY', to, amount: 300 }, key)
+    await issue(s, game, { kind: 'BILL', item: 'Test', amount: 200 }, key)
+    for (let i = 0; i < 20; i++) post(s, 0, 'test')
     const saved = reload(s)
-    assert.equal(saved.balance,200)
-    assert.equal(saved.pendingPayments[0].code,code)
-    const recipient = {...fresh(),id:'recipient'}
-    await receive(recipient,game,code)
-    await receive(recipient,game,code)
-    assert.equal(recipient.balance,300)
+    assert.equal(saved.balance, 200)
+    assert.equal(saved.pendingPayments[0].code, code)
+    const recipient = { ...fresh(), id: 'recipient' }
+    await receive(recipient, game, code)
+    await receive(recipient, game, code)
+    assert.equal(recipient.balance, 300)
   }
+})
+
+test('F13 field feedback keeps actual changes and separates consecutive sources', () => {
+  const s = fresh()
+  s.hp = 90
+  medicine(s, 'MED50')
+  assert.match(s.activity[0].line, /\+10%/)
+  assert.equal(s.activity[0].line, s.history[0])
+  const dose = s.activity[0].id
+  s.zone = 'mid'
+  advance(s, 1, 2)
+  advance(s, 1, 2)
+  assert.equal(s.activity[0].source, 'hp')
+  assert.equal(s.activity[1].id, dose)
+  assert.equal(s.activity.length, 2)
+  assert.ok(validField(reload(s)))
 })

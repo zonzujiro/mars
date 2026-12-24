@@ -47,6 +47,8 @@ export function centerBody(ctx) {
   return (
     '<div class="noticeCenter">' +
     title('Сповіщення') +
+    (ctx.p.newAwards ? b('pilot:awards', 'Нові досягнення · ' + ctx.p.newAwards, 'row') : '') +
+    (ctx.p.recent?.length ? fieldRows(ctx.p.recent.slice(0,3)) : '') +
     (list(
       entries,
       (e) =>
@@ -57,7 +59,7 @@ export function centerBody(ctx) {
         '<button class="link" aria-label="Закрити сповіщення" data-do="ack:' +
         e.id +
         '">×</button></div>'
-    ) || '<p>Немає нових сповіщень</p>') +
+    ) || (ctx.p.newAwards || ctx.p.recent?.length ? '' : '<p>Немає нових сповіщень</p>')) +
     b('go:Хронологія', 'Хронологія ›', 'link') +
     '</div>'
   )

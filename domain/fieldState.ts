@@ -70,7 +70,7 @@ export type Zone = (typeof zones)[number]
 export type Profile = { avatar: string; photo: string; spec: string; origin: string; names: string[] }
 export function counters() {
   return {
-    activity: [] as {id: string; source: string; line: string; time: number}[],
+    activity: [] as { id: string; source: string; line: string; time: number }[],
     eventSequence: 0,
     completed: [] as string[],
     streak: 0,
@@ -140,12 +140,16 @@ export function remaining(s: FieldState) {
 export function log(s: FieldState, message: string, source = 'field', op?: string) {
   const line = s.time + ' с · ' + message
   const previous = s.activity?.[0]
-  const continuous = (source === 'hp' || source === 'dose') && previous?.source === source &&
-    s.time >= previous.time && s.time - previous.time <= 5 && previous.line.split(' · ').at(-1) === message.split(' · ').at(-1)
+  const continuous =
+    (source === 'hp' || source === 'dose') &&
+    previous?.source === source &&
+    s.time >= previous.time &&
+    s.time - previous.time <= 5 &&
+    previous.line.split(' · ').at(-1) === message.split(' · ').at(-1)
   const skip = continuous ? 1 : 0
   s.eventSequence = (s.eventSequence ?? 0) + 1
   const id = op ?? (continuous ? previous.id : 'local-' + s.eventSequence)
-  s.activity = [{id, source, line, time:s.time}, ...(s.activity ?? []).slice(skip,skip + 99)]
+  s.activity = [{ id, source, line, time: s.time }, ...(s.activity ?? []).slice(skip, skip + 99)]
   s.history = [line, ...s.history.slice(skip)].slice(0, 100)
   return line
 }

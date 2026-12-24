@@ -24,9 +24,9 @@ export type Receipt = {
 }
 export const accounts = () => ({
   contacts: [] as string[],
-  priceLists: {} as Record<string, {name: string; amount: number}[]>,
-  bills: [] as {op:string; amount:number; item:string; code:string; paidBy?:string}[],
-  till: {day:'', total:0, count:0},
+  priceLists: {} as Record<string, { name: string; amount: number }[]>,
+  bills: [] as { op: string; amount: number; item: string; code: string; paidBy?: string }[],
+  till: { day: '', total: 0, count: 0 },
   pins: [] as { name: string; x: number; y: number; type: string }[],
   tracked: '',
   accepted: {} as Record<string, number>,

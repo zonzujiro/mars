@@ -75,10 +75,14 @@ body[data-skin=msop] #phone{--unit:#93bddb;--accent:#93bddb}
 .liveSector[data-skin=will]{--stripe:#7b9e4b;--kit-tone:sepia(.5) hue-rotate(43deg)}
 .liveSector[data-skin=msop]{--stripe:#6084a0;--kit-tone:sepia(.45) hue-rotate(165deg)}
 .liveSector:is([data-skin=duty],[data-skin=will],[data-skin=msop]) #case{
- background-blend-mode:soft-light;background-color:var(--stripe);
- box-shadow:inset 0 -2px var(--stripe)
+ background-image:linear-gradient(90deg,transparent 40%,color-mix(in srgb,var(--stripe) 30%,transparent)),var(--rail)!important;
+ box-shadow:inset 0 -3px 6px #000, inset 0 -2px var(--stripe)
 }
-.liveSector #phone .uniform{filter:var(--kit-tone)}
+.liveSector:is([data-skin=duty],[data-skin=will],[data-skin=msop]) #phone .uniform{filter:var(--kit-tone)}
+.liveSector:is([data-skin=duty],[data-skin=will],[data-skin=msop]) #case::after{
+ content:'';position:absolute;right:21%;top:30%;height:40%;width:2%;
+ background:var(--stripe);transform:skew(-19deg);box-shadow:1.2em 0 var(--stripe);opacity:.8
+}
 .land .zoneFix{position:absolute;pointer-events:none;border:2px dashed var(--accent);width:48px;height:48px;border-radius:50%;transform:translate(-50%,-50%);background:#e2aa4122}
 #pilotPanel .fieldRecording .playback button{width:48px;flex:0 0 48px;padding:0}
 #pilotPanel .fieldRecording .playback small{flex:0 0 auto;white-space:nowrap}

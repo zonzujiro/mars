@@ -65,8 +65,12 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             {
               speed: rehearsal && !storage.initial.field.schedule ? (storage.initial.field.speed ?? 10) : 1,
               heard: records(game)
-                .filter((n) => n.type === 'audio' && storage.initial.field?.notes?.includes(n.code) &&
-                  storage.initial.field.heard?.includes(n.id))
+                .filter(
+                  (n) =>
+                    n.type === 'audio' &&
+                    storage.initial.field?.notes?.includes(n.code) &&
+                    storage.initial.field.heard?.includes(n.id)
+                )
                 .map((n) => n.id),
               faction: storage.initial.field.faction || storage.initial.team,
               completed:
@@ -92,7 +96,7 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
   const [invite, offer] = useState<{ value: string; prompt: string; button: string }>()
   const [selectedRecord, selectRecord] = useState('')
   const scanVersion = useRef(0)
-  const [bill, setBill] = useState<{code:string; item:string; amount:number}>()
+  const [bill, setBill] = useState<{ code: string; item: string; amount: number }>()
   const [recipient, address] = useState('')
   const [notice, tell] = useState('')
   const closing = useRef(false)
@@ -187,9 +191,19 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             const item = b.kind === 'RPR' ? 'Ремонт · ' + b.item + ' · оцінка ' + b.dur + '%' : b.item
             pending = {
               value,
-              prompt: item + ' · ' + (b.shop ?? 'Торговець') + ' · ' + b.from +
-                (b.kind === 'RPR' ? ' · Зараз ' + (s.suit?.kind ?? 'без костюма') + ' ' +
-                  (s.suit?.dur ?? 0).toFixed(1) + '% · Ціна за попередньою оцінкою' : '') +
+              prompt:
+                item +
+                ' · ' +
+                (b.shop ?? 'Торговець') +
+                ' · ' +
+                b.from +
+                (b.kind === 'RPR'
+                  ? ' · Зараз ' +
+                    (s.suit?.kind ?? 'без костюма') +
+                    ' ' +
+                    (s.suit?.dur ?? 0).toFixed(1) +
+                    '% · Ціна за попередньою оцінкою'
+                  : '') +
                 (b.amount ? ' · З рахунку буде списано ' + b.amount + ' ₴' : ' · Сплачено готівкою'),
               button: 'Підтвердити оплату'
             }
@@ -223,9 +237,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
             record = item
             destination = 'journal'
           }
-          if ((kind === 'QST' && step === undefined && index === undefined && s.steps[item] !== undefined) ||
-              (kind === 'QSTEP' && s.steps[item] === step + 1)) {
-            if (game.field?.missions?.some(m => m.id === item && s.steps[item] < m.steps.length)) {
+          if (
+            (kind === 'QST' && step === undefined && index === undefined && s.steps[item] !== undefined) ||
+            (kind === 'QSTEP' && s.steps[item] === step + 1)
+          ) {
+            if (game.field?.missions?.some((m) => m.id === item && s.steps[item] < m.steps.length)) {
               s.tracked = item
               destination = 'quest'
             }
@@ -236,7 +252,11 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       () => {
         if (version !== scanVersion.current) return
         if (invoice && !current.current.field?.dead) {
-          setBill({code:value.trim(),item:[invoice.shop,invoice.item].filter(Boolean).join(' · '),amount:invoice.amount!})
+          setBill({
+            code: value.trim(),
+            item: [invoice.shop, invoice.item].filter(Boolean).join(' · '),
+            amount: invoice.amount!
+          })
           address(invoice.from)
           go('wallet')
           return
@@ -386,7 +406,15 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
       </details>
     </>
   ) : ['wallet', 'leader', 'organizer', 'merchant'].includes(page) ? (
-    <Commerce bill={bill} recipient={recipient} key={page} page={page} state={state} game={game} update={update} />
+    <Commerce
+      bill={bill}
+      recipient={recipient}
+      key={page}
+      page={page}
+      state={state}
+      game={game}
+      update={update}
+    />
   ) : page === 'detector' ? (
     detector.panel
   ) : page === 'equipment' ? (
@@ -581,7 +609,9 @@ export function Sector({ game, identity, library, offline, complete }: Props) {
               ...(game.field?.markers ?? []).map((m) =>
                 m.zone?.startsWith('base') ? { ...m, eligible: eligible(run.team, m.zone as Zone) } : m
               ),
-              ...(m && p ? [{ name: m.steps[state.steps[m.id]], mission: m.title, x: p[0], y: p[1], type: 'Завдання' }] : []),
+              ...(m && p
+                ? [{ name: m.steps[state.steps[m.id]], mission: m.title, x: p[0], y: p[1], type: 'Завдання' }]
+                : []),
               ...state.pins.map((v, pin) => ({ ...v, pin }))
             ]
           }

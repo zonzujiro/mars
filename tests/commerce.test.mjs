@@ -1,4 +1,7 @@
 import { readFileSync } from 'node:fs'
+import { keys } from '../domain/operations.ts'
+import { issue, receive } from '../domain/exchange.ts'
+import { initialField } from '../domain/field.ts'
 import { content } from './content.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -141,13 +144,13 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.hit('Модулі')
   await a.f.locator('[data-do="pilot:merchant"]').click()
   await a.hit('Звичайна аптечка · 300 ₴')
-  await a.f.getByText('Чек · 300 ₴', {exact:true}).waitFor()
+  await a.f.getByText('Чек · 300 ₴', { exact: true }).waitFor()
   await a.shot('cart')
   await a.hit('Виставити рахунок · 300 ₴')
   await a.f.getByText('Сканувати оплату').waitFor()
   const bill = (await a.state()).lastCode
   await b.enter(bill)
-  await b.f.getByText('Рахунок · 300 ₴', {exact:true}).waitFor()
+  await b.f.getByText('Рахунок · 300 ₴', { exact: true }).waitFor()
   await b.shot('buyer')
   await b.hit('Списати й показати QR')
   await b.f.locator('#pilotPanel img:visible').first().waitFor()
@@ -178,7 +181,10 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await b.scan('MARS:T1:QSTEP:Q2:1')
   await b.f.getByText(/Перевірте черговість/).waitFor()
   await b.enter('MARS:T1:QSTEP:Q2:0')
-  await b.f.locator('[data-view=quest]').getByText(/Виміряйте фон у точці Б/).waitFor()
+  await b.f
+    .locator('[data-view=quest]')
+    .getByText(/Виміряйте фон у точці Б/)
+    .waitFor()
   assert.equal((await b.state()).tracked, 'Q2')
   await b.hit('Модулі')
   await b.f.locator('article [data-do="go:Досягнення"]').click()
@@ -245,9 +251,40 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.f.locator('details[open]').getByText('Прослухано', { exact: true }).first().waitFor()
   assert.deepEqual((await a.state()).heard, ['N2', 'N4'])
   assert.ok((await a.state()).perks.includes('listen'))
+  await a.hit('Модулі')
+  await a.f.locator('article [data-do="go:Досягнення"]').click()
+  await a.f.getByText('Радіослухач').first().waitFor()
+  await a.shot('award')
+  await a.hit('Переглянуто')
   await a.scan('MARS:ID:1:' + (await b.state()).id)
   await a.f.locator('[data-view=wallet]').waitFor()
   assert.equal(await a.f.getByLabel(/ID отримувача/).inputValue(), (await b.state()).id)
+  const game = { id: 'T1', field: { training: true } }
+  const leader = initialField('leader', {}, 0)
+  const signer = await keys()
+  leader.publicKey = signer.publicKey
+  const grant = await issue(
+    initialField('org', {}, 0),
+    game,
+    { kind: 'ROLE', item: 'lead', to: leader.id, key: leader.publicKey, team: 6 },
+    await keys()
+  )
+  await receive(leader, game, grant)
+  const prior = await b.state()
+  const invitation = await issue(leader, game, { kind: 'JOIN', to: prior.id, team: 6 }, signer)
+  await b.scan(invitation)
+  await b.hit('Підтвердити вступ')
+  await b.f.locator('body[data-skin=will]').waitFor()
+  await b.p.reload()
+  await b.f.locator('body[data-skin=will]').waitFor()
+  assert.deepEqual((await b.state()).profile, prior.profile)
+  assert.equal((await b.state()).tracked, 'Q2')
+  await b.wallet()
+  await b.f.locator('#pilotPanel').getByText('Мій ID', { exact: true }).click()
+  await b.hit('Покинути фракцію')
+  await b.hit('Підтвердити вихід')
+  await b.f.locator('body[data-skin=free]').waitFor()
+  assert.equal((await b.state()).faction, 3)
   for (const [i, team] of ['Привид', 'Х.І.М.І.К.', 'Вільні', 'Бандити', 'Долг', 'Воля', 'МСОП'].entries()) {
     const c = await player('Гравець', i + 1)
     for (const mode of ['normal', 'tactical']) {

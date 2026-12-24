@@ -52,7 +52,9 @@ export function Journal({
                 <>
                   <p>
                     {m.steps[step]} · {m.shop} · {m.reward} ₴
-                    {step === m.steps.length - 1 && m.prop && <small> · Заберіть у торговця · {m.prop}</small>}
+                    {step === m.steps.length - 1 && m.prop && (
+                      <small> · Заберіть у торговця · {m.prop}</small>
+                    )}
                   </p>
                   <button
                     onClick={() =>
@@ -83,7 +85,7 @@ export function Journal({
               {step > 0 && (
                 <ol>
                   {m.steps.slice(0, step).map((name, i) => (
-                    <li key={i}>✓ {name}</li>
+                    <li key={i}>Виконано · {name}</li>
                   ))}
                 </ol>
               )}
