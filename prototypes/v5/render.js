@@ -86,10 +86,10 @@ export function renderFrame(ctx, ports) {
     const focused = document.activeElement?.closest('#phone') && document.activeElement.dataset.do
     queueMicrotask(syncHistory)
     document.body.dataset.skin = p.team
-    $('#case').style.setProperty('--rail', 'url(/' + p.team + '-bezel.webp)')
+    $('#case').style.setProperty('--rail', 'url(' + new URL(p.team+'-bezel.webp',document.baseURI).href + ')')
     const tape = $('#case .callsignTape')
     tape.firstChild.textContent = p.team === 'free' ? p.name : ''
-    $('#case').style.backgroundImage = 'url(./' + p.team + '-rail.png)'
+    $('#case').style.backgroundImage = pilot?.sector ? 'var(--rail)' : 'url(./' + p.team + '-rail.png)'
     const compact = page === 'Стан' && !p.dead
     const readback = compact
       ? sensorLabel(ctx)

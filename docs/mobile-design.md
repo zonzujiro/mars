@@ -172,8 +172,12 @@ The v5 workshop simulator shows its own clock, health, dose, balance, zone, batt
 
 ### Edition 2 · offline exchange
 
-Wallet shows the balance and a scoped payment or receipt sheet. Cancel keeps the amount. Modules exposes organizer tools and granted roles separately. Training permits synthetic grants. Journal filters discoveries and faction tasks. Home and Map follow the selected unfinished assignment across faction changes, then the next unfinished assignment. Personal pins are private and have no checkpoint effect.
+Wallet shows the balance and a scoped payment or receipt sheet. Cancel keeps the amount. Modules exposes organizer tools and granted roles separately. Training permits synthetic grants. Journal holds discoveries and starting materials. Tasks shows faction work and the tracked assignment. Home and Map follow the selected unfinished assignment across faction changes, then the next unfinished assignment. Personal pins are private and have no checkpoint effect.
 
 ### Edition 2 · progression
 
-Досягнення opens from the existing modules or journal. Show progress, effects and unlock time. Five entries stay hidden until earned. New awards yield priority to emission warnings. Showing the results QR leaves the game running. Only the explicit journal confirmation ends it. Connected event packs show cached ranking, registration and manual refresh in the journal and profile, with refresh also available in recovery. Offline packs have no mock leaderboard.
+Досягнення opens from Modules. Show progress, effects and unlock time. Five entries stay hidden until earned. New awards yield priority to emission warnings. Showing the results QR leaves the game running. Only the explicit journal confirmation ends it. Рейтинг shows local score components and, in connected games, the cached standings, personal row and refresh action. Device registration and synchronization diagnostics are in Settings with manual checks available in recovery. Offline packs have no mock leaderboard.
+
+### Edition 2 · Modules
+
+Normal mode uses eight illustrated tiles in two columns. Tactical mode uses an outline list with an extra Map entry. Both retain the profile shortcut and the original docks. Notifications, detector status and settings follow the main entries. Leader and merchant tools appear for granted roles. Settings provides package management, organizer entry where configured, and simulation only for training packs. Keep the integrated player shell free of the workshop strip. Chronology reads the field history. A new award must never redirect Tasks.

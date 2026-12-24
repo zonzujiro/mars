@@ -30,6 +30,9 @@ export function Field({
     view: string
     sectorRoute?: (route: string) => void
     mapData?: unknown
+    training?: boolean
+    service?: boolean
+    authority?: boolean
     connected?: boolean
     zone?: string
   }
@@ -113,6 +116,9 @@ export function Field({
                 zone: run.field.zone === 'clear' ? '' : pilot.zone,
                 fieldZone: run.field.zone,
                 mapData: pilot.mapData,
+                training: pilot.training,
+                service: pilot.service,
+                authority: pilot.authority,
                 fieldLeader: !!run.field.leader,
                 fieldTrader: !!run.field.trader,
                 sensor: !!pilot.connected,

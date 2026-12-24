@@ -27,7 +27,9 @@ export function connectPilot(){
   get objective(){return data.objective},
   opened:()=>data.page!=='home',
   open,
+  back:()=>open(data.sector&&data.page==='finish'?'journal':'home'),
   route(target){
+   if(data.sector&&target==='Хронологія'){open('timeline');return true}
    if(data.sector&&target==='Досягнення'){open('awards');return true}
    if(data.sector&&target==='Гаманець'){open('wallet');return true}
    if(data.sector&&target==='Спорядження'){open('equipment');return true}
@@ -37,6 +39,7 @@ export function connectPilot(){
    return true
   },
   recovery(stage,character){
+   if(data.sector)return
    const bar=document.getElementById('revivalControls')
    bar.hidden=!stage
    if(!stage)return
@@ -48,6 +51,7 @@ export function connectPilot(){
   },
   mount(draw,history,currentPage){
    document.body.classList.add('integrated')
+   document.body.classList.toggle('liveSector',!!data.sector)
    const strip=document.createElement('div')
    strip.id='pilotStrip'
    function button(route,text){
@@ -62,13 +66,13 @@ export function connectPilot(){
    button('scan','Сканер')
    button('library','Пакети ігор')
    button('simulation','Симуляція')
-   document.querySelector('#phone section').prepend(strip)
+   if(!data.sector)document.querySelector('#phone section').prepend(strip)
    const recovery=document.createElement('div')
    recovery.id='revivalControls'
    recovery.hidden=true
    recovery.textContent='Демо · Відродження'
    recovery.append(document.createElement('button'))
-   strip.after(recovery)
+   if(!data.sector)strip.after(recovery)
    const panel=document.createElement('div')
    panel.id='pilotPanel'
    document.querySelector('article').after(panel)

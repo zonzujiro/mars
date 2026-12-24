@@ -123,7 +123,7 @@ export async function applyReply(
   const r = reply.ranking
   s.rankCache = [
     'Учасники · ' + r.total,
-    'Моє місце · ' + (r.own?.rank ?? '—'),
+    'Моє місце · ' + (r.own ? r.own.rank + ' · ' + r.own.call + ' · ' + r.own.points + ' балів' : '—'),
     ...r.top.map((v) => v.rank + '. ' + v.call + ' · ' + v.points)
   ].join('\n')
   const labels: Record<string, string> = {

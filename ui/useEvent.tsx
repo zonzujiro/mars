@@ -46,19 +46,23 @@ export function useEvent(game: Game, r: Run, update: Update) {
       window.removeEventListener('online', sync)
     }
   }, [enabled, !!s?.dead])
-  if (!enabled || !s) return null
-  return (
+  if (!enabled || !s) return { panel: null, refresh: null }
+  const refresh = (
+    <>
+      <button onClick={sync}>Перевірити зараз</button>
+      <p role="status">{status}</p>
+    </>
+  )
+  const panel = (
     <details>
       <summary>
         Сервер гри · {s.refreshed ? new Date(s.refreshed).toLocaleString('uk-UA') : 'немає даних'}
       </summary>
-      <button onClick={sync}>Перевірити зараз</button>
-      <p role="status">{status}</p>
+      {refresh}
       <p>
         Розклад · {s.configVersion} · У черзі · {s.outbox.length + s.claims.length + s.rejectQueue.length}
       </p>
       <p style={{ whiteSpace: 'pre-line' }}>{s.delivery}</p>
-      <p style={{ whiteSpace: 'pre-line' }}>{s.rankCache}</p>
       {s.publicKey && (
         <details>
           <summary>Реєстрація пристрою</summary>
@@ -67,4 +71,5 @@ export function useEvent(game: Game, r: Run, update: Update) {
       )}
     </details>
   )
+  return { panel, refresh }
 }

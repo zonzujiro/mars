@@ -10,6 +10,9 @@ const assets=['free-1.webp','ghost-1.webp','chemist-1.webp','bandit-1.webp','chr
 for(const team of ['ghost','chem','bandit','free'])assets.push(team+'.jpg')
 for(const file of assets)if(!fs.existsSync(path.join(media,file)))throw Error('Missing '+file+' in '+media+'. See README: MARS_ART')
 await bundle(dest,true)
+for(const [i,team] of ['ghost','bandit','chem','free'].entries()){
+  fs.copyFileSync('prototypes/v5/bezel'+i+'.webp',path.join(dest,team+'-bezel.webp'))
+}
 for(const file of assets)fs.copyFileSync(path.join(media,file),path.join(dest,file))
 for(const font of ['oswald','roboto','roboto-condensed','exo-2'])fs.copyFileSync('node_modules/@fontsource-variable/'+font+'/LICENSE',dest+'/'+font+'-LICENSE.txt')
 fs.copyFileSync('prototypes/v5/Caveat-LICENSE.txt',dest+'/Caveat-LICENSE.txt')

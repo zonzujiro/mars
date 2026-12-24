@@ -37,7 +37,7 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
       authority: admin.publicKey,
       ...content,
       version: 1,
-      training: true,
+      training: false,
       armyKits: ['KIT-01'],
       stock: ['SUIT:SCI-A', 'MED50:A']
     }
@@ -83,7 +83,10 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
   const a = await player('Борей'),
     b = await player('Вітер')
   async function panel(client) {
-    await client.f.locator('[data-do="pilot:journal"]').click()
+    await client.hit('Модулі')
+    await client.f.locator('[data-do="go:Налаштування"]').click()
+    assert.equal(await client.f.locator('[data-do="pilot:simulation"]').count(), 0)
+    await client.f.locator('[data-do="pilot:connection"]').click()
     await client.f.locator('summary').filter({ hasText: 'Сервер гри' }).click()
   }
   async function refresh(client) {
@@ -131,12 +134,20 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
   )
   await refresh(b)
   await b.p.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.balance === 15)
+  await b.hit('Модулі')
+  await b.f.locator('[data-do="pilot:ranking"]').click()
+  await b.f.getByText(/Моє місце/).waitFor()
   await b.shot('rank')
+  const line = b.f.locator('.rankLine').first()
+  const left = await line.locator('span').boundingBox(),
+    right = await line.locator('strong').boundingBox()
+  assert.ok(right.x - left.x - left.width >= 8)
   await b.scan(code)
   await b.f.getByText(/вже використаний/).waitFor()
   assert.equal((await b.state()).balance, 15)
   await b.p.context().setOffline(true)
-  await b.f.locator('[data-do="pilot:journal"]').click()
+  await b.hit('Модулі')
+  await b.f.locator('article [data-do="go:Журнал"]').click()
   await b.hit('Завершити гру')
   await b.hit('Підтвердити завершення')
   await b.p.locator('[data-view=gate]').waitFor()

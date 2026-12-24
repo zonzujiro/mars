@@ -221,7 +221,7 @@ export function bindBrowser({ $, screen, modal, pilot, read, dispatch }) {
   }
   function dismiss() {
     if (modal.open) action('close')
-    else if (pilot?.opened()) pilot.open('home')
+    else if (pilot?.opened()) pilot.back()
     else if (inPanel()) document.body.classList.remove('lab', 'sim')
     else if (read().trail.length) goBack()
     queueMicrotask(syncHistory)
