@@ -337,8 +337,18 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.f.getByText('Прослухано', { exact: true }).waitFor()
   await a.f.locator('#pilotPanel .soundTrack input').press('ArrowRight')
   await a.shot('audio')
-  await a.f.locator('summary').filter({ hasText: 'Тест 2' }).click()
-  assert.ok(await a.f.locator('#pilotPanel audio').evaluate((el) => el.paused))
+  const playingRecord = a.f.locator('#pilotPanel details[data-record]').filter({ hasText: 'Тест 2' })
+  const audio = await playingRecord.locator('audio').elementHandle()
+  assert.equal(await audio.evaluate((el) => el.paused), false)
+  // The browser queues toggle after the click. Wait for the original player,
+  // so replacing it with a different, initially paused element cannot pass.
+  const frame = await audio.ownerFrame()
+  await playingRecord.locator('summary').click()
+  await frame.waitForFunction(
+    (el) => el.isConnected && el.closest('details')?.open === false && el.paused && !el.ended,
+    audio,
+    { timeout: 2000 }
+  )
   await a.scan('MARS:T1:NOTE:N4')
   await a.f.locator('details[data-record][open] summary').filter({ hasText: 'Тест 4' }).waitFor()
   assert.deepEqual((await a.state()).heard, ['N2'])
