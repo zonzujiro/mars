@@ -9,12 +9,35 @@ import { applyHealth } from './field.js'
 import { receive } from './scanner.js'
 import { activateCharacter } from './character.js'
 import { qr } from './codes.js'
-import { tag } from '../views/controls.js'
+import { pinPaths, pinIcon, fieldLayers } from '../views/atlas.js'
+import { tag, b, title } from '../views/controls.js'
 import { forgetNotice } from './records.js'
 import { refreshCenter } from './notices.js'
 import { ledger } from './factions.js'
 
 export function action(ctx, cmd) {
+  const pins = ctx.state.p.personalPins || []
+  if (cmd.startsWith('ownPin:')) {
+    const i = Number(cmd.split(':')[1])
+    return ctx.ports.browser.actionSheet(title(pins[i].name) +
+      pins.map((pin,j)=>j!==i && pin.x===pins[i].x && pin.y===pins[i].y ?
+        b('ownPin:'+j,'Особисті · '+pin.name,'row') : '').join('') +
+      b('editPin:'+i,'Змінити тип','row') + b('movePin:'+i,'Перенести в центр мапи','row') +
+      b('pilot:pin:remove:'+i,'Видалити позначку','danger'))
+  }
+  if (cmd.startsWith('pilot:pin:')) {
+    const [,,name,x,y,index] = cmd.split(':')
+    if (name !== 'remove' && ctx.state.p.mapData)
+      ctx.patch({layer:ctx.state.layer & ~(1 << fieldLayers.indexOf('Особисті'))})
+    if (!ctx.state.p.mapData) {
+      ctx.ports.browser.close()
+      const next = [...pins]
+      if (name === 'remove') next.splice(+x,1)
+      else if (Object.hasOwn(pinPaths,name)) next[index === undefined ? pins.length : +index] = {name,x:+x,y:+y}
+      ctx.replacePlayer({...ctx.state.p,personalPins:next})
+      return draw(ctx)
+    }
+  }
   if (ctx.ports.pilot && cmd.startsWith('pilot:')) {
     ctx.ports.browser.close()
     const route = cmd.slice(6)
@@ -30,13 +53,14 @@ export function action(ctx, cmd) {
     return
   }
   queueMicrotask(ctx.ports.browser.syncHistory)
-  if(ctx.state.p.mapData && (cmd==='newPin'||/^pinAt:[\d.]+:[\d.]+$/.test(cmd)||/^(editPin|movePin):\d+$/.test(cmd))){
+  if(cmd==='newPin'||/^pinAt:[\d.]+:[\d.]+$/.test(cmd)||/^(editPin|movePin):\d+$/.test(cmd)){
     const index=cmd.startsWith('pinAt:')?NaN:Number(cmd.split(':')[1])
-    const old=ctx.state.p.mapData.markers.find(m=>m.pin===index)
+    const old=ctx.state.p.mapData ? ctx.state.p.mapData.markers.find(m=>m.pin===index) : pins[index]
     const v=ctx.ports.screen.querySelector('.viewport')
-    const pos=cmd.startsWith('pinAt:') ? cmd.slice(6) : old && cmd.startsWith('editPin:') ? old.x+':'+old.y : [(v.scrollLeft+v.clientWidth/2)/v.scrollWidth,(v.scrollTop+v.clientHeight/2)/v.scrollHeight].map(n=>(n*100).toFixed(2)).join(':')
+    const pos=cmd.startsWith('pinAt:') ? cmd.slice(6) : old && cmd.startsWith('editPin:') ? old.x+':'+old.y : ctx.ports.viewport.aim(v).map(n=>(n*100).toFixed(3)).join(':')
     if(old && cmd.startsWith('movePin:'))return action(ctx,'pilot:pin:'+old.name+':'+pos+':'+index)
-    return ctx.ports.browser.actionSheet(['Сховок','Небезпека','Ворог','Точка'].map(n=>'<button class="row" data-do="pilot:pin:'+n+':'+pos+(old?':'+index:'')+'">'+n+'</button>').join(''))
+    return ctx.ports.browser.actionSheet('<div class="pinChoices">'+Object.keys(pinPaths).map(n=>
+      b('pilot:pin:'+n+':'+pos+(old?':'+index:''),pinIcon(n)+n,'row')).join('')+'</div>')
   }
   if(ctx.state.p.mapData&&cmd==='centerMap'){
     ctx.ports.browser.close()

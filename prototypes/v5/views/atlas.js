@@ -3,6 +3,13 @@ import { layers, points } from '../simulation/catalog.js'
 import { icon } from '../visuals.js'
 
 export const fieldLayers=['Усі','Бази','Укриття','Торгівля','Завдання','Загрози','Особисті']
+export const pinPaths = {
+  Лут: 'M3 8l9-5 9 5v10l-9 4-9-4z M3 8l9 4 9-4M12 12v10M8 5l9 5v4',
+  Аномалія: 'M13 2L4 14h7l-1 8 10-13h-8z',
+  Радіація: 'M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 12a9 9 0 0 1 4.5-8l2.5 4-2 4z M21 12a9 9 0 0 0-4.5-8L14 8l2 4z M7.5 20a9 9 0 0 0 9 0L14 16h-4z',
+  Мутант: 'M3 4l6 4h6l6-4-2 11-7 6-7-6z M7 11l3 2m7-2-3 2m-3 3h2'
+}
+export const pinIcon = name => icon(Object.hasOwn(pinPaths,name) ? pinPaths[name] : 'M12 4v16M4 12h16')
 export function atlas(ctx, embedded = false) {
   const control =
     ctx.tactical && embedded
@@ -15,6 +22,8 @@ export function atlas(ctx, embedded = false) {
     (embedded ? 'class="atlas embedded wide" data-tile="map"' : 'class="atlas"') +
     '>' +
     control +
+    '<span aria-hidden="true" class="mapAim"></span>' +
+    b('newPin',icon('M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0')+'<span>Залишити мітку</span>', 'leavePin') +
     '<div class="viewport"><div class="land" '+(ctx.p.mapData?'data-field':'')+' style="--scale:' +
     ctx.zoom +
     ';background-image:url(' +
@@ -24,17 +33,20 @@ export function atlas(ctx, embedded = false) {
     '%;height:' +
     ctx.zoom * 100 +
     '%">' +
+    list(ctx.p.mapData ? [] : ctx.p.personalPins || [], (m,i) =>
+      '<div class="personalPin" style="left:'+m.x+'%;top:'+m.y+'%">'+
+      b('ownPin:'+i,pinIcon(m.name)+'<span>'+esc(m.name)+'</span>')+'</div>') +
     list(ctx.p.mapData?ctx.p.mapData.markers.map(m=>[m.name,m.x,m.y,Math.max(1,fieldLayers.indexOf(m.type))]):points, ([n, x, y, t], i) =>
       (ctx.p.mapData ? ctx.layer & (1<<t) : ctx.layer && ctx.layer !== t)
         ? ''
-        : '<div style="left:' +
+        : '<div '+(Number.isInteger(ctx.p.mapData?.markers[i]?.pin)?'class="personalPin" ':'')+'style="left:' +
           x +
           '%;top:' +
           y +
           '%">' +
           b(
             'point:' + i,
-            mapSymbol(ctx, n, Math.min(4,t)) + '<span>' + esc(n) + '</span>',
+            (Number.isInteger(ctx.p.mapData?.markers[i]?.pin)?pinIcon(n):mapSymbol(ctx, n, Math.min(4,t))) + '<span>' + esc(n) + '</span>',
             [ctx.marked === i ? 'marked' : '', ctx.tactical && x < 20 ? 'westLabel' : '',ctx.p.mapData?.markers[i]?.mission ? (x>50?'taskWest':'taskEast'):''].join(' ').trim()
           ) +
           '</div>'

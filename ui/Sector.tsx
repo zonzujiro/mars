@@ -452,7 +452,7 @@ export function LiveSector({
       update((d) => {
         if (kind === 'remove') d.pins = d.pins.filter((_, i) => i !== Number(x))
         else if (
-          ['Сховок', 'Небезпека', 'Ворог', 'Точка'].includes(kind) &&
+          ['Лут', 'Аномалія', 'Радіація', 'Мутант', 'Сховок', 'Небезпека', 'Ворог', 'Точка'].includes(kind) &&
           [+x, +y].every((n) => n >= 0 && n <= 100)
         ) {
           const pin = { name: kind, x: +x, y: +y, type: 'Особисті' }

@@ -328,3 +328,42 @@ article:has(.scanner){display:flex;flex-direction:column;padding:10px 14px}
 #sim .sandboxTools summary::after{content:'+';font-size:22px}
 #sim .sandboxTools details[open] summary::after{content:'−'}
 #sim .sandboxTools button{white-space:normal;overflow-wrap:anywhere;min-height:44px;padding:6px}
+
+/* Keep the sight outside the scrollable terrain. */
+#phone .atlas .viewport{container-type:size;display:flex;cursor:grab;user-select:none;overflow-anchor:none}
+#phone .atlas .viewport:active{cursor:grabbing}
+#phone .atlas .land{flex:none;margin:50cqh 50cqw}
+#phone .atlas .mapAim{
+  position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;
+  width:44px;height:44px;filter:drop-shadow(0 1px 2px black) drop-shadow(0 0 1px black);
+  background:linear-gradient(90deg,white 22%,transparent 22% 78%,white 78%) center/100% 2px no-repeat,
+    linear-gradient(white 22%,transparent 22% 78%,white 78%) center/2px 100% no-repeat
+}
+#phone .atlas .mapAim:after{content:'';position:absolute;inset:20px;border-radius:50%;background:white}
+#phone .atlas:has(.personalPin) .mapAim:after{display:none}
+#phone .atlas .leavePin{
+  position:absolute;bottom:9px;left:8px;z-index:2;min-height:44px;padding:0 12px;
+  background:transparent;color:var(--accent);font-size:15px;gap:7px;border:none;isolation:isolate
+}
+#phone .atlas .leavePin:before{content:'';position:absolute;inset:0;background:#101b21f5;border:1px solid currentColor;border-radius:6px;z-index:-1}
+#phone .atlas .leavePin svg,#phone .pinChoices svg{width:21px;height:21px;flex:none}
+#phone .atlas:not(.fieldAtlas) .zoom{left:auto;right:9px;transform:none}
+#phone .fieldAtlas .leavePin{bottom:6px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#phone .atlas .land .personalPin{z-index:1;width:44px;height:44px}
+#phone .atlas .land .personalPin button[data-do]{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;justify-content:center;padding:0}
+#phone .atlas .land .personalPin button[data-do] svg{width:30px;height:30px;padding:4px;background:#09151b;color:var(--accent);border:1px solid currentColor}
+#phone .atlas .land .personalPin button[data-do] span{position:absolute;top:39px;left:50%;transform:translateX(-50%);background:#09151be8;color:white;padding:1px 5px}
+.pinChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pinChoices button.row{justify-content:flex-start;gap:8px;min-height:48px;margin:0;padding:6px 10px}
+.pinChoices svg{width:22px;height:22px;color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+  dialog[open]:has(.pinChoices){animation:pinSlide .18s ease-out}
+  @keyframes pinSlide{from{translate:0 100%}to{translate:0 0}}
+}
+
+#phone .atlas.embedded.fieldAtlas{min-height:154px}
+#phone .atlas.embedded.fieldAtlas .leavePin{padding-inline:8px;font-size:14px;gap:4px}
+#phone .atlas.embedded .land .personalPin button[data-do] span{
+  top:50%;left:44px;transform:translateY(-50%);clip-path:none;width:auto;height:auto;overflow:visible
+}
+#phone .atlas .land .personalPin button[data-do] span{pointer-events:auto;cursor:pointer}

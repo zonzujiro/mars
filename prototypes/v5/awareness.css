@@ -105,7 +105,7 @@ body.tactical #phone section{
  & .atlas :is(.layers,.mapSwitch){border-radius:0!important;background:transparent}
  & .atlas :is(.layers,.mapSwitch):before{content:"";position:absolute;inset:0;background:#10151aee;z-index:-1;border-radius:6px}
  & .atlas .layers{isolation:isolate;z-index:2}
- & .atlas.embedded .land button:not(.marked):not(:focus-visible) span{
+ & .atlas.embedded .land :not(.personalPin) > button:not(.marked):not(:focus-visible) span{
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
  }
  & .readout .dial :is(small,strong){font-family:var(--label)}

@@ -2,11 +2,16 @@ export function bindMap(screen, isTactical, place) {
   let zoom = 1
   let fieldCenter = [0.5, 0.5]
   const mapMoved = (v) => v.scrollLeft !== v.initialLeft || v.scrollTop !== v.initialTop
-  function restoreFieldCenter(view) {
-    view.scrollTo(
-      fieldCenter[0] * view.scrollWidth - view.clientWidth / 2,
-      fieldCenter[1] * view.scrollHeight - view.clientHeight / 2
+  // Half a viewport of space around the terrain lets even the edges reach the sight.
+  function aim(view) {
+    const land = view.querySelector('.land')
+    return [view.scrollLeft / land.offsetWidth, view.scrollTop / land.offsetHeight].map((n) =>
+      Math.min(1, Math.max(0, n))
     )
+  }
+  function restoreFieldCenter(view) {
+    const land = view.querySelector('.land')
+    view.scrollTo(fieldCenter[0] * land.offsetWidth, fieldCenter[1] * land.offsetHeight)
     view.initialLeft = view.scrollLeft
     view.initialTop = view.scrollTop
     view.mapWidth = view.clientWidth
@@ -14,10 +19,7 @@ export function bindMap(screen, isTactical, place) {
   }
   function rememberFieldCenter(view) {
     if (view.clientWidth !== view.mapWidth || view.clientHeight !== view.mapHeight || !mapMoved(view)) return
-    fieldCenter = [
-      (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth,
-      (view.scrollTop + view.clientHeight / 2) / view.scrollHeight
-    ]
+    fieldCenter = aim(view)
     view.initialLeft = view.scrollLeft
     view.initialTop = view.scrollTop
   }
@@ -31,22 +33,57 @@ export function bindMap(screen, isTactical, place) {
     }
   })
   let hold, origin
-  function cancelHold(){clearTimeout(hold);origin=null}
-  screen.addEventListener('pointerdown',e=>{
+  // Releasing a long touch can synthesize a click on the newly opened backdrop.
+  let heldTouch = false
+  screen.addEventListener('touchend', event => {
+    if (heldTouch && event.cancelable) event.preventDefault()
+    heldTouch = false
+  }, { passive: false, capture: true })
+  function cancelHold() {
+    clearTimeout(hold)
+    origin = null
+  }
+  screen.addEventListener('pointerdown', (e) => {
     cancelHold()
-    if(!place || !e.isPrimary || e.button!==0 || !e.target.matches('.land[data-field]'))return
-    const land=e.target, rect=land.getBoundingClientRect()
-    const x=e.clientX,y=e.clientY
-    origin={x,y}
-    hold=setTimeout(()=>{
-      if(land.isConnected)place(((x-rect.left)*100/rect.width).toFixed(2),((y-rect.top)*100/rect.height).toFixed(2))
+    heldTouch = false
+    const land = e.target.closest('.land')
+    if (!place || !e.isPrimary || e.button !== 0 || !land || e.target.closest('button')) return
+    const rect = land.getBoundingClientRect()
+    const x = e.clientX,
+      y = e.clientY
+    origin = { x, y }
+    hold = setTimeout(() => {
+      if (land.isConnected) {
+        heldTouch = e.pointerType === 'touch'
+        place(
+          (((x - rect.left) * 100) / rect.width).toFixed(2),
+          (((y - rect.top) * 100) / rect.height).toFixed(2)
+        )
+      }
       cancelHold()
-    },650)
+    }, 650)
   })
-  screen.addEventListener('pointermove',e=>{
-    if(origin && Math.hypot(origin.x-e.clientX,origin.y-e.clientY)>8)cancelHold()
+  screen.addEventListener('pointermove', (e) => {
+    if (origin && Math.hypot(origin.x - e.clientX, origin.y - e.clientY) > 8) cancelHold()
   })
-  for(const type of ['pointerup','pointercancel','pointerleave']) screen.addEventListener(type,cancelHold)
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) screen.addEventListener(type, cancelHold)
+  let drag
+  screen.addEventListener('pointerdown', (e) => {
+    const view = e.target.closest('.viewport')
+    if (!view || e.pointerType !== 'mouse' || e.button) return
+    drag = { view, x: e.clientX, y: e.clientY, left: view.scrollLeft, top: view.scrollTop }
+  })
+  screen.addEventListener('pointermove', (e) => {
+    if (!drag || !(e.buttons & 1)) return
+    const { view, x, y, left, top } = drag
+    if (Math.hypot(x - e.clientX, y - e.clientY) < 5 && !view.hasPointerCapture(e.pointerId)) return
+    view.setPointerCapture(e.pointerId)
+    view.scrollTo(left + x - e.clientX, top + y - e.clientY)
+  })
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    screen.addEventListener(type, () => {
+      drag = null
+    })
   let pinch
   const gap = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
   screen.addEventListener('touchstart', (e) => {
@@ -78,22 +115,25 @@ export function bindMap(screen, isTactical, place) {
     const r = v.getBoundingClientRect()
     const cx = x == null ? v.clientWidth / 2 : ((x - r.left) * v.clientWidth) / r.width
     const cy = y == null ? v.clientHeight / 2 : ((y - r.top) * v.clientHeight) / r.height
-    const u = (v.scrollLeft + cx) / land.offsetWidth,
-      w = (v.scrollTop + cy) / land.offsetHeight
+    const dx = cx - v.clientWidth / 2,
+      dy = cy - v.clientHeight / 2
+    const u = (v.scrollLeft + dx) / land.offsetWidth,
+      w = (v.scrollTop + dy) / land.offsetHeight
     zoom = Math.max(1, Math.min(3, value))
     land.style.setProperty('--scale', zoom)
     land.style.width = land.style.height = zoom * 100 + '%'
-    v.scrollTo(u * land.offsetWidth - cx, w * land.offsetHeight - cy)
+    v.scrollTo(u * land.offsetWidth - dx, w * land.offsetHeight - dy)
     if (isTactical()) {
       v.initialLeft = null
       rememberFieldCenter(v)
     }
   }
   return {
-    center(position){
-      fieldCenter=position||[.5,.5]
-      const view=screen.querySelector('.viewport')
-      if(view)restoreFieldCenter(view)
+    aim,
+    center(position) {
+      fieldCenter = position || [0.5, 0.5]
+      const view = screen.querySelector('.viewport')
+      if (view) restoreFieldCenter(view)
     },
     get zoom() {
       return zoom

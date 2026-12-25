@@ -186,7 +186,7 @@ Normal mode uses eight illustrated tiles in two columns. Tactical mode uses an o
 
 ### Phase E field workflows
 
-Keep the original v5 dock and player shell. The three extra faction identities use the registration marks, the selected player portrait and a shared v5 casing and suit asset. The task screen separates the faction assignment from acquired work. Home and the map follow the same active quest. Personal pins can be placed at the center or by holding a location, reclassified, moved to the center or removed. The dashed region identifies an approximate detector zone. Only a valid calibrated GPS fix earns the position dot.
+Keep the original v5 dock and player shell. The three extra faction identities use the registration marks, the selected player portrait and a shared v5 casing and suit asset. The task screen separates the faction assignment from acquired work. Home and the map follow the same active quest. Pan the map beneath a fixed crosshair in both modes. Залишити мітку opens a compact sliding sheet with Лут, Аномалія, Радіація and Мутант. Selection places the symbol at the crosshair and reveals the personal layer. Holding a location remains a shortcut. Pins can be reclassified, moved to the center or removed. The dashed region identifies an approximate detector zone. Only a valid calibrated GPS fix earns the position dot.
 
 The Journal keeps one discovery feed and starting material. Expand a record for its content and individual QR. Closing an audio record pauses playback. The existing waveform follows the installed recording. Tasks, awards, chronology, event service and simulation remain outside the Journal.
 

@@ -20,7 +20,9 @@ export function onPoint(ctx, { k }) {
   const adjacent = m && ctx.state.p.mapData.markers.filter(other =>
     other !== m && other.x === m.x && other.y === m.y)
   if(m)return ctx.ports.browser.actionSheet(title(m.name)+tag(esc(m.type))+
-  adjacent.map(other => tag(esc(other.type + ' · ' + other.name))).join('')+
+  adjacent.map(other => Number.isInteger(other.pin)
+    ? b('point:'+ctx.state.p.mapData.markers.indexOf(other),esc(other.type+' · '+other.name),'row')
+    : tag(esc(other.type + ' · ' + other.name))).join('')+
   (m.mission?tag(esc(m.mission)):'')+tag(esc(ctx.ports.gps.distance(m)))+(m.eligible===undefined?"":tag(m.eligible?"Відродження доступне":"Чужа база"))+
   (Number.isInteger(m.pin)?b('editPin:'+m.pin,'Змінити тип','row')+b('movePin:'+m.pin,'Перенести в центр мапи','row')+b('pilot:pin:remove:'+m.pin,'Видалити позначку','danger'):''))
 

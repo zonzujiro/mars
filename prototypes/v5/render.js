@@ -124,9 +124,7 @@ export function renderFrame(ctx, ports) {
       b('die', 'Мене вбили', 'die') +
       tag(clock(p.clock).slice(0, 5))
     const old = screen.querySelector('.viewport')
-    const ox = old?.scrollLeft || 0,
-      oy = old?.scrollTop || 0
-    if (old?.closest('.fieldAtlas')) {
+    if (old) {
       rememberFieldCenter(old)
       mapResize.unobserve(old)
     }
@@ -149,12 +147,12 @@ export function renderFrame(ctx, ports) {
                     title(page)
                   )) + pageHTML(ctx, controls)
     const view = screen.querySelector('.viewport')
-    if (view && tactical) {
-      view.parentElement.classList.add('fieldAtlas')
+    if (view) {
+      if (tactical) view.parentElement.classList.add('fieldAtlas')
       restoreFieldCenter(view)
       view.addEventListener('scroll', () => rememberFieldCenter(view))
       mapResize.observe(view)
-    } else view?.scrollTo(ox, oy)
+    }
     gps.sync()
     browser.connectPlayers(toast)
     $('nav').innerHTML =
