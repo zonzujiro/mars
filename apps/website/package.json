@@ -15,6 +15,7 @@
     "build": "node build.mjs",
     "test": "npm run build && node test.mjs && node cloudflare.test.mjs && node runtime.test.mjs && node migration/copy.test.mjs && node migration/restore.test.mjs",
     "deploy:stage": "npm run check:worker && wrangler deploy",
+    "check:candidate": "npm test && wrangler deploy --dry-run --config wrangler.candidate.jsonc",
     "check:worker": "npm test && wrangler deploy --dry-run",
     "writer": "esbuild format-editor.js --bundle --minify --outfile=writer.bundle.js"
   },
