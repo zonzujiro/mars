@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict'
+import { getPlatformProxy } from 'wrangler'
+import { generateKeyPair, SignJWT } from 'jose'
+import site from '../dist/server/index.js'
+import { gateway } from '../cloudflare.mjs'
+import { copySnapshot } from './copy.mjs'
+
+// Both endpoints are local. The source uses the Sites identity contract.
+// The destination receives a signed synthetic Access session.
+const proxy = await getPlatformProxy({configPath:'migration/test.jsonc',persist:false})
+try {
+  const {SOURCE, TARGET} = proxy.env
+  const origin = 'https://example.test'
+  const email = 'editor@example.test'
+  const issuer = 'https://example.cloudflareaccess.com'
+  const {privateKey,publicKey} = await generateKeyPair('RS256')
+  const token = await new SignJWT({email}).setSubject('editor').setIssuer(issuer)
+    .setAudience('test').setExpirationTime('5m').setProtectedHeader({alg:'RS256'}).sign(privateKey)
+  const target = gateway(()=>publicKey)
+  function client(worker,env,auth) {
+    return async (path,{body,publicRead=false,status=200,headers={}}={}) => {
+      const req = new Request(origin+path,{
+        method:body?'POST':'GET',
+        headers:{origin,'x-mars':'editor',...(!publicRead && auth),...headers},
+        body:body instanceof Uint8Array ? body : JSON.stringify(body)
+      })
+      const r = await worker.fetch(req,{...env,MARS_EDITOR_EMAIL:email})
+      if (path.startsWith('/api/stats?') && r.status === 202) {
+        assert.equal((await r.clone().json()).building,true)
+      } else assert.equal(r.status,status,path)
+      return r
+    }
+  }
+  const before = client(site,{BUCKET:SOURCE},{'oai-authenticated-user-id':'1','oai-authenticated-user-email':email})
+  const after = client(target,{BUCKET:TARGET,CRM_READY:'yes',ACCESS_AUD:'test',ACCESS_ISSUER:issuer},
+    {'cf-access-jwt-assertion':token})
+  const editor = '/api/editor'
+  const wav = new Uint8Array(48044)
+  const fields = [0x46464952,48036,0x45564157,0x20746d66,16,65537,24000,48000,1048578,0x61746164,48000]
+  fields.forEach((x,i)=>new DataView(wav.buffer).setUint32(i*4,x,true))
+  const {src} = await (await before('/api/audio',{body:wav})).json()
+  const item = {id:'new-1234567890123',cat:'people',title:'Test',body:'published',
+    audio:[{title:'Recording',src,seconds:1,peaks:Array(104).fill(10)}]}
+  await before(editor,{body:{action:'save',rev:1,item}})
+  await before(editor,{body:{action:'publish',rev:2,item}})
+  const draft = {action:'save',rev:3,item:{...item,body:'draft-only'}}
+  await before(editor,{body:draft})
+  await before('/api/visit',{publicRead:true,status:204,headers:{'x-mars':'metrics'},
+    body:{browser:crypto.randomUUID(),session:crypto.randomUUID(),type:'page',key:'index',source:'telegram',device:'mobile'}})
+  const stats = '/api/stats?range=week'
+  async function readStats(call) {
+    for (let i=0;i<128;i++) {
+      const result=await (await call(stats)).json()
+      if (!result.building) return result
+    }
+    assert.fail('Stats backfill did not finish')
+  }
+  const report = await readStats(before)
+  assert.equal(report.visitors,1)
+  const snapshot = await (await before(editor)).json()
+  assert.ok(JSON.stringify(snapshot).includes('draft-only'))
+  await copySnapshot(SOURCE,TARGET)
+  assert.deepEqual(await (await after(editor)).json(),snapshot)
+  assert.deepEqual(await readStats(after),report)
+  await after(editor,{publicRead:true,status:403})
+  await after(editor,{body:draft,status:409})
+  const content = await (await after('/api/content',{publicRead:true})).json()
+  assert.deepEqual(content,await (await before('/api/content',{publicRead:true})).json())
+  assert.equal(content.live[item.id].body,'published')
+  assert.ok(!JSON.stringify(content).includes('draft-only'))
+  const audio = await after(src,{publicRead:true,headers:{range:'bytes=10-109'},status:206})
+  assert.deepEqual(new Uint8Array(await audio.arrayBuffer()),wav.slice(10,110))
+  await after(editor,{body:{...draft,action:'publish',rev:4}})
+  assert.equal((await (await after('/api/content',{publicRead:true})).json()).live[item.id].body,'draft-only')
+  assert.deepEqual(await (await before(editor)).json(),snapshot)
+  console.log('Synthetic Sites to Cloudflare CRM restore, isolation, publishing, media and analytics passed')
+} finally {await proxy.dispose()}

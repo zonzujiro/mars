@@ -1,0 +1,24 @@
+# MARS website and organizer CRM
+
+ChatGPT Sites version 47 (7b63fe3) is the import baseline. Its complete source history is the second parent of the subtree import. The live bucket is external. A Git checkout cannot restore the CRM.
+
+## Independent releases
+
+Use Node 24. Keep the website and CRM together because the existing Worker serves both. The PDA, its pilot service and Android build stay at repository root. Each app installs from its own lockfile.
+
+| Working directory | Local verification | Release boundary |
+| --- | --- | --- |
+| Repository root | `npm ci`, `npm test`, `npm run build:stage`, `node tests/stage.cjs` | PDA staging uses only `.local/stage-dist` on Pages project `mars-pda`, branch `main`. Android uses `npm run android` separately |
+| apps/website | `npm ci`, `npm run check:worker` | `npm run deploy:stage` targets only `mars-web-crm-stage` on its Access-protected workers.dev URL. No production domain or version preview is configured |
+
+Only deploy through cloudflare.mjs. The generated dist/server/index.js expects trusted identity headers from Sites. The Cloudflare gateway strips those headers and authenticates [Access tokens](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) before invoking it. Keep the imported Sites metadata for provenance. Do not push this monorepo to Sites.
+
+## Before any live migration
+
+1. Check the latest saved and deployed Sites revisions against the import. Reconcile subsequent edits. Leave the existing domains, Access settings, publishing and storage in place.
+2. Keep separate staging and eventual production buckets. Cloudflare administration and staging are restricted to the owner. Use the exact owner email in the Access allow rule and MARS_EDITOR_EMAIL. Do not provision a second Cloudflare identity. Set ACCESS_ISSUER to the HTTPS team origin without trailing slash and ACCESS_AUD to the application audience. Keep the staging entry point stage.mjs, worker-first asset routing and the Access policy covering the entire Worker. Verify the owner can log in and anonymous requests are challenged on every path including assets. The existing Sites organizer permissions remain independent. Before cutover verify private media, editorial permissions, logout, revoked sessions and public pages separately.
+3. Keep CRM_READY unset until the destination is verified. The original Worker initializes missing CRM state on first read and can upgrade older state. Use synthetic data for staging. Never point the test suite at live storage.
+4. Obtain an approved private export or read-only adapter for the Sites-managed R2 bucket. Neither the Sites source archive nor the public content API includes all records. No direct source bucket binding is currently available. Keep all exports, credentials and raw logs outside Git. Rehearse restore into a fresh isolated bucket.
+5. migration/copy.mjs accepts two R2-compatible bucket handles in an offline Node maintenance process. It scans every prefix, checks referenced media, copies without replacing existing objects and compares SHA-256, size and metadata. It detects changes to the source inventory. It does not pause writers, provide a point-in-time snapshot or synchronize deltas. Keep destination writers disabled. On conflicts stop and use a fresh bucket. Never bypass conditional writes.
+6. Before a final copy, implement and rehearse a write fence for editorial changes and a buffered handoff of visit and bot counts. Include backup revisions, v1 and v2 state, authorship, publication history, media, visitor retention, daily shards and cached blocks. Require matching counts and hashes, test public/draft differences and audio ranges, compare stats across Kyiv midnight and exercise rollback with new writes. Do not expose a public bucket or export endpoint.
+7. Only after data verification set CRM_READY=yes in the isolated environment. Test the real Access flow, browser editor, uploads, stale revisions, rollback and PDA paths. Check DNS inventory including mail and the existing PDA record. No domain changes until every gate passes. Keep the old service intact. After new writes, reconcile reverse changes before reverting traffic.

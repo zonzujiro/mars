@@ -1,5 +1,7 @@
 # MARS
 
+The PDA lives at the repository root. [Website and organizer CRM](apps/website/README.md) have a separate npm lockfile, Worker build and deployment inside `apps/website`. Run each application's commands from its own directory.
+
 Mobile companion for [M.A.R.S. LARP](https://chatgpt.com/space/page_6b05b9afc1048191857fc9185fa79915). The pilot gives players an offline field journal for Sector 7.
 
 The v5 interface requires a signed game package before registration. See the [architecture](architecture.md), [data contracts](docs/data-contracts.md) and [release guide](docs/release-and-testing.md).
