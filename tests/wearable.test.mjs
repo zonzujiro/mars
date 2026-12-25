@@ -30,9 +30,11 @@ test('08 synthetic firmware frames, calibrated edges, continuity and stale timer
   }
   for (let i = 1; i <= 5; i++) assert.equal(apply('B|' + i + '|4|-82'), 'base' + (i + 2))
   assert.equal(apply('-', 3000), 'base7')
+  assert.equal(d.fresh, false)
   assert.equal(d.expire(6001), 'base7')
   assert.equal(d.expire(6002), 'clear')
   assert.equal(apply('A|1|8|-58', 7000), 'mid')
+  assert.equal(d.fresh, true)
   apply('-', 7001)
   assert.equal(apply('A|1|8|-58', 7002), 'mid')
   assert.equal(d.expire(13003), 'clear')

@@ -67,7 +67,7 @@ export function deathView(ctx) {
   )
 }
 export function hazard(ctx) {
-  return base(ctx) ||
+  return ctx.p.fieldZone?.startsWith('base') || base(ctx) ||
     ctx.p.zone === 'Укриття' ||
     (ctx.p.zone === 'Монстр поруч' && (ctx.p.offline || (!ctx.p.sensor && !ctx.demoScanner())))
     ? ''

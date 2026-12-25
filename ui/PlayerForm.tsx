@@ -1,9 +1,42 @@
 import { useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import { teams, type Profile } from '../domain/field'
 
-const portraits = ['free', 'ghost', 'chemist', 'bandit']
-export const portrait = (p: Profile) =>
-  p.photo || '/field/' + (portraits.includes(p.avatar) ? p.avatar : 'free') + '-1.webp'
+const portraits: Record<string, string> = {
+  free: 'free-1', ghost: 'ghost-1', chemist: 'chemist-1', bandit: 'bandit-1',
+  scout: 'bundle/farewell-ghost', ranger: 'free-2', guard: 'ghost-2',
+  explorer: 'chemist-2', drifter: 'bandit-2', analyst: 'bundle/farewell-chem'
+}
+export function portrait(p: Profile) {
+  const asset = Object.hasOwn(portraits, p.avatar) ? portraits[p.avatar] : portraits.free
+  return p.photo || '/field/' + asset + '.webp'
+}
+
+export function RegistrationSensor({ action }: { action: React.ReactNode }) {
+  const [copied, set] = useState<'ok' | 'manual'>()
+  if (Capacitor.isNativePlatform() || !!(navigator as Navigator & { bluetooth?: {requestDevice?: unknown} }).bluetooth?.requestDevice)
+    return <details className="sensorHelp"><summary>Підключити датчик</summary>{action}</details>
+  // Only share the public entry point. A URL may carry an invitation.
+  const url = location.origin + location.pathname
+  return (
+    <details className="sensorHelp">
+      <summary>Bluetooth недоступний у цьому браузері</summary>
+      <small>Можна грати без датчика. В іншому браузері потрібно знову завантажити пакет гри.</small>
+      <a href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noreferrer">Bluefy для iPhone</a>
+      <a href="https://play.google.com/store/apps/details?id=com.android.chrome" target="_blank" rel="noreferrer">Chrome для Android</a>
+      <button type="button" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(url)
+          set('ok')
+        } catch {
+          set('manual')
+        }
+      }}>Скопіювати посилання на КПК</button>
+      {copied === 'ok' && <small role="status">Посилання скопійовано</small>}
+      {copied === 'manual' && <label>Скопіюйте вручну<input readOnly value={url} onFocus={e => e.target.select()} /></label>}
+    </details>
+  )
+}
 const specialties = [
   'Новачок',
   'Досвідчений сталкер',
@@ -21,7 +54,6 @@ const specialties = [
   'Провідник',
   'Барига'
 ]
-import { Weapon } from './Weapon'
 export function PlayerForm({
   call,
   bio,
@@ -75,7 +107,7 @@ export function PlayerForm({
       }}
     >
       <div className="portraits">
-        {portraits.map((avatar, i) => (
+        {Object.keys(portraits).map((avatar, i) => (
           <button
             key={avatar}
             type="button"
@@ -140,7 +172,6 @@ export function PlayerForm({
           ))}
         </select>
       </label>
-      {editing && <Weapon value={p.weapon} change={(weapon) => set({ ...p, weapon })} />}
       {editing && (
         <label>
           Звідки прийшли

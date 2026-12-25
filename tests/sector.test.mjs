@@ -1,8 +1,11 @@
+import { syntheticDetector } from './syntheticDetector.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { publisher } from './publisher.js'
+import { readFileSync } from 'node:fs'
+import { PNG } from 'pngjs'
 
 test('field installation, competing registration, profile, reload and finish', async (t) => {
   const server = await createServer({
@@ -14,15 +17,47 @@ test('field installation, competing registration, profile, reload and finish', a
   const browser = await chromium.launch()
   t.after(() => browser.close())
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
-  const { key, pack } = publisher(t)
+  const { key, pack } = publisher(t, readFileSync('public/field/radio0.mp3'))
+  const card = new PNG({ width: 144, height: 80 })
+  for (let i = 0; i < card.data.length; i += 4) {
+    const x = (i / 4) % card.width
+    const y = Math.floor(i / 4 / card.width)
+    card.data.set([x, 120, y * 3, 255], i)
+  }
+  const image = 'data:image/png;base64,' + PNG.sync.write(card).toString('base64')
   const file = pack({
     edition: 2,
-    field: { version: 1, training: true, armyKits: ['KIT-01'], stock: ['SUIT:SCI-A', 'MED50:A', 'ANTI:01'] }
+    field: {
+      version: 1, training: true, armyKits: ['KIT-01'], stock: ['SUIT:SCI-A', 'MED50:A', 'ANTI:01'],
+      entries: [{ id: 'PHOTO', title: 'Clip', text: 'Test', type: 'audio', image }]
+    }
   })
   await context.route('**/pack-key.json*', (r) =>
     r.fulfill({ contentType: 'application/javascript', body: 'export default ' + key })
   )
   const page = await context.newPage()
+  await page.addInitScript(() => {
+    window.cues = []
+    window.detectorStreams = 0
+    const start = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (...args) {
+      window.cues.push(this.frequency.value)
+      return start.apply(this, args)
+    }
+    const play = AudioBufferSourceNode.prototype.start
+    const stop = AudioBufferSourceNode.prototype.stop
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop && this.buffer?.getChannelData(0).every((x) => x === 0)) {
+        this.tracked = true
+        window.detectorStreams++
+      }
+      return play.apply(this, args)
+    }
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      if (this.tracked) window.detectorStreams--
+      return stop.apply(this, args)
+    }
+  })
   context.setDefaultTimeout(4500)
   const url = server.resolvedUrls.local[0]
   const button = (name, p = page) => p.getByRole('button', { name, exact: true }).click()
@@ -51,6 +86,11 @@ test('field installation, competing registration, profile, reload and finish', a
   await button('Увійти в Зону')
   await page.getByRole('alert').waitFor()
   await page.getByLabel('Позивний').fill('Вітер')
+  const portraits = page.locator('.portraits img')
+  assert.equal(await portraits.count(), 10)
+  await portraits.evaluateAll(images => Promise.all(images.map(image => image.decode())))
+  await button('Аватар 10')
+  assert.equal(await page.locator('select[name=spec] option').count(), 16)
   await shot('registration')
   const teams = page.locator('select[name=team]')
   assert.equal(await teams.locator('option').count(), 7)
@@ -59,7 +99,7 @@ test('field installation, competing registration, profile, reload and finish', a
   const f = page.frameLocator('iframe')
   const hit = (name) => button(name, f)
   const home = () => f.locator('article:visible').waitFor()
-  page.on('pageerror', (e) => console.log(e.message))
+  page.on('pageerror', (e) => console.log(e.stack))
   await home()
   await shot('field390')
   await f.locator('nav [data-do="go:Сканер"]').click()
@@ -68,79 +108,60 @@ test('field installation, competing registration, profile, reload and finish', a
   await f.getByText(/Вдягнуто · Науковий костюм/).waitFor()
   await f.getByLabel('Код', { exact: true }).fill('MAP')
   await hit('Ввести')
-  await f.getByText(/Новий запис/).waitFor()
+  await f.locator('[data-view=journal] details[data-record][open] img').waitFor()
   assert.ok((await state()).receivedFirst)
   await hit('Модулі')
   await f.locator('article [data-do="pilot:detector"]').click()
   await hit('Підключити датчик')
   await f.getByText(/перевірте Bluetooth/).waitFor()
+  await f.getByText('Прошивка датчика й маяків').click()
+  assert.equal(await f.getByRole('link', { name: /Прошивальник/ }).getAttribute('href'), 'https://vitojacksonold.github.io/kpk/flash/')
   await shot('detector')
   // Exercise the real Capacitor Web Bluetooth transport against a synthetic GATT service.
-  await page.evaluate(() => {
-    const peripheral = Object.assign(new EventTarget(), { id: 'fixture', name: 'MARS-TEST' })
-    const data = (x) => new DataView(new TextEncoder().encode(x).buffer)
-    const status = Object.assign(new EventTarget(), {
-      startNotifications() {},
-      stopNotifications() {},
-      readValue: () => data('R|1|2|-57')
-    })
-    window.commands = []
-    peripheral.gatt = {
-      connect() {
-        this.connected = true
-        return this
-      },
-      disconnect() {
-        this.connected = false
-      },
-      getPrimaryService(uuid) {
-        const service = {
-          device: peripheral,
-          uuid,
-          getCharacteristic(id) {
-            if (id.includes('-0002-')) return Object.assign(status, { uuid: id, service })
-            return {
-              writeValueWithResponse(v) {
-                window.commands.push(new TextDecoder().decode(v))
-              }
-            }
-          }
-        }
-        return service
-      }
-    }
-    Object.defineProperty(navigator, 'bluetooth', {
-      value: { getAvailability: () => true, requestDevice: () => peripheral, getDevices: () => [peripheral] }
-    })
-    window.transmit = (value) => {
-      status.value = data(value)
-      status.dispatchEvent(new Event('characteristicvaluechanged'))
-    }
-  })
+  await page.evaluate(syntheticDetector)
   await hit('Підключити датчик')
   await f.getByText(/налаштування передано/).waitFor()
   await f.getByText(/Радіація · центр/).waitFor()
+  await page.waitForFunction(() => window.detectorStreams === 1)
+  await f.getByText('Маяк · 2', { exact: true }).waitFor()
+  await f.getByLabel('Загроза · так', { exact: true }).waitFor()
   assert.deepEqual(await page.evaluate(() => window.commands.slice(0, 2)), [
     'C|-89|-72|-59|-89|-77|-65|-82',
     'E|'
   ])
   await page.evaluate(() => window.transmit('B|5|1|-82'))
   await f.getByText(/МСОП · -82/).waitFor()
+  await f.getByLabel('Загроза · ні', { exact: true }).waitFor()
+  const sensitivity = f.getByRole('slider', { name: /Чутливість/ })
+  await sensitivity.press('Home')
+  await page.waitForFunction(() => window.commands.includes('C|-107|-90|-77|-107|-95|-83|-100'))
+  await sensitivity.press('End')
+  await page.waitForFunction(() => window.commands.filter(x => x === 'C|-89|-72|-59|-89|-77|-65|-82').length >= 2)
   await shot('connected')
   await hit('Відключити')
+  await page.waitForFunction(() => window.detectorStreams === 0)
   await f.getByText('Не підключено', { exact: true }).waitFor()
   await hit('Модулі')
   await hit('Спорядження')
   await f.getByText('Викид · 30%').waitFor()
   await f.getByText('Костюми в торговців').click()
   await f.getByText('Екзоскелет · 15000 ₴').waitFor()
-  await f.getByLabel('Зброя', { exact: true }).selectOption('Пістолет')
+  assert.equal(await f.getByLabel('Зброя', { exact: true }).count(), 0)
   await shot('gear')
   await hit('Модулі')
   await f.locator('[data-do="go:Профіль"]:visible').first().click()
+  await f.locator('.dossierCard').waitFor()
+  const firstId = (await state()).field.id
+  assert.match(firstId, /^[A-Z2-9]{5}$/)
+  assert.equal(await page.locator('iframe[data-sector]').evaluate(el => JSON.parse(el.dataset.sector).id), firstId)
+  await f.getByText('ID · ' + firstId, { exact: true }).waitFor()
+  assert.equal(await f.locator('.dossierStats button').count(), 4)
+  assert.equal(await f.locator('.dossierCard img').getAttribute('src'), '/field/bundle/farewell-chem.webp')
+  await shot('dossier')
   await hit('Редагувати профіль')
-  assert.equal(await f.getByLabel('Зброя', { exact: true }).inputValue(), 'Пістолет')
-  await f.getByLabel('Зброя', { exact: true }).selectOption('Дробовик')
+  assert.equal(await f.getByLabel('Зброя', { exact: true }).count(), 0)
+  assert.equal(await f.getByRole('button', { name: 'Аватар 10' }).getAttribute('aria-pressed'), 'true')
+  await shot('dossier-edit')
   const photo = f.locator('input[type=file]')
   await photo.setInputFiles('public/512.png')
   await hit('Прибрати фото')
@@ -151,12 +172,13 @@ test('field installation, competing registration, profile, reload and finish', a
   await home()
   await page.reload()
   await home()
-  assert.equal((await state()).field.profile.weapon, 'Дробовик')
+  assert.equal((await state()).field.id, firstId)
   assert.equal((await state()).call, 'Сокіл')
   assert.match((await state()).field.profile.photo, /^data:image\/jpeg/)
   for (const call of ['Один', 'Два', 'Три', 'Чотири', 'П’ять', 'Сокіл']) {
     await hit('Модулі')
     await f.locator('[data-do="go:Профіль"]:visible').first().click()
+    if (call === 'Один') await f.getByText('«Вітер»', { exact: true }).waitFor()
     await hit('Редагувати профіль')
     await f.getByLabel('Позивний').fill(call + '.|')
     await hit('Зберегти')
@@ -179,6 +201,7 @@ test('field installation, competing registration, profile, reload and finish', a
   await hit('Мене вбили')
   await f.locator('[data-do=dead]').click()
   await f.locator('[data-view=recovery]').waitFor()
+  await page.waitForFunction(() => window.cues.slice(-2).join() === '480,240')
   await shot('dead')
   await page.reload()
   await f.getByRole('button', { name: /^Сканувати аптечку/ }).click()
@@ -189,12 +212,21 @@ test('field installation, competing registration, profile, reload and finish', a
   await enter('invalid')
   await f.getByText(/Потрібна армійська/).waitFor()
   await shot('rescue')
+  await hit('Сканувати ще')
+  await f.getByRole('button', { name: 'Повторити доступ' }).waitFor()
+  assert.equal(await f.getByText(/Потрібна армійська/).count(), 0)
+  await enter('invalid')
+  await f.getByText(/Потрібна армійська/).waitFor()
+  await hit('Скасувати')
+  await f.getByRole('button', { name: /^Сканувати аптечку/ }).click()
+  assert.equal(await f.getByText(/Потрібна армійська/).count(), 0)
   await enter('MARS:T1:MED75:KIT-01')
   await home()
+  await page.waitForFunction(() => window.cues.slice(-2).join() === '240,480')
   await hit('Модулі')
   await f.locator('[data-do="go:Налаштування"]').click()
   await hit('Симуляція')
-  assert.equal((await state()).field.hp, 30)
+  assert.equal((await state()).field.hp, 15)
   await f
     .locator('.practice summary')
     .filter({ hasText: /^Тренування/ })
@@ -210,8 +242,15 @@ test('field installation, competing registration, profile, reload and finish', a
     .click()
   await zone.selectOption('base7')
   await page.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.zone === 'base7')
+  await f.getByRole('button', { name: /^Сканувати аптечку/ }).click()
+  await f.locator('.recovery .cameraFeed').waitFor()
   await hit('+1:30')
   await f.getByText('Відродження', { exact: true }).waitFor()
+  assert.equal(await f.locator('.recovery .cameraFeed').count(), 0)
+  await f.getByText('Сканувати команду організатора', {exact:true}).click()
+  await f.locator('.recovery .cameraFeed').waitFor()
+  await f.getByText('Сканувати команду організатора', {exact:true}).click()
+  await f.locator('.recovery .cameraFeed').waitFor({state:'detached'})
   await shot('revival')
   await zone.selectOption('clear')
   await hit('+15:00')
@@ -373,6 +412,12 @@ test('field installation, competing registration, profile, reload and finish', a
     )
   )
   await shot('gear-history')
+  await f.locator('nav [data-do="go:Сканер"]').click()
+  await enter('MARS:T1:NOTE:PHOTO')
+  const recording = f.locator('[data-view=journal] details[data-record][open]')
+  await recording.locator('img[alt=Clip]').evaluate(img => img.decode())
+  await recording.locator('.playback').waitFor()
+  await shot('journal-photo')
   await hit('Модулі')
   await f.locator('article [data-do="go:Журнал"]').click()
   await shot('journal')
@@ -383,4 +428,10 @@ test('field installation, competing registration, profile, reload and finish', a
   await hit('Завершити гру')
   await hit('Підтвердити завершення')
   await page.locator('[data-view=gate]').waitFor()
+  await button('Особистий архів')
+  await context.setOffline(true)
+  await page.getByText('Clip', { exact: true }).click()
+  await page.locator('.caseReader img[alt=Clip]').evaluate(img => img.decode())
+  await page.locator('.caseReader audio').evaluate(audio => audio.play())
+  await shot('archive-photo')
 })

@@ -1,3 +1,4 @@
+import { OrganizerAccess } from './OrganizerAccess'
 import { MapEditor } from './MapEditor'
 import { Finder, type Search } from './Finder'
 import { Roster } from './Command'
@@ -6,7 +7,7 @@ import { Schedule } from './Schedule'
 import { PrintCards } from './PrintCards'
 import { playerId } from '../domain/items'
 import { progress } from '../domain/results'
-import { factions } from '../domain/roles'
+import { factions, syncTradeAccess } from '../domain/roles'
 import { teams } from '../domain/field'
 import { Shop, type Cart } from './Shop'
 import { repairRequest } from '../domain/trade'
@@ -20,11 +21,13 @@ import type { Update } from '../domain/fieldState'
 import { party, displayCall, validPlayer, verify, seal, type Operation } from '../domain/operations'
 import { issue, type Signer } from '../domain/exchange'
 
-import { device } from '../infrastructure/eventSync'
+import { device, sendPacket } from '../infrastructure/eventSync'
 export function Commerce({
+  syncStatus,
   search,
   pay,
   place,
+  locate,
   draft,
   write,
   share,
@@ -32,7 +35,7 @@ export function Commerce({
   state: s,
   game,
   update,
-  page,
+  page: route,
   recipient,
   recipientCall,
   call,
@@ -40,8 +43,10 @@ export function Commerce({
   bill
 }: {
   search?: Search
+  syncStatus?: string
   pay: (id: string, call: string) => void
   place: () => void
+  locate: (pos: number[]) => void
   share: () => void
   draft: { text: string; pos?: number[] }
   write: (d: { text: string; pos?: number[] }) => void
@@ -57,10 +62,14 @@ export function Commerce({
   update: Update
 }) {
   const [receipt, inspect] = useState<FieldState['ledger'][number]>()
+  const [expandedRole, expandRole] = useState(false)
   const [hand, reward] = useState<Operation>()
   const [organizer, admin] = useState<Signer>(),
     [key, setKey] = useState(''),
     [award, setAward] = useState('first')
+  const [shopOpen, openShop] = useState(false)
+  const masterShop = route === 'organizer' && shopOpen && !!organizer
+  const page = masterShop ? 'merchant' : route
   const [shop, select] = useState(game.field?.splitShops ? 'T1' : 'T'),
     [request, prepare] = useState<ReturnType<typeof repairRequest>>()
   const [label, setLabel] = useState(recipientCall)
@@ -76,11 +85,11 @@ export function Commerce({
     [reading, read] = useState('')
   const authorized = useRef(false)
   useLayoutEffect(() => {
-    authorized.current = page === 'organizer' && !!organizer && organizer.publicKey === game.field?.authority
+    authorized.current = route === 'organizer' && !!organizer && organizer.publicKey === game.field?.authority
     return () => {
       authorized.current = false
     }
-  }, [organizer, page, game.field?.authority])
+  }, [organizer, route, game.field?.authority])
   const shopRef = useRef(shop)
   shopRef.current = shop
   const [cart, setCart] = useState<Cart>([])
@@ -147,6 +156,45 @@ export function Commerce({
       }
     )
   }
+  const recipients = useRef(new Map<string, { key: string; call: string }>())
+  function addressOrganizer(value: string) {
+    scanId.current++
+    tell('')
+    const full = playerId(value)
+    const id = full?.id ?? value
+    const match = full ?? recipients.current.get(id) ?? s.roster.find((m) => m.id === id && !m.out && !m.removed)
+    if (match?.key && id !== s.id) {
+      recipients.current.set(id, match)
+      to(id, match.call)
+      setKey(match.key)
+    } else {
+      to(value)
+      setKey('')
+    }
+  }
+  async function findRecipient() {
+    if (!organizer || !game.field?.service || !validPlayer(target) || target === s.id) return
+    const version = ++scanId.current
+    setKey('')
+    setLabel('')
+    tell('Пошук гравця…')
+    try {
+      const op = crypto.randomUUID()
+      const raw = await seal({
+        kind: 'LOOKUP', op, from: s.id, to: target, event: game.id,
+        release: game.field.release, issuer: organizer.publicKey, stamp: Date.now()
+      }, organizer.secret)
+      const row = await sendPacket({ url: game.field.service + '/' + game.id + '/lookup', raw })
+      if (version !== scanId.current || !authorized.current) return
+      if (row?.op !== op || row.id !== target || !/^[\w-]{43}$/.test(row.key)) throw Error()
+      recipients.current.set(target, { key: row.key, call: displayCall(row.call) })
+      addressOrganizer(target)
+      tell('Гравця підтверджено · ' + target)
+    } catch {
+      if (version === scanId.current && authorized.current)
+        tell('Гравця не підтверджено. Перевірте ID та мережу або відскануйте QR гравця.')
+    }
+  }
   const fields = (
     <>
       {' '}
@@ -161,12 +209,12 @@ export function Commerce({
             {page === 'wallet'
               ? 'ID отримувача · необов’язково'
               : page === 'organizer'
-                ? 'Скануйте повний ID гравця'
+                ? 'ID гравця або повний код'
                 : 'ID кандидата'}
             <input
-              readOnly={page === 'organizer'}
               value={target}
               onChange={(e) => {
+                if (page === 'organizer') return addressOrganizer(e.target.value.trim())
                 to(e.target.value.trim())
                 setKey('')
               }}
@@ -174,6 +222,7 @@ export function Commerce({
           </label>
           <button
             onClick={() => {
+              scanId.current++
               to('')
               setKey('')
               tell('')
@@ -182,6 +231,14 @@ export function Commerce({
           >
             Сканувати ID
           </button>
+          {page === 'organizer' && target && (
+            <>
+              {organizer && game.field?.service && validPlayer(target) && target !== s.id && (
+                <button onClick={findRecipient}>{key ? 'Оновити за ID' : 'Знайти за ID'}</button>
+              )}
+              {!key && <small>Без мережі відскануйте ID або вставте повний код із ключем КПК.</small>}
+            </>
+          )}
           {label && page !== 'wallet' && <small>{label}</small>}
           {page === 'leader' && target && (!validPlayer(target) || target === s.id) && (
             <p role="alert">Потрібен коректний ID іншого гравця</p>
@@ -191,6 +248,25 @@ export function Commerce({
               read={async (v) => {
                 const version = ++scanId.current
                 const player = playerId(v)
+                if (!player && page === 'leader') {
+                  const raw = v.trim()
+                  const report = await verify(raw, game.id)
+                  if (version !== scanId.current) return
+                  if (report?.kind !== 'MRK') return tell('Потрібен ID гравця або QR з мітками')
+                  let result = ''
+                  update(
+                    async (d) => {
+                      if (version !== scanId.current) return
+                      result = await receive(d, game, raw)
+                    },
+                    () => {
+                      if (version !== scanId.current) return
+                      tell(result)
+                      read('')
+                    }
+                  )
+                  return
+                }
                 if (!player && page === 'wallet') {
                   to('')
                   const b = await readBill(s, game.id, v.trim())
@@ -222,6 +298,7 @@ export function Commerce({
                     read('')
                     return
                   }
+                  if (page === 'organizer') recipients.current.set(player.id, player)
                   to(player.id, player.call)
                   setKey(player.key)
                   tell('')
@@ -272,15 +349,19 @@ export function Commerce({
     update(
       async (d) => {
         try {
+          if (page === 'organizer' && !game.field?.training && !authorized.current)
+            throw Error('Увійдіть у режим майстра')
           if (page === 'leader' && (!controls(d) || d.faction !== s.faction))
             throw Error('Перевірте повноваження')
-          if (page === 'merchant' && (!d.trader || d.trader !== s.trader || shopRef.current !== shop))
+          if (page === 'merchant' && (shopRef.current !== shop ||
+              (masterShop ? !authorized.current : !d.trader || d.trader !== s.trader)))
             throw Error('Перевірте торговця та магазин')
           result = await issue(
             d,
             game,
             o,
-            ['ROLE', 'REV', 'HEAL', 'ACH'].includes(o.kind) && organizer ? organizer : await device(d),
+            organizer && (['ROLE', 'REV', 'HEAL', 'ACH'].includes(o.kind) ||
+              (masterShop && ['BILL', 'QRWD', 'RPR'].includes(o.kind))) ? organizer : await device(d),
             label
           )
         } catch (e) {
@@ -330,7 +411,10 @@ export function Commerce({
       </h1>
       {page === 'wallet' && (
         <>
-          <h2>{s.balance} ₴</h2>
+          <div className="couponCard">
+            <h2>{s.balance} ₴</h2>
+            <small style={{ overflowWrap: 'anywhere' }}>{call} · {teams[s.faction]} · ID {s.id}</small>
+          </div>
           <details>
             <summary>Мій ID</summary>
             <PlayerID call={call} state={s} update={update} />
@@ -343,8 +427,8 @@ export function Commerce({
       {activation && !code && !reading && !target && <p role="status">{activation}</p>}
       {page === 'leader' && controls(s) && !code && !target && (
         <p>
-          Ви {s.leader ? 'лідер' : 'заступник лідера'} фракції «{teams[s.faction]}». Скануйте ID кандидата й
-          покажіть йому QR запрошення.
+            Ви {s.leader ? 'лідер' : 'заступник лідера'} фракції «{teams[s.faction]}». Скануйте ID кандидата й
+            покажіть йому QR запрошення. Цей сканер також приймає мітки учасників фракції.
         </p>
       )}
       {notice && !shown?.paidBy && <p role="alert">{notice}</p>}
@@ -361,6 +445,13 @@ export function Commerce({
             </>
           )}
           {roleLabel && <p>{roleLabel}</p>}
+          {roleLabel && <button onClick={() => expandRole(true)}>Розгорнути QR</button>}
+          {roleLabel && expandedRole && (
+            <WalletSheet full close={() => expandRole(false)}>
+              <Code value={code} />
+              <p>{roleLabel}</p>
+            </WalletSheet>
+          )}
           {!shown?.paidBy && <Code value={code} />}
           {roleLabel && (
             <button
@@ -507,8 +598,20 @@ export function Commerce({
               )}
             </WalletSheet>
           )}
-          {page !== 'wallet' && page !== 'merchant' && fields}
-          {(page === 'wallet' || (page === 'merchant' && s.trader)) && (
+          {page !== 'wallet' && page !== 'merchant' && (page !== 'organizer' || organizer || game.field?.training) && fields}
+          {masterShop && !confirm && (
+            <button onClick={() => {
+              scanId.current++
+              read('')
+              tell('')
+              to('')
+              set('')
+              prepare(undefined)
+              reward(undefined)
+              openShop(false)
+            }}>До майстра гри</button>
+          )}
+          {(page === 'wallet' || (page === 'merchant' && (s.trader || masterShop))) && (
             <details>
               <summary>Рахунки на оплату</summary>
               <label>
@@ -548,7 +651,7 @@ export function Commerce({
             </button>
           )}
           {page === 'leader' && controls(s) && !reading && !target && (
-            <Roster {...{ s, send, update, show, pay, place, draft, write, share }} />
+            <Roster online={!!game.field?.service && !game.field.training} {...{ syncStatus, s, send, update, show, pay, place, locate, draft, write, share }} />
           )}
           {page === 'leader' && controls(s) && (
             <button
@@ -560,43 +663,39 @@ export function Commerce({
           )}
           {page === 'organizer' && (
             <>
-              {!game.field?.training && !organizer ? (
-                <label>
-                  Особистий ключ організатора
-                  <input
-                    type="file"
-                    onChange={async (e) => {
-                      try {
-                        const file = e.target.files?.[0]
-                        if (!file) return
-                        const pair = JSON.parse(await file.text())
-                        if (!pair.publicKey || pair.publicKey !== game.field?.authority) throw Error()
-                        const challenge = crypto.randomUUID()
-                        const proof = await seal(
-                          {
-                            kind: 'CHECK',
-                            event: game.id,
-                            op: challenge,
-                            from: s.id,
-                            issuer: pair.publicKey
-                          },
-                          pair.secret
-                        )
-                        if ((await verify(proof, game.id))?.op !== challenge) throw Error()
-                        admin(pair)
-                        tell('')
-                      } catch {
-                        tell('Неправильний ключ')
-                      }
-                    }}
-                  />
-                </label>
-              ) : (
+              {!game.field?.training && (
+                <OrganizerAccess
+                  key={game.id + game.field?.authority}
+                  event={game.id}
+                  authority={game.field?.authority ?? ''}
+                  signer={organizer}
+                  change={(pair) => {
+                    recipients.current.clear()
+                    scanId.current++
+                    admin(pair)
+                    openShop(false)
+                    setCart([])
+                    setKey('')
+                    to('')
+                    read('')
+                    tell('')
+                  }}
+                />
+              )}
+              {(game.field?.training || organizer) && (
                 <>
                   <p>
                     {game.field?.training ? 'Тренувальний доступ' : 'Ключ завантажено'} · Скануйте ID
                     отримувача
                   </p>
+                  {organizer && <button onClick={() => {
+                    scanId.current++
+                    read('')
+                    tell('')
+                    to('')
+                    setKey('')
+                    openShop(true)
+                  }}>Режим торговця</button>}
                   <MapEditor game={game} s={s} update={update} signer={organizer} />
                   {organizer && !game.field?.training && (
                     <>
@@ -623,18 +722,6 @@ export function Commerce({
                         key: organizer
                       }}
                     />
-                  )}
-                  {organizer && (
-                    <button
-                      onClick={() => {
-                        admin(undefined)
-                        setKey('')
-                        to('')
-                        tell('')
-                      }}
-                    >
-                      Вийти й видалити ключ
-                    </button>
                   )}
                   {key && (
                     <>
@@ -674,7 +761,7 @@ export function Commerce({
               )}
             </>
           )}
-          {page === 'merchant' && s.trader && (
+          {page === 'merchant' && (s.trader || masterShop) && (
             <>
               {game.field?.splitShops && (
                 <select
@@ -694,6 +781,7 @@ export function Commerce({
                 </select>
               )}
               <Shop
+                master={masterShop ? () => authorized.current : undefined}
                 cart={cart}
                 setCart={(next) => {
                   rememberCart('')
@@ -729,6 +817,7 @@ export function Commerce({
                 <button onClick={() => send(hand)}>Підтвердити винагороду</button>
               )}
               <h2>Каса</h2>
+              <p>Баланс · {s.balance} ₴</p>
               {!confirm && fields}
               <p>Змінює баланс цього КПК торговця.</p>
               {[1, -1].map((d) => (
@@ -737,11 +826,12 @@ export function Commerce({
                   disabled={!/^\d+$/.test(amount) || !Number(amount) || (d < 0 && Number(amount) > s.balance)}
                   onClick={() =>
                     update((x) => {
-                      if (x.trader && !x.dead) post(x, d * Number(amount), 'Каса')
+                      if ((masterShop ? authorized.current : x.trader) && !x.dead)
+                        post(x, d * Number(amount), 'Каса')
                     })
                   }
                 >
-                  {d > 0 ? 'Нарахувати' : 'Оплата'} · {amount || 0} ₴
+                  {d > 0 ? 'Нарахувати' : 'Зняти з каси'} · {amount || 0} ₴
                 </button>
               ))}
               <button
@@ -804,7 +894,7 @@ export function Commerce({
     </>
   )
 }
-export function PlayerID({ state: s, update, call }: { state: FieldState; update: Update; call?: string }) {
+export function PlayerID({ state: s, update, call, codeOnly = false }: { state: FieldState; update: Update; call?: string; codeOnly?: boolean }) {
   const [until, arm] = useState(0)
   useLayoutEffect(() => {
     arm(0)
@@ -839,7 +929,7 @@ export function PlayerID({ state: s, update, call }: { state: FieldState; update
           Показати ID
         </button>
       )}
-      {!s.dead && s.faction !== 3 && !s.leader && (
+      {!codeOnly && !s.dead && s.faction !== 3 && !s.leader && (
         <button
           onClick={() => {
             if (Date.now() < until)
@@ -847,6 +937,7 @@ export function PlayerID({ state: s, update, call }: { state: FieldState; update
                 if (!d.leader && !d.dead && d.faction === s.faction) {
                   d.faction = 3
                   d.deputy = ''
+                  syncTradeAccess(d)
                 }
               })
             else arm(Date.now() + 3000)
@@ -858,7 +949,7 @@ export function PlayerID({ state: s, update, call }: { state: FieldState; update
     </>
   )
 }
-function WalletSheet({ children, close }: { children: React.ReactNode; close: () => void }) {
+function WalletSheet({ children, close, full }: { children: React.ReactNode; close: () => void; full?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null),
     start = useRef(0)
   useLayoutEffect(() => {
@@ -875,7 +966,7 @@ function WalletSheet({ children, close }: { children: React.ReactNode; close: ()
   }, [])
   return (
     <dialog
-      className="walletSheet"
+      className={full ? 'walletSheet fullRole' : 'walletSheet'}
       ref={ref}
       onCancel={close}
       onClick={(e) => {

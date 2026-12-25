@@ -45,7 +45,7 @@ test('F02 rescue ends at second 90 or 120 including suspension', () => {
 test('F03 KPK gameTick gaps and detector packet in input order', () => {
   const s = fresh()
   for (const n of [0, 1, 6, 12, 10]) elapsed(s, 1, now + n * 1000)
-  assert.equal(s.alive, 6)
+  assert.equal(s.alive, 12)
   assert.equal(s.time, 43210)
   configure(
     s,
@@ -160,17 +160,17 @@ test('F03 moving back across midnight rebases the same deadlines', () => {
   assert.equal(remaining(s), 90)
 })
 
-test('F03 suspended time cannot sample shelter or grant safety', () => {
+test('F03 short suspension retains the shelter reading', () => {
   const s = fresh()
   elapsed(s, 1, now)
   configure(s, [{ minute: 720, seconds: 600 }], defaultThresholds)
   s.zone = 'shelter'
   elapsed(s, 1, now + 6000)
-  assert.equal(s.safe, false)
+  assert.equal(s.safe, true)
   s.zone = 'clear'
   elapsed(s, 1, now + 7000)
   assert.equal(s.storm, 593)
-  assert.ok(s.rad > 0)
+  assert.equal(s.rad, 0)
 })
 
 import { mappedZone, distanceMetres } from '../prototypes/v5/position.js'
@@ -191,11 +191,11 @@ import { catalog } from '../domain/trade.ts'
 test('F14 default shop prices and independent billed payment after reload', async () => {
   assert.deepEqual(
     catalog('T1').map((x) => x.amount),
-    [300, 600, 400, 100, 1000, 1000, 3000]
+    [300, 600, 800, 100, 1500, 3000, 5000]
   )
   assert.deepEqual(
     catalog('T2').map((x) => x.amount),
-    [350, 650, 1500, 350, 120, 900, 6000, 6000, 15000]
+    [350, 650, 1500, 350, 120, 900, 10000, 10000, 15000]
   )
   const seller = { ...fresh(), id: 'seller', trader: 'test', balance: 400 }
   const buyer = { ...fresh(), id: 'buyer', balance: 600, hp: 32 }
@@ -276,34 +276,35 @@ test('F28 event close · reconnect packet, midnight, score and clean next event'
   elapsed(restored, 3, start + 61000)
   assert.deepEqual(
     [restored.storm, restored.safe, restored.survived, score(stats(restored))],
-    [0, false, 0, 0]
+    [0, false, 1, 75]
   )
   const next = initialField('next', restored.profile, start + 62000)
   assert.deepEqual([next.schedule, next.done, next.alive, next.used, next.survived], [null, [], 0, [], 0])
 })
 
-test('KPK 1.42 shelter on the first simulated tick after a gap, at both reward thresholds', () => {
+test('KPK 1.73 shelter on the first simulated tick after a gap, at both reward thresholds', () => {
   for (const lead of [15, 14, 5, 4, 1, 0, -1]) {
     const s = fresh()
     elapsed(s, 3, now)
     configure(s, [{ minute: 721, seconds: 600 }], defaultThresholds)
-    s.zone = 'shelter'
+    s.zone = 'clear'
     elapsed(s, 3, now + (59 - lead) * 1000)
     assert.equal(s.safe, false)
+    s.zone = 'shelter'
     elapsed(s, 3, now + (60 - lead) * 1000)
     assert.equal(s.safe, true)
     assert.equal(s.perks.includes('made'), lead > 0 && lead < 15)
     assert.equal(s.perks.includes('hSmoke'), lead > 0 && lead < 5)
   }
 })
-test('A warning opening on the last tick of another cycle is already consumed', () => {
+test('A warning opening on the last tick of another cycle still starts the next event', () => {
   const s = fresh()
   trigger(s, 60, 0)
   s.time = 509
   s.storm = 1
   s.schedule = [{ minute: 14, seconds: 60 }]
   advance(s, 3, 2)
-  assert.equal(s.storm, 0)
+  assert.equal(s.storm, 389)
   assert.equal(s.survived, 1)
   assert.deepEqual(s.done, [0])
   assert.equal(nextEmission(s), undefined)

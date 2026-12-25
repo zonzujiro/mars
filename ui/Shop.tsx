@@ -6,6 +6,7 @@ import type { Operation } from '../domain/operations'
 export type Product = { name: string; amount: number }
 export type Cart = (Product & { count: number })[]
 export function Shop({
+  master,
   shop,
   state,
   update,
@@ -13,6 +14,7 @@ export function Shop({
   cart,
   setCart
 }: {
+  master?: () => boolean
   cart: Cart
   setCart: React.Dispatch<React.SetStateAction<Cart>>
   shop: string
@@ -39,7 +41,7 @@ export function Shop({
   function save(rows: Product[]) {
     update(
       (d) => {
-        if (d.trader && !d.dead) d.priceLists = { ...d.priceLists, [shop]: rows }
+        if ((master ? master() : d.trader) && !d.dead) d.priceLists = { ...d.priceLists, [shop]: rows }
       },
       () => {
         setCart([])
@@ -92,9 +94,8 @@ export function Shop({
                 shop,
                 amount: total,
                 item: cart
-                  .map((g) => g.name + ' × ' + g.count)
+                  .map((g) => g.name + ' × ' + g.count + ' · ' + g.amount * g.count + ' ₴')
                   .join(', ')
-                  .slice(0, 80)
               })
             }
           >

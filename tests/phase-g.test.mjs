@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initialField, advance } from '../domain/field.ts'
 const fresh = () => initialField('test', { names: [] }, 0)
-test('KPK 1.41 · unprotected dose, damage bands, glow and lethal center', () => {
+test('KPK 1.73 · unprotected dose, damage bands, glow and lethal center', () => {
   for (const [rad, hp] of [
     [19, 100],
     [20, 98],
@@ -27,7 +27,7 @@ test('KPK 1.41 · unprotected dose, damage bands, glow and lethal center', () =>
   for (const zone of ['rad3', 'core']) {
     const player = Object.assign(fresh(), { zone })
     advance(player, 3, 60)
-    assert.equal(+player.hp.toFixed(2), 96.8)
+    assert.equal(+player.hp.toFixed(2), 93.82)
     advance(player, 3, 40)
     assert.ok(player.dead)
   }
@@ -61,17 +61,19 @@ test('Organizer card · event binding, test scan, legacy identity, recovery and 
     await receive(s, g, raw)
     assert.deepEqual(s, before)
   }
+  assert.match(scan(s, 'MARS:T1:MED50:001', g), /підписана картка/)
+  assert.deepEqual(s, before)
   await receive(s, g, card)
-  assert.equal(s.hp, 75)
+  assert.equal(s.hp, 55)
   assert.match(scan(s, 'MARS:T1:MED50:001', g), /уже використано/)
   await receive(s, g, card)
-  assert.equal(s.hp, 75)
+  assert.equal(s.hp, 55)
   await receive(s, g, await printCard(g, key, 'SUIT:SCI', '001'))
   assert.equal(s.suit.kind, 'SCI')
   die(s, 'Убито в бою')
   const kit = await printCard(g, key, 'MED75', 'KIT')
   await receive(s, g, kit)
-  assert.equal(s.hp, 30)
+  assert.equal(s.hp, 15)
   assert.equal(s.dead, '')
   die(s, 'Убито в бою')
   await receive(s, g, kit)

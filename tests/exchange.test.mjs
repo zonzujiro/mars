@@ -65,7 +65,7 @@ test('10 catalog and repair with synthetic grant', async () => {
       assert.equal(b.balance, before - g.amount)
     }
   assert.equal(b.reserve, 2)
-  for (const amount of [1050, 0]) {
+  for (const amount of [2400, 0]) {
     b.suit = { kind: 'STALK', dur: 50 }
     const req = repairRequest('MARS:TRAIN:REPR:b:STALK:50:0', game.id)
     const code = await issue(a, game, { ...req, amount }, key),

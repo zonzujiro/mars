@@ -3,7 +3,22 @@ import assert from 'node:assert/strict'
 import { initialField, advance, die, validField, log } from '../domain/field.ts'
 import { progress, unlock, score, perkTotals } from '../domain/results.ts'
 import { awards } from '../domain/roles.ts'
+import { protection } from '../domain/equipment.ts'
 const fresh = () => initialField('P', { spec: 's', origin: 'o', avatar: '', photo: 'p', names: [] }, 0)
+
+test('1.73 non-contact HP damage combines general bonuses with channel-specific armor', () => {
+  for (const [zone, loss] of [['weak', 28.5], ['mid', 66.5], ['clear', 38]]) {
+    const s = Object.assign(fresh(), { perks: ['wolf', 'unkill'], zone, rad: zone === 'clear' ? 90 : 0 })
+    advance(s, 3, 60)
+    assert.ok(Math.abs(s.hp - (100 - loss)) < 1e-6)
+  }
+  const s = Object.assign(fresh(), { perks: ['wolf', 'unkill', 'dance', 'walker'], zone: 'contact' })
+  s.suit = { kind: 'EXO', dur: 100 }
+  assert.equal(protection(s).anomaly, 55)
+  assert.equal(protection(s).radiation, 30)
+  advance(s, 3, 1)
+  assert.ok(s.dead)
+})
 test('14 thresholds, timestamps, hidden awards and reload', () => {
   const checks = {
     first: ['streak', 7200],
@@ -145,13 +160,13 @@ test('KPK 1.42 · concurrent wear and damage are grouped by source, including ac
   const restored = JSON.parse(JSON.stringify(s))
   advance(restored, 3, 59)
   assert.equal(restored.gearHistory.length, 1)
-  assert.match(restored.gearHistory[0], /−7.5%/)
+  assert.match(restored.gearHistory[0], /−10\.5%/)
   assert.deepEqual(
     restored.activity
       .filter((x) => x.delta)
       .map((x) => +x.delta.toFixed(1))
       .sort(),
-    [-42.5, -7.5]
+    [-10.5, -59.5]
   )
   assert.ok(validField(restored))
 })
@@ -159,7 +174,7 @@ test('Chronology separates removal from exposure and starts a new row after deat
   const s = Object.assign(fresh(), { time: 0, zone: 'rad2', rad: 20, vodkaUntil: 100 })
   advance(s, 3, 15)
   const changes = s.activity.filter((e) => e.source === 'dose')
-  assert.deepEqual(changes.map((e) => +e.delta.toFixed(2)).sort(), [-1.25, 5])
+  assert.deepEqual(changes.map((e) => +e.delta.toFixed(2)).sort(), [-1.25, 12.5])
   die(s, 'hit')
   s.dead = ''
   s.hp = 30

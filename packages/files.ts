@@ -14,7 +14,7 @@ export function releaseMedia(game: Game) {
   URL.revokeObjectURL(game.map)
   URL.revokeObjectURL(game.audio)
 }
-async function verify(bytes: ArrayBuffer): Promise<Package> {
+export async function verify(bytes: ArrayBuffer): Promise<Package> {
   const fail = () => {
     throw Error(invalid)
   }
@@ -67,7 +67,7 @@ function same(a: ArrayBuffer, b: ArrayBuffer, offset = 0) {
   return a.byteLength === b.byteLength && new Uint8Array(a, offset).every((v, i) => v === target[i + offset])
 }
 
-export async function install(file: File, beforeWrite?:(id:string)=>void) {
+export async function install(file: File, beforeWrite?:(id:string)=>void, source?: string) {
   if (file.size > maxBytes) throw Error(invalid)
   const pack = await verify(await file.arrayBuffer())
   const { id } = pack.info
@@ -78,6 +78,12 @@ export async function install(file: File, beforeWrite?:(id:string)=>void) {
   pack.installation=crypto.randomUUID()
   await library((store) => {
     store.put(pack.installation,["installation"])
+    if (source && pack.info.contentRevision !== undefined)
+      store.put({
+        source, id, installation: pack.installation, revision: pack.info.contentRevision,
+        signature: pack.bytes.slice(0, signatureBytes)
+      }, ['updates'])
+    else store.delete(['updates'])
     store.put(pack.bytes, id)
     return store.put(id, ['active'])
   }, true)

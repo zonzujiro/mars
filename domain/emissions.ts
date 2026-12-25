@@ -1,4 +1,4 @@
-import { balance } from './balance.ts'
+import { balance, warningBonus } from './balance.ts'
 import type { EventTime, FieldState } from './fieldState.ts'
 export { timing, defaultThresholds, type EventTime } from './fieldState.ts'
 export function validSchedule(data: unknown): data is EventTime[] {
@@ -22,6 +22,9 @@ export function midnight(now: number) {
   const d = new Date(now)
   return d.setHours(0, 0, 0, 0)
 }
+export const announced = (s: FieldState) =>
+  s.storm > 0 && s.storm <= (s.duration ?? 600) + balance.warning.seconds + warningBonus(s)
+
 export function trigger(
   s: FieldState,
   seconds = 600,
@@ -29,6 +32,8 @@ export function trigger(
 ) {
   s.duration = seconds
   s.storm = seconds + lead
+  // Immediate triggers have not charged a first second at the instant of activation.
+  s.chargeLast = lead === 0
   s.safe = false
   s.immune = false
   s.outside = false
@@ -41,12 +46,23 @@ export function configure(s: FieldState, schedule: EventTime[], thresholds: numb
   s.done = []
   return true
 }
+// The version tracks server acknowledgements even while this PDA uses a local override.
+export function applySchedule(s: FieldState, schedule: EventTime[], thresholds: number[], version?: number) {
+  if (version !== undefined && (!Number.isSafeInteger(version) || version <= s.configVersion)) return false
+  const done = new Set(s.done.map((i) => s.schedule?.[i]?.minute))
+  if (!configure(s, schedule, thresholds)) return false
+  s.done = schedule.flatMap((row, i) => done.has(row.minute) ? [i] : [])
+  if (version !== undefined) s.configVersion = version
+  s.localSchedule = version === undefined
+  return true
+}
 export function completeEmission(s: FieldState) {
   if (!s.dead) {
     s.survived++
     if (s.outside) s.drugSurvivals++
   }
   s.storm = 0
+  s.chargeLast = false
   s.safe = false
   s.immune = false
   s.outside = false
@@ -56,15 +72,14 @@ export function nextEmission(s: Pick<FieldState, 'schedule' | 'done' | 'time'>) 
     ?.filter((row, i) => !s.done.includes(i) && row.minute * 60 + row.seconds > s.time)
     .sort((a, b) => a.minute - b.minute)[0]
 }
-export function cycle(s: FieldState) {
-  // KPK processes due rows before closing an existing cycle. A newly
-  // scheduled countdown already uses the current second.
-  const running = s.storm > 0
-  scheduleAt(s)
+export function cycle(s: FieldState, wakeShelter = false) {
+  // A later warning can overlap this event. Consume its row only when it starts.
+  if (s.storm > 0 && !(s.storm === 1 && s.chargeLast) && !--s.storm) completeEmission(s)
+  if (!s.storm) scheduleAt(s)
   const sheltered = s.zone.startsWith('base') || s.zone === 'shelter'
   const safe = sheltered || s.safe
-  if (running && !--s.storm) completeEmission(s)
-  if (s.storm && !s.dead) {
+  if (announced(s) && !s.dead) {
+    if (wakeShelter) s.safe = true
     if (sheltered) {
       const lead = s.storm - s.duration
       if (!s.wasSafe && lead > 0) s.arrival = Math.min(s.arrival, lead)
@@ -75,15 +90,12 @@ export function cycle(s: FieldState) {
   s.wasSafe = safe
 }
 function scheduleAt(s: FieldState) {
-  s.schedule?.forEach(({ minute, seconds }, i) => {
-    const lead = minute * 60 - s.time
-    if (
-      lead + seconds <= 0 ||
-      lead > balance.warning.seconds + balance.warning.extraSeconds ||
-      s.done.includes(i)
-    )
-      return
-    s.done = [...s.done, i]
-    if (!s.storm) trigger(s, seconds, lead)
-  })
+  const row = nextEmission(s)
+  if (!row) return
+  const lead = row.minute * 60 - s.time
+  if (lead > balance.warning.seconds + balance.warning.extraSeconds) return
+  s.done = [...s.done, s.schedule!.indexOf(row)]
+  trigger(s, row.seconds, lead)
+  // At the scheduled instant the current step already charges the first dose.
+  s.chargeLast = lead < 0
 }

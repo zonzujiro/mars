@@ -1,19 +1,15 @@
 import { timedLine } from './eventTime'
 import { traderSuits, suits, repair, protection } from '../domain/equipment'
 import type { FieldState } from '../domain/field'
-import { Weapon } from './Weapon'
-import type { Update } from '../domain/fieldState'
 import { Code } from '../transfer'
 export function Equipment({
   call,
   state: s,
-  event,
-  update
+  event
 }: {
   call: string
   state: FieldState
   event: string
-  update: Update
 }) {
   const p = protection(s),
     quote = repair(s)
@@ -35,14 +31,6 @@ export function Equipment({
       <p>Аномалії · {Math.round(p.anomaly)}%</p>
       <p>Радіація · {Math.round(p.radiation)}%</p>
       <p>Викид · {Math.round(p.emission)}%</p>
-      <Weapon
-        value={s.profile.weapon}
-        change={(weapon) =>
-          update((d) => {
-            d.profile = { ...d.profile, weapon }
-          })
-        }
-      />
       {quote && (
         <details>
           <summary>Ремонт · {quote.cost} ₴</summary>

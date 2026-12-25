@@ -88,6 +88,7 @@ export const sensorLabel = (ctx) => ctx.p.fieldZone ? (ctx.p.sensor?"Датчи�
     : ctx.p.sensor || ctx.demoScanner()
       ? 'Датчик · ' + battery(ctx) + '%'
       : 'Без датчика'
+const suitCaption = p => p.gearName + (p.gearDurability == null ? '' : ' · ' + p.gearDurability + '%')
 export function readout(ctx, k, size) {
   if (k === 'docs' && size === 1) {
     const label =
@@ -139,10 +140,8 @@ export function readout(ctx, k, size) {
             '%"></i></span>'
         ) +
         '</span>' +
-        '<small class="fieldSensor">' +
-        sensorLabel(ctx) +
-        '</small>' +
-        (ctx.p.gearName ? tag(ctx.p.gearName) : !ctx.p.offline && ctx.p.suit
+        (ctx.p.fieldZone ? '' : '<small class="fieldSensor">' + sensorLabel(ctx) + '</small>') +
+        (ctx.p.gearName ? tag(esc(suitCaption(ctx.p))) : !ctx.p.offline && ctx.p.suit
           ? '<small class="equippedLabel">Комбінезон</small>'
           : tag(ctx.p.offline ? 'Останні дані · ' + clock(ctx.p.offline) : 'Без костюма'))
       rear = latestImpacts(ctx)
@@ -168,6 +167,10 @@ export function readout(ctx, k, size) {
       break
     case 'gear': {
       iconName = 'pack'
+      if (ctx.p.fieldZone) {
+        front = values(ctx.p.gearName, ctx.p.gearDurability == null ? 'Без захисту костюма' : 'Міцність · ' + ctx.p.gearDurability + '%')
+        break
+      }
       const items = ctx.p.items.map((i) => goods[i] || i),
         real = ctx.p.physical || []
       front =
@@ -300,6 +303,10 @@ export function widget(ctx, k, config = layout(ctx)) {
       other = 'Операції'
       break
     case 'gear':
+      if (ctx.p.fieldZone) {
+        front = info(ctx.p.gearName, ctx.p.gearDurability == null ? 'Без захисту костюма' : 'Міцність · ' + ctx.p.gearDurability + '%')
+        break
+      }
       front = info(
         ctx.p.items.length + (ctx.p.physical || []).length + ' шт.',
         [...new Set([...ctx.p.items.map((i) => goods[i]), ...(ctx.p.physical || [])])]
@@ -338,7 +345,7 @@ export function widget(ctx, k, config = layout(ctx)) {
     case 'profile':
       front = info(ctx.p.name, 'ID · ' + ctx.p.id)
       art = avatar(ctx)
-      reverse = info(ctx.p.team === 'free' ? 'Будь-яка база' : factions[ctx.p.team][1], 'Після загибелі')
+      reverse = info(ctx.p.revivalBases || (ctx.p.team === 'free' ? 'Будь-яка база' : factions[ctx.p.team][1]), 'Після загибелі')
       other = 'Відродження'
       break
     default:
@@ -370,14 +377,14 @@ export function statusCard(ctx) {
     statBar('Доза', ctx.p.last?.rad ?? ctx.p.rad) +
     '</span>'
   const summary = latestImpacts(ctx)
-  const suit = ctx.p.gearName || (ctx.p.suit ? 'Комбінезон · ' + ctx.p.suit + '%' : 'Без костюма')
+  const suit = ctx.p.gearName ? suitCaption(ctx.p) : (ctx.p.suit ? 'Комбінезон · ' + ctx.p.suit + '%' : 'Без костюма')
   return tile(
     ctx,
     'hp',
     'Персонаж',
     icon(symbols.heart) + ' Персонаж',
     readings + esc(suit),
-    ctx.p.suit ? '<i class="uniform"></i>' : '',
+    (ctx.p.fieldZone ? ctx.p.gearDurability != null : ctx.p.suit) ? '<i class="uniform"></i>' : '',
     true,
     false,
     icon(symbols.heart) + ' Останні впливи',
@@ -398,6 +405,26 @@ export function homeAlert(ctx) {
     : ''
   return alertsView(ctx) + stack
 }
+function fieldSummary(ctx) {
+  const p = ctx.p
+  if (!p.fieldZone) return ''
+  const base = p.fieldZone.startsWith('base')
+  const location = base ? (p.homeBase ? 'Своя база' : 'Чужа база') + ' · ' + p.zone
+    : p.fieldZone === 'clear' ? (p.sensor ? 'Загроз поруч немає' : 'Без датчика') : p.zone
+  const duration = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+  const effects = [
+    p.lowHealth && '<strong>Мало здоров’я</strong>',
+    p.drinkLeft && 'Горілка · ' + duration(p.drinkLeft),
+    p.scienceLeft && 'Наукова аптечка · ' + duration(p.scienceLeft),
+    p.reserve && !p.storm && !p.active && 'Анабіотик · ' + p.reserve
+  ].filter(Boolean)
+  const phone = 'v5' + (p.phoneCharge == null ? '' : ' · Телефон ' + p.phoneCharge + '%')
+  return '<div class="fieldSummary">' +
+    b('pilot:detector', esc(location) + ' ›' + tag(phone), p.sensor ? '' : 'disconnected') +
+    b('pilot:myQR', 'Мій QR') +
+    (effects.length ? b('pilot:timeline', effects.map(text => '<span>' + text + '</span>').join(''), 'fieldEffects') : '') +
+    '</div>'
+}
 export function dashboard(ctx, config, alerts = '') {
   const leading = ctx.tactical && config.order[0] === 'map'
   const rest = leading ? config.order.slice(1) : config.order
@@ -405,6 +432,7 @@ export function dashboard(ctx, config, alerts = '') {
     (leading ? atlas(ctx, true) : '') +
     alerts +
     statusCard(ctx) +
+    fieldSummary(ctx) +
     '<div class="tiles">' +
     list(rest, (k) => widget(ctx, k, config)) +
     '</div>'

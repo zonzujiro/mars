@@ -22,7 +22,7 @@ test('05 signed inventory, target, repeat, treatment and discovery', () => {
   use('MED50:A')
   assert.equal(s.hp, 5)
   use('MED75:A')
-  assert.equal(s.hp, 80)
+  assert.equal(s.hp, 65)
   s.rad = 30
   use('ANTI:A')
   assert.equal(s.rad, 0)
@@ -37,10 +37,14 @@ test('05 signed inventory, target, repeat, treatment and discovery', () => {
   assert.equal(s.vodkaUntil, 1200)
   die(s, 'hit')
   scan(s, 'MAP', game)
-  scan(s, 'MAP', game)
-  assert.deepEqual(s.notes, ['MAP'])
+  assert.deepEqual(s.notes, [])
   assert.ok(!medicine(s, 'MED50'))
   assert.ok(!medicine(s, 'ANABIO', true))
+  assert.ok(medicine(s, 'SCI'))
+  assert.deepEqual([s.hp, s.rad], [15, 0])
+  scan(s, 'MAP', game)
+  scan(s, 'MAP', game)
+  assert.deepEqual(s.notes, ['MAP'])
 })
 test('05 only purchase stores reserve, immunity lasts a single cycle', () => {
   const s = fresh()
@@ -72,7 +76,7 @@ test('06 suit channels, replacement, wear, repair window and cap', () => {
     wear(s, 50, 'hit')
     const p = protection(s)
     assert.deepEqual([p.a, p.r, p.e], [a, r, e])
-    if (kind === 'STALK') assert.equal(repair(s).cost, 1050)
+    if (kind === 'STALK') assert.equal(repair(s).cost, 2400)
     wear(s, 1, 'hit')
     assert.equal(protection(s).a, a * 0.98)
     wear(s, 49, 'hit')
@@ -90,7 +94,7 @@ test('06 suit channels, replacement, wear, repair window and cap', () => {
   assert.ok(Math.abs(s.rad - 70 / 60) < 1e-6)
   assert.equal(s.suit.dur, 100 - 0.125 * 0.87)
   die(s, 'hit')
-  assert.equal(s.suit.dur, 65 - 0.125 * 0.87)
+  assert.equal(s.suit.dur, 85 - 0.125 * 0.87)
 })
 import { midnight, configure, trigger, defaultThresholds } from '../domain/emissions.ts'
 import { announced } from '../domain/items.ts'
@@ -108,7 +112,7 @@ test('07 configured midnight clock, empty list, gap and late join', () => {
   assert.equal(s.time, 43200)
   s.zone = 'mid'
   elapsed(s, 3, now + 6000)
-  assert.equal(s.hp, 100)
+  assert.equal(Math.round(s.hp), 93)
   elapsed(s, 3, now + 11000)
   assert.ok(s.hp < 96)
   configure(s, [{ minute: 720, seconds: 120 }], defaultThresholds)
@@ -133,7 +137,7 @@ test('07 veteran lead, crossing, shelter latch and new cycle', () => {
   advance(s, 3, 1)
   s.zone = 'rad3'
   advance(s, 3, 60)
-  assert.ok(Math.abs(s.rad - 60 - 100 / 60) < 0.001)
+  assert.ok(Math.abs(s.rad - 80 - 100 / 60) < 0.001)
   medicine(s, 'ANTI')
   s.zone = 'clear'
   advance(s, 3, s.storm)
@@ -142,7 +146,7 @@ test('07 veteran lead, crossing, shelter latch and new cycle', () => {
   assert.ok(!s.safe)
 })
 import { validField } from '../domain/field.ts'
-test('07 skipped exposure finishes once on next step and malformed saves are rejected', () => {
+test('07 short gap replays exposure and finishes once and malformed saves are rejected', () => {
   const s = fresh(),
     now = new Date(2026, 5, 8, 12).getTime()
   configure(s, [], defaultThresholds)
@@ -151,7 +155,7 @@ test('07 skipped exposure finishes once on next step and malformed saves are rej
   elapsed(s, 1, now + 8000)
   elapsed(s, 1, now + 9000)
   elapsed(s, 1, now + 10000)
-  assert.equal(s.rad, 0)
+  assert.equal(s.rad, 100 / 60)
   assert.equal(s.survived, 1)
   assert.ok(validField(s))
   for (const bad of [
@@ -169,12 +173,12 @@ test('06 shared merchant stock and prices', () => {
     Object.values(traderSuits).map((keys) => keys.map((k) => [k, suits[k].price])),
     [
       [
-        ['JACK', 1000],
-        ['STALK', 3000]
+        ['JACK', 3000],
+        ['STALK', 5000]
       ],
       [
-        ['SCI', 6000],
-        ['MIL', 6000],
+        ['SCI', 10000],
+        ['MIL', 10000],
         ['EXO', 15000]
       ]
     ]

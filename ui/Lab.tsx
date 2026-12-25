@@ -1,10 +1,9 @@
 import { balance, warningBonus, zoneKey } from '../domain/balance'
 import { post } from '../domain/exchange'
-import { LabCapabilities } from './LabCapabilities'
 import { LabChecks } from './LabChecks'
 import { Peers, stock } from '../domain/labExchange'
 import { teams } from '../domain/field'
-import { factions } from '../domain/roles'
+import { clearLeadership, factions } from '../domain/roles'
 import { catalog } from '../domain/trade'
 import { medicines } from '../domain/items'
 import { rehearse } from '../domain/rehearsal'
@@ -364,7 +363,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
           )}
           {button(
             'Реанімація MED75',
-            (d) => (medicine(d, 'MED75') ? 'Реанімація · 30%' : 'Час минув'),
+            (d) => (medicine(d, 'MED75') ? 'Реанімація · 15%' : 'Час минув'),
             !s.dead
           )}
           {button(
@@ -445,7 +444,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
           {teams.slice(1).map((name, i) =>
             button(name, (d) => {
               d.faction = i + 1
-              d.deputy = ''; d.leader = ''
+              clearLeadership(d)
             })
           )}
         </div>
@@ -458,14 +457,16 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
         <div className="labGrid">
           {s.leader ? (
             button('Зняти лідера', (d) => {
-              d.deputy = ''; d.leader = ''
+              clearLeadership(d)
             })
           ) : factions.includes(s.faction) ? (
             op('Лідер', 'ROLE:lead:' + s.faction)
           ) : (
             <small>Для ролі лідера оберіть фракцію замість Вільних.</small>
           )}
-          {s.trader
+          {s.leader && s.faction === 7
+            ? <small>Лідер МСОП також має доступ до торгівлі.</small>
+            : s.trader
             ? button('Зняти торговця', (d) => {
                 d.trader = ''
               })
@@ -477,8 +478,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
           {button('Тестовий рейтинг', (d) => rehearse(d, g, 'ranking'))}
         </div>
       </details>
-      <LabChecks key={g.id} freeze={freeze} />
-      <LabCapabilities game={game} />
+      <LabChecks key={g.id} game={game} freeze={freeze} />
     </>
   )
   if (shared) return controls

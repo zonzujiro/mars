@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import jsQR from 'jsqr'
-export function Scanner({ read, manual = true }: { read: (s: string) => void; manual?: boolean }) {
+export function Scanner({ read, manual = true, result, onAgain }: {
+  read: (s: string) => void
+  manual?: boolean
+  result?: string
+  onAgain?: () => void
+}) {
+  // Only the player scanner pauses for a result. Pairing and batch readers keep their protocol.
+  const single = result !== undefined
+  const [paused, pause] = useState(false)
   const v = useRef<HTMLVideoElement>(null)
   const [light, torch] = useState<boolean | null>(null)
   const [error, setError] = useState('')
@@ -8,6 +16,7 @@ export function Scanner({ read, manual = true }: { read: (s: string) => void; ma
   const current = useRef(read)
   current.current = read
   useEffect(() => {
+    if (paused) return
     let frame = 0
     let closed = false,
       stream: MediaStream | undefined,
@@ -38,8 +47,12 @@ export function Scanner({ read, manual = true }: { read: (s: string) => void; ma
         const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height)
         const hit = jsQR(data, width, height, { inversionAttempts: 'dontInvert' })
         if (hit) {
+          try { navigator.vibrate?.(60) } catch { /* Haptics are optional. */ }
+          if (single) {
+            stop()
+            pause(true)
+          } else timer = window.setTimeout(detect, 1200)
           current.current(hit.data)
-          timer = window.setTimeout(detect, 1200)
           return
         }
       }
@@ -78,11 +91,20 @@ export function Scanner({ read, manual = true }: { read: (s: string) => void; ma
       stop()
       document.removeEventListener('visibilitychange', hide)
     }
-  }, [attempt])
+  }, [attempt, paused, single])
   return (
     <>
       <div className="cameraFeed">
-        {error ? (
+        {paused ? (
+          <>
+            <p role="alert">{result || 'Код зчитано'}</p>
+            <button type="button" onClick={() => {
+              onAgain?.()
+              setError('')
+              pause(false)
+            }}>Сканувати ще</button>
+          </>
+        ) : error ? (
           <>
             <p>{error}</p>
             <button
@@ -99,6 +121,7 @@ export function Scanner({ read, manual = true }: { read: (s: string) => void; ma
           <video muted playsInline ref={v} />
         )}
       </div>
+      {!paused && result && <p role="alert">{result}</p>}
       {light !== null && (
         <button
           type="button"
@@ -122,6 +145,7 @@ export function Scanner({ read, manual = true }: { read: (s: string) => void; ma
           className="manualCode"
           onSubmit={(e) => {
             e.preventDefault()
+            if (single) pause(true)
             read(String(new FormData(e.currentTarget).get('code')))
           }}
         >

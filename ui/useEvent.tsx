@@ -41,7 +41,7 @@ export function useEvent(game: Game, r: Run, update: Update) {
       timer = setInterval(sync, s?.dead ? 30000 : 120000)
     const retry = setInterval(() => {
       const f = latest.current.field
-      if (f && (f.outbox.length || f.claims.length || f.rejectQueue.length)) void sync()
+      if (f && (f.outbox.length || f.claims.length || f.rejectQueue.length || f.roster.some((m) => m.changed))) void sync()
     }, 60000)
     window.addEventListener('online', sync)
     return () => {
@@ -86,5 +86,5 @@ export function useEvent(game: Game, r: Run, update: Update) {
       )}
     </details>
   )
-  return { panel, refresh }
+  return { panel, refresh, syncStatus: status }
 }

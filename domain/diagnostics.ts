@@ -31,7 +31,7 @@ export function checks(qr?: (text: string) => Promise<string>) {
     return { name, expected, run: run ? () => run(make(), fixture()) : undefined }
   }
   return [
-    check('Аптечки', [60, 85, 100, 0, 100], (s) => {
+    check('Аптечки', [40, 70, 100, 0, 100], (s) => {
       s.hp = 10
       s.rad = 40
       medicine(s, 'MED50')
@@ -161,7 +161,7 @@ export function checks(qr?: (text: string) => Promise<string>) {
       go(s, 900)
       return [a, s.drugSurvivals, s.immune, !!s.dead]
     }),
-    check('Реанімація', [true, 30, false], (s) => {
+    check('Реанімація', [true, 15, false], (s) => {
       die(s, 'Тест')
       go(s, 89)
       const a = medicine(s, 'MED75'),
@@ -180,7 +180,7 @@ export function checks(qr?: (text: string) => Promise<string>) {
       go(s, 1)
       return [a, b, !!s.dead, s.hp]
     }),
-    check('Костюм', [Math.round(100 - balance.anomaly.weak * 0.6), true, 65], (s, g) => {
+    check('Костюм', [Math.round(100 - balance.anomaly.weak * 0.6), true, 85], (s, g) => {
       stock(s, g, 'SUIT:EXO')
       go(s, 60, 'weak')
       const a = s.suit!.dur < 100
@@ -188,16 +188,16 @@ export function checks(qr?: (text: string) => Promise<string>) {
       die(s, 'Тест')
       return [Math.round(s.hp), a, s.suit!.dur]
     }),
-    check('Купівля й ремонт', [2000, 1650, 100], async (s, g) => {
+    check('Купівля й ремонт', [2000, 700, 100], async (s, g) => {
       const p = new Peers()
-      s.balance = 3000
+      s.balance = 5000
       await p.act(s, g, 'SALE:SUIT-JACK:T1')
       const a = s.balance
       s.suit!.dur = 50
       await p.act(s, g, 'REPR')
       return [a, s.balance, s.suit!.dur]
     }),
-    check('Підписана картка', [10, 10, 60, 60], async (s, g) => {
+    check('Підписана картка', [10, 10, 40, 40], async (s, g) => {
       const key = await keys()
       g.field!.authority = key.publicKey
       s.hp = 10

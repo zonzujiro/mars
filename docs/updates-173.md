@@ -1,0 +1,11 @@
+# Automatic package content checks
+
+For a public static HTTPS URL ending in `.mars`, publish the initial package with a nonnegative integer `contentRevision` in the top level of `game.json`. Start at zero and increment it before signing each replacement with the same publisher key. Use the existing package command. Keep the event ID and release pinned. A content revision is separate from the field configuration version and the player’s save revision.
+
+The pilot checks the original URL on restore, reconnect and every five minutes while visible. It skips the immediate check after initial download. The browser must be able to read the response via CORS. An unchanged signature prefix stops the stream. Every candidate that might replace the file requires full verification and package decoding. There is no login, redirect following during updates, cookie forwarding or referrer. File and peer imports, existing packages without the signed revision, links with a query or fragment and non-static paths have no update source. Never put credentials into public file paths.
+
+Text and media may change in the briefing, existing journal records, map and audio. Entry IDs and types, choice answers, unlock codes, missions, authority, service, stock, rules, geographic calibration and every other non-display field must match. New discoveries or gameplay require a separate release. A network error, failed signature, incompatible revision or failed storage transaction leaves the installed copy available.
+
+IndexedDB stores a single source record alongside the signed file. Its installation ID and revision are rechecked under the existing sector lock before writing bytes and metadata atomically. A competing tab, completed event or discard followed by reinstall cannot reuse an earlier download. No progress, role, identity or active-game pointer is written by refresh. Completion and discard clear the source. Another tab adopts a committed revision on its next check.
+
+Run `node --test tests/updates-173.test.mjs` under Node 24. The browser test uses synthetic signed packages, routed HTTPS responses and real IndexedDB. It exercises unchanged bytes, a higher revision during registration, rejection of incompatible or damaged candidates, delayed replacement after discard and a registered player's reload.

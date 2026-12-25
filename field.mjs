@@ -10,6 +10,11 @@ const assets=['free-1.webp','ghost-1.webp','chemist-1.webp','bandit-1.webp','chr
 for(const team of ['ghost','chem','bandit','free'])assets.push(team+'.jpg')
 for(const file of assets)if(!fs.existsSync(path.join(media,file)))throw Error('Missing '+file+' in '+media+'. See README: MARS_ART')
 await bundle(dest,true)
+// Public faction illustrations already shipped with the MARS site.
+for(const key of ['free','ghost','chemist','bandit']){
+  const file=key+'-2.webp'
+  fs.copyFileSync(path.join('apps/website/public/assets',file),path.join(dest,file))
+}
 for(const [i,team] of ['ghost','bandit','chem','free'].entries()){
   fs.copyFileSync('prototypes/v5/bezel'+i+'.webp',path.join(dest,team+'-bezel.webp'))
 }

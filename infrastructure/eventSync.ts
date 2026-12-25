@@ -1,8 +1,11 @@
 import { keys, verify, seal } from '../domain/operations.ts'
 import { receive, type Signer } from '../domain/exchange.ts'
 import { stats } from '../domain/results.ts'
+import { controls, deliveredCommands } from '../domain/command.ts'
+import { displayCall, validPlayer, type Member } from '../domain/operations.ts'
+import { acceptMap } from '../domain/mapRevision.ts'
 import type { FieldState } from '../domain/fieldState.ts'
-import { configure, validSchedule, validThresholds } from '../domain/emissions.ts'
+import { applySchedule, validSchedule, validThresholds } from '../domain/emissions.ts'
 import type { Info } from '../contracts/package.ts'
 import type { Run } from '../domain/pilot.ts'
 const generating = new Map<string, Promise<Signer>>()
@@ -30,7 +33,13 @@ export async function packet(g: Info, r: Run, final = false) {
   const sent = s.outbox.slice(0, 25),
     claims = s.claims.slice(0, 25),
     reject = s.rejectQueue.slice(0, 25)
+  const proof = s.leader || s.deputy
+  const changes = proof && s.rosterTeam === s.faction
+    ? s.roster.filter((m) => m.changed || !m.synced).slice(0, 100)
+      .map(({ id, call, key, changed, removed, at, rejoin }) => ({ id, call, key, changed, removed, at, rejoin }))
+    : []
   const body = {
+    ...(proof ? { proof, changes } : {}),
     kind: 'SYNC',
     issuer: signer.publicKey,
     from: s.id,
@@ -42,6 +51,8 @@ export async function packet(g: Info, r: Run, final = false) {
       stamp: Date.now(),
       call: r.call,
       balance: s.balance,
+      suit: s.suit?.kind,
+      mapVersion: s.mapVersion,
       team: r.team,
       release: g.field!.release,
       revision: s.revision + (final ? 1 : 0),
@@ -54,6 +65,8 @@ export async function packet(g: Info, r: Run, final = false) {
   return {
     url: g.field!.service + '/' + g.id,
     raw: await seal(body, signer.secret),
+    changes,
+    proof,
     sent,
     claims,
     reject,
@@ -73,6 +86,8 @@ export async function sendPacket(p: { url: string; raw: string }) {
 }
 type Row = { rank: number; points: number; call: string }
 type Reply = {
+  roster?: { team: number; rows: Member[] }
+  map?: string
   ranking: { total: number; own: Row | null; top: Row[] }
   status: { status: string; id: string; kind: string; amount?: number; to?: string }[]
   retry: number[]
@@ -88,6 +103,10 @@ export async function applyReply(
   reply: Reply
 ) {
   if (reply.revision > p.revision) throw Error('older device')
+  if (reply.map && !g.field?.training) {
+    const map = await verify(reply.map, g.id, 65536)
+    if (map?.kind === 'MAP' && map.release === g.field?.release) acceptMap(s, g, map)
+  }
   const cfg = reply.config
   if (
     cfg &&
@@ -97,10 +116,7 @@ export async function applyReply(
     validSchedule(cfg.schedule) &&
     validThresholds(cfg.thresholds)
   ) {
-    const done = new Set(s.done.map((i) => s.schedule?.[i]?.minute))
-    configure(s, cfg.schedule, cfg.thresholds)
-    s.done = s.schedule!.flatMap((m, i) => (done.has(m.minute) ? [i] : []))
-    s.configVersion = cfg.version
+    applySchedule(s, cfg.schedule, cfg.thresholds, cfg.version)
   }
   const all = [...p.sent, ...p.claims, ...p.reject]
   const retry = new Set(reply.retry.map((i) => all[i]))
@@ -113,12 +129,31 @@ export async function applyReply(
   s.rejectQueue = remaining(s.rejectQueue, p.reject)
   for (const raw of reply.inbox) {
     const b = await verify(raw, g.id)
-    if (!b || b.to !== s.id) continue
+    if (!b || (b.to !== s.id && b.kind !== 'ORD')) continue
+    if (s.dead && deliveredCommands.includes(b.kind) && !s.used.includes(b.op)) continue
     if (!s.used.includes(b.op) && !s.rejected.includes(b.op)) await receive(s, g, raw)
     if (!s.used.includes(b.op)) {
       s.rejected = [...new Set([...s.rejected, b.op])]
       s.rejectQueue = [...new Set([...s.rejectQueue, raw])]
     } else s.claims = [...new Set([...s.claims, raw])]
+  }
+  if (reply.roster?.team === s.faction && controls(s) && p.proof === (s.leader || s.deputy)) {
+    const before = s.rosterTeam === s.faction ? s.roster : []
+    const pending = before.filter((m) =>
+      (m.changed || !m.synced) && !p.changes.some((c) => c.id === m.id && c.changed === m.changed)
+    )
+    const rows = reply.roster.rows.map((row) => {
+      if (typeof row.id !== 'string' || !validPlayer(row.id) || typeof row.key !== 'string' ||
+        (row.key && !/^[\w-]{43}$/.test(row.key))) throw Error('Invalid roster')
+      const old = before.find((m) => m.id === row.id && m.key === row.key)
+      return {
+        id: row.id, key: row.key, call: displayCall(row.call), synced: true,
+        deputy: !!row.deputy, out: !!row.out, last: old?.last,
+        at: Number.isSafeInteger(row.at) ? row.at : undefined
+      }
+    })
+    s.rosterTeam = s.faction
+    s.roster = [...pending, ...rows.filter((row) => !pending.some((m) => m.id === row.id))]
   }
   s.refreshed = Date.now()
   const r = reply.ranking
@@ -134,6 +169,7 @@ export async function applyReply(
     disputed: 'Спірна операція',
     closed: 'Гру завершено',
     expired: 'Час минув',
+    superseded: 'Черга заповнена · скористайтеся QR',
     rejected: 'Відхилено',
     identity: 'Перевірте реєстрацію',
     review: 'Перевірка',

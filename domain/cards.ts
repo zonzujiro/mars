@@ -49,12 +49,12 @@ export function redeemCard(s: FieldState, g: Info, b: Envelope) {
     if (wait > 0) return 'Щойно використано · повторіть через ' + Math.ceil(wait / 1000) + ' с'
     const serial = card.item + (card.item.startsWith('SUIT:') ? '-' : ':') + crypto.randomUUID().toUpperCase()
     const used = s.used
-    const result = scan(s, 'MARS:' + g.id + ':' + serial, { ...g, field: { ...g.field, stock: [serial] } })
+    const result = scan(s, 'MARS:' + g.id + ':' + serial, { ...g, field: { ...g.field, stock: [serial] } }, true)
     if (s.used !== used) {
       s.used = used
       s.cardTimes = { ...s.cardTimes, [code]: now }
     }
     return result
   }
-  return scan(s, 'MARS:' + g.id + ':' + code, { ...g, field: { ...g.field, stock: [code] } })
+  return scan(s, 'MARS:' + g.id + ':' + code, { ...g, field: { ...g.field, stock: [code] } }, true)
 }

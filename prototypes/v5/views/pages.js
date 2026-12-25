@@ -8,6 +8,7 @@ import { mission } from './objectives.js'
 import { avatar, dossier, gear, medal, passport } from './character.js'
 import { desk, merchant, wallet } from './commerce.js'
 import { tacticalSwitch } from './layout.js'
+import { appearanceSettings } from './appearance.js'
 import { home } from './instruments.js'
 import { atlas } from './atlas.js'
 import { scanner } from './scanner.js'
@@ -115,6 +116,7 @@ export function pageHTML(ctx, simulationControls) {
     case 'Налаштування':
       return (
         tacticalSwitch(ctx) +
+        appearanceSettings(ctx) +
         (ctx.pilot?.sector?fieldSettings(p):'') +
         '<button class="row skinSwitch" data-do="sound" aria-pressed="' +
         !!p.sound +

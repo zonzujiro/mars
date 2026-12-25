@@ -1,5 +1,11 @@
 # M.A.R.S. mobile interaction design
 
+## Connected faction tools
+
+Keep the faction roster and QR actions in the existing command module. With an event service, show the last check, pending edits and a manual Синхронізувати action in the roster. Leader and deputy edits travel on the next signed sync and retry after reconnection. Removing a row does not expel that player. Preserve changes made while a request is in flight. A newly issued order appears in Tasks on receipt, with its optional map point and no discovery credit. Offline QR and service delivery use the same operation ID. A queued command is not confirmation that a player received it.
+
+The faction scanner accepts both player IDs and signed marker reports. Keep the member name with imported pins and reject replay without duplicating pins. Accept orders with any nonblank text through 160 characters, including short grid references. A located order shows a flag on both devices. Open its location from the sent order or from the recipient’s Tasks or Journal.
+
 At launch, show the M.A.R.S. mark on the dark display until the first usable screen is ready. Allow up to two seconds for its visible images and fonts, with no minimum splash duration. Offer reload after eight seconds if startup stalls. Keep the full offline download in the background and retain the previous working version during updates.
 
 If the embedded instrument cannot start, retain the host investigation screens and show a retry button. Preserve the active character and game progress. Never expose playground controls as the live dashboard.
@@ -199,6 +205,7 @@ An ordinary game runs at 1× with or without a schedule or detector. Only a loca
 ### Phase F · Player journeys
 
 - Keep the existing registration sequence. Offer optional offline setup guidance on organizer QR entry and Bluetooth guidance at the detector. A signed pack, local file and peer transfer still use the existing installation path.
+- Follow the [v5 dossier and registration flow](profile-173.md). Offer sensor pairing after package selection, before admission. Keep portrait choice separate from faction selection. Preserve existing character IDs and old aliases. A rightward swipe on the dashboard background opens the dossier while widget, dock and map gestures keep their original behavior. Omit weapon selection in both profile and equipment.
 - Route a successful field NOTE to the same Journal reader after storage commits. The reader, filters, media controls, individual sharing, starting material and finish remain in place. A new mission or valid checkpoint opens Tasks. A duplicate checkpoint leaves the current selection intact. Use the tracked step on Home and Map. Faction suggestions remain separate from acquired work.
 - Долг, Воля and МСОП use the neutral worn M.A.R.S. casing with colored identification stripes and v5 equipment variants. Recruitment changes faction context independently of the player's portrait.
 - Label estimated map positions and show distance only with calibration and a usable position. Display the other place names when a task and shop share coordinates. Pins do not advance tasks.
@@ -210,6 +217,8 @@ An ordinary game runs at 1× with or without a schedule or detector. Only a loca
 ### Phase F · Organizer simulator (F16–F22)
 
 Open Settings → Майстер гри and verify the organizer signing key for the installed event. The simulator uses the original faction shell, a persistent ТЕСТ indicator, live readouts and a fixed return button even after death. Keep the standalone practice pack and external workshop separate. Preserve the original Journal. Only a synthetic document is shown in rehearsal.
+
+The same module offers optional [password entry on a personal device](organizer-173.md) after key verification. Keep the file fallback visible. Distinguish locking from deleting the encrypted copy. Running all simulator checks also refreshes the six device reports. Keep camera activation a separate action.
 
 Entry waits for the normal save and checks its session and revision. Rehearsal runs in memory with disposable identities and signatures. Closing it or restarting resumes the saved game with normal elapsed time. Reset keeps the profile, faction, clock, schedule, handled events and calibration. It clears simulated encounters, roles, equipment, notes, quests, payments and awards. A missing save can be restored from the original run while still in this session. Unreadable or conflicting saves must never be replaced by rehearsal data.
 
@@ -265,6 +274,20 @@ Keep simulator controls outside the glass. On narrow screens open them from the 
 
 Keep the v5 dock, both display modes, package entry and Journal. Use the existing Tasks screen for received orders. Order text and coordinates stay outside discoveries and scoring. The faction module owns its roster, addressed grants, outgoing orders and distribution. Players open marker sharing through map layers. A leader can remove a roster row without expelling that player. Deputies cannot appoint, revoke or expel. A roster action produces a QR for the recipient. Issuing that QR does not confirm delivery.
 
-The map stays north-up. Heading is informational and never rotates the map. Keep the fixed sight, four v5 categories and hold shortcut. Offer direct drag and naming of personal pins. Show the grid reference at the sight. Without geographic calibration label the grid schematic. Use the organizer screen to save a local draft of shared buildings and points. Publish the whole shared overlay as a versioned QR without replacing private pins or the underlying game package.
+The map starts north-up. Heading is informational and never rotates the map. A deliberate two-finger twist rotates the terrain and reveals a north-up reset. Keep the fixed sight, four v5 categories and hold shortcut. Offer direct drag and naming of personal pins. Show the grid reference at the sight. Without geographic calibration or an explicit package scale label the grid schematic. See [map interaction and verification](map-173.md). Use the organizer screen to save a local draft of shared buildings and points. Publish the whole shared overlay as a versioned QR without replacing private pins or the underlying game package.
 
 Default to one merchant, including the simulator. The optional field.splitShops flag retains split catalogs for existing events. Preserve historical targeted vouchers. Existing game packages assign the first explicitly faction-matched story on recruitment only if not yet started. New merchants can print reusable cards with the organizer's signature. Keep single-use stock as the default. Beacon search is only available during a connected, authorized organizer session. Show estimates only with enough signal and direction evidence.
+
+## KPK 1.73 in the existing pilot
+
+The field scanner stops the camera on the first decoded frame. Show the result with Сканувати ще and keep manual input available. Leave the result stable even after a reusable card's cooldown. A new scan, cancellation or leaving the panel clears the result. A recovery scan cannot keep the camera active when the rescue window closes. The closed organizer command disclosure must never start a camera. Transfer and pairing readers keep their existing protocol.
+
+The v5 instrument owns navigation in both normal and tactical modes. Keep the scanner dock, module shortcuts, faction casing, signed packages, local continuity and developer rehearsal. KPK supplies behavior and balance. Historic reference traces retain their original versions.
+
+- [Registration and dossier](profile-173.md) use existing identity and faction surfaces. [Appearance](appearance-173.md) is local to the device.
+- [Survival balance](pda-balance.md) drives the dashboard, simulator, rescue, shop and history. Keep the recovery screen and manual scanner fallback. Show the current situation and medication on the dashboard without exposing hidden rules.
+- [Trading](trade-173.md) keeps the wallet and seller modules. Confirm a payment separately from redeeming a physical card.
+- [Journal and awards](journal-173.md) keep discoveries separate from copies and faction orders. [Map controls](map-173.md) extend the shared map. Start north-up and allow deliberate rotation. Device heading never rotates the map automatically.
+- [Detector](sensor-173.md), [organizer access](organizer-173.md) and [event service](service-173.md) retain offline QR operation. Commands and map publication report delivery separately from local changes.
+- [Package refresh](updates-173.md) respects the active release. Operator credentials and unreleased content stay outside the repository.
+- In landscape, reserve a row below the status bar for the active hazard. Cards scroll below it. In tactical mode the row occupies only the card column so the map and navigation stay usable. Return the warning to the card stack in portrait.

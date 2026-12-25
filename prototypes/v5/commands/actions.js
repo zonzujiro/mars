@@ -9,11 +9,13 @@ import { applyHealth } from './field.js'
 import { receive } from './scanner.js'
 import { activateCharacter } from './character.js'
 import { qr } from './codes.js'
-import { pinPaths, pinIcon, fieldLayers } from '../views/atlas.js'
+import { pinPaths, extraPins, pinIcon, fieldLayers } from '../views/atlas.js'
 import { tag, b, title } from '../views/controls.js'
 import { forgetNotice } from './records.js'
 import { refreshCenter } from './notices.js'
 import { ledger } from './factions.js'
+import { activeTheme } from '../appearance.js'
+import { themeSheet } from '../views/appearance.js'
 
 export function action(ctx, cmd) {
   const pins = ctx.state.p.personalPins || []
@@ -53,7 +55,7 @@ export function action(ctx, cmd) {
     return
   }
   queueMicrotask(ctx.ports.browser.syncHistory)
-  if(['gridMap','compassMap'].includes(cmd)){
+  if(['gridMap','compassMap','measureMap','northMap','undoMeasure','addMeasure','adjustCompass','setNorth'].includes(cmd)){
     ctx.ports.browser.close()
     return ctx.ports.viewport.configure(cmd,ctx.state.p.mapData)
   }
@@ -64,7 +66,8 @@ export function action(ctx, cmd) {
     const v=ctx.ports.screen.querySelector('.viewport')
     const pos=cmd.startsWith('pinAt:') ? cmd.slice(6) : old && cmd.startsWith('editPin:') ? old.x+':'+old.y : ctx.ports.viewport.aim(v).map(n=>(n*100).toFixed(3)).join(':')
     if(old && cmd.startsWith('movePin:'))return action(ctx,'pilot:pin:'+old.name+':'+pos+':'+index)
-    return ctx.ports.browser.actionSheet('<div class="pinChoices">'+Object.keys(pinPaths).map(n=>
+    const choices = ctx.state.p.mapData ? { ...pinPaths, ...extraPins } : pinPaths
+    return ctx.ports.browser.actionSheet('<div class="pinChoices">'+Object.keys(choices).map(n=>
       b('pilot:pin:'+n+':'+pos+(old?':'+index:''),pinIcon(n)+n,'row')).join('')+'</div>')
   }
   if(ctx.state.p.mapData&&cmd==='centerMap'){
@@ -78,6 +81,18 @@ export function action(ctx, cmd) {
     return
   }
   const [a, k] = cmd.split(':')
+  if (a === 'fullscreen') return ctx.ports.toggleFullscreen()
+  if (a === 'appearance') return ctx.ports.browser.actionSheet(themeSheet(ctx.state))
+  if (a === 'theme' || a === 'simpleDisplay') {
+    const { appearance, p } = ctx.state
+    if (a === 'theme' && activeTheme(p.team, k)[0] !== k) return
+    const next = a === 'theme' ? { ...appearance, theme: k } : { ...appearance, simple: !appearance.simple }
+    ctx.patch({ appearance: next })
+    ctx.ports.browser.close()
+    draw(ctx)
+    if (!ctx.ports.storage.saveAppearance(next)) ctx.ports.browser.toast('Оформлення діє лише до перезавантаження')
+    return
+  }
   if (
     ctx.ports.$('.layoutEdit') &&
     ['saveLayout', 'previewLayout', 'defaultLayout', 'toggle', 'size', 'side', 'up', 'down'].includes(a)

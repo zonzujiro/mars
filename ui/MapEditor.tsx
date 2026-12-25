@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { publishMap, type Feature } from '../domain/mapRevision'
+import { publishMap, signMap, type Feature } from '../domain/mapRevision'
 import type { FieldState, Update } from '../domain/fieldState'
 import type { Game } from '../packages/files'
 import type { Signer } from '../domain/operations'
-import { device } from '../infrastructure/eventSync'
+import { device, sendPacket } from '../infrastructure/eventSync'
 import { Code } from '../transfer'
 export function MapEditor({
   s,
@@ -21,9 +21,15 @@ export function MapEditor({
     [qr, show] = useState('')
   const [terrain, background] = useState(game.field?.mapImage)
   const [drag, move] = useState<Feature>()
+  const [preview, review] = useState('')
+  const [sending, busy] = useState(false)
+  const [notice, tell] = useState('')
   const list = s.mapDraft ?? s.mapObjects
+  const draft = JSON.stringify([s.mapVersion, list])
   const item = drag ?? list[sel]
   function save(next: Feature[], index = sel) {
+    review('')
+    tell('')
     if (next.length > 100) {
       warn('Забагато об’єктів')
       return
@@ -38,6 +44,8 @@ export function MapEditor({
     )
   }
   function edit(changes: Partial<Feature>) {
+    review('')
+    tell('')
     show('')
     update((d) => {
       d.mapDraft = (d.mapDraft ?? d.mapObjects).map((v, i) => (i === sel ? { ...v, ...changes } : v))
@@ -69,161 +77,231 @@ export function MapEditor({
       <small>
         Додайте об’єкт, потім перетягніть його на мапі. QR замінює спільний шар. Особисті мітки залишаються.
       </small>
-      <svg
-        aria-label="Чернетка мапи"
-        viewBox="0 0 300 400"
-        style={{ width: '100%', height: 'auto', touchAction: 'none', background: '#18232a' }}
-        onPointerMove={(e) => {
-          if (!drag || !e.currentTarget.hasPointerCapture(e.pointerId)) return
-          const r = e.currentTarget.getBoundingClientRect()
-          move({
-            ...drag,
-            x: limit(((e.clientX - r.left) * 100) / r.width),
-            y: limit(((e.clientY - r.top) * 100) / r.height)
-          })
-        }}
-        onPointerCancel={() => move(undefined)}
-        onPointerUp={() => {
-          if (drag) {
-            edit(drag)
-            move(undefined)
-          }
-        }}
+      <fieldset
+        disabled={sending}
+        style={{ display: 'block', minWidth: 0, padding: 0, margin: 0, border: 0 }}
       >
-        {terrain && <image href={terrain} width="300" height="400" preserveAspectRatio="none" />}
-        {game.field?.markers?.map((m, i) => (
-          <text
-            key={i}
-            stroke="#10212a"
-            paintOrder="stroke"
-            strokeWidth={3}
-            fontSize={13}
-            x={3 * m.x}
-            y={4 * m.y}
-            fill="white"
-          >
-            {m.name}
-          </text>
-        ))}
-        {list.map((v, i) => {
-          const f = i === sel && drag ? drag : v
-          return (
-            <g
-              key={i}
-              transform={'translate(' + f.x * 3 + ' ' + f.y * 4 + ')'}
-              fill={sel === i ? '#ffb54c' : '#56d9df'}
-              onPointerDown={(e) => {
-                e.currentTarget.ownerSVGElement!.setPointerCapture(e.pointerId)
-                select(i)
-                move(v)
-              }}
-            >
-              {f.w ? (
-                <rect
-                  x={-1.5 * f.w}
-                  y={-2 * f.h}
-                  width={3 * f.w}
-                  height={4 * f.h}
-                  transform={'rotate(' + f.angle + ')'}
-                  fillOpacity={0.68}
-                />
-              ) : (
-                <circle r={7} />
-              )}
-              <text y={-9} fontSize={12} textAnchor="middle">
-                {f.name}
-              </text>
-            </g>
-          )
-        })}
-      </svg>
-      <button onClick={() => add(true)}>Додати будівлю</button>
-      <button onClick={() => add(false)}>Додати спільну мітку</button>
-      <select aria-label="Об’єкт" value={sel} onChange={(e) => select(+e.target.value)}>
-        <option value="-1">Обрати об’єкт</option>
-        {list.map((v, i) => (
-          <option value={i} key={i}>
-            {i + 1} · {v.name || 'Будівля'}
-          </option>
-        ))}
-      </select>
-      {item && (
-        <div key={sel}>
-          <label>
-            Назва
-            <input
-              maxLength={24}
-              defaultValue={item.name}
-              onBlur={(e) => edit({ name: e.target.value.trim() || (item.w ? '' : 'Мітка') })}
-            />
-          </label>
-          {item.w > 0 &&
-            (['w', 'h', 'angle'] as const).map((k, i) => (
-              <label key={k}>
-                {['Ширина', 'Висота', 'Поворот'][i]} · {item[k]}
-                <input
-                  type="range"
-                  min={i === 2 ? 0 : 1}
-                  max={i === 2 ? 360 : 100}
-                  value={item[k]}
-                  onChange={(e) => edit({ [k]: +e.target.value })}
-                />
-              </label>
-            ))}
-          <button
-            onClick={() =>
-              save([...list, { ...item, x: limit(item.x + 4), y: limit(item.y + 4) }], list.length)
+        <svg
+          aria-label="Чернетка мапи"
+          viewBox="0 0 300 400"
+          style={{ width: '100%', height: 'auto', touchAction: 'none', background: '#18232a' }}
+          onPointerMove={(e) => {
+            if (!drag || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+            const r = e.currentTarget.getBoundingClientRect()
+            move({
+              ...drag,
+              x: limit(((e.clientX - r.left) * 100) / r.width),
+              y: limit(((e.clientY - r.top) * 100) / r.height)
+            })
+          }}
+          onPointerCancel={() => move(undefined)}
+          onPointerUp={() => {
+            if (drag) {
+              edit(drag)
+              move(undefined)
             }
-          >
-            Дублювати
-          </button>
+          }}
+        >
+          {terrain && <image href={terrain} width="300" height="400" preserveAspectRatio="none" />}
+          {game.field?.markers?.map((m, i) => (
+            <text
+              key={i}
+              stroke="#10212a"
+              paintOrder="stroke"
+              strokeWidth={3}
+              fontSize={13}
+              x={3 * m.x}
+              y={4 * m.y}
+              fill="white"
+            >
+              {m.name}
+            </text>
+          ))}
+          {list.map((v, i) => {
+            const f = i === sel && drag ? drag : v
+            return (
+              <g
+                key={i}
+                transform={'translate(' + f.x * 3 + ' ' + f.y * 4 + ')'}
+                fill={sel === i ? '#ffb54c' : '#56d9df'}
+                onPointerDown={(e) => {
+                  e.currentTarget.ownerSVGElement!.setPointerCapture(e.pointerId)
+                  select(i)
+                  move(v)
+                }}
+              >
+                {f.w ? (
+                  <rect
+                    x={-1.5 * f.w}
+                    y={-2 * f.h}
+                    width={3 * f.w}
+                    height={4 * f.h}
+                    transform={'rotate(' + f.angle + ')'}
+                    fillOpacity={0.68}
+                  />
+                ) : (
+                  <circle r={7} />
+                )}
+                <text y={-9} fontSize={12} textAnchor="middle">
+                  {f.name}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+        <button onClick={() => add(true)}>Додати будівлю</button>
+        <button onClick={() => add(false)}>Додати спільну мітку</button>
+        <select aria-label="Об’єкт" value={sel} onChange={(e) => select(+e.target.value)}>
+          <option value="-1">Обрати об’єкт</option>
+          {list.map((v, i) => (
+            <option value={i} key={i}>
+              {i + 1} · {v.name || 'Будівля'}
+            </option>
+          ))}
+        </select>
+        {item && (
+          <div key={sel}>
+            <label>
+              Назва
+              <input
+                maxLength={24}
+                defaultValue={item.name}
+                onBlur={(e) => edit({ name: e.target.value.trim() || (item.w ? '' : 'Мітка') })}
+              />
+            </label>
+            {!item.w && <label>Опис мітки
+              <textarea defaultValue={item.description ?? ''} onBlur={(e) => edit({ description: e.target.value.trim() })} />
+            </label>}
+            {item.w > 0 &&
+              (['w', 'h', 'angle'] as const).map((k, i) => (
+                <label key={k}>
+                  {['Ширина', 'Висота', 'Поворот'][i]} · {item[k]}
+                  <input
+                    type="range"
+                    min={i === 2 ? 0 : 1}
+                    max={i === 2 ? 360 : 100}
+                    value={item[k]}
+                    onChange={(e) => edit({ [k]: +e.target.value })}
+                  />
+                </label>
+              ))}
+            <button
+              onClick={() =>
+                save([...list, { ...item, x: limit(item.x + 4), y: limit(item.y + 4) }], list.length)
+              }
+            >
+              Дублювати
+            </button>
+            <button
+              onClick={() =>
+                save(
+                  list.filter((_, i) => i !== sel),
+                  -1
+                )
+              }
+            >
+              Видалити об’єкт
+            </button>
+          </div>
+        )}
+        {s.mapDraft && (
           <button
             onClick={() =>
-              save(
-                list.filter((_, i) => i !== sel),
-                -1
+              update(
+                (d) => {
+                  d.mapDraft = null
+                },
+                () => select(-1)
               )
             }
           >
-            Видалити об’єкт
+            Відкинути чернетку
           </button>
-        </div>
-      )}
-      {s.mapDraft && (
+        )}
         <button
-          onClick={() =>
+          onClick={() => {
+            review('')
+            tell('')
+            let code = '',
+              error = ''
             update(
-              (d) => {
-                d.mapDraft = null
+              async (d) => {
+                try {
+                  code = await publishMap(d, game, signer ?? (await device(d)))
+                } catch (e) {
+                  error = (e as Error).message
+                }
               },
-              () => select(-1)
-            )
-          }
-        >
-          Відкинути чернетку
-        </button>
-      )}
-      <button
-        onClick={() => {
-          let code = '',
-            error = ''
-          update(
-            async (d) => {
-              try {
-                code = await publishMap(d, game, signer ?? (await device(d)))
-              } catch (e) {
-                error = (e as Error).message
+              () => {
+                show(code)
+                warn(error)
               }
-            },
-            () => {
-              show(code)
-              warn(error)
-            }
-          )
-        }}
-      >
-        Застосувати й показати QR мапи
-      </button>
+            )
+          }}
+        >
+          Застосувати й показати QR мапи
+        </button>
+        {game.field?.service &&
+          !game.field.training &&
+          signer &&
+          (preview !== draft ? (
+            <button
+              onClick={() => {
+                review(draft)
+                warn('')
+                tell('')
+                show('')
+              }}
+            >
+              Опублікувати мапу
+            </button>
+          ) : (
+            <>
+              <p>
+                Замінити спільний шар для всіх гравців? Об’єктів · {list.length}. Особисті мітки залишаться.
+              </p>
+              <button
+                onClick={async () => {
+                  busy(true)
+                  tell('Очікуємо підтвердження…')
+                  warn('')
+                  try {
+                    const { code, stamp, op } = await signMap(s, game, signer, true)
+                    const reply = await sendPacket({
+                      url: game.field!.service + '/' + game.id + '/publish',
+                      raw: code
+                    })
+                    if (reply.stamp !== stamp || reply.op !== op) throw Error()
+                    tell('Сервер підтвердив мапу. КПК отримають її під час синхронізації.')
+                    review('')
+                    update((d) => {
+                      if (d.mapVersion > stamp) return
+                      if (JSON.stringify(d.mapDraft) === JSON.stringify(list)) d.mapDraft = null
+                      d.mapObjects = list
+                      d.mapVersion = stamp
+                    })
+                  } catch {
+                    tell('')
+                    warn('Немає підтвердження мапи. Перевірте зв’язок і редакцію, потім повторіть.')
+                  } finally {
+                    busy(false)
+                  }
+                }}
+              >
+                Підтвердити публікацію мапи
+              </button>
+              <button
+                onClick={() => {
+                  review('')
+                  warn('')
+                }}
+              >
+                Скасувати
+              </button>
+            </>
+          ))}
+      </fieldset>
+      {notice && <p role="status">{notice}</p>}
       {err && <p role="alert">{err}</p>}
       {qr && <Code value={qr} />}
     </details>

@@ -7,6 +7,16 @@
  body #phone section:has(nav:not(:empty)){
   --rail-width:56px;
   --map-width:calc((100% - var(--rail-width)) * .6);
+  & article{--warning-row:1}
+  & >button.warningRow.live{
+   position:static;flex:none;width:auto;align-self:stretch;margin:0 var(--rail-width) 0 0;
+   display:flex;align-items:center;flex-wrap:wrap;gap:3px 12px;
+   min-height:44px;max-height:38cqh;overflow:auto;padding:7px 14px;
+   background:#4a241c;color:#ffe8d7;text-align:left;box-shadow:none;border-radius:0
+  }
+  & >button.warningRow.live strong{margin:0;font-size:16px}
+  & >button.warningRow.live svg{width:20px;height:20px;flex:none}
+  &:has(article .atlas.embedded) >button.warningRow.live{margin-left:var(--map-width)}
   & article,& #bar{margin-right:var(--rail-width)}
   & nav{
    position:absolute;inset:0 0 0 auto;width:var(--rail-width);
@@ -63,6 +73,7 @@
   & article:has(.embedded) .tiles .readout:not(.wide){grid-column:1/-1;aspect-ratio:auto}
  }
 }
+body.integrated.playing #phone .warningRow{display:none!important}
 body.tactical #phone section{
  --base:#15191d;--band:#111519;--well:#20262c;--tone:#252b32;--panel:#171b20;
  --accent:#83b7ff;--unit:var(--accent);--amber:#ffc55e;--ivory:#f3f5f7;--dim:#bbc3cd;

@@ -116,7 +116,7 @@ Use synthetic phones, local packages and the browser harness. Keep the website, 
 
 Run `PREVIEW=.local/f3- node --test tests/lab.test.mjs` after building. Inspect lab, reset and dead captures. Include a key with a mismatched secret, storage failure, a delayed sign-out, a saved quest and payment, cancellation and reset, a missing save and a reload. Compare the saved run before and during rehearsal and check normal elapsed time after return. Ensure death still permits exit. Check standalone practice, field Journal and tactical navigation separately.
 
-Check all 25 planned cases twice, individual reruns, cancellation and an unavailable renderer. Verify an addressed transfer and replay, both sides of a bill, all three quest handoffs, all catalog items and both repair methods. Try camera denial, missing material, offline mode and unsupported reconnect. Native Bluetooth and real airplane-mode cold starts require physical trials. The pinned KPK 1.39 suite has 27 cases. The PDA combines bill and repair coverage and has no equivalent printed-card signature check. Do not claim full parity with that newer suite.
+Check all 27 simulator cases twice, individual reruns, cancellation and an unavailable renderer. Verify an addressed transfer and replay, both sides of a bill, all three quest handoffs, all catalog items and both repair methods. Check the [six device reports and password flow](organizer-173.md), including a wrong password and finishing an event. Try camera denial, missing material, offline mode and unsupported reconnect. Native Bluetooth and real airplane-mode cold starts require physical trials.
 
 ### F28 · Interrupted journeys
 
@@ -155,3 +155,19 @@ Run `npm run build:stage` and `node tests/stage.cjs`. Set PREVIEW to a screensho
 ## KPK 1.66 offline additions
 
 Run npm run build:stage, node --test tests/offline-166.test.mjs and the command-ui, map-pins and stage scripts in tests with PREVIEW set. Verify upgrade from an existing simulator session, recruitment and replay, addressed deputy authority, an order with location, the fixed crosshair, pin drag and the shared map revision. At narrow widths inspect the order QR, roster, draft editor and quantity controls. On hardware check the torch, compass permissions, beacon search and return to live exposure, and scan the densest deputy and shared-map QR across two phones.
+
+### Connected faction checks
+
+Run `node --test tests/faction-sync.test.mjs tests/offline-166.test.mjs tests/service.test.mjs`. In a connected synthetic event, inspect the roster with no signal, pending edits, a failed manual sync and reconnection. Check concurrent edits from a deputy and leader, receipt of a QR order before network delivery, revoked permissions and an unrelated enrolled player. Check a roster removal separately from expulsion.
+
+In `tests/command-ui.cjs`, check short orders, blank input, the sent-order map shortcut and flag, then invalid, valid and repeated marker reports through Сканувати ID. Inspect the narrow-screen result and the open order QR.
+
+## KPK 1.73 regression pass
+
+Run `tests/scanner-173.test.mjs` with Node 24. Present the same synthetic reusable card through a canvas video for longer than ten seconds. Confirm a single redemption, a stopped stream, an explicit retry and a distinct second redemption. In `tests/sector.test.mjs`, retry and cancel an invalid rescue code, reopen, complete a rescue and expire a later rescue window with the scanner open. Only expanding the organizer disclosure can start another scan.
+
+Use Node 24. Run npm run build:stage, then node --test tests/*.test.mjs. Set PREVIEW to a local screenshot prefix and run tests/stage.cjs, tests/command-ui.cjs and tests/map-pins.cjs with Node. Include the standalone mobile checks above and prototypes/v5/appearance.test.cjs with a fresh demo. Review open dialogs, camera denial, stale credentials, publication retry and offline recovery. Check [detector behavior](sensor-173.md) on phones before making radio or background reliability claims.
+
+Use tests/kpk-173.test.mjs for exposure at 90 and 91 seconds, missed emissions, midnight, six hours, lethal dose, rescue and repair tariffs. Check the preceding live state after leaving rehearsal. Verify the death screen offers both eligible kits and only organizer commands after the window. Confirm a second use fails and no duplicate reward arrives on reconnection. A device capability report is distinct from exercising that device.
+
+Run tests/profile.test.mjs with PREVIEW set. Inspect warning-landscape and warning-tactical after scrolling with an active detector signal. The warning must sit above the scroll area, clear of the map and navigation. Rotate back to portrait and open the detector to check that no detached warning remains.

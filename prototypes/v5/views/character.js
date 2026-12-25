@@ -21,7 +21,7 @@ import {
   title
 } from './controls.js'
 import { goods, signs, type } from '../simulation/catalog.js'
-import { chronology, details, historyRow, impacts } from './history.js'
+import { chronology, details, historyRow, impacts, latestImpacts } from './history.js'
 import { battery } from './field.js'
 import { player } from '../audio.js'
 import { factions, icon, symbols } from '../visuals.js'
@@ -211,7 +211,7 @@ export function dossier(ctx) {
       '<svg viewBox="0 0 26 16" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="2" width="21" height="12" rx="2"/><path d="M25 6v4M4 5h14v6H4z" fill="currentColor"/></svg>' +
       sensor +
       '</span>'
-  const rows = list(impacts(ctx), (e) => {
+  const rows = ctx.p.fieldZone ? latestImpacts(ctx) + b('pilot:timeline', 'Хронологія ›', 'row') : list(impacts(ctx), (e) => {
     const delta = e.before == null ? '' : ' · ' + e.before + '% → ' + e.after + '%'
     return historyRow(
       ctx,

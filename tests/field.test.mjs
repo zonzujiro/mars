@@ -41,18 +41,18 @@ test('two writers cannot consume the same item or overwrite an unknown format', 
 })
 
 import { advance, die, rescue, remaining, eligible, elapsed } from '../domain/field.ts'
-test('KPK 1.41 observed trace and one-use rescue', () => {
+test('KPK 1.73 exposure and one-use rescue', () => {
   const s = fresh()
   s.zone = 'rad3'
   advance(s, 3, 60)
-  assert.equal(Math.round(s.rad), 60)
+  assert.equal(Math.round(s.rad), 80)
   s.zone = 'contact'
   advance(s, 3, 1)
   assert.equal(s.hp, 0)
   assert.equal(remaining(s), 90)
   assert.ok(rescue(s, 'MARS:OTHER:MED75:X', 'T1', ['X']))
   assert.equal(rescue(s, 'MARS:T1:MED75:X', 'T1', ['X']), '')
-  assert.deepEqual([s.hp, Math.round(s.rad), s.deaths, s.rescues], [30, 60, 1, 1])
+  assert.deepEqual([s.hp, Math.round(s.rad), s.deaths, s.rescues], [15, 80, 1, 1])
   advance(s, 3, 1)
   assert.match(rescue(s, 'MARS:T1:MED75:X', 'T1', ['X']), /використано/)
 })
@@ -80,14 +80,15 @@ test('all seven home policies, strict rescue boundary, revival survives leaving'
   advance(s, 3, 1)
   assert.deepEqual([s.dead, s.hp, s.rad, s.revivals], ['', 100, 0, 1])
 })
-test('dose and emission exclude rescue while hp exhaustion and ordinary hits allow it', () => {
+test('dose and emission exclude rescue including passive radiation damage', () => {
   const s = fresh()
   s.rad = 50
   advance(s, 3, 60)
   assert.equal(Math.round(s.hp), 92)
   s.hp = 0.05
   advance(s, 3, 1)
-  assert.equal(remaining(s), 90)
+  assert.equal(remaining(s), 0)
+  assert.equal(s.dead, 'Смертельна доза радіації')
   for (const storm of [0, 600]) {
     const x = fresh()
     x.storm = storm
@@ -99,29 +100,29 @@ test('dose and emission exclude rescue while hp exhaustion and ordinary hits all
     assert.equal(x.dead, storm ? 'Викид' : 'Смертельна доза радіації')
   }
 })
-test('base healing and hazards, no entry hit, gap above 5s skips damage', () => {
+test('base healing and hazards, no entry hit, short gap includes damage', () => {
   for (const [zone, hp, rad] of [
-    ['weak', 90, 0],
-    ['mid', 50, 0],
-    ['rad1', 100, 8],
-    ['rad2', 100, 20],
-    ['rad3', 96.8, 60],
-    ['core', 96.8, 60]
+    ['weak', 70, 0],
+    ['mid', 30, 0],
+    ['rad1', 99.28, 30],
+    ['rad2', 97.88, 50],
+    ['rad3', 93.82, 80],
+    ['core', 93.82, 80]
   ]) {
     const s = fresh()
     s.zone = zone
     advance(s, 3, 60)
-    assert.ok(Math.abs(s.hp - hp) < 0.001 && Math.abs(s.rad - rad) < 0.001)
+    assert.ok(Math.abs(s.hp - hp) < 0.01 && Math.abs(s.rad - rad) < 0.001)
   }
   const s = fresh()
   s.hp = 50
   s.zone = 'base5'
   advance(s, 3, 180)
-  assert.equal(Math.round(s.hp), 55)
+  assert.equal(Math.round(s.hp), 80)
   s.zone = 'contact'
   s.schedule=[];s.day=new Date(0).setHours(0,0,0,0);s.time=-s.day/1000
   elapsed(s, 3, 6000)
-  assert.equal(s.dead, '')
+  assert.ok(s.dead)
   elapsed(s, 3, 7000)
   assert.ok(s.dead)
 })

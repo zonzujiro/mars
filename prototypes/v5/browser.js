@@ -4,6 +4,9 @@ import { b, title } from './views/controls.js'
 
 export function bindBrowser({ $, screen, modal, pilot, read, dispatch }) {
   const connectPlayers = createPlayback()
+  if (pilot) document.addEventListener('pilot-award', (event) => {
+    if (!modal.open && typeof event.detail === 'string') toast(event.detail)
+  })
   if(pilot)document.addEventListener('pilot-recording',event=>{
     const root=event.target
     if(!root.matches('#pilotPanel .fieldRecording') || !/^(blob:|data:audio\/)/.test(event.detail))return

@@ -60,9 +60,13 @@ export function onMinus(ctx) {
 }
 
 export function onLayers(ctx) {
+  const data = ctx.state.p.mapData
+  const available = new Set(data?.markers.map((marker) => Math.max(1, fieldLayers.indexOf(marker.type))))
+  if (data?.buildings?.length) available.add(fieldLayers.indexOf('Спільні'))
   return ctx.ports.browser.actionSheet(
     title('Шари мапи') +
       list(ctx.state.p.mapData?fieldLayers:layers, (t, i) =>
+        data && i && !available.has(i) ? '' :
         choiceRow(
           'layer:' + i,
           sym(['layers', 'base', 'shelter', 'trade', 'quest','quest','quest','base'][i]),
@@ -71,7 +75,8 @@ export function onLayers(ctx) {
         )
       ) +
       (ctx.state.p.mapData?b('centerMap','До моєї позиції','row')+b('newPin','Позначити центр мапи','row')+b('pilot:shareMap','Обмін мітками','row')+
-      b('gridMap','Координатна сітка','row')+b('compassMap','Компас','row')+ctx.ports.gps.option():ctx.state.tactical ? ctx.ports.gps.option() : '')
+      b('gridMap','Координатна сітка','row')+(data.picking ? '' : b('measureMap','Лінійка','row'))+
+      b('compassMap','Компас','row')+ctx.ports.gps.option():ctx.state.tactical ? ctx.ports.gps.option() : '')
   )
 }
 

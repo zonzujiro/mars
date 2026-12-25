@@ -12,6 +12,7 @@ export function timing() {
     done: [] as number[],
     day: 0,
     duration: 600,
+    chargeLast: false,
     survived: 0,
     stormDeaths: 0,
     drugSurvivals: 0,
@@ -20,10 +21,10 @@ export function timing() {
 }
 
 export const suits = {
-  JACK: { name: 'Куртка новачка', a: 10, r: 10, e: 0, price: 1000 },
-  STALK: { name: 'Сталкерський комбінезон', a: 20, r: 20, e: 0, price: 3000 },
-  MIL: { name: 'Військовий бронекостюм', a: 30, r: 10, e: 0, price: 6000 },
-  SCI: { name: 'Науковий костюм', a: 15, r: 50, e: 30, price: 6000 },
+  JACK: { name: 'Куртка новачка', a: 10, r: 10, e: 0, price: 3000 },
+  STALK: { name: 'Сталкерський комбінезон', a: 20, r: 20, e: 0, price: 5000 },
+  MIL: { name: 'Військовий бронекостюм', a: 30, r: 10, e: 0, price: 10000 },
+  SCI: { name: 'Науковий костюм', a: 15, r: 50, e: 30, price: 10000 },
   EXO: { name: 'Екзоскелет', a: 40, r: 30, e: 0, price: 15000 }
 }
 export type Suit = keyof typeof suits
@@ -68,8 +69,8 @@ export const zones = [
   'base7'
 ] as const
 export type Zone = (typeof zones)[number]
-export const weapons = ['Пістолет', 'Дробовик', 'Автомат серії АК', 'Автомат серії АР']
 export type Profile = {
+  // Retained only for profiles saved before the weapon selector was retired.
   weapon?: string
   avatar: string
   photo: string
@@ -226,4 +227,4 @@ export function vitalChange(s: FieldState, source: 'hp' | 'dose' | 'gear', cause
   )
   if (source === 'gear') s.gearHistory = [line, ...s.gearHistory].slice(0, historyLimit)
 }
-export type Update = (change: (s: FieldState) => void, after?: () => void) => void
+export type Update = (change: (s: FieldState) => void, after?: () => void, reading?: Zone) => void

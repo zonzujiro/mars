@@ -1,3 +1,5 @@
+import { validAppearance } from './appearance.js'
+
 function validSave(data) {
   const p = data?.p
   return (
@@ -20,7 +22,8 @@ function validLayouts(data) {
 // Resolve localStorage inside the guard. Access to the property itself can fail.
 export function bindStorage({ key, flow }, open = () => window.localStorage) {
   const layoutKey = 'mars.v5.layouts.1',
-    modeKey = 'mars.v5.tactical'
+    modeKey = 'mars.v5.tactical',
+    appearanceKey = 'mars.v5.appearance.173'
   // A temporary read denial must not turn the demo fixture into a replacement save.
   const unread = new Set()
   let observed
@@ -38,7 +41,7 @@ export function bindStorage({ key, flow }, open = () => window.localStorage) {
       if (name === modeKey) return value === 'on'
       if (value === null) return fallback
       const data = JSON.parse(value)
-      if (name === key ? validSave(data) : validLayouts(data)) return data
+      if (name === key ? validSave(data) : name === appearanceKey ? validAppearance(data) : validLayouts(data)) return data
       unread.add(name)
       return fallback
     } catch {
@@ -70,6 +73,8 @@ export function bindStorage({ key, flow }, open = () => window.localStorage) {
     layouts: () => (flow ? {} : read(layoutKey, {})),
     saveLayouts: (layouts) => write(layoutKey, layouts),
     tactical: () => read(modeKey, false),
+    appearance: () => read(appearanceKey, { theme: 'classic', simple: false }),
+    saveAppearance: (appearance) => write(appearanceKey, appearance),
     saveTactical: (on) => write(modeKey, on ? 'on' : 'off')
   })
 }

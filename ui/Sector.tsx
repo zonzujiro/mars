@@ -5,13 +5,13 @@ import { zoneKey } from '../domain/balance.ts'
 import { reconcileRevival, log } from '../domain/fieldState'
 import { useEvent } from './useEvent'
 import { Achievements } from './Achievements'
-import { unlock, score, stats } from '../domain/results'
+import { unlock, score, stats, points } from '../domain/results'
 import { counters } from '../domain/fieldState'
 import { Journal } from './Journal'
-import { checkpoint, tracked, records } from '../domain/missions'
+import { checkpoint, tracked, stories, records, markRead, orderRecordId } from '../domain/missions'
 import { validTrade } from '../domain/trade'
 import { party, accounts, prefix, verify } from '../domain/operations'
-import { receive, authorized, readBill } from '../domain/exchange'
+import { receiveScan, authorized, readBill } from '../domain/exchange'
 import { Commerce, PlayerID } from './Commerce'
 import { useDetector } from './useDetector'
 import { Schedule } from './Schedule'
@@ -24,14 +24,17 @@ import { useState, useEffect, useRef } from 'react'
 import { categories } from '../domain/command'
 import { ShareMap } from './Command'
 import { Instrument } from './Instrument'
-import { PlayerForm, portrait } from './PlayerForm'
+import { PlayerForm, portrait, RegistrationSensor } from './PlayerForm'
+import { emblems, icon } from './identity'
 import { Recovery, Training, clock, type Update } from './Survival'
 import {
   initialField,
   eligible,
+  zones,
   teams,
   type Profile,
   elapsed,
+  needsWakeSignal,
   die,
   zoneLabels,
   type Zone
@@ -41,6 +44,7 @@ import { saveProgress, type Identity } from '../packages/lifecycle'
 import { openProgress } from '../infrastructure/progress'
 import type { Game } from '../packages/files'
 import { Code } from '../transfer'
+import { device } from '../infrastructure/eventSync'
 import { Scanner } from '../scanner'
 import './sector.css'
 
@@ -175,7 +179,6 @@ export function LiveSector({
   const [failed, fail] = useState(false)
   const onFailure = useCallback(() => fail(true), [])
   const state = run.field
-  useAlarms(state)
   const [invite, offer] = useState<{ value: string; prompt: string; button: string }>()
   const [selectedRecord, selectRecord] = useState('')
   const scanVersion = useRef(0)
@@ -198,6 +201,7 @@ export function LiveSector({
             : !(await saveProgress(game.id, next, () => storage.persist(next), game.installation))
         )
           throw Error()
+        restoredZone.current = undefined
         current.current = next
         set(next)
         if (after) warn('')
@@ -205,11 +209,40 @@ export function LiveSector({
       })
       .catch(() => warn('Зміни не збережено. Перевірте сховище або перезавантажте КПК.'))
   }
-  const update: Update = (change, after) =>
-    commit(async (prev) => {
+  type Reading = NonNullable<Parameters<Update>[2]>
+  const connected = useRef(false)
+  const restoredZone = useRef(!preview && !rehearsal ? storage.initial.field?.zone : undefined)
+  const pendingSignal = useRef<((zone: Reading) => void) | null>(null)
+  const latestSignal = useRef<{ zone: Reading; at: number } | null>(null)
+  const update: Update = (change, after, reading) => {
+    if (reading) {
+      latestSignal.current = { zone: reading, at: Date.now() }
+      pendingSignal.current?.(reading)
+    }
+    return commit(async (prev) => {
       if (!prev.field) return prev
       const field = preview ? structuredClone(prev.field) : { ...prev.field }
-      if (!preview) elapsed(field, prev.team, Date.now(), rehearsal && !detector.connected)
+      if (!preview) {
+        const now = Date.now()
+        const restored = restoredZone.current
+        if (restored) field.zone = restored
+        if (!reading && needsWakeSignal(field, now, connected.current)) {
+          const sample = latestSignal.current
+          reading = sample && sample.at > field.at && now - sample.at <= 6000
+            ? sample.zone
+            : await new Promise<Reading>((resolve) => {
+                const finish = (zone: Reading) => {
+                  clearTimeout(timer)
+                  pendingSignal.current = null
+                  resolve(zone)
+                }
+                const timer = setTimeout(() => finish('clear'), 6000)
+                pendingSignal.current = finish
+              })
+        }
+        elapsed(field, prev.team, now, rehearsal && !connected.current, reading)
+        if (restored) field.zone = reading ?? 'clear'
+      }
       reconcileRevival(field)
       const team = field.faction
       await change(field)
@@ -226,8 +259,24 @@ export function LiveSector({
         receivedSecond: field.notes.includes(game.audioCode)
       }
     }, after)
-  const { panel: online, refresh } = useEvent(game, run, update)
-  const detector = useDetector(state, update, !preview && game.id !== practiceId)
+  }
+  const { panel: online, refresh, syncStatus } = useEvent(game, run, update)
+  // Pair against the installed package. No draft progress is saved before admission.
+  const [registration] = useState(() => {
+    if (state) return
+    const id = identity?.player?.id
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    const shortId = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => alphabet[b & 31]).join('')
+    const f = initialField(typeof id === 'string' && id ? id : shortId(),
+      identity?.fieldProfile ?? { avatar: 'free', photo: '', names: [], origin: '', spec: '' }, Date.now())
+    if (game.field?.schedule)
+      configure(f, game.field.schedule, game.field.thresholds ?? defaultThresholds)
+    else if (game.field?.thresholds) f.thresholds = game.field.thresholds
+    return f
+  })
+  const detector = useDetector(state, update, !preview && game.id !== practiceId, registration)
+  useAlarms(state, detector.connected)
+  connected.current = detector.connected
   useEffect(() => {
     if (preview || !run.team) return
     const timer = setInterval(() => update(() => {}), 1000)
@@ -243,8 +292,13 @@ export function LiveSector({
       tell('')
     }
   }, [state?.dead])
+  function resetScan() {
+    scanVersion.current++
+    tell('')
+  }
   function read(value: string, confirmed = false) {
     const version = ++scanVersion.current
+    tell('')
     offer(undefined)
     address('')
     setBill(undefined)
@@ -322,15 +376,27 @@ export function LiveSector({
         const [, event, kind, item, index, ...extra] = raw.split(':')
         const step = s.steps[item]
         const prevOrders = s.orders.length
+        const priorCopies = s.copies
         const previousRole = s.rolesAt
         reason = value.trim().startsWith(prefix)
-          ? await receive(s, game, value.trim())
-          : checkpoint(s, game, value.trim()) || scan(s, value, game)
-        if (!dead && s.orders.length > prevOrders) destination = 'quest'
+          ? await receiveScan(s, game, value.trim())
+          : (!dead && checkpoint(s, game, value.trim())) || scan(s, value, game)
+        if (!dead && s.orders.length > prevOrders) {
+          record = orderRecordId(s.orders[0].id)
+          destination = 'quest'
+        }
+        if (!dead && s.copies.length > priorCopies.length) {
+          record = s.copies[s.copies.length - 1]
+          destination = 'journal'
+        }
         if (!dead && s.deputy === raw && raw) destination = 'leader'
         if (!dead && s.rolesAt > previousRole) {
           if (s.leader === raw) destination = 'leader'
-          if (s.trader === raw) destination = 'merchant'
+          else if (s.trader === raw) destination = 'merchant'
+        }
+        if (!dead && (raw === game.mapCode || raw === game.audioCode) && s.notes.includes(raw)) {
+          record = raw === game.mapCode ? '@map' : '@radio'
+          destination = 'journal'
         }
         if (!dead && event === game.id && !extra.length && raw.startsWith('MARS:')) {
           if (kind === 'NOTE' && !index && s.notes.includes(raw)) {
@@ -341,7 +407,7 @@ export function LiveSector({
             (kind === 'QST' && step === undefined && index === undefined && s.steps[item] !== undefined) ||
             (kind === 'QSTEP' && s.steps[item] === step + 1)
           ) {
-            if (game.field?.missions?.some((m) => m.id === item && s.steps[item] < m.steps.length)) {
+            if (stories(game, s.faction).some((m) => m.id === item && s.steps[item] < m.steps.length)) {
               s.tracked = item
               destination = 'quest'
             }
@@ -374,12 +440,8 @@ export function LiveSector({
           return
         }
         tell(reason)
-        if (preview && !current.current.field?.dead && reason) {
-          if (value === game.mapCode || value === game.audioCode) {
-            selectRecord(value === game.mapCode ? '@map' : '@radio')
-            go('journal')
-          } else go('scan')
-        } else if (!reason) go('home')
+        if (preview && !current.current.field?.dead && reason) go('scan')
+        else if (!reason) go('home')
       }
     )
   }
@@ -401,7 +463,7 @@ export function LiveSector({
           unlock(field, bio)
           return { ...prev, call, bio, field }
         }
-        const id = identity?.player?.id
+        if (!registration) throw Error('Registration unavailable')
         return {
           ...empty,
           call,
@@ -409,15 +471,8 @@ export function LiveSector({
           team,
           session: crypto.randomUUID(),
           field: (() => {
-            const f = initialField(
-              typeof id === 'string' && id ? id : crypto.randomUUID(),
-              profile,
-              Date.now()
-            )
-            if (game.field?.schedule)
-              configure(f, game.field.schedule, game.field.thresholds ?? defaultThresholds)
-            else if (game.field?.thresholds) f.thresholds = game.field.thresholds
-            if (rehearsal && !f.schedule) f.speed = 10
+            const f = { ...registration, profile, at: Date.now() }
+            if (rehearsal && !f.schedule && !detector.connected) f.speed = 10
             else elapsed(f, team, f.at)
             f.faction = team
             seedPractice(game, f)
@@ -436,6 +491,9 @@ export function LiveSector({
         <Instrument view="registration" status={offline}>
           <h1>{game.title}</h1>
           <small>{game.field?.training ? 'Тренування · ' : ''}Матеріали завантажено</small>
+          {game.id !== practiceId && (
+            <RegistrationSensor action={<><small role="status">{detector.message}</small>{detector.action}</>} />
+          )}
           {error && <p role="alert">{error}</p>}
           <PlayerForm
             call={identity?.call ?? ''}
@@ -504,6 +562,11 @@ export function LiveSector({
       return
     }
     if (target === 'library') return library()
+    if (target === 'myQR' && !current.current.field?.publicKey) {
+      update(async (d) => {
+        d.publicKey = (await device(d)).publicKey
+      })
+    }
     if (preview && target === 'detector') return preview.controls()
     if (target === 'death') {
       update((s) => {
@@ -530,7 +593,7 @@ export function LiveSector({
     <>
       {refresh}
       {game.id === practiceId && <button onClick={library}>Вийти з тренування</button>}
-      <Recovery call={run.call} update={update} state={state} team={run.team} read={read} notice={notice} />
+      <Recovery call={run.call} update={update} state={state} team={run.team} read={read} notice={notice} resetScan={resetScan} />
       {training}
       <details>
         <summary>Зв’язок з датчиком</summary>
@@ -539,6 +602,7 @@ export function LiveSector({
     </>
   ) : ['wallet', 'leader', 'organizer', 'merchant'].includes(page) ? (
     <Commerce
+      syncStatus={syncStatus}
       search={detector.connected ? detector.search : undefined}
       pay={(id, call) => {
         address(id, call)
@@ -547,6 +611,10 @@ export function LiveSector({
       draft={draft}
       write={write}
       share={() => go('shareMap')}
+      locate={(pos) => {
+        center([...pos])
+        go('home')
+      }}
       place={() => {
         pick(true)
         center(draft.pos ? [...draft.pos] : [50, 50])
@@ -612,7 +680,7 @@ export function LiveSector({
   ) : page === 'detector' ? (
     detector.panel
   ) : page === 'equipment' ? (
-    <Equipment call={run.call} state={state} event={game.id} update={update} />
+    <Equipment call={run.call} state={state} event={game.id} />
   ) : page === 'scan' ? (
     <>
       <h1>Сканер</h1>
@@ -623,7 +691,7 @@ export function LiveSector({
           <button onClick={() => offer(undefined)}>Скасувати</button>
         </>
       ) : (
-        <Scanner read={read} />
+        <Scanner read={read} result={notice} onAgain={resetScan} />
       )}
       {state.vodkaUntil > state.time && <p>Горілка · {clock(state.vodkaUntil - state.time)}</p>}
       {announced(state) && (
@@ -631,7 +699,7 @@ export function LiveSector({
           {state.storm > state.duration
             ? 'Викид через ' + clock(state.storm - state.duration)
             : 'Викид · ' + clock(state.storm)}{' '}
-          · {state.immune ? 'Анабіотик діє' : state.safe ? 'Ви захищені' : 'Знайдіть укриття'}
+          · {state.immune ? 'Анабіотик діє' : state.zone === 'shelter' || state.zone.startsWith('base') ? 'Ви захищені' : 'Знайдіть укриття'}
         </p>
       )}
       {state.reserve > 0 && (
@@ -639,21 +707,41 @@ export function LiveSector({
           Вколоти анабіотик · {state.reserve}
         </button>
       )}
-      {notice && <p role="alert">{notice}</p>}
     </>
   ) : page === 'awards' ? (
     <Achievements event={game.id} call={run.call} bio={run.bio ?? ''} s={state} update={update} />
+  ) : page === 'myQR' ? (
+    <>
+      <h1>Мій QR</h1>
+      <p>{run.call} · {teams[run.team]} · ID {state.id}</p>
+      <PlayerID call={run.call} state={state} update={update} codeOnly />
+    </>
   ) : page === 'profile' ? (
     <>
-      <h1>{run.call}</h1>
+      <div className="dossierCard">
+        <img src={portrait(profile)} alt="" />
+        <div>
+          <h1>{run.call}</h1>
+          {!!profile.names.length && <small>«{profile.names.at(-1)}»</small>}
+          <strong>{icon(emblems[run.team])} {teams[run.team]}</strong>
+          <small>{[state.leader && 'Лідер', state.deputy && 'Заступник', state.trader && 'Торговець'].filter(Boolean).join(' · ') || 'Гравець'}</small>
+          <small>ID · {state.id}</small>
+        </div>
+      </div>
+      <div className="dossierStats">
+        <button onClick={() => route('quest')}>Завдання · {state.completed.length}</button>
+        <button onClick={() => route('awards')}>Досягнення · {state.perks.length}</button>
+        <button onClick={() => route('journal')}>Записи · {state.notes.length}</button>
+        <button onClick={() => route('ranking')}>Рейтинг · {score(stats(state))}</button>
+        <small>Час у Зоні · {Math.floor(state.alive / 3600)} год {Math.floor(state.alive / 60) % 60} хв</small>
+        <small>Загибелі · {state.deaths}</small>
+      </div>
       <button onClick={() => route('scan')}>Сканувати QR</button>
       {(state.leader || state.deputy) && <button onClick={() => route('leader')}>Керування фракцією</button>}
       {state.trader && <button onClick={() => route('merchant')}>Торгівля</button>}
-      <p>
-        {teams[run.team]} · {profile.spec}
-      </p>
-      <p>{profile.origin}</p>
-      {profile.weapon && <p>Зброя · {profile.weapon}</p>}
+      {profile.spec && <p>{profile.spec}</p>}
+      {profile.origin && <p>{profile.origin}</p>}
+      <p>Відродження · {zones.filter(z => eligible(run.team, z)).map(z => zoneLabels[z]).join(' / ')}</p>
       {!!profile.names.length && (
         <details>
           <summary>Попередні позивні</summary>
@@ -705,13 +793,13 @@ export function LiveSector({
         {run.call} · {score(stats(state))} балів
       </h2>
       {[
-        ['Повні години життя', Math.floor(state.alive / 3600) * 50],
-        ['Завдання', state.completed.length * 100],
-        ['Пережиті викиди', state.survived * 75],
-        ['Досягнення', state.perks.length * 100],
-        ['Знахідки', state.notes.length * 20],
-        ['Загибелі', -25 * state.deaths],
-        ['Додатково за загибель під викидом', -25 * state.stormDeaths]
+        ['Повні години життя', Math.floor(state.alive / 3600) * points.hour],
+        ['Завдання', state.completed.length * points.quest],
+        ['Пережиті викиди', state.survived * points.survived],
+        ['Досягнення', state.perks.length * points.award],
+        ['Знахідки', state.notes.length * points.note],
+        ['Звичайні загибелі', -points.death * (state.deaths - state.stormDeaths)],
+        ['Загибелі під викидом', -points.stormDeath * state.stormDeaths]
       ].map(([label, value]) => (
         <div className="rankLine" key={label}>
           <span>{label}</span>
@@ -732,13 +820,27 @@ export function LiveSector({
       ) : (
         <p>Особистий результат · гра без сервера</p>
       )}
+      <small>
+        За кожну повну годину життя +{points.hour}, завдання +{points.quest}, пережитий викид +{points.survived},
+        досягнення +{points.award}, знахідку +{points.note}. Звичайна загибель −{points.death}, загибель під
+        викидом −{points.stormDeath}.
+      </small>
     </>
   ) : page === 'journal' ? (
     <>
       <h1>Польовий архів</h1>
-      <h2>Матеріали з QR-міток</h2>
-      {!state.notes.length && !state.copies.length && <p>Поки немає знахідок.</p>}
-      <Journal s={state} game={game} team={run.team} update={update} selected={selectedRecord} />
+      <h2>Записи та накази</h2>
+      <Journal
+        s={state}
+        game={game}
+        team={run.team}
+        update={update}
+        selected={selectedRecord}
+        locate={(pos) => {
+          center([...pos])
+          go('home')
+        }}
+      />
       <h2>Матеріали на старті</h2>
       <details>
         <summary>Вступ</summary>
@@ -762,7 +864,14 @@ export function LiveSector({
       {state.orders
         .filter((o) => o.team === state.faction)
         .map((o) => (
-          <details key={o.id}>
+          <details
+            key={o.id}
+            open={selectedRecord === orderRecordId(o.id) || undefined}
+            onToggle={(e) => {
+              const id = orderRecordId(o.id)
+              if (e.currentTarget.open && !state.read.includes(id)) update((d) => markRead(d, id))
+            }}
+          >
             <summary>Наказ · {o.text}</summary>
             <p>
               {o.by} · {new Date(o.at).toLocaleString('uk-UA')}
@@ -816,6 +925,7 @@ export function LiveSector({
             picking,
             buildings: state.mapObjects.filter((f) => f.w),
             bounds: game.field?.mapImage ? game.field?.bounds : undefined,
+            gridMetres: game.field?.gridMetres,
             image: game.field?.mapImage,
             simulated: rehearsal && !detector.connected,
             zone: detector.connected || rehearsal ? state.zone : undefined,
