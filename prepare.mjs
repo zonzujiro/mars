@@ -10,19 +10,14 @@ if(process.argv.includes('--offline')){
     const dir='.local/stage-dist'
     fs.rmSync(dir,{recursive:true,force:true})
     fs.cpSync('dist',dir,{recursive:true})
-    const {writeRail}=await import('./prototypes/v5/rail.mjs')
-    for(const team of ['free','ghost','bandit','chem'])writeRail(team,dir+'/field/'+team+'-rail.png')
     fs.cpSync('prototypes/v5/guide',dir+'/guide',{recursive:true})
     fs.mkdirSync(dir+'/play')
     const entry=read('dist/index.html','utf8').replace('<html lang="uk">','<html lang="uk" data-stage>')
     write(dir+'/play/index.html',entry)
-    const home=read('dist/field/index.html','utf8')
-      .replace('КПК v5 ▾','КПК v5')
-      .replace('<body>', '<body data-preview-width="390">')
-      .replace('<meta charset="utf-8">','<meta charset="utf-8"><base href="/field/"><script>if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)location.replace("/play/")</script>')
-      .replace(/<a href="\.\/v4">.*?<\/header>/,'<a href="/play/">Вхід у гру</a><button data-do="sim" aria-controls="sim">Симулятор</button></header>')
-    if(!home.includes('href="/play/"'))throw Error('Missing game entry')
-    write(dir+'/index.html',home)
+    write(dir+'/index.html',entry.replace('data-stage>', 'data-stage data-playground>'))
+    // The field bundle is an embedded renderer, never a second staging entry point.
+    const field=dir+'/field/index.html'
+    write(field,read(field,'utf8').replace('<body>', '<body><script>if(self===top)location.replace("/")</script>'))
   }
   const out=process.argv.includes('--stage')?'.local/stage-dist':'dist'
   const files=fs.readdirSync(out,{recursive:true}).filter(x=>fs.statSync(out+'/'+x).isFile()&&x!=='sw.js'&&!x.startsWith('guide/')).map(x=>'/'+x)

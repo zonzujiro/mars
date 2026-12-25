@@ -42,15 +42,15 @@ const markers: Marker[] = [
 ]
 
 const prefix = 'MARS:' + practiceId + ':'
-const guide = missions.map(m => m.title + ' — ' +
+const guide = (prefix:string) => missions.map(m => m.title + ' — ' +
   m.steps.slice(0, -1).map((_, i) => prefix + 'QSTEP:' + m.id + ':' + i).join(' → ')
 ).join('. ')
 
-export function practiceGame(): Game {
+export function practiceGame(id = practiceId): Game {
   const base = fixture()
   return {
     ...base,
-    id: practiceId,
+    id,
     edition: 2,
     title: 'Тренування без пакета',
     brief: 'Навчальний сектор. Виберіть завдання на екрані стану, перевірте ціль на мапі й введіть код етапу у сканері. Коди є в журналі, у записі «Контрольні точки».',
@@ -66,7 +66,7 @@ export function practiceGame(): Game {
       markers,
       entries: [
         { id: 'N1', type: 'document', title: 'Контрольні точки',
-          text: 'У сканері введіть коди по черзі. ' + guide + '. Останній етап — здача торговцю через QR.' },
+          text: 'У сканері введіть коди по черзі. ' + guide('MARS:' + id + ':') + '. Останній етап — здача торговцю через QR.' },
         { id: 'N2', type: 'message', title: 'Інструктаж',
           text: 'Відкрийте картку завдання на екрані стану. Виберіть маршрут і натисніть «Відстежувати». Коди етапів — у записі «Контрольні точки».' }
       ],

@@ -75,7 +75,7 @@ function mount() {
   const key = pilot?.storageKey || 'mars.demo.v5.1'
   const choice = new URLSearchParams(location.search).get('flow')
   const flow = !pilot && Object.hasOwn(scenarios, choice) ? choice : ''
-  const storage = bindStorage({ key, flow })
+  const storage = bindStorage({ key, flow }, pilot?.code === 'V5-SIM' ? () => window.sessionStorage : undefined)
   screen.tabIndex = -1
   let lastTick = Date.now()
   const tapeInk = document.querySelector('.callsignTape span')
@@ -132,6 +132,7 @@ function mount() {
   }
   const readModel = () => renderContext(store.read())
   const action = (cmd) => dispatch('action', cmd)
+  if (pilot?.sector) window.frameElement.addEventListener('preview-tactical', () => action('tactical'))
   const go = (page) => dispatch('go', page)
   const draw = () => dispatch('draw')
   const ports = Object.freeze({

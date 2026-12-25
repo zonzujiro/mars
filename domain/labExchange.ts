@@ -10,8 +10,7 @@ import type { Info } from '../contracts/package.ts'
 export function stock(s: FieldState, g: Info, item: string) {
   if (!g.field?.training || g.field.service) throw Error('Лише тренування')
   const code = item + '-' + crypto.randomUUID().toUpperCase()
-  g.field.stock = [code]
-  return scan(s, 'MARS:' + g.id + ':' + code, g)
+  return scan(s, 'MARS:' + g.id + ':' + code, { ...g, field: { ...g.field, stock: [code] } })
 }
 
 export class Peers {
@@ -22,7 +21,7 @@ export class Peers {
   invoice?: { peer: FieldState; bill: string }
   hand = ''
 
-  async act(s: FieldState, g: Info, action: string) {
+  async act(s: FieldState, g: Info, action: string, present?: (raw:string) => void) {
     if (!g.field?.training || g.field.service) throw Error('Лише тренування')
     const signer = await this.signer
     s.publicKey = signer.publicKey
@@ -35,11 +34,27 @@ export class Peers {
       issue(root, g, { kind, item, team, to: target.id, key: target.publicKey }, await this.authority)
     const accept = async (raw: string) => {
       this.lastKind = kind
-      return receive(s, g, (this.last = raw))
+      this.last = raw
+      if (present && ['SALE','REPR','JOIN'].includes(kind)) {
+        present(raw)
+        return 'Перевірте пропозицію на КПК'
+      }
+      return receive(s, g, raw)
     }
     const send = async (op: Operation) => accept(await issue(peer, g, op, key))
-    if (kind === 'repeat') return receive(s, g, this.last)
-    if (kind === 'ID') return scan(s, 'MARS:ID:1:' + peer.id + ':' + key.publicKey, g)
+    if (kind === 'repeat') {
+      if (present) {
+        present(this.last)
+        return 'Код передано повторно'
+      }
+      return receive(s, g, this.last)
+    }
+    if (kind === 'ID') {
+      const code = 'MARS:ID:1:' + peer.id + ':' + key.publicKey
+      if (!present) return scan(s, code, g)
+      present(code)
+      return 'ID передано на КПК'
+    }
     if (['ROLE', 'HEAL', 'REV', 'ACH'].includes(kind))
       return accept(await command(s, kind, item, shop ? +shop : undefined))
     if (kind === 'JOIN') {

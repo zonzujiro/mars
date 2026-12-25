@@ -1,3 +1,4 @@
+import {Playground} from './ui/Playground'
 import {Sector} from './ui/Sector'
 import {Field} from './ui/Field'
 import {useCallback,useState} from 'react'
@@ -71,4 +72,4 @@ function App(props:Parameters<typeof usePilot>[0]){
     {screen}
   </Instrument>
 }
-createRoot(document.getElementById('root')!).render(<Library>{(game,open,identity,complete,offline)=>game?.edition===2?<Sector key={game.installation} game={game} library={open} identity={identity} complete={complete} offline={offline}/>:<App offline={offline} identity={identity} complete={complete} key={game?.id??'P1'} game={game} library={open}/>}</Library>)
+createRoot(document.getElementById('root')!).render(document.documentElement.hasAttribute('data-playground')?<Playground/>:<Library>{(game,open,identity,complete,offline)=>game?.edition===2?<Sector key={game.installation} game={game} library={open} identity={identity} complete={complete} offline={offline}/>:<App offline={offline} identity={identity} complete={complete} key={game?.id??'P1'} game={game} library={open}/>}</Library>)

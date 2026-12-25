@@ -44,6 +44,24 @@ import './sector.css'
 
 import { Field } from './Field'
 import { useCallback } from 'react'
+import type { ReactNode } from 'react'
+export type Screen = {
+  phone: ReactNode
+  game: Game
+  state: FieldState
+  update: Update
+  route: (target: string) => void
+  read: (code: string) => void
+  call: string
+}
+export type Preview = {
+  storage: ReturnType<typeof openProgress>
+  initial: Run
+  connected: boolean
+  controls: () => void
+  frame: (screen: Screen) => ReactNode
+}
+
 type Props = {
   game: Game
   identity?: Identity
@@ -95,17 +113,19 @@ export function Sector(props: Props) {
   return <LiveSector {...props} enterLab={setSnapshot} />
 }
 
-function LiveSector({
+export function LiveSector({
+  preview,
   game,
   identity,
   library,
   offline,
   complete,
   enterLab
-}: Props & { enterLab: (run: Run) => void }) {
+}: Props & { enterLab: (run: Run) => void; preview?: Preview }) {
   const rehearsal = !!game.field?.training && !game.field.service
-  const [storage] = useState(() => openProgress(game.id))
+  const [storage] = useState(() => preview?.storage ?? openProgress(game.id))
   const [run, set] = useState<Run>(() => {
+    if (preview) return preview.initial
     const saved = storage.initial.field
       ? {
           ...storage.initial,
@@ -166,7 +186,7 @@ function LiveSector({
         if (inLab.current) return
         const next = await change(current.current)
         if (next === current.current) return
-        if (!(await saveProgress(game.id, next, () => storage.persist(next), game.installation)))
+        if (preview ? !storage.persist(next) : !(await saveProgress(game.id, next, () => storage.persist(next), game.installation)))
           throw Error()
         current.current = next
         set(next)
@@ -178,8 +198,8 @@ function LiveSector({
   const update: Update = (change, after) =>
     commit(async (prev) => {
       if (!prev.field) return prev
-      const field = { ...prev.field }
-      elapsed(field, prev.team, Date.now(), rehearsal && !detector.connected)
+      const field = preview ? structuredClone(prev.field) : { ...prev.field }
+      if (!preview) elapsed(field, prev.team, Date.now(), rehearsal && !detector.connected)
       reconcileRevival(field)
       const team = field.faction
       await change(field)
@@ -197,9 +217,9 @@ function LiveSector({
       }
     }, after)
   const { panel: online, refresh } = useEvent(game, run, update)
-  const detector = useDetector(state, update, game.id !== practiceId)
+  const detector = useDetector(state, update, !preview && game.id !== practiceId)
   useEffect(() => {
-    if (!run.team) return
+    if (preview || !run.team) return
     const timer = setInterval(() => update(() => {}), 1000)
     return () => clearInterval(timer)
   }, [run.team, detector.connected])
@@ -334,12 +354,18 @@ function LiveSector({
           return
         }
         if (pending) {
+          if (preview) go('scan')
           offer(pending)
           tell('')
           return
         }
         tell(reason)
-        if (!reason) go('home')
+        if (preview && !current.current.field?.dead && reason) {
+          if (value === game.mapCode || value === game.audioCode) {
+            selectRecord(value === game.mapCode ? '@map' : '@radio')
+            go('journal')
+          } else go('scan')
+        } else if (!reason) go('home')
       }
     )
   }
@@ -408,7 +434,7 @@ function LiveSector({
         </Instrument>
       </div>
     )
-  const training = game.field?.training && !detector.connected && (
+  const training = !preview && game.field?.training && !detector.connected && (
     <Training game={game} state={state} team={run.team} update={update} />
   )
   const back = <button onClick={() => route(page === 'finish' ? 'journal' : 'home')}>Назад</button>
@@ -441,6 +467,7 @@ function LiveSector({
       return
     }
     if (target === 'library') return library()
+    if (preview && target === 'detector') return preview.controls()
     if (target === 'death') {
       update((s) => {
         if (!s.dead) {
@@ -503,7 +530,7 @@ function LiveSector({
       recipient={recipient.id}
       recipientCall={recipient.call}
       call={run.call}
-      key={page}
+      key={preview ? page + (bill?.code ?? recipient.id) : page}
       page={page}
       state={state}
       game={game}
@@ -660,7 +687,7 @@ function LiveSector({
       <Journal s={state} game={game} team={run.team} update={update} call={run.call} tasks />
     </>
   )
-  return (
+  const phone = (
     <Field
       onFailure={onFailure}
       pilot={{
@@ -680,9 +707,9 @@ function LiveSector({
         firstType: 'Карта',
         secondType: 'Аудіо',
         retired: false,
-        connected: detector.connected,
+        connected: preview ? preview.connected : detector.connected,
         sectorRoute: route,
-        training: !!game.field?.training,
+        training: !preview && !!game.field?.training,
         service: !!game.field?.service && !game.field.training,
         authority: !!game.field?.authority,
         mapData: (() => {
@@ -716,6 +743,10 @@ function LiveSector({
       {!state.dead && view !== 'error' && back}
     </Field>
   )
+  if (!preview) return phone
+  return preview.frame({
+    phone, game, state, update, route, read, call: run.call
+  })
 }
 
 function Chronology({ state }: { state: FieldState }) {

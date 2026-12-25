@@ -1,4 +1,4 @@
-.instrument[data-view='lab'] {
+:is(.instrument,.labControls)[data-view='lab'] {
   & .labExit {
     width: 100%;
     min-height: 50px;
