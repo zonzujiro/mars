@@ -9,9 +9,11 @@ export function command(s: FieldState, b: Envelope, raw: string) {
   if (!b.to || !b.key || b.key !== s.publicKey) return ''
   if (b.kind === 'ROLE' && Number.isSafeInteger(b.stamp) && b.stamp! > s.rolesAt) {
     if (b.item === 'plain') {
+      s.deputy=''
       s.leader = ''
       s.trader = ''
     } else if (b.item === 'lead' && factions.includes(b.team!)) {
+      s.deputy=''
       s.leader = raw
       s.faction = b.team!
     } else if (b.item === 'trader') s.trader = raw

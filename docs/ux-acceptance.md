@@ -151,3 +151,7 @@ On Android 15 or later, check gesture and three-button navigation with both syst
 ### Staging simulator
 
 Run `npm run build:stage` and `node tests/stage.cjs`. Set PREVIEW to a screenshot path prefix. Check the same character through direct PDA scans, sidebar changes, signed handoffs, cancellations, recovery and reset. Confirm that standby, tactical and landscape use the integrated renderer, mobile controls can stay pinned, and the training save at /play/ remains unchanged. Run against the deployed URL using STAGE_URL.
+
+## KPK 1.66 offline additions
+
+Run npm run build:stage, node --test tests/offline-166.test.mjs and the command-ui, map-pins and stage scripts in tests with PREVIEW set. Verify upgrade from an existing simulator session, recruitment and replay, addressed deputy authority, an order with location, the fixed crosshair, pin drag and the shared map revision. At narrow widths inspect the order QR, roster, draft editor and quantity controls. On hardware check the torch, compass permissions, beacon search and return to live exposure, and scan the densest deputy and shared-map QR across two phones.

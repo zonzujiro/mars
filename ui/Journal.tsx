@@ -54,7 +54,7 @@ export function Journal({
               ) : (
                 <>
                   <p>
-                    {m.steps[step]} · {m.shop} · {m.reward} ₴
+                    {m.steps[step]} · {game.field?.splitShops?m.shop:'Торговець'} · {m.reward} ₴
                     {step === m.steps.length - 1 && m.prop && (
                       <small> · Заберіть у торговця · {m.prop}</small>
                     )}

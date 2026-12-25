@@ -1,4 +1,78 @@
-export function bindMap(screen, isTactical, place) {
+export function bindMap(screen, isTactical, place, move) {
+  let grid = false,
+    compass = false,
+    heading,
+    seen = 0,
+    bounds
+  function point(land, x, y) {
+    const r = land.getBoundingClientRect()
+    return [(x - r.left) / r.width, (y - r.top) / r.height].map((n) =>
+      (Math.max(0, Math.min(1, n)) * 100).toFixed(3)
+    )
+  }
+  function layout(v) {
+    const lines = v.querySelector('.mapGrid')
+    if (!lines) return
+    lines.style.display = grid ? 'block' : 'none'
+    refresh(v)
+  }
+  function refresh(v) {
+    const label = v?.parentElement.querySelector('.mapReadout')
+    if (!label) return
+    const bits = []
+    if (grid) {
+      const [w, s, e, n] = bounds || []
+      const cols = bounds ? ((e - w) * 111195 * Math.cos(((n + s) * Math.PI) / 360)) / 50 : 10
+      const rows = bounds ? ((n - s) * 111195) / 50 : 15
+      const [x, y] = aim(v)
+      v.style.setProperty('--cells', 100 / cols + '% ' + 100 / rows + '%')
+      let col = Math.min(Math.ceil(cols) - 1, Math.floor(x * cols)),
+        name = ''
+      const letters = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЮЯ'
+      while (col >= 0) {
+        name = letters[col % letters.length] + name
+        col = Math.floor(col / letters.length) - 1
+      }
+      bits.push(
+        name +
+          String(Math.min(Math.ceil(rows), Math.floor(y * rows) + 1)).padStart(2, '0') +
+          (bounds ? ' · 50 м' : ' · умовна')
+      )
+    }
+    if (compass) bits.push(Date.now() - seen < 3000 ? 'Курс ' + heading + '°' : 'Компас · немає даних')
+    label.hidden = !bits.length
+    label.textContent = bits.join(' · ')
+  }
+  const orientation = (e) => {
+    const value = e.webkitCompassHeading ?? (e.absolute && e.alpha !== null ? 360 - e.alpha : NaN)
+    if (Number.isFinite(value)) {
+      heading = Math.round(value + (window.screen.orientation?.angle || 0) + 360) % 360
+      seen = Date.now()
+    }
+  }
+  let compassTimer
+  async function configure(cmd, data) {
+    const view = screen.querySelector('.viewport')
+    if (!view) return
+    if (cmd === 'gridMap') {
+      grid = !grid
+      bounds = data?.bounds
+    }
+    if (cmd === 'compassMap') {
+      compass = !compass
+      if (compass) {
+        try {
+          await window.DeviceOrientationEvent?.requestPermission?.()
+        } catch {}
+      }
+      for (const t of ['deviceorientation', 'deviceorientationabsolute'])
+        window[compass ? 'addEventListener' : 'removeEventListener'](t, orientation)
+      clearInterval(compassTimer)
+      if (compass) compassTimer = setInterval(() => refresh(screen.querySelector('.viewport')), 400)
+    }
+    layout(view)
+  }
+
   let zoom = 1
   let fieldCenter = [0.5, 0.5]
   const mapMoved = (v) => v.scrollLeft !== v.initialLeft || v.scrollTop !== v.initialTop
@@ -11,7 +85,10 @@ export function bindMap(screen, isTactical, place) {
   }
   function restoreFieldCenter(view) {
     const land = view.querySelector('.land')
-    view.scrollTo(fieldCenter[0] * land.offsetWidth, fieldCenter[1] * land.offsetHeight)
+    const [x, y] = fieldCenter
+    layout(view)
+    view.scrollTo(x * land.offsetWidth, y * land.offsetHeight)
+    refresh(view)
     view.initialLeft = view.scrollLeft
     view.initialTop = view.scrollTop
     view.mapWidth = view.clientWidth
@@ -20,6 +97,7 @@ export function bindMap(screen, isTactical, place) {
   function rememberFieldCenter(view) {
     if (view.clientWidth !== view.mapWidth || view.clientHeight !== view.mapHeight || !mapMoved(view)) return
     fieldCenter = aim(view)
+    refresh(view)
     view.initialLeft = view.scrollLeft
     view.initialTop = view.scrollTop
   }
@@ -35,10 +113,14 @@ export function bindMap(screen, isTactical, place) {
   let hold, origin
   // Releasing a long touch can synthesize a click on the newly opened backdrop.
   let heldTouch = false
-  screen.addEventListener('touchend', event => {
-    if (heldTouch && event.cancelable) event.preventDefault()
-    heldTouch = false
-  }, { passive: false, capture: true })
+  screen.addEventListener(
+    'touchend',
+    (event) => {
+      if (heldTouch && event.cancelable) event.preventDefault()
+      heldTouch = false
+    },
+    { passive: false, capture: true }
+  )
   function cancelHold() {
     clearTimeout(hold)
     origin = null
@@ -48,17 +130,14 @@ export function bindMap(screen, isTactical, place) {
     heldTouch = false
     const land = e.target.closest('.land')
     if (!place || !e.isPrimary || e.button !== 0 || !land || e.target.closest('button')) return
-    const rect = land.getBoundingClientRect()
+
     const x = e.clientX,
       y = e.clientY
     origin = { x, y }
     hold = setTimeout(() => {
       if (land.isConnected) {
         heldTouch = e.pointerType === 'touch'
-        place(
-          (((x - rect.left) * 100) / rect.width).toFixed(2),
-          (((y - rect.top) * 100) / rect.height).toFixed(2)
-        )
+        place(...point(land, x, y))
       }
       cancelHold()
     }, 650)
@@ -67,10 +146,38 @@ export function bindMap(screen, isTactical, place) {
     if (origin && Math.hypot(origin.x - e.clientX, origin.y - e.clientY) > 8) cancelHold()
   })
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) screen.addEventListener(type, cancelHold)
+  let pinDrag
+  screen.addEventListener('pointerdown', (e) => {
+    const pin = e.target.closest('.personalPin[data-pin]')
+    if (!move || !pin?.dataset.pin || !e.isPrimary || e.button) return
+    pinDrag = { pin, left: pin.style.left, top: pin.style.top, id: e.pointerId, x: e.clientX, y: e.clientY }
+  })
+  screen.addEventListener('pointermove', (e) => {
+    if (pinDrag?.id !== e.pointerId) return
+    const { pin, x, y } = pinDrag
+    if (!pinDrag.moved && Math.hypot(e.clientX - x, e.clientY - y) < 7) return
+    pinDrag.moved = true
+    pin.setPointerCapture(e.pointerId)
+    const [u, v] = point(pin.closest('.land'), e.clientX, e.clientY)
+    pin.style.left = u + '%'
+    pin.style.top = v + '%'
+  })
+  for (const t of ['pointerup', 'pointercancel'])
+    screen.addEventListener(t, (e) => {
+      if (pinDrag?.id !== e.pointerId) return
+      const { pin, moved, left, top } = pinDrag
+      pinDrag = null
+      if (!moved) return
+      if (t === 'pointerup') move(pin.dataset.pin, ...point(pin.closest('.land'), e.clientX, e.clientY))
+      else {
+        pin.style.left = left
+        pin.style.top = top
+      }
+    })
   let drag
   screen.addEventListener('pointerdown', (e) => {
     const view = e.target.closest('.viewport')
-    if (!view || e.pointerType !== 'mouse' || e.button) return
+    if (pinDrag || !view || e.pointerType !== 'mouse' || e.button) return
     drag = { view, x: e.clientX, y: e.clientY, left: view.scrollLeft, top: view.scrollTop }
   })
   screen.addEventListener('pointermove', (e) => {
@@ -122,6 +229,7 @@ export function bindMap(screen, isTactical, place) {
     zoom = Math.max(1, Math.min(3, value))
     land.style.setProperty('--scale', zoom)
     land.style.width = land.style.height = zoom * 100 + '%'
+    layout(v)
     v.scrollTo(u * land.offsetWidth - dx, w * land.offsetHeight - dy)
     if (isTactical()) {
       v.initialLeft = null
@@ -129,6 +237,7 @@ export function bindMap(screen, isTactical, place) {
     }
   }
   return {
+    configure,
     aim,
     center(position) {
       fieldCenter = position || [0.5, 0.5]

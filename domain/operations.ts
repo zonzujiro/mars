@@ -11,7 +11,31 @@ export function party(id: string, call?: string) {
   return name ? name + ' · ' + id : id
 }
 export type Signer = { publicKey: string; secret: string }
+export type Pin = {
+  name: string
+  x: number
+  y: number
+  type: string
+  description?: string
+  label?: string
+  source?: string
+  by?: string
+  order?: string
+}
+export type Member = { id: string; call: string; key: string; deputy?: boolean; out?: boolean; last?: string }
+export type Order = {
+  id: string
+  team: number
+  text: string
+  by: string
+  at: number
+  pos?: number[]
+  code?: string
+}
 export type Operation = {
+  pos?: number[]
+  marks?: [string, number, number, string][]
+  reusable?: boolean
   call?: string
   kind: string
   to?: string
@@ -48,8 +72,19 @@ export const accounts = () => ({
     paidBy?: string
     payerCall?: string
   }[],
+  mapVersion: 0,
+  mapObjects: [] as import('./mapRevision.ts').Feature[],
+  mapDraft: null as import('./mapRevision.ts').Feature[] | null,
+  cardTimes: {} as Record<string, number>,
+  sales: [] as { at: number; buyer: string; amount: number; item: string }[],
   till: { day: '', total: 0, count: 0 },
-  pins: [] as { name: string; x: number; y: number; type: string }[],
+  pins: [] as Pin[],
+  deputy: '',
+  deputyAt: 0,
+  roster: [] as Member[],
+  rosterTeam: 0,
+  orders: [] as Order[],
+  sentOrders: [] as Order[],
   tracked: '',
   accepted: {} as Record<string, number>,
   steps: {} as Record<string, number>,

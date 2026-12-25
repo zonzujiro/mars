@@ -20,6 +20,7 @@ export type Entry = {
 }
 export type Marker = { zone?: string; name: string; x: number; y: number; type: string }
 export type Content = {
+  splitShops?: boolean
   service?: string
   release?: number
   mapImage?: string
@@ -38,6 +39,7 @@ export function validContent(c: Content) {
       rows.every((r) => r && id(r.id) && ok(r)) &&
       new Set(rows.map((r) => r.id)).size === rows.length)
   return (
+    (c.splitShops === undefined || typeof c.splitShops === "boolean") &&
     (c.service === undefined ||
       (typeof c.service === 'string' &&
         /^https:\/\/[a-zA-Z0-9.-]+(:\d+)?$|^http:\/\/127\.0\.0\.1:\d+$/.test(c.service) &&

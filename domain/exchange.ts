@@ -1,5 +1,7 @@
+import { acceptMap } from './mapRevision.ts'
+import { commander, kinds, outgoing, validPayload, acceptCommand } from './command.ts'
 import { redeemCard } from './cards.ts'
-import { records } from './missions.ts'
+import { checkpoint, records } from './missions.ts'
 import { log, teams } from './fieldState.ts'
 import { command, factions } from './roles.ts'
 import { purchase, validTrade } from './trade.ts'
@@ -47,6 +49,7 @@ export function post(s: FieldState, amount: number, label: string) {
   s.ledger = [{ time: s.time, date: Date.now(), amount, label }, ...s.ledger].slice(0, 20)
 }
 export async function authorized(g: Info, b: Envelope, role: string) {
+  if (role === 'lead') return commander(g, b)
   if (!b.proof) return false
   const grant = await verify(b.proof, g.id)
   return (
@@ -55,8 +58,7 @@ export async function authorized(g: Info, b: Envelope, role: string) {
     grant.item === role &&
     grant.to === b.from &&
     grant.key === b.issuer &&
-    (grant.issuer === g.field?.authority || !!g.field?.training) &&
-    (role !== 'lead' || grant.team === b.team)
+    (grant.issuer === g.field?.authority || !!g.field?.training)
   )
 }
 export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, recipientCall = '') {
@@ -68,15 +70,25 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, r
     b.stamp = Date.now()
   } else if (o.kind === 'JOIN') {
     if (!o.to || o.to === s.id || !validPlayer(o.to)) throw Error('Потрібен коректний ID іншого гравця')
-    b.proof = s.leader
+    b.proof = s.leader || s.deputy
     if (!o.to || !factions.includes(o.team!) || !(await authorized(g, b, 'lead')))
       throw Error('Лише для лідера')
+  } else if (kinds.includes(o.kind)) {
+    const admin = ['DEP', 'KICK'].includes(o.kind)
+    if (admin) {
+      b.stamp = Date.now()
+      if (s.rosterTeam !== s.faction || !s.roster.some((m) => !m.out && m.id === o.to && m.key === o.key))
+        throw Error('Перевірте учасника')
+    }
+    if (o.kind !== 'MRK') b.proof = s.leader || s.deputy
+    if (s.faction !== b.team || !validPayload(b) || (o.kind !== 'MRK' && !(await commander(g, b, admin))))
+      throw Error('Перевірте фракцію, повноваження та дані')
   } else if (o.kind === 'BILL') {
     if (
       !validAmount(o.amount) ||
       !o.item?.trim() ||
       o.item.length > 80 ||
-      (o.shop && (!s.trader || !['T1', 'T2'].includes(o.shop)))
+      (o.shop && (!s.trader || !['T', 'T1', 'T2'].includes(o.shop)))
     )
       throw Error('Перевірте рахунок')
   } else if (o.kind === 'PAY') {
@@ -106,6 +118,8 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, r
     if (!(await authorized(g, b, 'trader'))) throw Error('Лише для торговця')
   } else throw Error('Доступ заборонено')
   const code = await seal(b, key.secret)
+  if (kinds.includes(o.kind) && code.length > 2850) throw Error('Забагато даних для QR')
+  outgoing(s, b, code, recipientCall)
   if (o.kind === 'BILL') {
     s.bills = [{ op: b.op, amount: o.amount!, item: o.item!, code }, ...s.bills]
   }
@@ -131,6 +145,7 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, r
 }
 export async function receive(s: FieldState, g: Info, raw: string) {
   const b = await verify(raw, g.id)
+  if (b?.kind === 'MAP') return acceptMap(s, g, b)
   if (b?.kind === 'CARD') return redeemCard(s, g, b)
   if (!b || b.from === s.id || (b.to && b.to !== s.id) || s.used.includes(b.op) || s.rejected.includes(b.op))
     return 'Код недійсний, чужий або вже використаний'
@@ -153,22 +168,31 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     message = command(s, b, raw)
     if (!message) return 'Перевірте роль, стан та отримувача'
   } else if (s.dead && b.kind !== 'PAY') return 'Спочатку відродіться'
-  else if (
+  else if (kinds.includes(b.kind)) {
+    message = await acceptCommand(s, g, b, raw)
+    if (!message) return 'Перевірте фракцію, отримувача та повноваження'
+  } else if (
     b.kind === 'JOIN' &&
     b.to &&
     !s.leader &&
     factions.includes(b.team!) &&
     (await authorized(g, b, 'lead'))
   ) {
+    if (b.key && b.key !== s.publicKey) return 'Запрошення для іншого КПК'
     if (s.faction === b.team) return 'Ви вже у цій фракції'
     const old = teams[s.faction]
     s.faction = b.team!
+    s.deputy = ''
+    const story = g.field?.missions?.find((m) => m.teams?.includes(s.faction) || m.team === s.faction)
+    const grant =
+      story && s.steps[story.id] === undefined ? checkpoint(s, g, 'MARS:' + g.id + ':QST:' + story.id) : ''
     message =
       'Вступ підтверджено · ' +
       (old ? old + ' → ' : '') +
       teams[b.team!] +
       ' · Відродження · ' +
-      teams[[0, 5, 6][b.team!] ?? b.team!]
+      teams[[0, 5, 6][b.team!] ?? b.team!] +
+      (grant ? ' · ' + grant : '')
   } else if (b.kind === 'PAY' && validAmount(b.amount)) {
     const invoice = s.bills.find((row) => row.op === b.bill)
     if (b.bill !== undefined && (!invoice || b.to !== s.id || b.amount !== invoice.amount))
@@ -186,6 +210,10 @@ export async function receive(s: FieldState, g: Info, raw: string) {
         )
       else s.ledger[0].label += ' · Додаткова оплата'
       if (s.trader) {
+        s.sales = [
+          { at: Date.now(), buyer: party(b.from, b.call), item: invoice.item, amount: b.amount },
+          ...s.sales
+        ].slice(0, 30)
         const day = new Date().toDateString()
         const till = s.till.day === day ? s.till : { count: 0, total: 0 }
         s.till = { day, total: till.total + b.amount, count: till.count + 1 }
@@ -198,7 +226,9 @@ export async function receive(s: FieldState, g: Info, raw: string) {
       party(b.from, b.call) +
       (invoice?.paidBy ? ' · Додаткова оплата вже закритого рахунку' : '')
   } else if (b.kind === 'QRWD' && b.to && (await authorized(g, b, 'trader'))) {
-    const m = g.field?.missions?.find((m) => m.id === b.item && m.shop === b.shop)
+    const m = g.field?.missions?.find(
+      (m) => m.id === b.item && (m.shop === b.shop || (b.shop === 'T' && !g.field?.splitShops))
+    )
     if (!m) {
       const expected = g.field?.missions?.find((m) => m.id === b.item)
       return expected ? 'Здайте завдання у ' + expected.shop : 'Невідоме завдання'
@@ -223,7 +253,7 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     b.op,
     b.kind === 'REV' || b.kind === 'HEAL' ? { vitals: ['hp', 'dose'] } : undefined
   )
-  if (g.field?.service && !g.field.training) s.claims = [...s.claims, raw]
+  if (!kinds.includes(b.kind) && g.field?.service && !g.field.training) s.claims = [...s.claims, raw]
   s.used = [...s.used, b.op]
   return message
 }

@@ -21,6 +21,8 @@ import { Equipment } from './Equipment'
 import { equipment } from '../domain/equipment'
 import { playerId, scan, supplies, inject, announced } from '../domain/items'
 import { useState, useEffect, useRef } from 'react'
+import { categories } from '../domain/command'
+import { ShareMap } from './Command'
 import { Instrument } from './Instrument'
 import { PlayerForm, portrait } from './PlayerForm'
 import { Recovery, Training, clock, type Update } from './Survival'
@@ -125,7 +127,7 @@ export function LiveSector({
   const rehearsal = !!game.field?.training && !game.field.service
   const [storage] = useState(() => preview?.storage ?? openProgress(game.id))
   const [run, set] = useState<Run>(() => {
-    if (preview) return preview.initial
+    if (preview) return { ...preview.initial, field: Object.assign({}, accounts(), preview.initial.field!) }
     const saved = storage.initial.field
       ? {
           ...storage.initial,
@@ -165,6 +167,10 @@ export function LiveSector({
   const current = useRef(run)
   const queue = useRef(Promise.resolve())
   const [error, warn] = useState('')
+  const [draft, write] = useState<{ text: string; pos?: number[] }>({ text: '' })
+  const [picking, pick] = useState(false)
+  const [focus, center] = useState<number[]>()
+  const [naming, namePin] = useState(-1)
   const [page, go] = useState('home')
   const [failed, fail] = useState(false)
   const onFailure = useCallback(() => fail(true), [])
@@ -186,7 +192,11 @@ export function LiveSector({
         if (inLab.current) return
         const next = await change(current.current)
         if (next === current.current) return
-        if (preview ? !storage.persist(next) : !(await saveProgress(game.id, next, () => storage.persist(next), game.installation)))
+        if (
+          preview
+            ? !storage.persist(next)
+            : !(await saveProgress(game.id, next, () => storage.persist(next), game.installation))
+        )
           throw Error()
         current.current = next
         set(next)
@@ -296,6 +306,7 @@ export function LiveSector({
             b.team !== s.faction &&
             !s.leader &&
             b.to === s.id &&
+            (!b.key || b.key === s.publicKey) &&
             !s.used.includes(b.op) &&
             (await authorized(game, b, 'lead'))
           ) {
@@ -310,10 +321,13 @@ export function LiveSector({
         const raw = value.trim()
         const [, event, kind, item, index, ...extra] = raw.split(':')
         const step = s.steps[item]
+        const prevOrders = s.orders.length
         const previousRole = s.rolesAt
         reason = value.trim().startsWith(prefix)
           ? await receive(s, game, value.trim())
           : checkpoint(s, game, value.trim()) || scan(s, value, game)
+        if (!dead && s.orders.length > prevOrders) destination = 'quest'
+        if (!dead && s.deputy === raw && raw) destination = 'leader'
         if (!dead && s.rolesAt > previousRole) {
           if (s.leader === raw) destination = 'leader'
           if (s.trader === raw) destination = 'merchant'
@@ -447,15 +461,38 @@ export function LiveSector({
     offer(undefined)
     address('')
     setBill(undefined)
+    if (target.startsWith('pickOrder:')) {
+      if (target !== 'pickOrder:cancel') write({ ...draft, pos: target.split(':').slice(1).map(Number) })
+      pick(false)
+      go('leader')
+      return
+    }
+    if (target.startsWith('dragPin:')) {
+      const [, i, x, y] = target.split(':')
+      if ([+x, +y].every((n) => n >= 0 && n <= 100))
+        update((d) => {
+          d.pins = d.pins.map((p, j) => (j === +i && !p.order ? { ...p, x: +x, y: +y } : p))
+        })
+      return
+    }
+    if (target.startsWith('namePin:')) {
+      namePin(Number(target.split(':')[1]))
+      go('namePin')
+      return
+    }
+    pick(false)
     if (target.startsWith('pin:')) {
       const [, kind, x, y, edit] = target.split(':')
       update((d) => {
         if (kind === 'remove') d.pins = d.pins.filter((_, i) => i !== Number(x))
-        else if (
-          ['Лут', 'Аномалія', 'Радіація', 'Мутант', 'Сховок', 'Небезпека', 'Ворог', 'Точка'].includes(kind) &&
-          [+x, +y].every((n) => n >= 0 && n <= 100)
-        ) {
-          const pin = { name: kind, x: +x, y: +y, type: 'Особисті' }
+        else if (categories.includes(kind) && [+x, +y].every((n) => n >= 0 && n <= 100)) {
+          const pin = {
+            ...(edit === undefined ? {} : d.pins[+edit]),
+            name: kind,
+            x: +x,
+            y: +y,
+            type: 'Особисті'
+          }
           d.pins =
             edit === undefined ? [...d.pins, pin] : d.pins.map((p, i) => (i === Number(edit) ? pin : p))
         }
@@ -502,6 +539,19 @@ export function LiveSector({
     </>
   ) : ['wallet', 'leader', 'organizer', 'merchant'].includes(page) ? (
     <Commerce
+      search={detector.connected ? detector.search : undefined}
+      pay={(id, call) => {
+        address(id, call)
+        go('wallet')
+      }}
+      draft={draft}
+      write={write}
+      share={() => go('shareMap')}
+      place={() => {
+        pick(true)
+        center(draft.pos ? [...draft.pos] : [50, 50])
+        go('home')
+      }}
       enterLab={(authorized) =>
         update(
           () => {},
@@ -536,6 +586,29 @@ export function LiveSector({
       game={game}
       update={update}
     />
+  ) : page === 'shareMap' ? (
+    <ShareMap state={state} game={game} update={update} call={run.call} />
+  ) : page === 'namePin' && state.pins[naming] ? (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        const label = String(new FormData(e.currentTarget).get('label') || '')
+          .trim()
+          .slice(0, 24)
+        update(
+          (d) => {
+            d.pins = d.pins.map((p, i) => (i === naming ? { ...p, label } : p))
+          },
+          () => go('home')
+        )
+      }}
+    >
+      <label>
+        Назва мітки
+        <input name="label" maxLength={24} defaultValue={state.pins[naming].label} />
+      </label>
+      <button>Зберегти</button>
+    </form>
   ) : page === 'detector' ? (
     detector.panel
   ) : page === 'equipment' ? (
@@ -573,6 +646,9 @@ export function LiveSector({
   ) : page === 'profile' ? (
     <>
       <h1>{run.call}</h1>
+      <button onClick={() => route('scan')}>Сканувати QR</button>
+      {(state.leader || state.deputy) && <button onClick={() => route('leader')}>Керування фракцією</button>}
+      {state.trader && <button onClick={() => route('merchant')}>Торгівля</button>}
       <p>
         {teams[run.team]} · {profile.spec}
       </p>
@@ -683,6 +759,26 @@ export function LiveSector({
   ) : (
     <>
       <h1>Завдання</h1>
+      {state.orders
+        .filter((o) => o.team === state.faction)
+        .map((o) => (
+          <details key={o.id}>
+            <summary>Наказ · {o.text}</summary>
+            <p>
+              {o.by} · {new Date(o.at).toLocaleString('uk-UA')}
+            </p>
+            {o.pos && (
+              <button
+                onClick={() => {
+                  center([...o.pos!])
+                  go('home')
+                }}
+              >
+                Місце наказу на мапі
+              </button>
+            )}
+          </details>
+        ))}
       {notice && <p role="status">{notice}</p>}
       <Journal s={state} game={game} team={run.team} update={update} call={run.call} tasks />
     </>
@@ -712,10 +808,13 @@ export function LiveSector({
         training: !preview && !!game.field?.training,
         service: !!game.field?.service && !game.field.training,
         authority: !!game.field?.authority,
+        focus,
         mapData: (() => {
           const m = tracked(state, game),
             p = m?.points?.[state.steps[m.id]]
           return {
+            picking,
+            buildings: state.mapObjects.filter((f) => f.w),
             bounds: game.field?.mapImage ? game.field?.bounds : undefined,
             image: game.field?.mapImage,
             simulated: rehearsal && !detector.connected,
@@ -731,6 +830,7 @@ export function LiveSector({
               ...(m && p
                 ? [{ name: m.steps[state.steps[m.id]], mission: m.title, x: p[0], y: p[1], type: 'Завдання' }]
                 : []),
+              ...state.mapObjects.filter((f) => !f.w).map((m) => ({ ...m, type: 'Спільні' })),
               ...state.pins.map((v, pin) => ({ ...v, pin }))
             ]
           }
@@ -745,7 +845,13 @@ export function LiveSector({
   )
   if (!preview) return phone
   return preview.frame({
-    phone, game, state, update, route, read, call: run.call
+    phone,
+    game,
+    state,
+    update,
+    route,
+    read,
+    call: run.call
   })
 }
 

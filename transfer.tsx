@@ -7,7 +7,8 @@ export function Code({ value }: { value: string }) {
   const [image, set] = useState('')
   useEffect(() => {
     let active = true
-    QRCode.toDataURL(value, { width: 960, margin: 4, errorCorrectionLevel: 'M' })
+    set('')
+    QRCode.toDataURL(value, { width: 960, margin: 4, errorCorrectionLevel: value.length>2200?'L':'M' })
       .then((x) => {
         if (active) set(x)
       })

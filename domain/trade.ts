@@ -2,7 +2,23 @@ import { repairPrice, recordGear, equip, suits, traderSuits, type Suit } from '.
 import { medicine, medicines } from './items.ts'
 import type { FieldState } from './fieldState.ts'
 import { displayCall, type Operation } from './operations.ts'
-export function catalog(shop: string) {
+export function catalog(shop: string): { item: string; amount: number; name: string }[] {
+  if (shop === 'T') {
+    const all = [...catalog('T1'), ...catalog('T2')]
+    return [
+      'MED50',
+      'MED75',
+      'SCI',
+      'ANTI',
+      'VODKA',
+      'ANABIO',
+      'SUIT-JACK',
+      'SUIT-STALK',
+      'SUIT-MIL',
+      'SUIT-SCI',
+      'SUIT-EXO'
+    ].map((item) => all.find((p) => p.item === item)!)
+  }
   if (shop !== 'T1' && shop !== 'T2') return []
   const prices =
     shop === 'T1'

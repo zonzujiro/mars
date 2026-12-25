@@ -41,9 +41,19 @@ const assert = require('node:assert/strict')
         await touch('touchEnd')
         await page.waitForTimeout(170)
       } else {
-        await page.mouse.move(pos[0] + 21, pos[1] - 12)
+        const clear = await land.evaluate((el) => {
+          const r = el.closest('.viewport').getBoundingClientRect()
+          for (let x = r.width / 2 - 60; x <= r.width / 2 + 60; x += 10)
+            for (let y = r.height / 2 - 25; y < r.height / 2 + 25; y += 8) {
+              const hit = el.ownerDocument.elementFromPoint(r.left + x, r.top + y)
+              if (el.contains(hit) && !hit.closest('button,.personalPin'))
+                return [x - r.width / 2, y - r.height / 2]
+            }
+        })
+        assert(clear)
+        await page.mouse.move(pos[0] + clear[0], pos[1] + clear[1])
         await page.mouse.down()
-        await page.mouse.move(pos[0] + 58, pos[1] + 25, { steps: 10 })
+        await page.mouse.move(pos[0] + clear[0] + 37, pos[1] + clear[1] + 37, { steps: 10 })
         await page.mouse.up()
       }
       near(pos, await center(aim))
@@ -82,6 +92,18 @@ const assert = require('node:assert/strict')
         await choices.nth(2).tap()
         await phone.locator('.personalPin').nth(1).waitFor()
         near(spot, await center(pin))
+        await page.mouse.move(...spot)
+        await page.mouse.down()
+        await page.mouse.move(spot[0] + 12, spot[1] + 24, { steps: 8 })
+        await page.mouse.up()
+        await page.waitForTimeout(200)
+        near([spot[0] + 12, spot[1] + 24], await center(pin))
+        await phone.locator('article [data-do=layers]').click()
+        assert.equal(await phone.locator('dialog [data-do=turnMap]').count(), 0)
+        await phone.locator('dialog [data-do=gridMap]').click()
+        await phone.locator('.mapReadout').waitFor()
+        near(pos, await center(phone.locator('.personalPin svg').first()))
+        await shot('grid')
       }
     }
   } finally {

@@ -190,7 +190,7 @@ function StageFrame({
                 onClick={() => {
                   update((d) => {
                     d.faction = i + 1
-                    d.leader = ''
+                    d.deputy = ''; d.leader = ''
                   })
                   open('home')
                 }}
@@ -207,7 +207,7 @@ function StageFrame({
             <button onClick={() => open('ranking')} disabled={!!state.dead}>
               Рейтинг
             </button>
-            {state.leader && (
+            {(state.leader||state.deputy) && (
               <button disabled={!!state.dead} onClick={() => open('leader')}>
                 Керування фракцією
               </button>

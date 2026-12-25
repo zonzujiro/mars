@@ -53,6 +53,11 @@ export function action(ctx, cmd) {
     return
   }
   queueMicrotask(ctx.ports.browser.syncHistory)
+  if(['gridMap','compassMap'].includes(cmd)){
+    ctx.ports.browser.close()
+    return ctx.ports.viewport.configure(cmd,ctx.state.p.mapData)
+  }
+  if(cmd==='pickOrder')return action(ctx,'pilot:pickOrder:'+ctx.ports.viewport.aim(ctx.ports.screen.querySelector('.viewport')).map(n=>n*100).join(':'))
   if(cmd==='newPin'||/^pinAt:[\d.]+:[\d.]+$/.test(cmd)||/^(editPin|movePin):\d+$/.test(cmd)){
     const index=cmd.startsWith('pinAt:')?NaN:Number(cmd.split(':')[1])
     const old=ctx.state.p.mapData ? ctx.state.p.mapData.markers.find(m=>m.pin===index) : pins[index]

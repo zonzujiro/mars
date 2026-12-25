@@ -75,7 +75,7 @@ export class Peers {
     await receive(peer, g, await command(peer, 'ROLE', 'trader'))
     if (kind === 'QRWD') {
       const b = await verify(this.hand, g.id)
-      const mission = g.field.missions?.find((m) => m.id === b?.item && m.shop === item)
+      const mission = g.field.missions?.find((m) => m.id === b?.item && (m.shop===item||(!g.field?.splitShops&&item==='T')))
       if (!mission || b?.kind !== 'HAND' || b.from === peer.id) return 'Перевірте магазин і передачу'
       return send({ kind, item: mission.id, shop: item, to: b.from })
     }

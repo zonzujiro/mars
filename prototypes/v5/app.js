@@ -88,7 +88,7 @@ function mount() {
   }).observe(tapeInk)
   const uid = () => crypto.randomUUID().slice(0, 12)
   const store = createSession()
-  const viewport = bindMap(screen, () => store.read().tactical, (x,y)=>action('pinAt:'+x+':'+y))
+  const viewport = bindMap(screen, () => store.read().tactical, (x,y)=>action('pinAt:'+x+':'+y),(i,x,y)=>action('pilot:dragPin:'+i+':'+x+':'+y))
   const browser = bindBrowser({ $, screen, modal, pilot, read: store.read, dispatch })
   const { demoScanner, toast, dismiss, syncHistory } = browser
   function renderContext({
@@ -133,6 +133,12 @@ function mount() {
   const readModel = () => renderContext(store.read())
   const action = (cmd) => dispatch('action', cmd)
   if (pilot?.sector) window.frameElement.addEventListener('preview-tactical', () => action('tactical'))
+  if(pilot?.sector)window.frameElement.addEventListener('map-texture',e=>e.detail(terrain()))
+  if(pilot?.sector)window.frameElement.addEventListener('focus-pin',e=>{
+    if(store.read().layer&(1<<6))action('layer:6')
+    go('Мапа')
+    viewport.center(e.detail.map(n=>n/100))
+  })
   const go = (page) => dispatch('go', page)
   const draw = () => dispatch('draw')
   const ports = Object.freeze({

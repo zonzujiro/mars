@@ -1,3 +1,7 @@
+import { MapEditor } from './MapEditor'
+import { Finder, type Search } from './Finder'
+import { Roster } from './Command'
+import { controls, enroll } from '../domain/command'
 import { Schedule } from './Schedule'
 import { PrintCards } from './PrintCards'
 import { playerId } from '../domain/items'
@@ -18,6 +22,12 @@ import { issue, type Signer } from '../domain/exchange'
 
 import { device } from '../infrastructure/eventSync'
 export function Commerce({
+  search,
+  pay,
+  place,
+  draft,
+  write,
+  share,
   activation,
   state: s,
   game,
@@ -29,6 +39,12 @@ export function Commerce({
   enterLab,
   bill
 }: {
+  search?: Search
+  pay: (id: string, call: string) => void
+  place: () => void
+  share: () => void
+  draft: { text: string; pos?: number[] }
+  write: (d: { text: string; pos?: number[] }) => void
   activation: string
   bill?: { code: string; item: string; amount: number }
   enterLab: (authorized: () => boolean) => void
@@ -45,7 +61,7 @@ export function Commerce({
   const [organizer, admin] = useState<Signer>(),
     [key, setKey] = useState(''),
     [award, setAward] = useState('first')
-  const [shop, select] = useState('T1'),
+  const [shop, select] = useState(game.field?.splitShops ? 'T1' : 'T'),
     [request, prepare] = useState<ReturnType<typeof repairRequest>>()
   const [label, setLabel] = useState(recipientCall)
   function to(id: string, name = '') {
@@ -111,7 +127,7 @@ export function Commerce({
     const b = await verify(raw, game.id)
     if (shopRef.current !== shop || version !== scanId.current) return
     if (b?.kind === 'PAY') return scanPayment(raw)
-    const m = game.field?.missions?.find((m) => m.id === b?.item && m.shop === shop)
+    const m = game.field?.missions?.find((m) => m.id === b?.item && (shop === 'T' || m.shop === shop))
     if (!m || b?.kind !== 'HAND' || b.from === s.id)
       return tell('Перевірте магазин або зчитайте ID, оплату, запит ремонту чи завдання')
     read('')
@@ -192,6 +208,20 @@ export function Commerce({
                   return
                 }
                 if (player && player.id !== s.id && (page !== 'organizer' || player.key)) {
+                  if (page === 'leader' && player.team === s.faction && player.key) {
+                    if (s.rosterTeam === s.faction && s.roster.some((m) => m.id === player.id && m.out)) {
+                      tell('Виключено · передайте QR виключення учаснику')
+                      read('')
+                      return
+                    }
+                    update((d) => {
+                      if (controls(d) && d.faction === player.team)
+                        enroll(d, { id: player.id, call: player.call, key: player.key })
+                    })
+                    tell('Учасник вашої фракції · ' + player.id)
+                    read('')
+                    return
+                  }
                   to(player.id, player.call)
                   setKey(player.key)
                   tell('')
@@ -221,7 +251,7 @@ export function Commerce({
   const [roleLabel, setRoleLabel] = useState('')
   const paid = useRef(false)
   function send(o: Operation) {
-    if (['BILL', 'PAY', 'JOIN', 'RPR'].includes(o.kind)) o = { ...o, call }
+    if (['ORD', 'BILL', 'PAY', 'JOIN', 'RPR'].includes(o.kind)) o = { ...o, call }
     if (o.kind === 'PAY') {
       if (invoice) o = { ...o, bill: invoice.code }
       if (paid.current) return
@@ -242,6 +272,8 @@ export function Commerce({
     update(
       async (d) => {
         try {
+          if (page === 'leader' && (!controls(d) || d.faction !== s.faction))
+            throw Error('Перевірте повноваження')
           if (page === 'merchant' && (!d.trader || d.trader !== s.trader || shopRef.current !== shop))
             throw Error('Перевірте торговця та магазин')
           result = await issue(
@@ -274,6 +306,11 @@ export function Commerce({
                 party(o.to!, label)
             : ''
         )
+        if (result && o.kind === 'ORD') write({ text: '' })
+        if (result && o.kind === 'JOIN') {
+          to('')
+          setKey('')
+        }
         show(result)
         tell(error)
       }
@@ -304,8 +341,11 @@ export function Commerce({
         </>
       )}
       {activation && !code && !reading && !target && <p role="status">{activation}</p>}
-      {page === 'leader' && s.leader && !code && !target && (
-        <p>Ви лідер фракції «{teams[s.faction]}». Скануйте ID кандидата й покажіть йому QR запрошення.</p>
+      {page === 'leader' && controls(s) && !code && !target && (
+        <p>
+          Ви {s.leader ? 'лідер' : 'заступник лідера'} фракції «{teams[s.faction]}». Скануйте ID кандидата й
+          покажіть йому QR запрошення.
+        </p>
       )}
       {notice && !shown?.paidBy && <p role="alert">{notice}</p>}
       {code ? (
@@ -507,10 +547,13 @@ export function Commerce({
               Переказати
             </button>
           )}
-          {page === 'leader' && s.leader && (
+          {page === 'leader' && controls(s) && !reading && !target && (
+            <Roster {...{ s, send, update, show, pay, place, draft, write, share }} />
+          )}
+          {page === 'leader' && controls(s) && (
             <button
               disabled={!validPlayer(target) || target === s.id}
-              onClick={() => send({ kind: 'JOIN', to: target, team: s.faction })}
+              onClick={() => send({ kind: 'JOIN', key: key || undefined, to: target, team: s.faction })}
             >
               Прийняти до фракції · {teams[s.faction]}
             </button>
@@ -554,8 +597,10 @@ export function Commerce({
                     {game.field?.training ? 'Тренувальний доступ' : 'Ключ завантажено'} · Скануйте ID
                     отримувача
                   </p>
+                  <MapEditor game={game} s={s} update={update} signer={organizer} />
                   {organizer && !game.field?.training && (
                     <>
+                      {search && <Finder search={search} />}
                       <PrintCards game={game} signer={organizer} />
                       <button onClick={() => enterLab(() => authorized.current)}>Відкрити симулятор</button>
                       <small>
@@ -631,21 +676,23 @@ export function Commerce({
           )}
           {page === 'merchant' && s.trader && (
             <>
-              <select
-                aria-label="Торговець"
-                value={shop}
-                onChange={(e) => {
-                  setCart([])
-                  rememberCart('')
-                  select(e.target.value)
-                  prepare(undefined)
-                  reward(undefined)
-                  read('')
-                }}
-              >
-                <option>T1</option>
-                <option>T2</option>
-              </select>
+              {game.field?.splitShops && (
+                <select
+                  aria-label="Торговець"
+                  value={shop}
+                  onChange={(e) => {
+                    setCart([])
+                    rememberCart('')
+                    select(e.target.value)
+                    prepare(undefined)
+                    reward(undefined)
+                    read('')
+                  }}
+                >
+                  <option>T1</option>
+                  <option>T2</option>
+                </select>
+              )}
               <Shop
                 cart={cart}
                 setCart={(next) => {
@@ -771,7 +818,15 @@ export function PlayerID({ state: s, update, call }: { state: FieldState; update
     <>
       {s.publicKey ? (
         <Code
-          value={'MARS:ID:1:' + s.id + ':' + s.publicKey + (call ? ':' + encodeURIComponent(call) : '')}
+          value={
+            'MARS:ID:1:' +
+            s.id +
+            ':' +
+            s.publicKey +
+            ':' +
+            encodeURIComponent(call || '') +
+            (s.faction ? ':' + s.faction : '')
+          }
         />
       ) : (
         <button
@@ -789,7 +844,10 @@ export function PlayerID({ state: s, update, call }: { state: FieldState; update
           onClick={() => {
             if (Date.now() < until)
               update((d) => {
-                if (!d.leader && !d.dead && d.faction === s.faction) d.faction = 3
+                if (!d.leader && !d.dead && d.faction === s.faction) {
+                  d.faction = 3
+                  d.deputy = ''
+                }
               })
             else arm(Date.now() + 3000)
           }}

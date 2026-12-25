@@ -329,6 +329,11 @@ article:has(.scanner){display:flex;flex-direction:column;padding:10px 14px}
 #sim .sandboxTools details[open] summary::after{content:'−'}
 #sim .sandboxTools button{white-space:normal;overflow-wrap:anywhere;min-height:44px;padding:6px}
 
+
+#phone .atlas .mapGrid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#ffffff55 1px,transparent 1px),linear-gradient(90deg,#ffffff55 1px,transparent 1px);background-size:var(--cells);display:none}
+#phone .atlas .mapReadout{pointer-events:none;position:absolute;z-index:2;left:6px;top:58px;padding:4px;background:#09151bf2;color:white}
+#phone .atlas .mapReadout[hidden]{display:none}
+#phone .atlas .land .personalPin[data-pin]:not([data-pin=""]) button{touch-action:none}
 /* Keep the sight outside the scrollable terrain. */
 #phone .atlas .viewport{container-type:size;display:flex;cursor:grab;user-select:none;overflow-anchor:none}
 #phone .atlas .viewport:active{cursor:grabbing}
@@ -367,3 +372,5 @@ article:has(.scanner){display:flex;flex-direction:column;padding:10px 14px}
   top:50%;left:44px;transform:translateY(-50%);clip-path:none;width:auto;height:auto;overflow:visible
 }
 #phone .atlas .land .personalPin button[data-do] span{pointer-events:auto;cursor:pointer}
+
+#phone .atlas .cancelPick{position:absolute;top:54px;left:6px;z-index:3;background:var(--base);color:var(--accent);border-radius:8px}

@@ -401,7 +401,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
         {g.field?.missions?.map((m) => (
           <section key={m.id}>
             <h2>
-              {m.title} · {m.shop} · {s.steps[m.id] ?? '—'}/{m.steps.length}
+              {m.title} · {game.field?.splitShops?m.shop:'Торговець'} · {s.steps[m.id] ?? '—'}/{m.steps.length}
             </h2>
             <div className="labGrid">
               {op('Отримати ' + m.id, 'QST:' + m.id)}
@@ -411,15 +411,14 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
           </section>
         ))}
         <div className="labGrid">
-          {op('Нагорода T1', 'QRWD:T1')}
-          {op('Нагорода T2', 'QRWD:T2')}
+          {game.field?.splitShops?<>{op('Нагорода T1', 'QRWD:T1')}{op('Нагорода T2','QRWD:T2')}</>:op('Видати нагороду','QRWD:T')}
         </div>
       </details>
       <details>
         <summary>Торгівля та перекази</summary>
-        {['T1', 'T2'].map((shop) => (
+        {(game.field?.splitShops?['T1', 'T2']:['T']).map((shop) => (
           <section key={shop}>
-            <h2>{shop}</h2>
+            <h2>{shop==='T'?'Торговець':shop}</h2>
             <div className="labGrid">
               {catalog(shop).map((x) => op(x.name + ' · ' + x.amount + ' ₴', 'SALE:' + x.item + ':' + shop))}
             </div>
@@ -446,7 +445,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
           {teams.slice(1).map((name, i) =>
             button(name, (d) => {
               d.faction = i + 1
-              d.leader = ''
+              d.deputy = ''; d.leader = ''
             })
           )}
         </div>
@@ -459,7 +458,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
         <div className="labGrid">
           {s.leader ? (
             button('Зняти лідера', (d) => {
-              d.leader = ''
+              d.deputy = ''; d.leader = ''
             })
           ) : factions.includes(s.faction) ? (
             op('Лідер', 'ROLE:lead:' + s.faction)

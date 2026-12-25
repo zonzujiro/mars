@@ -9,6 +9,7 @@ export function PrintCards({ game, signer }: { game: Info; signer: Signer }) {
     [serial, set] = useState(''),
     [code, show] = useState(''),
     [error, warn] = useState('')
+  const [repeat, setRepeat] = useState(false)
   const [ready, loaded] = useState(false)
   const generation = useRef(0)
   function clear() {
@@ -20,6 +21,17 @@ export function PrintCards({ game, signer }: { game: Info; signer: Signer }) {
   return (
     <details>
       <summary>Друковані картки</summary>
+      <label>
+        <input
+          type="checkbox"
+          checked={repeat}
+          onChange={(e) => {
+            clear()
+            setRepeat(e.target.checked)
+          }}
+        />{' '}
+        Багаторазова картка торговця
+      </label>
       <label>
         Предмет
         <select
@@ -58,7 +70,7 @@ export function PrintCards({ game, signer }: { game: Info; signer: Signer }) {
           clear()
           const id = generation.current
           try {
-            const value = await printCard(game, signer, item, serial)
+            const value = await printCard(game, signer, item, serial, repeat)
             if (id === generation.current) show(value)
           } catch (e) {
             if (id === generation.current) warn((e as Error).message)
@@ -72,6 +84,7 @@ export function PrintCards({ game, signer }: { game: Info; signer: Signer }) {
         <div className="printedCard" onLoad={() => loaded(true)}>
           <p>
             {/(^|-)TEST/.test(serial.trim()) ? 'Пробна картка · ' : ''}
+            {repeat ? 'Багаторазова · ' : ''}
             {cardItems.find((c) => c.item === item)?.name} · {serial}
           </p>
           <Code value={code} />
@@ -82,7 +95,8 @@ export function PrintCards({ game, signer }: { game: Info; signer: Signer }) {
               if (!image) return
               const a = document.createElement('a')
               a.href = image.src
-              a.download = 'MARS-' + item.replace(':', '-') + '-' + serial.trim() + '.png'
+              a.download =
+                'MARS-' + item.replace(':', '-') + '-' + serial.trim() + (repeat ? '-REUSE' : '') + '.png'
               a.click()
             }}
           >

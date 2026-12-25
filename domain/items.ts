@@ -75,10 +75,10 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
   return true
 }
 export function playerId(raw: string) {
-  const match = /^MARS:ID:1:([a-zA-Z0-9-]{1,96})(?::([\w-]{43})(?::([^:]{1,240}))?)?$/.exec(raw.trim())
+  const match = /^MARS:ID:1:([a-zA-Z0-9-]{1,96})(?::([\w-]{43})(?::([^:]{0,240})(?::([1-7]))?)?)?$/.exec(raw.trim())
   if (!match) return null
   try {
-    return { id: match[1], key: match[2] || '', call: displayCall(decodeURIComponent(match[3] || '')) }
+    return { team:Number(match[4])||0,id: match[1], key: match[2] || '', call: displayCall(decodeURIComponent(match[3] || '')) }
   } catch {
     return null
   }

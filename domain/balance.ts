@@ -3,6 +3,7 @@ type Player = { perks: string[] }
 // KPK 1.42. Positive magnitudes per minute, percentages unless otherwise noted.
 // Calibrated dBm cutoffs are event settings and remain in FieldState.
 export const balance = {
+  reusableCardSeconds: 10,
   radiation: {
     dosePerMinute: { rad1: 8, rad2: 20, rad3: 60 },
     ticksPerSecond: { rad1: 10, rad2: 24, rad3: 60 },

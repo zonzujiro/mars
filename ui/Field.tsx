@@ -1,5 +1,5 @@
 import { useLaunch } from './startup'
-import {timedLine} from './eventTime'
+import { timedLine } from './eventTime'
 import { balance, doseHarm, doseRate } from '../domain/balance.ts'
 import { announced } from '../domain/items'
 import { protection, suits } from '../domain/equipment'
@@ -32,6 +32,7 @@ export function Field({
   > & {
     view: string
     sectorRoute?: (route: string) => void
+    focus?: number[]
     mapData?: unknown
     training?: boolean
     service?: boolean
@@ -84,6 +85,10 @@ export function Field({
       el.removeEventListener('pilot-character', pilot.syncCharacter)
     }
   }, [go, pilot, simulation])
+  useLayoutEffect(() => {
+    if (panel && pilot.focus)
+      frame.current?.dispatchEvent(new CustomEvent('focus-pin', { detail: pilot.focus }))
+  }, [panel, pilot.focus])
   const discoveries = []
   if (run.phase >= 2 || run.receivedSecond)
     discoveries.push({
@@ -100,7 +105,7 @@ export function Field({
         ref={frame}
         title="КПК"
         src="/field/index.html"
-        allow="camera; geolocation"
+        allow="camera; geolocation; accelerometer; gyroscope; magnetometer"
         style={{
           visibility: panel ? 'visible' : 'hidden',
           position: 'fixed',
@@ -126,13 +131,16 @@ export function Field({
                 training: pilot.training,
                 service: pilot.service,
                 authority: pilot.authority,
-                fieldLeader: !!run.field.leader,
+                fieldLeader: !!(run.field.leader || run.field.deputy),
                 fieldTrader: !!run.field.trader,
                 sensor: !!pilot.connected,
                 sensorRules: true,
                 newAwards: run.field.unseen.length,
                 recent: run.field.history.slice(0, 5).map(timedLine),
-                impacts: run.field.activity.filter(e => ['hp','dose','medicine','death','gear'].includes(e.source)).slice(0, 2).map(e => timedLine(e.line)),
+                impacts: run.field.activity
+                  .filter((e) => ['hp', 'dose', 'medicine', 'death', 'gear'].includes(e.source))
+                  .slice(0, 2)
+                  .map((e) => timedLine(e.line)),
                 suit: Math.round(protection(run.field).anomaly),
                 gearName: run.field.suit ? suits[run.field.suit.kind].name : 'Без костюма',
                 resistance: protection(run.field),

@@ -1,6 +1,8 @@
 import { balance, doseHarm, doseRate, drinkRate, healingBonus } from './balance.ts'
 import { unlock, observe } from './results.ts'
 import { counters, vitalChange } from './fieldState.ts'
+import { position } from './command.ts'
+import { validFeatures } from './mapRevision.ts'
 import { accounts } from './operations.ts'
 import { reconcileRevival, suits, log, remaining, zones, type FieldState, type Zone } from './fieldState.ts'
 export * from './fieldState.ts'
@@ -33,10 +35,47 @@ export function validField(s: FieldState) {
     ![v.revision, v.configVersion, v.refreshed, v.faction, v.given, v.repairs, v.rolesAt].every(
       (n) => Number.isSafeInteger(n) && n >= 0
     ) ||
+    ![v.roster, v.orders, v.sentOrders, v.sales].every(
+      (rows) => Array.isArray(rows) && rows.every((r) => r && typeof r === 'object')
+    ) ||
+    !v.roster.every(
+      (m) =>
+        typeof m.id === 'string' &&
+        typeof m.call === 'string' &&
+        typeof m.key === 'string' &&
+        (!m.last || typeof m.last === 'string')
+    ) ||
+    ![...v.orders, ...v.sentOrders].every(
+      (o) =>
+        typeof o.text === 'string' &&
+        typeof o.id === 'string' &&
+        typeof o.by === 'string' &&
+        Number.isFinite(o.at) &&
+        (!o.pos || position(o.pos))
+    ) ||
+    !v.sales.every(
+      (sale) =>
+        typeof sale.buyer === 'string' &&
+        typeof sale.item === 'string' &&
+        Number.isSafeInteger(sale.amount) &&
+        Number.isFinite(sale.at)
+    ) ||
+    typeof v.deputy !== 'string' ||
+    !Number.isSafeInteger(v.deputyAt) ||
+    !Number.isSafeInteger(v.mapVersion) ||
+    !validFeatures(v.mapObjects) ||
+    (v.mapDraft !== null && !validFeatures(v.mapDraft)) ||
+    !v.cardTimes ||
+    typeof v.cardTimes !== 'object' ||
+    !Object.values(v.cardTimes).every(Number.isSafeInteger) ||
     !Array.isArray(v.pins) ||
     !v.pins.every(
       (p) =>
-        p && typeof p.name === 'string' && typeof p.type === 'string' && [p.x, p.y].every(Number.isFinite)
+        p &&
+        typeof p.name === 'string' &&
+        typeof p.type === 'string' &&
+        position([p.x, p.y]) &&
+        (p.label === undefined || typeof p.label === 'string')
     ) ||
     !v.acquired ||
     typeof v.acquired !== 'object' ||
@@ -71,7 +110,7 @@ export function validField(s: FieldState) {
     Array.isArray(v.priceLists) ||
     !Object.entries(v.priceLists).every(
       ([shop, rows]) =>
-        ['T1', 'T2'].includes(shop) &&
+        ['T', 'T1', 'T2'].includes(shop) &&
         Array.isArray(rows) &&
         rows.every(
           (row) => row && typeof row.name === 'string' && Number.isSafeInteger(row.amount) && row.amount > 0

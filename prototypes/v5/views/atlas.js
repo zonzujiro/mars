@@ -2,7 +2,7 @@ import { esc,b, list, mapSymbol, sym } from './controls.js'
 import { layers, points } from '../simulation/catalog.js'
 import { icon } from '../visuals.js'
 
-export const fieldLayers=['Усі','Бази','Укриття','Торгівля','Завдання','Загрози','Особисті']
+export const fieldLayers=['Усі','Бази','Укриття','Торгівля','Завдання','Загрози','Особисті','Спільні']
 export const pinPaths = {
   Лут: 'M3 8l9-5 9 5v10l-9 4-9-4z M3 8l9 4 9-4M12 12v10M8 5l9 5v4',
   Аномалія: 'M13 2L4 14h7l-1 8 10-13h-8z',
@@ -22,8 +22,10 @@ export function atlas(ctx, embedded = false) {
     (embedded ? 'class="atlas embedded wide" data-tile="map"' : 'class="atlas"') +
     '>' +
     control +
+    '<small class="mapReadout" hidden></small>'+
+
     '<span aria-hidden="true" class="mapAim"></span>' +
-    b('newPin',icon('M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0')+'<span>Залишити мітку</span>', 'leavePin') +
+    (ctx.p.mapData?.picking?b('pickOrder','Обрати місце','leavePin')+b('pilot:pickOrder:cancel','Скасувати','cancelPick'):b('newPin',icon('M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0')+'<span>Залишити мітку</span>', 'leavePin')) +
     '<div class="viewport"><div class="land" '+(ctx.p.mapData?'data-field':'')+' style="--scale:' +
     ctx.zoom +
     ';background-image:url(' +
@@ -33,20 +35,22 @@ export function atlas(ctx, embedded = false) {
     '%;height:' +
     ctx.zoom * 100 +
     '%">' +
+    '<i class="mapGrid"></i>'+
+    (ctx.layer&(1<<7)?'':list(ctx.p.mapData?.buildings||[],o=>'<i style="pointer-events:none;position:absolute;display:grid;place-items:center;font-style:normal;font-size:11px;overflow:hidden;background:#94774ab3;border:1px solid #ebc688;left:'+o.x+'%;top:'+o.y+'%;width:'+o.w+'%;height:'+o.h+'%;transform:translate(-50%,-50%) rotate('+o.angle+'deg)">'+esc(o.name)+'</i>'))+
     list(ctx.p.mapData ? [] : ctx.p.personalPins || [], (m,i) =>
       '<div class="personalPin" style="left:'+m.x+'%;top:'+m.y+'%">'+
       b('ownPin:'+i,pinIcon(m.name)+'<span>'+esc(m.name)+'</span>')+'</div>') +
     list(ctx.p.mapData?ctx.p.mapData.markers.map(m=>[m.name,m.x,m.y,Math.max(1,fieldLayers.indexOf(m.type))]):points, ([n, x, y, t], i) =>
       (ctx.p.mapData ? ctx.layer & (1<<t) : ctx.layer && ctx.layer !== t)
         ? ''
-        : '<div '+(Number.isInteger(ctx.p.mapData?.markers[i]?.pin)?'class="personalPin" ':'')+'style="left:' +
+        : '<div '+(Number.isInteger(ctx.p.mapData?.markers[i]?.pin)?'class="personalPin" data-pin="'+(ctx.p.mapData.markers[i].order?'':ctx.p.mapData.markers[i].pin)+'" ':'')+'style="left:' +
           x +
           '%;top:' +
           y +
           '%">' +
           b(
             'point:' + i,
-            (Number.isInteger(ctx.p.mapData?.markers[i]?.pin)?pinIcon(n):mapSymbol(ctx, n, Math.min(4,t))) + '<span>' + esc(n) + '</span>',
+            (Number.isInteger(ctx.p.mapData?.markers[i]?.pin)?pinIcon(n):mapSymbol(ctx, n, Math.min(4,t))) + '<span>' + esc(ctx.p.mapData?.markers[i]?.label||n) + '</span>',
             [ctx.marked === i ? 'marked' : '', ctx.tactical && x < 20 ? 'westLabel' : '',ctx.p.mapData?.markers[i]?.mission ? (x>50?'taskWest':'taskEast'):''].join(' ').trim()
           ) +
           '</div>'

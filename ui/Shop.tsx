@@ -23,7 +23,8 @@ export function Shop({
   const [name, rename] = useState('')
   const [price, setPrice] = useState('')
   const [editing, edit] = useState<number>()
-  const goods = state.priceLists[shop] ?? catalog(shop)
+  const legacy = shop === 'T' ? (state.priceLists.T1 ?? state.priceLists.T2) : undefined
+  const goods = state.priceLists[shop] ?? legacy ?? catalog(shop)
   const amount = Number(price)
   const valid = /^\d+$/.test(price) && amount > 0 && Number.isSafeInteger(amount)
   const total = cart.reduce((sum, p) => sum + p.amount * p.count, 0)
@@ -54,13 +55,33 @@ export function Shop({
       <p>
         За сьогодні · {till.count} оплат · {till.total} ₴
       </p>
-      <h2>Товари · {shop}</h2>
+      <details>
+        <summary>Останні продажі · {state.sales.length}</summary>
+        {state.sales.map((v, i) => (
+          <p key={i}>
+            {new Date(v.at).toLocaleTimeString('uk-UA')} · {v.buyer} · {v.item} · {v.amount} ₴
+          </p>
+        ))}
+      </details>
+      <h2>Товари{shop === 'T' ? '' : ' · ' + shop}</h2>
       {cart.length > 0 && (
         <>
           <h2>Чек · {total} ₴</h2>
           {cart.map((g, i) => (
             <p key={i}>
               {g.name} × {g.count} · {g.amount * g.count} ₴
+              <button
+                aria-label={'Відняти · ' + g.name}
+                onClick={() =>
+                  setCart((rows) =>
+                    rows
+                      .map((r, j) => (j === i ? { ...r, count: r.count - 1 } : r))
+                      .filter((r) => r.count > 0)
+                  )
+                }
+              >
+                −1
+              </button>
             </p>
           ))}
           <button
@@ -89,6 +110,22 @@ export function Shop({
       ))}
       <details>
         <summary>Послуга й ціни</summary>
+        {shop === 'T' &&
+          ['T1', 'T2'].map(
+            (k) =>
+              state.priceLists[k] && (
+                <button key={k} onClick={() => save(state.priceLists[k])}>
+                  Застосувати попередній прайс · {k}
+                </button>
+              )
+          )}
+        <div className="fieldActions">
+          {[50, 100, 500, 1000].map((n) => (
+            <button key={n} onClick={() => setPrice(String((Number(price) || 0) + n))}>
+              +{n}
+            </button>
+          ))}
+        </div>
         <label>
           Назва
           <input maxLength={40} value={name} onChange={(e) => rename(e.target.value)} />
@@ -123,7 +160,7 @@ export function Shop({
             <button onClick={() => save(goods.filter((_, j) => i !== j))}>Видалити · {g.name}</button>
           </div>
         ))}
-        <button onClick={() => save(catalog(shop))}>Відновити ціни · {shop}</button>
+        <button onClick={() => save(catalog(shop))}>Відновити ціни{shop === 'T' ? '' : ' · ' + shop}</button>
       </details>
     </>
   )

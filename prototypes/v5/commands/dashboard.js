@@ -19,12 +19,12 @@ export function onPoint(ctx, { k }) {
   const m=ctx.state.p.mapData?.markers[k]
   const adjacent = m && ctx.state.p.mapData.markers.filter(other =>
     other !== m && other.x === m.x && other.y === m.y)
-  if(m)return ctx.ports.browser.actionSheet(title(m.name)+tag(esc(m.type))+
+  if(m)return ctx.ports.browser.actionSheet(title(m.label||m.name)+tag(esc([m.type,m.label&&m.name,m.by].filter(Boolean).join(" · ")))+
   adjacent.map(other => Number.isInteger(other.pin)
     ? b('point:'+ctx.state.p.mapData.markers.indexOf(other),esc(other.type+' · '+other.name),'row')
     : tag(esc(other.type + ' · ' + other.name))).join('')+
-  (m.mission?tag(esc(m.mission)):'')+tag(esc(ctx.ports.gps.distance(m)))+(m.eligible===undefined?"":tag(m.eligible?"Відродження доступне":"Чужа база"))+
-  (Number.isInteger(m.pin)?b('editPin:'+m.pin,'Змінити тип','row')+b('movePin:'+m.pin,'Перенести в центр мапи','row')+b('pilot:pin:remove:'+m.pin,'Видалити позначку','danger'):''))
+  (m.description?tag(esc(m.description)):'')+(m.mission?tag(esc(m.mission)):'')+tag(esc(ctx.ports.gps.distance(m)))+(m.eligible===undefined?"":tag(m.eligible?"Відродження доступне":"Чужа база"))+
+  (Number.isInteger(m.pin)?b('pilot:namePin:'+m.pin,'Назва мітки','row')+b('editPin:'+m.pin,'Змінити тип','row')+b('movePin:'+m.pin,'Перенести в центр мапи','row')+b('pilot:pin:remove:'+m.pin,'Видалити позначку','danger'):''))
 
   return ctx.ports.browser.actionSheet(
     title(points[k][0]) +
@@ -65,12 +65,13 @@ export function onLayers(ctx) {
       list(ctx.state.p.mapData?fieldLayers:layers, (t, i) =>
         choiceRow(
           'layer:' + i,
-          sym(['layers', 'base', 'shelter', 'trade', 'quest','quest','quest'][i]),
+          sym(['layers', 'base', 'shelter', 'trade', 'quest','quest','quest','base'][i]),
           t,
           ctx.state.p.mapData ? (i ? !(ctx.state.layer & (1<<i)) : !ctx.state.layer) : i === ctx.state.layer
         )
       ) +
-      (ctx.state.p.mapData?b('centerMap','До моєї позиції','row')+b('newPin','Позначити центр мапи','row')+ctx.ports.gps.option():ctx.state.tactical ? ctx.ports.gps.option() : '')
+      (ctx.state.p.mapData?b('centerMap','До моєї позиції','row')+b('newPin','Позначити центр мапи','row')+b('pilot:shareMap','Обмін мітками','row')+
+      b('gridMap','Координатна сітка','row')+b('compassMap','Компас','row')+ctx.ports.gps.option():ctx.state.tactical ? ctx.ports.gps.option() : '')
   )
 }
 
