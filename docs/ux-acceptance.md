@@ -141,3 +141,9 @@ Run tests/commerce.test.mjs with PREVIEW. Inspect role-grant, merchant-open and 
 In normal and tactical mode inspect combined bonuses, including a science kit expiring. Check dose and health filters during simultaneous damage and recovery. In one minute in a medium anomaly with a fresh science suit and no perks, expect 42.5 health and 7.5 durability lost in two separate rows. Cross a minute, a death and a day boundary and verify that amounts are separate.
 
 Use an offline package signed with a synthetic event key. An invalid organizer key must not expose settings. Save a local schedule with a valid key and check its time, local-only confirmation and absence of training speed controls. Open and leave rehearsal and check that the live save survives. See [the 1.42 comparison](pda-142.md).
+
+In tactical training, start an emission with no saved rows. Open local settings and verify a countdown rather than an empty schedule message. Check that the scanner and emergency injection remain reachable. For the first observed shelter tick after a gap, run the [1.42 comparison](pda-142.md) and the phase-f and wearable tests.
+
+### Android window regression
+
+On Android 15 or later, check gesture and three-button navigation with both system bars visible. On entry, normal and tactical home, check the full callsign plate, status actions and every dock label. Rotate both ways around the cutout, then open and dismiss the scanner keyboard. Require no overlap, double padding or lost taps after resume.

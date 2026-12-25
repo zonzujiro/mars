@@ -30,7 +30,7 @@ assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c
           contentType: 'text/html',
           body: html.replace('setInterval(() => { if (sensSeen &&', 'setInterval(window.expireSignal = () => { if (sensSeen &&').replace(
             'draw();\n\n// офлайн',
-            'draw();window.ref={role:()=>({useCmd,view:()=>cur,sensDrop,sensOff}),perks:()=>P(),flush:()=>flushAcc(),state:()=>S,step,gameTick,useCode,mk,traderScan,draw,showRes,sensApply,repairCost,emiPhase,checkout:()=>({payMake,payRead,MY_ID})};\n// офлайн'
+            'draw();window.ref={role:()=>({useCmd,view:()=>cur,sensDrop,sensOff}),tables:()=>({SUITS,GOODS,PTS,TH_DEF}),canBase,perks:()=>P(),flush:()=>flushAcc(),state:()=>S,step,gameTick,useCode,mk,traderScan,draw,showRes,sensApply,repairCost,emiPhase,checkout:()=>({payMake,payRead,MY_ID})};\n// офлайн'
           )
         })
       if (path === '/pack/manifest.json')
@@ -117,6 +117,7 @@ assert.ok(phaseF || phaseB || blob === '391bd1d2f50571c92efa95d07dd7298868884e6c
         assert.deepEqual(checkout,[0,true,true,true,1000,600,1])
       }
       if (phaseH) {
+        await require('./offline-142.cjs')(page)
         const changes = await page.evaluate(() => {
           const {state,step,flush} = window.ref
           const s = state(), saved = JSON.stringify(s)

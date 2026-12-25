@@ -1,3 +1,4 @@
+import { practiceId, seedPractice } from '../packages/practice'
 import type { FieldState } from '../domain/field'
 import { timedLine } from './eventTime'
 import { zoneKey } from '../domain/balance.ts'
@@ -104,8 +105,8 @@ function LiveSector({
 }: Props & { enterLab: (run: Run) => void }) {
   const rehearsal = !!game.field?.training && !game.field.service
   const [storage] = useState(() => openProgress(game.id))
-  const [run, set] = useState<Run>(() =>
-    storage.initial.field
+  const [run, set] = useState<Run>(() => {
+    const saved = storage.initial.field
       ? {
           ...storage.initial,
           field: Object.assign(
@@ -138,7 +139,9 @@ function LiveSector({
           )
         }
       : storage.initial
-  )
+    if (saved.field) seedPractice(game, saved.field)
+    return saved
+  })
   const current = useRef(run)
   const queue = useRef(Promise.resolve())
   const [error, warn] = useState('')
@@ -184,6 +187,7 @@ function LiveSector({
       field.revision++
       unlock(field, prev.bio)
       reconcileRevival(field)
+      seedPractice(game, field)
       return {
         ...prev,
         team: field.faction || prev.team,
@@ -193,7 +197,7 @@ function LiveSector({
       }
     }, after)
   const { panel: online, refresh } = useEvent(game, run, update)
-  const detector = useDetector(state, update)
+  const detector = useDetector(state, update, game.id !== practiceId)
   useEffect(() => {
     if (!run.team) return
     const timer = setInterval(() => update(() => {}), 1000)
@@ -376,6 +380,7 @@ function LiveSector({
             if (rehearsal && !f.schedule) f.speed = 10
             else elapsed(f, team, f.at)
             f.faction = team
+            seedPractice(game, f)
             unlock(f, bio)
             return f
           })()
@@ -460,6 +465,7 @@ function LiveSector({
   const content = state.dead ? (
     <>
       {refresh}
+      {game.id === practiceId && <button onClick={library}>Вийти з тренування</button>}
       <Recovery call={run.call} update={update} state={state} team={run.team} read={read} notice={notice} />
       {training}
       <details>

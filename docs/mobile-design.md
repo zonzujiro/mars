@@ -238,3 +238,15 @@ Keep aggregate effects in Досягнення → Сумарні бонуси. 
 Use the existing Хронологія page. Start with all events and let the player filter health, dose and suit history. Keep simultaneous effects distinct. Show live changes from half a point onward, update one row per cause per game minute and separate lives and days. Retain up to 200 rows. Suit history includes repairs. Old saves retain their text, without reconstructing missing effect details.
 
 A verified organizer in a package without a service can edit this PDA’s schedule and signal thresholds. Display active or upcoming emissions from the saved schedule and keep the local save explicit. Live organizers never get training speed controls. Service publication keeps its existing preview and confirmation.
+
+The organizer schedule status follows the running emission first, including its warning after a row is removed. Otherwise it shows the earliest unconsumed scheduled event. Keep the same v5 controls, save action and layout.
+
+## Offline entry without a package
+
+On the sector entry screen, keep organizer QR, player transfer and file import together. Follow them with Тренування без пакета. It opens the existing v5 player form and PDA using synthetic content. Practice has a separate local save. Reopen it from the same button after a restart. Модулі → Налаштування → Пакети ігор returns to entry. Recovery also provides an exit. Practice uses simulated signals, leaves the real detector alone and creates no event archive or results.
+
+The bundled practice package uses the v5 terrain, three synthetic routes and existing Journal records. The tracked objective opens from the home card. Enter the checkpoint codes listed in Контрольні точки through the scanner. Final handover uses the regular trader flow. Existing practice saves keep accepted steps.
+
+## Android system bars
+
+Keep the entire PDA, including its faction bezel, status row and navigation dock, inside the usable Android window. Capacitor applies system bar and cutout margins to the WebView on edge-to-edge Android builds. The surrounding window stays dark. Do not hardcode a phone-specific offset or add another inset to the embedded field.
