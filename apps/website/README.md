@@ -13,6 +13,15 @@ Use Node 24. Keep the website and CRM together because the existing Worker serve
 
 Only deploy through cloudflare.mjs. The generated dist/server/index.js expects trusted identity headers from Sites. The Cloudflare gateway strips those headers and authenticates [Access tokens](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) before invoking it. Keep the imported Sites metadata for provenance. Do not push this monorepo to Sites.
 
+## Independent www alias
+
+`wrangler.www.jsonc` targets only `www.mars.kyiv.ua/*`. Run `node www.test.mjs`
+and `npx wrangler deploy --dry-run --config wrangler.www.jsonc` before deploying
+that configuration. Verify the exact route before enabling the proxy on the
+www CNAME. Keep the apex and PDA DNS records unchanged. Confirm HTTPS returns
+a temporary redirect preserving the path and query. To roll back, restore
+DNS only for www before removing its route. The previous alias returned 1034.
+
 ## Before any live migration
 
 1. Check the latest saved and deployed Sites revisions against the import. Reconcile subsequent edits. Leave the existing domains, Access settings, publishing and storage in place.
