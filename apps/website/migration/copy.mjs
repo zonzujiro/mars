@@ -74,6 +74,14 @@ export async function copySnapshot(source, destination, {baseline} = {}) {
     assert.deepEqual(await inventory(baseline),original,'Baseline changed')
     assert.deepEqual(await inventory(source),initial,'Source changed during preflight')
     assert.deepEqual(await inventory(destination),existing,'Destination changed during preflight')
+  } else if (existing.size && existing.size < initial.size) {
+    // Partial restore. Check every existing object before adding missing keys.
+    for (const key of existing.keys()) {
+      if (!isDeepStrictEqual((await read(destination,key)).data,(await read(source,key)).data))
+        throw Error('Destination verification failed before resume')
+    }
+    assert.deepEqual(await inventory(source),initial,'Source changed during preflight')
+    assert.deepEqual(await inventory(destination),existing,'Destination changed during preflight')
   }
   let bytes = 0
   const verified = new Map()

@@ -28,7 +28,8 @@ export function gateway(resolve = certificates, {ownerOnly = false} = {}) {
           const { payload } = await jwtVerify(token, resolve(issuer), {
             issuer, audience, algorithms: ['RS256'], requiredClaims: ['exp','sub','email']
           })
-          if (typeof payload.email === 'string' && typeof payload.sub === 'string' && payload.sub) {
+          if (typeof payload.email === 'string' && typeof payload.sub === 'string' && payload.sub &&
+              payload.email.trim().toLowerCase() === env.MARS_EDITOR_EMAIL.trim().toLowerCase()) {
             headers.set('oai-authenticated-user-email', payload.email)
             headers.set('oai-authenticated-user-id', payload.sub)
           }
@@ -36,8 +37,7 @@ export function gateway(resolve = certificates, {ownerOnly = false} = {}) {
           // Invalid or expired sessions have public access only.
         }
       }
-      if (ownerOnly && (!headers.get('oai-authenticated-user-id') ||
-          headers.get('oai-authenticated-user-email')?.trim().toLowerCase() !== env.MARS_EDITOR_EMAIL.trim().toLowerCase())) {
+      if (ownerOnly && !headers.get('oai-authenticated-user-id')) {
         return new Response('Forbidden', {status:403,headers:{'Cache-Control':'private, no-store'}})
       }
       if (!(await env.BUCKET.head('organizer/state-v2.json'))?.size)
