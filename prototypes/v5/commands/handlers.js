@@ -63,7 +63,9 @@ import {
 import { onPhysical, onRemove, onRemoveItem, onUse, onApplyItem, onSound } from './inventory.js'
 import { onDie, onDead, onEnd, onArchive, onOld, onBonus, onReset, onRestore } from './lifecycle.js'
 import { onRun, onTick, onAnnounce, onStorm, onReward, onRad, onShelter, onHeal } from './time.js'
+import { onFixture } from './playground.js'
 export const handlers = Object.freeze({
+  fixture: onFixture,
   __proto__: null,
   situation: onSituation,
   connect: onConnect,

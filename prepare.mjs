@@ -5,14 +5,29 @@ import {createHash} from 'node:crypto'
 const read=fs.readFileSync, write=fs.writeFileSync
 const tags=['neutral','ghost','chem','free','bandit']
 if(process.argv.includes('--offline')){
-  const files=fs.readdirSync('dist',{recursive:true}).filter(x=>fs.statSync('dist/'+x).isFile()&&x!=='sw.js').map(x=>'/'+x)
+  if(process.argv.includes('--stage')){
+    // Keep the native entry and embedded field intact. Only stage has a playground at /.
+    const dir='.local/stage-dist'
+    fs.rmSync(dir,{recursive:true,force:true})
+    fs.cpSync('dist',dir,{recursive:true})
+    fs.cpSync('prototypes/v5/guide',dir+'/guide',{recursive:true})
+    fs.mkdirSync(dir+'/play')
+    const entry=read('dist/index.html','utf8').replace('<html lang="uk">','<html lang="uk" data-stage>')
+    write(dir+'/play/index.html',entry)
+    write(dir+'/index.html',entry.replace('data-stage>', 'data-stage data-playground>'))
+    // The field bundle is an embedded renderer, never a second staging entry point.
+    const field=dir+'/field/index.html'
+    write(field,read(field,'utf8').replace('<body>', '<body><script>if(self===top)location.replace("/")</script>'))
+  }
+  const out=process.argv.includes('--stage')?'.local/stage-dist':'dist'
+  const files=fs.readdirSync(out,{recursive:true}).filter(x=>fs.statSync(out+'/'+x).isFile()&&x!=='sw.js'&&!x.startsWith('guide/')).map(x=>'/'+x)
   const hash=createHash('sha256')
-  for(const f of files)hash.update(f).update(read('dist'+f))
+  for(const f of files)hash.update(f).update(read(out+f))
   // Pages redirects index documents to their directory. A redirected
   // response cannot satisfy a service-worker navigation in Chromium.
   const paths=files.map(file=>file.endsWith('/index.html')?file.slice(0,-'index.html'.length):file)
   hash.update(JSON.stringify(paths))
-  write('dist/sw.js',`const nameOfCache='mars-pilot-${hash.digest('hex').slice(0,16)}'
+  write(out+'/sw.js',`const nameOfCache='mars-pilot-${hash.digest('hex').slice(0,16)}'
 self.addEventListener('install',e=>e.waitUntil(caches.open(nameOfCache).then(c=>c.addAll(${JSON.stringify(paths)}))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const k of await caches.keys())if(k.startsWith('mars-pilot-')&&k!==nameOfCache)await caches.delete(k)

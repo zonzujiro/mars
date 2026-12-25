@@ -12,7 +12,8 @@ async function probe(fn: () => Promise<string>) {
   }
 }
 async function media(game: Game) {
-  if (!game.map.startsWith('blob:') || !game.audio.startsWith('blob:')) return 'Немає локальних матеріалів'
+  if (!(game.map.startsWith('blob:') && game.audio.startsWith('blob:')) &&
+      !(game.map === '/post.png' && game.audio === '/field/radio0.mp3')) return 'Немає локальних матеріалів'
   const image = new Image()
   image.src = game.map
   await image.decode()

@@ -250,3 +250,11 @@ The bundled practice package uses the v5 terrain, three synthetic routes and exi
 ## Android system bars
 
 Keep the entire PDA, including its faction bezel, status row and navigation dock, inside the usable Android window. Capacitor applies system bar and cutout margins to the WebView on edge-to-edge Android builds. The surrounding window stays dark. Do not hardcode a phone-specific offset or add another inset to the embedded field.
+
+## Staging website
+
+The site opens directly into the v5 browser playground. Start the desktop preview at 390 × 844 and fit it to smaller windows while retaining full-size touch targets. Keep phone browsers full width. Вхід у гру opens /play/ for game packages, training, registration and archive access. КПК та симулятор returns to the playground. The Android build retains its own entry screen.
+
+The staging playground mounts LiveSector with the same Field renderer, Journal, trade, equipment, quest, health and recovery code as a packaged game. The lab supplies a synthetic player, simulated signal, controllable time and signed counterparties. A sidebar action and an in-phone action share the same queued state transition. The phone handles confirmation of bills, sales, repair quotes and faction invitations.
+
+Keep simulator controls outside the glass. On narrow screens open them from the header, with optional pinning. The session save, device signer, tactical preference and widget layouts belong to this tab. Reload pauses the clock and clears the radio signal. Reset affects only the simulator. Real games and the independent training package remain at /play/. Do not migrate the old prototype save into the game.

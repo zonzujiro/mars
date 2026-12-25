@@ -83,7 +83,8 @@ export function action(ctx, cmd) {
     return
   }
   document.body.classList.remove('lab')
-  if (!document.body.classList.contains('simPinned') || !['run','tick','half','jump','rad','hit','safe','storm','shelter','heal','reward','expelled','wound','heavy','touch','monster','battery','connect','base'].includes(a))
+  const quickFixture = a === 'fixture' && ['10','300','600','dose25','dose50','next'].includes(k)
+  if (!document.body.classList.contains('simPinned') || !quickFixture && !['run','tick','half','jump','rad','hit','safe','storm','shelter','heal','reward','expelled','wound','heavy','touch','monster','battery','connect','base'].includes(a))
     document.body.classList.remove('sim')
   if (a === 'scanScene') return scanScene(ctx)
   if (a === 'relay' && ctx.ports.flow === 'trade') {

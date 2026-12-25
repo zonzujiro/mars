@@ -8,7 +8,8 @@ import type { Run } from '../domain/pilot.ts'
 const generating = new Map<string, Promise<Signer>>()
 export async function device(s: FieldState): Promise<Signer> {
   const id = 'mars.sign.' + s.id
-  const raw = localStorage.getItem(id)
+  const store = s.id.startsWith('V5-SIM-') ? sessionStorage : localStorage
+  const raw = store.getItem(id)
   if (raw) return JSON.parse(raw)
   if (s.publicKey) throw Error('Missing device key')
   if (!generating.has(id))
@@ -16,7 +17,7 @@ export async function device(s: FieldState): Promise<Signer> {
       id,
       keys()
         .then((pair) => {
-          localStorage.setItem(id, JSON.stringify(pair))
+          store.setItem(id, JSON.stringify(pair))
           return pair
         })
         .finally(() => generating.delete(id))

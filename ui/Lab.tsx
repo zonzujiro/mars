@@ -10,7 +10,7 @@ import { medicines } from '../domain/items'
 import { rehearse } from '../domain/rehearsal'
 import { freshLab, fixture } from '../domain/lab'
 import { SimulationSignal } from '../domain/simulationSignal'
-import { advance, die, zoneLabels, zones, suits } from '../domain/field'
+import { advance, die, remaining, zoneLabels, zones, suits } from '../domain/field'
 import { trigger } from '../domain/emissions'
 import { medicine, inject } from '../domain/items'
 import { unlock } from '../domain/results'
@@ -18,6 +18,8 @@ import './lab.css'
 import { useEffect, useRef, useState } from 'react'
 import type { Game } from '../packages/files'
 import type { FieldState } from '../domain/field'
+import type { Update } from '../domain/fieldState'
+import { device } from '../infrastructure/eventSync'
 import { Instrument } from './Instrument'
 
 type Props = { game: Game; source: FieldState; exit: () => void }
@@ -29,17 +31,43 @@ export function Lab({ game, source, exit }: Props) {
     return () => window.removeEventListener('pagehide', exit)
   }, [exit, game.field?.authority])
 
-  const [s, set] = useState(source),
+  return <LabControls game={game} source={source} exit={exit} />
+}
+
+type Shared = {
+  scan: () => void
+  reveal: () => void
+  update: Update
+  read: (code: string) => void
+  signal: (connected: boolean) => void
+}
+export function LabControls({ game, source, exit, shared }: Props & { shared?: Shared }) {
+  const [local, set] = useState(source),
+    s = shared ? source : local,
     [message, say] = useState('Лише на цьому КПК'),
     [checking, freeze] = useState(false),
-    [paused, pause] = useState(false),
+    [paused, pause] = useState(!!shared),
     [confirm, ask] = useState(false)
   const [signal, radio] = useState(() => new SimulationSignal()),
-    [g, event] = useState(fixture)
+    [example, event] = useState(() => (shared ? game : fixture())),
+    g = shared ? game : example
   const busy = useRef(false),
     current = useRef(s)
   type Action = (d: FieldState) => void | string | Promise<string>
   async function run(action: Action, feedback = '') {
+    if (shared) {
+      let result: string | void
+      shared.update(
+        async (draft) => {
+          result = await action(draft)
+        },
+        () => {
+          if (result || feedback) say(result || feedback)
+          shared.signal(signal.connected && !!signal.frame)
+        }
+      )
+      return
+    }
     if (busy.current) return
     busy.current = true
     try {
@@ -67,31 +95,39 @@ export function Lab({ game, source, exit }: Props) {
     return () => clearInterval(id)
   }, [signal, paused, confirm, checking])
   const button = (label: string, action: Action, disabled = false) => (
-    <button key={label} disabled={disabled || checking || confirm} onClick={() => run(action, label)}>
+    <button
+      key={label}
+      disabled={disabled || checking || confirm}
+      onClick={() => {
+        run(action, label)
+        shared?.reveal()
+      }}
+    >
       {label}
     </button>
   )
   const markers = game.field?.markers?.filter((m) => m.zone && zoneKey(m.zone) === zoneKey(s.zone))
   const [peers, replacePeers] = useState(() => new Peers())
-  const op = (label: string, action: string) => button(label, (d) => peers.act(d, g, action))
-  return (
-    <Instrument
-      view="lab"
-      team={s.faction}
-      call="Симуляція"
-      status="ТЕСТ"
-      dock={
-        <button className="labExit" onClick={exit}>
-          Вийти й повернутися до гри
-        </button>
-      }
-    >
+  const op = (label: string, action: string) =>
+    button(
+      label,
+      async (d) => {
+        if (shared) peers.signer = device(d)
+        const result = await peers.act(d, g, action, shared?.read)
+        if (shared && action === 'BILL' && peers.invoice) shared.read(peers.invoice.bill)
+        return result
+      },
+      !!shared && !!s.dead && !['REV', 'HEAL', 'ACH', 'PAY', 'ROLE'].includes(action.split(':')[0])
+    )
+  const controls = (
+    <>
       <div className="labStatus">
         <b>
           {s.dead || Math.round(s.hp) + '% ЗД'} · Доза {+s.rad.toFixed(1)}% · {s.balance} ₴
         </b>
         <small>
-          {s.time} с · {checking || paused ? 'Пауза' : s.speed + '×'} · {zoneLabels[s.zone]}{' '}
+          {shared ? new Date((s.time % 86400) * 1000).toISOString().slice(11, 19) : s.time + ' с'} ·{' '}
+          {checking || paused ? 'Пауза' : s.speed + '×'} · {zoneLabels[s.zone]}{' '}
           {s.suit && suits[s.suit.kind].name + ' ' + Math.floor(s.suit.dur) + '%'}
         </small>
         {!!s.storm && (
@@ -102,10 +138,10 @@ export function Lab({ game, source, exit }: Props) {
         )}
         <output>{message}</output>
       </div>
-      <h1>Симулятор</h1>
+      {!shared && <h1>Симулятор</h1>}
       <div className="labGrid">
         <button disabled={confirm || checking} onClick={() => pause(!paused)}>
-          {paused ? 'Продовжити' : 'Пауза'}
+          {paused ? (shared ? 'Старт' : 'Продовжити') : 'Пауза'}
         </button>
         <button disabled={checking} onClick={() => ask(true)}>
           Скинути
@@ -113,12 +149,14 @@ export function Lab({ game, source, exit }: Props) {
       </div>
       {confirm && (
         <section>
-          Очистити тестові операції, ролі, нагороди, спорядження, записи й завдання? Профіль, фракція, час,
-          розклад і калібрування залишаться.
+          {shared
+            ? 'Відновити початкового персонажа та видалити зміни в симуляторі?'
+            : 'Очистити тестові операції, ролі, нагороди, спорядження, записи й завдання? Профіль, фракція, час, розклад і калібрування залишаться.'}
           <button onClick={() => ask(false)}>Скасувати</button>
           <button
             className="danger"
             onClick={() => {
+              if (shared) return exit()
               if (busy.current) return
               set((current.current = freshLab(s)))
               radio(new SimulationSignal())
@@ -132,7 +170,63 @@ export function Lab({ game, source, exit }: Props) {
           </button>
         </section>
       )}
-      <details open>
+      {shared && (
+        <div className="labGrid">
+          {button('+1 хв', (d) => {
+            signal.tick(d)
+            advance(d, d.faction, 60)
+          })}
+          {button(
+            '+500 ₴',
+            (d) => {
+              post(d, 500, 'Тест')
+            },
+            !!s.dead
+          )}
+          {button('Чисто', (d) => signal.preset(d, 'clear'))}
+          {button('Укриття', (d) => signal.preset(d, 'shelter'))}
+          {button('Радіація', (d) => signal.preset(d, 'rad2'))}
+          {button('Аномалія', (d) => signal.preset(d, 'mid'))}
+          {button(
+            'Викид',
+            (d) => {
+              trigger(d, 600, balance.warning.seconds + warningBonus(d))
+            },
+            !!s.storm
+          )}
+          {s.dead ? op('Відродження', 'REV') : op('Лікування', 'HEAL')}
+          {button('Скан QR', () => shared.scan(), !!s.dead)}
+          {button(
+            'Загибель',
+            (d) => {
+              d.hp = 0
+              die(d, 'Убито в бою')
+            },
+            !!s.dead
+          )}
+        </div>
+      )}
+      {shared && (
+        <details open={!!new URLSearchParams(location.search).get('flow')}>
+          <summary>Демо-сценарії</summary>
+          <div className="labGrid">
+            {button('Знахідка', () => shared.read(game.mapCode), !!s.dead)}
+            {op('Рахунок торговця', 'BILL')}
+            {!s.leader &&
+              op('Запрошення · ' + teams[s.faction === 1 ? 2 : 1], 'JOIN:' + (s.faction === 1 ? 2 : 1))}
+            {button(
+              'Хвилина в радіації',
+              (d) => {
+                signal.preset(d, 'rad2')
+                advance(d, d.faction, 60)
+                signal.preset(d, 'clear')
+              },
+              !!s.dead
+            )}
+          </div>
+        </details>
+      )}
+      <details open={!shared}>
         <summary>Середовище</summary>
         {signal.frame && (
           <>
@@ -175,12 +269,25 @@ export function Lab({ game, source, exit }: Props) {
               d.speed = n
             })
           )}
-          {[1, 30, 60, 90, 600, 900, 3600].map((n) =>
+          {[1, 10, 30, 60, 90, 300, 600, 900, 3600].map((n) =>
             button('+' + (n % 60 ? n + ' с' : n / 60 + ' хв'), (d) => {
               signal.tick(d)
               advance(d, d.faction, n)
             })
           )}
+          {shared &&
+            button('До кінця відліку', (d) => {
+              const left = Math.min(
+                ...[
+                  d.storm > d.duration ? d.storm - d.duration : d.storm,
+                  d.revival - d.time,
+                  remaining(d)
+                ].filter((n) => n > 0)
+              )
+              if (!Number.isFinite(left)) return 'Немає активного відліку'
+              signal.tick(d)
+              advance(d, d.faction, left)
+            })}
           {button('Оголосити', (d) => trigger(d, 600, balance.warning.seconds + warningBonus(d)), !!s.storm)}
           {button(
             'Почати зараз',
@@ -277,10 +384,20 @@ export function Lab({ game, source, exit }: Props) {
         <div className="labGrid">
           {Object.entries(medicines).map(([id, name]) => button(name, (d) => stock(d, g, id + ':KIT')))}
           {Object.entries(suits).map(([id, x]) => button(x.name, (d) => stock(d, g, 'SUIT:' + id)))}
-          {op('Запис', 'NOTE:N1')}
+          {shared && (
+            <>
+              {button(game.mapTitle, () => shared.read(game.mapCode))}
+              {button(game.audioTitle, () => shared.read(game.audioCode))}
+            </>
+          )}
+          {shared
+            ? g.field?.entries?.map((n) =>
+                button(n.title, () => shared.read('MARS:' + game.id + ':NOTE:' + n.id))
+              )
+            : op('Запис', 'NOTE:N1')}
           {op('ID гравця', 'ID')}
         </div>
-        {s.notes.length > 0 && <p>{g.field?.entries?.[0].text}</p>}
+        {!shared && s.notes.length > 0 && <p>{g.field?.entries?.[0].text}</p>}
         {g.field?.missions?.map((m) => (
           <section key={m.id}>
             <h2>
@@ -312,7 +429,7 @@ export function Lab({ game, source, exit }: Props) {
           {op('Ремонт · готівка', 'REPR:cash')}
           {op('Ремонт · рахунок', 'REPR')}
           {op('Рахунок · 600 ₴', 'BILL')}
-          {peers.invoice && op('Сплатити 600 ₴', 'settle')}
+          {!shared && peers.invoice && op('Сплатити 600 ₴', 'settle')}
           {s.trader && op('Отримати за рахунком · 600 ₴', 'myBill')}
           {op('Переказ +300 ₴', 'PAY')}
           {op('Чужий переказ', 'PAY:other')}
@@ -340,11 +457,15 @@ export function Lab({ game, source, exit }: Props) {
         </div>
         <h2>Організатор</h2>
         <div className="labGrid">
-          {s.leader
-            ? button('Зняти лідера', (d) => {
-                d.leader = ''
-              })
-            : op('Лідер', 'ROLE:lead:' + s.faction)}
+          {s.leader ? (
+            button('Зняти лідера', (d) => {
+              d.leader = ''
+            })
+          ) : factions.includes(s.faction) ? (
+            op('Лідер', 'ROLE:lead:' + s.faction)
+          ) : (
+            <small>Для ролі лідера оберіть фракцію замість Вільних.</small>
+          )}
           {s.trader
             ? button('Зняти торговця', (d) => {
                 d.trader = ''
@@ -359,6 +480,22 @@ export function Lab({ game, source, exit }: Props) {
       </details>
       <LabChecks key={g.id} freeze={freeze} />
       <LabCapabilities game={game} />
+    </>
+  )
+  if (shared) return controls
+  return (
+    <Instrument
+      view="lab"
+      team={s.faction}
+      call="Симуляція"
+      status="ТЕСТ"
+      dock={
+        <button className="labExit" onClick={exit}>
+          Вийти й повернутися до гри
+        </button>
+      }
+    >
+      {controls}
     </Instrument>
   )
 }

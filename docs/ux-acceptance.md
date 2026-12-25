@@ -147,3 +147,7 @@ In tactical training, start an emission with no saved rows. Open local settings 
 ### Android window regression
 
 On Android 15 or later, check gesture and three-button navigation with both system bars visible. On entry, normal and tactical home, check the full callsign plate, status actions and every dock label. Rotate both ways around the cutout, then open and dismiss the scanner keyboard. Require no overlap, double padding or lost taps after resume.
+
+### Staging simulator
+
+Run `npm run build:stage` and `node tests/stage.cjs`. Set PREVIEW to a screenshot path prefix. Check the same character through direct PDA scans, sidebar changes, signed handoffs, cancellations, recovery and reset. Confirm that standby, tactical and landscape use the integrated renderer, mobile controls can stay pinned, and the training save at /play/ remains unchanged. Run against the deployed URL using STAGE_URL.
