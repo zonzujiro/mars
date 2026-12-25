@@ -73,3 +73,7 @@ See [the Android pilot proposal](docs/android-pilot.md) for alternatives, sharin
 ## Game material
 
 The [M.A.R.S. LARP Space](https://chatgpt.com/space/page_6b05b9afc1048191857fc9185fa79915) is the organizer reference. Follow its [quest reveal guidance](https://chatgpt.com/space/page_1fab3ee91a288191bd741df572b28473). Only materials selected for players belong in a downloadable game pack.
+
+### PDA staging site
+
+Run `npm run build:stage` and `node tests/stage.cjs` before publishing `.local/stage-dist` to the Cloudflare Pages project `mars-pda` on branch `main`. The playground is at / and the game entry is at /play/. Keep `dist` for the pilot and Android.

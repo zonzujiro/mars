@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto'
 import fs from 'node:fs'
 import {PNG} from 'pngjs'
 const dir=process.argv[2],dest=dir+'/v5-demo',old=dir+'/v4-public-standalone'
-import {tooling as tools} from './boards.mjs'
+import {writeRail} from './rail.mjs'
 import {bundle} from './bundle.mjs'
 const read=p=>fs.readFileSync('prototypes/'+p,'utf8')
 await bundle(dest)
@@ -18,9 +18,7 @@ for(const team of ['free','ghost','chem','bandit']){
  const f=dest+'/'+team+'-rail.png'
  if(!fs.existsSync(dest+'/'+team+'.jpg'))execFileSync(process.env.FFMPEG||'ffmpeg',['-loglevel','error','-i','prototypes/v3/illustrations/'+team+'.png','-q:v','3',dest+'/'+team+'.jpg'])
  if(!fs.existsSync(f)){
- const [x,y,width,height]=tools[team].rim[0],out=new PNG({width,height})
- PNG.bitblt(PNG.sync.read(fs.readFileSync('prototypes/boards/'+team+'.png')),out,x,y,width,height,0,0)
- fs.writeFileSync(f,PNG.sync.write(out))
+ writeRail(team,f)
  }
 }
 for(const font of ['oswald','roboto','roboto-condensed','exo-2'])fs.copyFileSync('node_modules/@fontsource-variable/'+font+'/LICENSE',dest+'/'+font+'-LICENSE.txt')

@@ -18,11 +18,18 @@ export function bindPreview(){
    btn.textContent=w
    btn.title=w+' × '+h+' px'
   })
-  const fixed=available.matches&&selected>0
+  const auto=selected===0&&document.body.dataset.previewWidth==='390'
+  const fixed=available.matches&&(selected>0||auto)
   document.body.classList.toggle('previewFixed',fixed)
   if(!fixed){scaleLabel.textContent='';return}
-  const [w,h]=choices[selected-1]
-  const scale=Math.min(1,stage.clientWidth/w,stage.clientHeight/h)
+  let [w,h]=choices[auto?2:selected-1]
+  const fit=Math.min(1,stage.clientWidth/w,stage.clientHeight/h)
+  // Resize the default viewport itself so the 44px controls stay full size.
+  if(auto){
+   w=Math.min(stage.clientWidth,Math.max(landscape?560:320,Math.round(w*fit)))
+   h=Math.min(stage.clientHeight,Math.max(landscape?320:560,Math.round(h*fit)))
+  }
+  const scale=auto?1:fit
   stage.style.setProperty('--phone-width',w+'px')
   stage.style.setProperty('--phone-height',h+'px')
   stage.style.setProperty('--preview-scale',scale)

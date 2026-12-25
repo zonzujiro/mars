@@ -250,3 +250,7 @@ The bundled practice package uses the v5 terrain, three synthetic routes and exi
 ## Android system bars
 
 Keep the entire PDA, including its faction bezel, status row and navigation dock, inside the usable Android window. Capacitor applies system bar and cutout margins to the WebView on edge-to-edge Android builds. The surrounding window stays dark. Do not hardcode a phone-specific offset or add another inset to the embedded field.
+
+## Staging website
+
+The site opens directly into the v5 browser playground. Start the desktop preview at 390 × 844 and fit it to smaller windows while retaining full-size touch targets. Keep phone browsers full width. Вхід у гру opens /play/ for game packages, training, registration and archive access. КПК та симулятор returns to the playground. The Android build retains its own entry screen.

@@ -230,6 +230,7 @@ export function Library({
             <button onClick={() => setPractice(practiceGame())}>Тренування без пакета</button>
           </div>
           {personal}
+          {document.documentElement.hasAttribute('data-stage') && <a className="stageReturn" href="/">КПК та симулятор</a>}
         </div>
       )}
     </Instrument>}
