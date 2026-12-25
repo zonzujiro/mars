@@ -39,3 +39,17 @@ node migration/transfer.mjs verify RECOVERY "$SNAPSHOT" "$KEY_FILE"
 Verification never writes objects. To populate an empty bucket replace `verify` with `restore`. For a fenced incremental transfer into CANDIDATE only, append the path to the last common encrypted export to the restore command. Use the same key for both snapshots. Never update the recovery baseline in place. Repeat verification from a new session after copying.
 
 For rollback before writes, keep Sites active. After writes, stop both writers and preserve the newer data. Rehearse `copySnapshot` into isolated storage with the rollback handler and check media, editor state and analytics before considering a rebind. Recovery tests do not confer permission or connectivity to write to the managed Sites bucket.
+
+### Local handoff rehearsal
+
+`migration/fence.mjs` is a rehearsal adapter. Neither live deployment imports it.
+Start with a fully upgraded source and an empty handoff namespace. Drain the
+original writer before wrapping the source handler in `fence(site, run)`.
+This pauses editorial mutations while analytics update private copies of daily
+shards. Stop the wrapped handler and drain outstanding requests and bot tasks
+before passing `sealedView(bucket, run)` to `copySnapshot`. The view replaces
+whole daily shards, so replay does not add the same visits twice. Preserve
+the independent baseline and the buffered data until verification succeeds.
+Never copy the raw bucket with handoff keys or reopen the original writer
+without reconciling buffered traffic. Live export integration and request
+draining still require separate verification.
