@@ -143,19 +143,24 @@ async function main(){
       node('--test','tools/contribution/policy.test.mjs')
       node('--test','tests/architecture.test.mjs')
       const selected=job=>mode==='all'||mode==='affected'&&plan.jobs.includes(job)
-      if(selected('worker'))npm('--prefix','apps/website','run','check:worker')
+      if(selected('worker')){
+        npm('--prefix','apps/website','run','check:worker')
+        for(const config of ['www','candidate']){
+          node('apps/website/node_modules/wrangler/bin/wrangler.js','deploy','--dry-run','--cwd','apps/website','--config','wrangler.'+config+'.jsonc')
+        }
+      }
       if(selected('pda')||mode==='mobile'){
         delete process.env.STAGE_URL
         const restore=isolate()
         try{
-        mkdirSync('.local/screens',{recursive:true})
-        process.env.PREVIEW=resolve('.local/screens/integrated-')
-        await media()
-        npm('test')
-        node('prepare.mjs','--stage','--offline')
-        for(const test of ['startup','stage','map-pins','command-ui'])node('tests/'+test+'.cjs')
-        await mobile()
-        if(selected('android')&&plan.jobs.includes('android')) npm('run','android')
+          mkdirSync('.local/screens',{recursive:true})
+          process.env.PREVIEW=resolve('.local/screens/integrated-')
+          await media()
+          npm('test')
+          node('prepare.mjs','--stage','--offline')
+          for(const test of ['startup','stage','map-pins','command-ui'])node('tests/'+test+'.cjs')
+          await mobile()
+          if(selected('android')&&plan.jobs.includes('android')) npm('run','android')
         }finally{restore()}
       }
     }

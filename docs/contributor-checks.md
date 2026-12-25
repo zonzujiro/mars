@@ -19,6 +19,8 @@ Run npm run impact to see the selected suites and sensitive review paths. Routin
 
 ## Rehearsal
 
+Run npm run qa:rehearse to verify clean controls then inject incorrect repair pricing, healing, revival and duplicate acceptance into disposable copies. These checks require assertion failures. A missing dependency or a syntax error fails the rehearsal. Website verification includes default, www and candidate Worker dry runs.
+
 Use disposable clones and the same starting revision. Keep acceptance criteria outside the author's prompt. Compare baseline, instructions alone and full workflow with fresh Opus sessions. Record questions, time spent implementing, testing and waiting, missed dependencies, regressions found before delivery and reviewer intervention. Recheck fixes independently.
 
 | Request | Independent probes |

@@ -18,6 +18,7 @@
     "preview:training": "node tools/contribution/run.mjs preview",
     "doctor": "node tools/contribution/run.mjs doctor",
     "check:all": "node tools/contribution/run.mjs all",
+    "qa:rehearse": "node tools/contribution/rehearse.mjs",
     "qa:report": "node tools/contribution/run.mjs report"
   },
   "dependencies": {
