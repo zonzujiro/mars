@@ -52,7 +52,10 @@ whole daily shards, so replay does not add the same visits twice. Preserve
 the independent baseline and the buffered data until verification succeeds.
 Never copy the raw bucket with handoff keys or reopen the original writer
 without reconciling buffered traffic. Live export integration and request
-draining still require separate verification.
+draining still require separate verification. The wrapper waits for the
+current handler's scheduled bot count before returning its response. This
+does not establish that requests in other isolates have completed. The local
+rehearsal checks daily totals and session continuity across Kyiv midnight.
 
 For an encrypted snapshot containing buffered shards, set `MARS_HANDOFF_RUN`
 to the exact source run for both restore and verify. The export must include

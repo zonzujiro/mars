@@ -42,7 +42,18 @@ export function fence(site, run) {
           return bucket.put(prefix+key,data,{...options,customMetadata:{base:origin.base}})
         }
       }
-      return site.fetch(request,{...env,BUCKET:overlay},ctx)
+      // Keep the runtime's lifetime extension and also finish this request's
+      // scheduled analytics before the response can count as drained.
+      if (!ctx?.waitUntil) return site.fetch(request,{...env,BUCKET:overlay},ctx)
+      const pending = []
+      const response = await site.fetch(request,{...env,BUCKET:overlay},{
+        waitUntil(task) {
+          ctx.waitUntil(task)
+          pending.push(task)
+        }
+      })
+      await Promise.all(pending)
+      return response
     }
   }
 }
