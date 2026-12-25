@@ -1,7 +1,8 @@
 import {privateDecrypt, createDecipheriv, constants} from 'node:crypto'
+import {sealedView} from './fence.mjs'
 
 // Reader for the encrypted organizer download. Nothing is written to disk.
-export function openArchive(raw, privateKey) {
+export function openArchive(raw, privateKey, run) {
   const key = privateDecrypt({
     key:privateKey, padding:constants.RSA_PKCS1_OAEP_PADDING, oaepHash:'sha256'
   },raw.subarray(0,384))
@@ -21,7 +22,8 @@ export function openArchive(raw, privateKey) {
   const files = new Map()
   for (const item of objects) {
     const bytes = next()
-    if (typeof item.key !== 'string' || !/^(organizer|audio|photos|traffic)\//.test(item.key) ||
+    if (typeof item.key !== 'string' || !(/^(organizer|audio|photos|traffic)\//.test(item.key) ||
+        (run && item.key.startsWith('handoff/'))) ||
         files.has(item.key) || !item.etag || bytes.length !== item.size) throw Error('Invalid object')
     item.httpMetadata ??= {}
     item.customMetadata ??= {}
@@ -29,5 +31,9 @@ export function openArchive(raw, privateKey) {
     files.set(item.key,{...item, get body(){return new Blob([bytes]).stream()},json:async()=>JSON.parse(bytes)})
   }
   if (offset !== raw.length || !files.has('organizer/state-v2.json')) throw Error('Incomplete inventory')
-  return {list:async()=>({objects,truncated:false}),get:async key=>files.get(key)}
+  const bucket = {list:async()=>({objects,truncated:false}),get:async key=>files.get(key),
+    head:async key=>files.get(key)}
+  if (!run) return bucket
+  if (!objects.some(item=>item.key.startsWith('handoff/'))) throw Error('Missing handoff data')
+  return sealedView(bucket,run)
 }

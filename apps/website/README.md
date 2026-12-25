@@ -53,3 +53,11 @@ the independent baseline and the buffered data until verification succeeds.
 Never copy the raw bucket with handoff keys or reopen the original writer
 without reconciling buffered traffic. Live export integration and request
 draining still require separate verification.
+
+For an encrypted snapshot containing buffered shards, set `MARS_HANDOFF_RUN`
+to the exact source run for both restore and verify. The export must include
+the original objects and buffered objects with their R2 custom metadata.
+If the independent common baseline also contains buffered shards, specify its
+own `MARS_BASELINE_RUN` when passing that file. Leave both unset for ordinary
+snapshots. A snapshot without buffered objects uses the ordinary reader.
+Verify the export inventory independently before using either mode.
