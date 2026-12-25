@@ -1,3 +1,4 @@
+import { useLaunch } from './startup'
 import {timedLine} from './eventTime'
 import { balance, doseHarm, doseRate } from '../domain/balance.ts'
 import { announced } from '../domain/items'
@@ -44,6 +45,7 @@ export function Field({
   const frame = useRef<HTMLIFrameElement>(null)
   const [simulation, setSimulation] = useState(false)
   const [panel, setPanel] = useState<HTMLElement | null>(null)
+  useLaunch(panel?.ownerDocument)
   useLayoutEffect(() => {
     const el = frame.current!
     function check() {

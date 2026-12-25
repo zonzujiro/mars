@@ -1,5 +1,7 @@
 # M.A.R.S. mobile interaction design
 
+At launch, show the M.A.R.S. mark on the dark display until the first usable screen is ready. Allow up to two seconds for its visible images and fonts, with no minimum splash duration. Offer reload after eight seconds if startup stalls. Keep the full offline download in the background and retain the previous working version during updates.
+
 If the embedded instrument cannot start, retain the host investigation screens and show a retry button. Preserve the active character and game progress. Never expose playground controls as the live dashboard.
 
 Both simulator surfaces show the action available now. Starting the clock must immediately show Пауза, and pausing it must immediately show Старт. Leaving a camera sheet cancels its pending request. A camera permission failure keeps manual code entry available.

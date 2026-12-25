@@ -1,3 +1,4 @@
+import { useLaunch } from './startup'
 import { useState, useEffect, useRef } from 'react'
 import { LiveSector, type Preview, type Screen } from './Sector'
 import { LabControls } from './Lab'
@@ -58,6 +59,7 @@ export function Playground() {
     sessionStorage.removeItem('mars.pilot.v5-sim')
     location.reload()
   }
+  useLaunch(data ? undefined : document)
   if (!data)
     return (
       <div className="bench">

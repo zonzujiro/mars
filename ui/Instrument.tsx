@@ -1,3 +1,4 @@
+import { useLaunch } from './startup'
 import type {ReactNode} from 'react'
 import {icon,emblems,skins,factions} from './identity'
 
@@ -13,6 +14,7 @@ type Props={
 // The host shell is independent of field startup. Its page components and
 // panel styles are also used in the active instrument's portal.
 export function Instrument({view,team=0,call,status,dock,children}:Props){
+ useLaunch(view === 'loading' ? undefined : document)
  return <main className="instrument" data-skin={skins[team]} data-view={view}>
    <div className="housing">
      <div className="glassV5">

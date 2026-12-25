@@ -20,6 +20,12 @@ if(process.argv.includes('--offline')){
     write(field,read(field,'utf8').replace('<body>', '<body><script>if(self===top)location.replace("/")</script>'))
   }
   const out=process.argv.includes('--stage')?'.local/stage-dist':'dist'
+  // Let the inline launch screen paint before the render-blocking Vite stylesheet.
+  if(!process.argv.includes('--stage')){
+    const entry=read(out+'/index.html','utf8')
+    const css=entry.match(/<link rel="stylesheet"[^>]*>/g) ?? []
+    write(out+'/index.html',entry.replace(/<link rel="stylesheet"[^>]*>/g,'').replace('</html>',css.join('')+'</html>'))
+  }
   const files=fs.readdirSync(out,{recursive:true}).filter(x=>fs.statSync(out+'/'+x).isFile()&&x!=='sw.js'&&!x.startsWith('guide/')).map(x=>'/'+x)
   const hash=createHash('sha256')
   for(const f of files)hash.update(f).update(read(out+f))
@@ -28,7 +34,20 @@ if(process.argv.includes('--offline')){
   const paths=files.map(file=>file.endsWith('/index.html')?file.slice(0,-'index.html'.length):file)
   hash.update(JSON.stringify(paths))
   write(out+'/sw.js',`const nameOfCache='mars-pilot-${hash.digest('hex').slice(0,16)}'
-self.addEventListener('install',e=>e.waitUntil(caches.open(nameOfCache).then(c=>c.addAll(${JSON.stringify(paths)}))))
+const paths=${JSON.stringify(paths)}
+const images=${JSON.stringify(Object.fromEntries(files.filter(f=>/\.(webp|jpe?g|png|gif|ico|svg|avif)$/i.test(f)).map(f=>[f,createHash('sha256').update(read(out+f)).digest('base64')])))}
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const cache=await caches.open(nameOfCache)
+ await cache.addAll(paths.map(url=>new Request(url,{cache:'reload'})))
+ for(const [url,expected] of Object.entries(images)){
+   const response=await cache.match(url)
+   const digest=await crypto.subtle.digest('SHA-256',await response.arrayBuffer())
+   if(btoa(String.fromCharCode(...new Uint8Array(digest)))!==expected){
+     await caches.delete(nameOfCache)
+     throw new Error('Invalid offline image '+url)
+   }
+ }
+})()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const k of await caches.keys())if(k.startsWith('mars-pilot-')&&k!==nameOfCache)await caches.delete(k)
  await self.clients.claim()

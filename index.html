@@ -1,1 +1,20 @@
-<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#171814"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/192.png"><title>М.А.Р.С. · Пілот</title><div id="root"></div><script type="module" src="/src.tsx"></script></html>
+<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#171814"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/192.png"><title>М.А.Р.С. · Пілот</title><style>
+body{background:#0b1318}
+#launch{position:fixed;inset:0;z-index:2147483647;background:#0b1318;color:#ffb54c;display:grid;place-content:center;justify-items:center;gap:14px;font:bold 20px system-ui;letter-spacing:.1em}
+#launch button{color:inherit;background:none;border:1px solid;padding:12px}
+</style>
+<div id="launch" role="status">
+  <svg viewBox="0 0 36 36" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+    <path d="M18 2 33 10.5v15L18 34 3 25.5v-15Z M10 24V13l8 8 8-8v11M15 11l3 3 3-3"/>
+  </svg>
+  M.A.R.S.
+  <button hidden onclick="location.reload()">Перезавантажити КПК</button>
+</div>
+<div id="root"></div>
+<script>
+setTimeout(() => {
+  const launch = document.getElementById('launch')
+  if (!launch) return
+  launch.querySelector('button').hidden = false
+}, 8000)
+</script><script type="module" src="/src.tsx"></script></html>
