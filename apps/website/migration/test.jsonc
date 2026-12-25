@@ -2,6 +2,7 @@
   "name":"local-transfer-test",
   "compatibility_date":"2026-01-01",
   "r2_buckets":[
+    {"binding":"SEALED","bucket_name":"synthetic-sealed"},
     {"binding":"SOURCE","bucket_name":"synthetic-source"},
     {"binding":"TARGET","bucket_name":"synthetic-target"},
     {"binding":"RECOVERY","bucket_name":"synthetic-recovery"},

@@ -5,6 +5,7 @@ import site from '../dist/server/index.js'
 import { gateway } from '../cloudflare.mjs'
 import { candidate } from '../candidate.mjs'
 import { copySnapshot } from './copy.mjs'
+import { fence, sealedView } from './fence.mjs'
 
 // Both endpoints are local. The source uses the Sites identity contract.
 // The destination receives a signed synthetic Access session.
@@ -115,5 +116,31 @@ try {
   assert.deepEqual(await readStats(before),updatedStats)
   assert.deepEqual(new Uint8Array(await (await before(src,{publicRead:true})).arrayBuffer()),wav)
   console.log('Populated rollback rejected divergence, preserved new records and tolerated retries')
+  await copySnapshot(SOURCE,proxy.env.SEALED)
+  const frozen = client(fence(site,'rehearsal-01'),{BUCKET:SOURCE},
+    {'oai-authenticated-user-id':'1','oai-authenticated-user-email':email})
+  const original = async () => (await SOURCE.list()).objects.filter(o=>!o.key.startsWith('handoff/')).map(o=>[o.key,o.etag])
+  const untouchedRows = await original()
+  for (const path of [editor,'/api/photo','/api/audio']) await frozen(path,{body:draft,status:503})
+  assert.deepEqual(await (await frozen(editor)).json(),updated)
+  const visit = {browser:crypto.randomUUID(),session:crypto.randomUUID(),type:'page',key:'index',source:'direct',device:'mobile'}
+  await Promise.all([1,2].map(()=>frozen('/api/visit',{publicRead:true,status:204,headers:{'x-mars':'metrics'},body:visit})))
+  await frozen('/',{publicRead:true,headers:{'user-agent':'Googlebot'}})
+  const buffered = await readStats(frozen)
+  assert.equal(buffered.views,updatedStats.views+2)
+  assert.equal(buffered.visitors,updatedStats.visitors+1)
+  assert.equal(buffered.agents.Googlebot,(updatedStats.agents.Googlebot||0)+1)
+  assert.deepEqual(await original(),untouchedRows)
+  await assert.rejects(copySnapshot(sealedView(SOURCE,'wrong-run'),proxy.env.SEALED),/Unexpected handoff/)
+  const sealed = sealedView(SOURCE,'rehearsal-01')
+  const transfer = ()=>copySnapshot(sealed,proxy.env.SEALED,{baseline:TARGET})
+  const receipt = await transfer()
+  assert.deepEqual(await transfer(),receipt)
+  assert.deepEqual(await readStats(client(site,{BUCKET:proxy.env.SEALED},
+    {'oai-authenticated-user-id':'1','oai-authenticated-user-email':email})),buffered)
+  const agent = (await SOURCE.list({prefix:'handoff/rehearsal-01/'})).objects.find(o=>o.key.endsWith('/agents'))
+  await SOURCE.put(agent.key.slice('handoff/rehearsal-01/'.length),'{"Googlebot":7}')
+  await assert.rejects(transfer,/Source shard changed/)
+  console.log('Editorial freeze and concurrent visit and bot handoff passed')
   console.log('Synthetic Sites to Cloudflare CRM restore, isolation, publishing, media and analytics passed')
 } finally {await proxy.dispose()}
