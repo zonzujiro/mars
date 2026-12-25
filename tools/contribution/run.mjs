@@ -3,7 +3,7 @@ import {mkdtempSync,statSync,symlinkSync,lstatSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {readFileSync,existsSync,mkdirSync,writeFileSync,cpSync,chmodSync,readdirSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {git,changes,impact,inspect,history,commit,push} from './policy.mjs'
+import {pdaArt,git,changes,impact,inspect,history,commit,push} from './policy.mjs'
 
 function fingerprint(files){
   const hash=createHash('sha256')
@@ -20,7 +20,9 @@ function isolate(){
   const dir=mkdtempSync(resolve('.local/training-'))
   console.log('Isolated training build',dir)
   for(const f of git('ls-files','-co','--exclude-standard','-z').split('\0')){
-    if(!f||f.startsWith('apps/')||!existsSync(f)) continue
+    if(!f||!existsSync(f)) continue
+    // field.mjs bundles these public illustrations into the PDA.
+    if(f.startsWith('apps/')&&!pdaArt(f)) continue
     if(!lstatSync(f).isFile())throw Error('Review unsupported path '+f)
     cpSync(f,resolve(dir,f))
   }
@@ -70,7 +72,7 @@ async function mobile(){
   for(const team of ['free','ghost','chem','bandit'])cpSync('public/field/'+team+'.jpg',demo+'/'+team+'.jpg')
   node('prototypes/v5/build.mjs',resolve('.local'))
   mkdirSync('.local/screens',{recursive:true})
-  for(const name of ['mobile.test','keyboard.test','instruments.test','chem-home.test','field-map.test','field-portrait.test','rotation.test','interaction.test','tactical.test','surfaces.test','flows.test','legacy.test','revival.test','simulator.test','scenes.test','test','roles','lifecycle','field.test','exchange']){
+  for(const name of ['appearance.test','mobile.test','keyboard.test','instruments.test','chem-home.test','field-map.test','field-portrait.test','rotation.test','interaction.test','tactical.test','surfaces.test','flows.test','legacy.test','revival.test','simulator.test','scenes.test','test','roles','lifecycle','field.test','exchange']){
     process.env.PREVIEW=resolve('.local/screens/'+name+'-')
     node('prototypes/v5/'+name+'.cjs',demo)
     if(['mobile.test','instruments.test'].includes(name)){

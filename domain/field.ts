@@ -6,7 +6,7 @@ import { validFeatures } from './mapRevision.ts'
 import { accounts } from './operations.ts'
 import { reconcileRevival, suits, log, remaining, zones, type FieldState, type Zone } from './fieldState.ts'
 export * from './fieldState.ts'
-import { cycle, midnight, validThresholds, validSchedule } from './emissions.ts'
+import { completeEmission, cycle, midnight, validThresholds, validSchedule } from './emissions.ts'
 import { wear, protection } from './equipment.ts'
 import { medicine } from './items.ts'
 import { equipment, timing, supplies } from './fieldState.ts'
@@ -28,7 +28,7 @@ export function validField(s: FieldState) {
     ![v.steps, v.granted, v.accepted].every(
       (o) => o && typeof o === 'object' && !Array.isArray(o) && Object.values(o).every(Number.isSafeInteger)
     ) ||
-    ![v.dispatchId, v.rankCache, v.delivery, v.tracked, v.publicKey, v.lastCode, v.leader, v.trader].every(
+    ![v.dispatchId, v.rankCache, v.delivery, v.tracked, v.publicKey, v.lastCode, v.leader, v.trader, v.suspendedTrader].every(
       (x) => typeof x === 'string'
     ) ||
     v.faction > 7 ||
@@ -175,7 +175,7 @@ export function validField(s: FieldState) {
       v.duration
     ].every((x) => Number.isSafeInteger(x) && x >= 0) ||
     ![v.removed, v.absorbed].every((n) => Number.isFinite(n) && n >= 0) ||
-    ![v.outside, v.immune, v.wasSafe].every((b) => typeof b === 'boolean') ||
+    ![v.outside, v.immune, v.wasSafe, v.chargeLast].every((b) => typeof b === 'boolean') ||
     !Array.isArray(v.done) ||
     !v.done.every(Number.isSafeInteger) ||
     !Number.isSafeInteger(v.day) ||
@@ -262,11 +262,38 @@ function revive(s: FieldState) {
   if (s.own) s.home++
   log(s, 'Відродження · здоров’я 100%, радіація 0%', 'field', undefined, { vitals: ['hp', 'dose'] })
 }
-function step(s: FieldState, team: number) {
+// Confirmed contact is a packet event. A later clear packet must not erase a lethal pair.
+export function sensorReading(s: FieldState, zone: Zone) {
+  s.zone = zone
+  if (zone === 'contact' && !s.dead) {
+    vitalChange(s, 'hp', zoneLabels.contact, -s.hp)
+    s.hp = 0
+    die(s, 'Загибель в аномалії')
+  }
+}
+function step(s: FieldState, team: number, wakeShelter: boolean, day: number) {
   observe(s)
+  // A timed effect covers the interval that ends at its deadline.
+  const p = protection(s)
+  const drinking = s.vodkaUntil > s.time
   s.time++
+  if (day !== s.day) {
+    // Sample effects on the interval before resetting local deadlines. An absent
+    // effect uses zero, which must never look active just before midnight.
+    const shift = (s.day - day) / 1000
+    s.time += shift
+    s.day = day
+    s.done = []
+    if (s.dead) s.died += shift
+    if (s.revival) {
+      reconcileRevival(s)
+      s.revival += shift
+      s.revivalStart! += shift
+    }
+    for (const key of ['vodkaUntil', 'sciUntil'] as const) s[key] = Math.max(0, s[key] + shift)
+  }
   const home = eligible(team, s.zone)
-  cycle(s)
+  cycle(s, wakeShelter)
   if (s.dead) {
     reconcileRevival(s)
     if (!s.revival && home && !remaining(s)) {
@@ -285,13 +312,10 @@ function step(s: FieldState, team: number) {
   s.mid = s.zone === 'mid' ? s.mid + 1 : 0
   if (s.zone.startsWith('rad') || s.zone === 'core') s.exposure++
   if (s.zone === 'contact') {
-    vitalChange(s, 'hp', zoneLabels[s.zone], -s.hp)
-    s.hp = 0
-    die(s, 'Загибель в аномалії')
+    sensorReading(s, s.zone)
     return
   }
   const damage = s.zone === 'weak' || s.zone === 'mid' ? balance.anomaly[s.zone] : 0
-  const p = protection(s)
   const hit = (damage / 60) * (1 - p.anomaly / 100)
   vitalChange(s, 'hp', zoneLabels[s.zone], -hit)
   s.hp -= hit
@@ -300,22 +324,27 @@ function step(s: FieldState, team: number) {
   const received = dose * (1 - p.radiation / 100)
   vitalChange(s, 'dose', zoneLabels[s.zone], received)
   s.rad += received
-  if (dose) wear(s, (dose * p.r) / 200, 'Радіація')
+  if (dose) wear(s, (dose * p.r) / 200, 'Радіація', (dose * p.r) / 100)
   const exposed = s.storm > 0 && s.storm <= s.duration && !s.safe && !s.immune
   if (exposed) {
     const stormDose = (balance.emission.dosePerMinute / 60) * (1 - p.emission / 100)
     vitalChange(s, 'dose', 'Викид', stormDose)
     s.rad += stormDose
-    wear(s, ((balance.suit.emissionWearBase / 60) * p.e) / 200, 'Викид')
+    wear(s, ((balance.suit.emissionWearBase / 60) * p.e) / 200, 'Викид',
+      ((balance.emission.dosePerMinute / 60) * p.e) / 100)
   }
+  const lethal = s.rad >= 100 - 1e-9
   s.vodkaUntil = Math.min(s.vodkaUntil, s.time + balance.drink.maximumSeconds)
-  if (s.vodkaUntil > s.time) {
+  if (drinking && !lethal) {
     const d = Math.min(s.rad, drinkRate(s) / 60)
     vitalChange(s, 'dose', 'Горілка', -d)
     s.removed += d
     s.rad -= d
+    if (s.rad < 1e-9) s.rad = 0
+    if (Math.abs(s.removed - 50) < 1e-9) s.removed = 50
   }
   const harm = doseHarm(s) / 60
+  if (harm && s.suit?.dur === 0) wear(s, 0, 'Висока доза')
   vitalChange(s, 'hp', 'Висока доза', -harm)
   s.hp -= harm
   if (home && s.hp < 100) {
@@ -323,22 +352,68 @@ function step(s: FieldState, team: number) {
     vitalChange(s, 'hp', 'Лікування на базі', healed)
     s.hp += healed
   }
-  if (s.rad >= 100) {
+  if (lethal) {
     s.rad = 100
     s.hp = Math.max(0, s.hp)
     die(s, exposed ? 'Викид' : 'Смертельна доза радіації')
   } else if (s.hp <= 0) {
     s.hp = 0
-    die(s, damage ? 'Загибель в аномалії' : 'Здоров’я вичерпано')
+    die(s, damage ? 'Загибель в аномалії' : exposed ? 'Викид' : harm ? 'Смертельна доза радіації' : 'Здоров’я вичерпано')
   }
+}
+function tick(s: FieldState, team: number, wakeShelter = false, day = s.day) {
+  const last = s.chargeLast && s.storm === 1
+  step(s, team, wakeShelter, day)
+  if (last) completeEmission(s)
+  unlock(s)
 }
 export function advance(s: FieldState, team: number, seconds: number) {
-  for (let i = 0; i < seconds; i++) {
-    step(s, team)
-    unlock(s)
-  }
+  for (let i = 0; i < seconds; i++) tick(s, team)
 }
-export function elapsed(s: FieldState, team: number, now: number, training = false) {
+export function needsWakeSignal(s: FieldState, now: number, connected: boolean) {
+  if (!s.day) return false
+  const gap = Math.floor((now - s.day) / 1000) - s.time
+  if (gap <= 5 || gap > 6 * 3600) return false
+  if (gap > 90 && (connected || s.zone !== 'clear')) return true
+  if (s.storm && s.storm - s.duration <= gap) return true
+  return !!s.schedule?.some(({ minute, seconds }, i) => {
+    const start = minute * 60
+    const today = !s.done.includes(i) && start + seconds > s.time && start <= s.time + gap
+    const tomorrow = midnight(now) > s.day && start <= Math.floor((now - midnight(now)) / 1000)
+    return today || tomorrow
+  })
+}
+export function elapsed(s: FieldState, team: number, now: number, training = false, reading?: Zone) {
+  if ((!training || s.schedule !== null) && s.day) {
+    const gap = Math.floor((now - s.day) / 1000) - s.time
+    if (gap > 6 * 3600) {
+      s.storm = 0
+      s.safe = s.immune = s.outside = false
+      s.zone = reading ?? 'clear'
+    }
+    if (gap > 0 && gap <= 6 * 3600) {
+      s.speed = 1
+      const previous = s.zone
+      const changed = gap > 90 && reading !== previous
+      const sheltered = reading === 'shelter' || reading?.startsWith('base')
+      const boundary = midnight(now)
+      let missedStart = s.storm >= s.duration
+      for (let i = 0; i < gap; i++) {
+        const day = s.day + (s.time + 1) * 1000 >= boundary ? boundary : s.day
+        s.zone = changed && i >= 60 ? 'clear' : previous
+        // A whole emission missed during sleep cannot earn an exposed survivor credit.
+        if (missedStart && s.storm === 1 && !s.dead && !s.safe && !s.immune && !sheltered) {
+          s.rad = 100
+          die(s, 'Викид')
+        }
+        tick(s, team, sheltered, day)
+        if (s.storm >= s.duration || (s.chargeLast && s.storm === s.duration - 1)) missedStart = true
+      }
+      s.zone = reading ?? (changed ? 'clear' : previous)
+      s.at = now
+      return
+    }
+  }
   if (!training || s.schedule !== null) {
     s.speed = 1
     const day = midnight(now),
@@ -362,7 +437,7 @@ export function elapsed(s: FieldState, team: number, now: number, training = fal
       s.day = day
       s.time = local
       s.done = []
-      // KPK clears an expired cycle before the first step of the new day.
+      // A new session or backwards clock adjustment does not replay elapsed time.
       if (s.storm > 0 && s.storm > delta) s.storm -= delta
       else {
         s.storm = 0
@@ -376,7 +451,7 @@ export function elapsed(s: FieldState, team: number, now: number, training = fal
       else if (gap !== 0) {
         s.time = local
         if (s.storm) {
-          // End credit belongs to the first simulated step after a suspended interval.
+          // Rebase any active countdown when the phone clock moves backwards.
           s.storm = Math.max(1, s.storm - gap)
         }
       }

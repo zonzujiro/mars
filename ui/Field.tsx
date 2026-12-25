@@ -1,15 +1,43 @@
 import { useLaunch } from './startup'
+import { awardMessage } from './Achievements'
 import { timedLine } from './eventTime'
 import { balance, doseHarm, doseRate } from '../domain/balance.ts'
 import { announced } from '../domain/items'
+import { eligible, zones, zoneLabels } from '../domain/field'
 import { protection, suits } from '../domain/equipment'
 import { simulationKey } from '../infrastructure/progress'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Pilot, Page } from './usePilot'
 import { skins } from './identity'
+import { portrait } from './PlayerForm'
 
 const routes: Page[] = ['quest', 'scan', 'journal', 'home', 'modules']
+
+type Battery = EventTarget & { level: number }
+function usePhoneCharge() {
+  const [charge, setCharge] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const battery = navigator as Navigator & { getBattery?: () => Promise<Battery> }
+    if (!battery.getBattery) return
+    let closed = false
+    let source: Battery | undefined
+    const sync = () => {
+      if (source && source.level >= 0 && source.level <= 1) setCharge(Math.round(source.level * 100))
+    }
+    void battery.getBattery().then((value) => {
+      if (closed) return
+      source = value
+      sync()
+      source.addEventListener('levelchange', sync)
+    }).catch(() => {}) // A browser can deny battery access. Omit the reading.
+    return () => {
+      closed = true
+      source?.removeEventListener('levelchange', sync)
+    }
+  }, [])
+  return charge
+}
 export function Field({
   pilot,
   children,
@@ -66,6 +94,16 @@ export function Field({
     }
   }, [simulation, onFailure, pilot.run.team])
   const { run, go, code, view, objective } = pilot
+  const phoneCharge = usePhoneCharge()
+  const previousAwards = useRef(run.field?.unseen ?? [])
+  useLayoutEffect(() => {
+    if (!panel || !run.field) return
+    const added = run.field.unseen.filter(id => !previousAwards.current.includes(id))
+    previousAwards.current = run.field.unseen
+    if (!added.length || run.field.dead) return
+    const detail = awardMessage(added[0]) + (added.length > 1 ? ' · ще ' + (added.length - 1) : '')
+    panel.ownerDocument.dispatchEvent(new CustomEvent('pilot-award', { detail }))
+  }, [panel, run.field])
   useLayoutEffect(() => {
     const el = frame.current!
     function navigate(event: Event) {
@@ -124,6 +162,12 @@ export function Field({
                 rad: Math.round(run.field.rad),
                 zone: run.field.zone === 'clear' ? '' : pilot.zone,
                 fieldZone: run.field.zone,
+                phoneCharge,
+                lowHealth: run.field.hp < 25,
+                drinkLeft: Math.max(0, run.field.vodkaUntil - run.field.time),
+                scienceLeft: Math.max(0, run.field.sciUntil - run.field.time),
+                homeBase: eligible(run.team, run.field.zone),
+                revivalBases: zones.filter(z => eligible(run.team, z)).map(z => zoneLabels[z]).join(' / '),
                 fieldDose: doseRate(run.field.zone),
                 emissionRate: balance.emission.dosePerMinute,
                 fieldHarm: +doseHarm(run.field).toFixed(2),
@@ -136,28 +180,24 @@ export function Field({
                 sensor: !!pilot.connected,
                 sensorRules: true,
                 newAwards: run.field.unseen.length,
-                recent: run.field.history.slice(0, 5).map(timedLine),
+                recent: run.field.history.slice(0, 3).map(timedLine),
                 impacts: run.field.activity
                   .filter((e) => ['hp', 'dose', 'medicine', 'death', 'gear'].includes(e.source))
                   .slice(0, 2)
                   .map((e) => timedLine(e.line)),
                 suit: Math.round(protection(run.field).anomaly),
                 gearName: run.field.suit ? suits[run.field.suit.kind].name : 'Без костюма',
+                gearDurability: run.field.suit ? Math.floor(run.field.suit.dur) : null,
                 resistance: protection(run.field),
                 reserve: run.field.reserve,
                 immune: run.field.immune,
-                safe: run.field.safe || run.field.immune,
+                safe: run.field.zone === 'shelter' || run.field.zone.startsWith('base') || run.field.immune,
                 storm: !announced(run.field) ? 0 : Math.max(0, run.field.storm - run.field.duration),
                 active: run.field.storm <= run.field.duration ? run.field.storm : 0,
+                id: run.field.id,
                 name: run.call,
                 bio: run.bio,
-                photo:
-                  run.field.profile.photo ||
-                  './' +
-                    (['free', 'ghost', 'chemist', 'bandit'].includes(run.field.profile.avatar)
-                      ? run.field.profile.avatar
-                      : 'free') +
-                    '-1.webp',
+                photo: portrait(run.field.profile),
                 cash: run.field.balance,
                 teamName: run.team > 4 ? ['Долг', 'Воля', 'МСОП'][run.team - 5] : undefined,
                 dead: !!run.field.dead

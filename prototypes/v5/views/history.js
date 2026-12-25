@@ -345,6 +345,7 @@ export function recentEvents(ctx, size) {
 export const twoFaces = (ctx, k, size = 1) => {
   switch (k) {
     case 'hp':
+      if (ctx.p.fieldZone) return !!ctx.p.impacts?.length
       return !!ctx.p.offline || ctx.p.log.some(personalImpact)
     case 'money':
       return ctx.p.log.some((e) => e.k === 'cash')

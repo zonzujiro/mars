@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BleClient } from '@capacitor-community/bluetooth-le'
 import { Wearable } from '../infrastructure/wearable'
-import { zoneLabels, type FieldState } from '../domain/field'
+import { sensorReading, zoneLabels, type FieldState } from '../domain/field'
 import type { Update } from './Survival'
-export function useDetector(s: FieldState | undefined, update: Update, allowDevice = true) {
+export function useDetector(s: FieldState | undefined, update: Update, allowDevice = true, setup?: FieldState) {
   const listener = useRef<((packet: string) => void) | undefined>(undefined)
-  const ref = useRef(s)
-  ref.current = s
+  const ref = useRef(s ?? setup)
+  ref.current = s ?? setup
+  const latest = useRef(update)
+  latest.current = update
   const [status, set] = useState({ message: 'Не підключено', connected: false })
   const [device] = useState(
     () =>
@@ -14,23 +16,28 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
         BleClient,
         () => ref.current!,
         (message, connected) => set({ message, connected }),
-        (zone) => {
+        (zone, fresh) => {
           if (listener.current) {
-            listener.current(device.detector.packet)
+            if (fresh) listener.current(device.detector.packet)
             return
           }
-          update((d) => {
-            d.zone = zone
+          latest.current((d) => {
+            if (fresh) sensorReading(d, zone)
+            else d.zone = zone
             d.speed = 1
-          })
+          }, undefined, fresh ? zone : undefined)
         },
         localStorage
       )
   )
-  const enabled = !!s && allowDevice
+  const enabled = !!(s || setup) && allowDevice
+  const registered = !!s
+  useEffect(() => {
+    if (registered && enabled && !device.active && !device.id && !status.message.startsWith('Пошук'))
+      void device.connect(true)
+  }, [registered, enabled, device])
   useEffect(() => {
     if (!enabled) return
-    void device.connect(true)
     const refresh = () => {
       if (device.active) void device.sync()
     }
@@ -42,8 +49,8 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
     const timer = setInterval(() => {
       if (!device.active || listener.current) return
       const zone = device.detector.expire(Date.now())
-      if (zone !== ref.current?.zone)
-        update((d) => {
+      if (ref.current !== setup && zone !== ref.current?.zone)
+        latest.current((d) => {
           d.zone = zone
         })
     }, 500)
@@ -55,11 +62,12 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
     }
   }, [enabled, device])
   useEffect(() => {
-    if (status.connected)
+    if (status.connected && registered)
       update((d) => {
         d.speed = 1
+        d.zone = device.detector.expire(Date.now())
       })
-  }, [status.connected])
+  }, [status.connected, registered])
   useEffect(() => {
     if (!device.active) return
     const detector = device.detector
@@ -75,8 +83,6 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
     const timer = setTimeout(() => device.sync(), 600)
     return () => clearTimeout(timer)
   }, [s?.offset, s?.schedule, s?.thresholds])
-  const latest = useRef(update)
-  latest.current = update
   const search = useCallback(
     (fn?: (packet: string) => void) => {
       listener.current = fn
@@ -85,6 +91,14 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
       })
     },
     [device]
+  )
+  const packet = device.detector.packet.split('|')
+  const signal = status.connected && packet.length === 4
+  const danger = !!s && ['weak', 'mid', 'contact', 'rad1', 'rad2', 'rad3', 'core'].includes(s.zone)
+  const action = status.connected || status.message.startsWith('Пошук') || status.message.startsWith('Немає') ? (
+    <button type="button" onClick={() => device.close()}>Відключити</button>
+  ) : (
+    <button type="button" onClick={() => device.connect()}>Підключити датчик</button>
   )
   const panel = !allowDevice ? (
     <p>Тренування без пакета працює без датчика. Для підключення відкрийте пакет гри.</p>
@@ -107,7 +121,10 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
         </p>
         {status.connected && (
           <>
-            <meter min="-110" max="-25" value={Number(device.detector.packet.split('|')[3]) || -110} />
+            <meter aria-label="Сила сигналу" min="-110" max="-17" value={signal ? Number(packet[3]) : -110} />
+            <small style={{ display: 'block', overflowWrap: 'anywhere' }}>
+              {signal ? 'Маяк · ' + packet[2] : 'Немає сигналу маяка'}
+            </small>
             <p>
               {s.zone.startsWith('rad')
                 ? 'Доза зростає. Вийдіть із плями.'
@@ -121,11 +138,16 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
             </p>
           </>
         )}
-        {status.connected || status.message.startsWith('Пошук') || status.message.startsWith('Немає') ? (
-          <button onClick={() => device.close()}>Відключити</button>
-        ) : (
-          <button onClick={() => device.connect()}>Підключити датчик</button>
-        )}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.7em', marginBlock: '0.6em' }}>
+          {([['Зв’язок', status.connected], ['Сигнал', signal], ['Загроза', danger]] as const).map(([title, on]) => (
+            <small key={title} aria-label={title + (on ? ' · так' : ' · ні')}>
+              <span aria-hidden style={{ color: on ? title === 'Загроза' ? '#ff806b' : '#94e9bb' : 'inherit' }}>
+                {on ? '●' : '○'}
+              </span> {title}
+            </small>
+          ))}
+        </div>
+        {action}
         <label>
           Чутливість · {s.offset} дБ
           <input
@@ -141,8 +163,16 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
             }}
           />
         </label>
+        <details>
+          <summary>Прошивка датчика й маяків</summary>
+          <p>ESP32-C3 SuperMini · відкрийте посилання у Chrome або Edge на комп’ютері з інтернетом.</p>
+          <a href="https://vitojacksonold.github.io/kpk/flash/" target="_blank" rel="noopener noreferrer"
+            style={{ color: 'inherit', textDecoration: 'underline', display: 'inline-block', paddingBlock: 12 }}>
+            Прошивальник М.А.Р.С.
+          </a>
+        </details>
       </>
     )
   )
-  return { ...status, panel, search }
+  return { ...status, panel, search, action }
 }

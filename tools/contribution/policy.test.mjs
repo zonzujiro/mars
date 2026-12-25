@@ -7,6 +7,8 @@ import {join} from 'node:path'
 import {impact,prohibited} from './policy.mjs'
 for(const [file,jobs] of [
   ['ui/Field.tsx',['pda']],['apps/website/test.mjs',['worker']],['docs/guide.md',[]],
+  ['apps/website/public/assets/free-1.webp',['worker']],
+  ...['free','ghost','chemist','bandit'].map(team=>['apps/website/public/assets/'+team+'-2.webp',['pda','worker']]),
   ...['contracts/example.ts','unexpected/new','package-lock.json','.github/workflows/verify.yml','server/events.mjs'].map(f=>[f,['pda','worker']])
 ]) test(file,()=>assert.deepEqual(impact([file]).jobs,['guard',...jobs]))
 test('rename includes old application and new one',()=>{

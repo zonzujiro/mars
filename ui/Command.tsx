@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FieldState, Update } from '../domain/fieldState'
 import { type Operation, party } from '../domain/operations'
-import { controls, categories } from '../domain/command'
+import { controls, categories, removeMember } from '../domain/command'
 import { Code } from '../transfer'
 import { device } from '../infrastructure/eventSync'
 import { issue } from '../domain/exchange'
@@ -93,38 +93,55 @@ export function ShareMap({
   )
 }
 export function Roster({
+  syncStatus,
+  online,
   s,
   send,
   update,
   show,
   pay,
   place,
+  locate,
   draft,
   write,
   share
 }: {
+  online: boolean
+  syncStatus?: string
   s: FieldState
   send: (o: Operation) => void
   update: Update
   show: (v: string) => void
   pay: (id: string, call: string) => void
   place: () => void
+  locate: (pos: number[]) => void
   draft: { text: string; pos?: number[] }
   write: (d: { text: string; pos?: number[] }) => void
   share: () => void
 }) {
-  const members = s.rosterTeam === s.faction ? s.roster : []
+  const members = s.rosterTeam === s.faction ? s.roster.filter((m) => !m.removed) : []
   const [confirm, ask] = useState('')
   return (
     <>
       <details>
         <summary>Склад фракції · {members.filter((m) => !m.out).length}</summary>
+        {online && (
+          <>
+            <button onClick={() => update((d) => { d.dispatchId = crypto.randomUUID() })}>Синхронізувати</button>
+            <p role="status">
+              {syncStatus || 'Очікуємо зв’язку'}
+              {!!s.refreshed && ' · ' + new Date(s.refreshed).toLocaleTimeString('uk-UA')}
+              {s.roster.some((m) => m.changed) && ' · Є незбережені на сервері зміни'}
+            </p>
+          </>
+        )}
         {members.map((m) => (
           <details key={m.id}>
             <summary>
               {party(m.id, m.call)}
               {m.out ? ' · Виключено' : m.deputy ? ' · Заступник' : ''}
             </summary>
+            {m.at && <small>Додано · {new Date(m.at).toLocaleTimeString('uk-UA')}</small>}
             {m.last && <button onClick={() => show(m.last!)}>Повторити QR</button>}
             {!m.out && <button onClick={() => pay(m.id, m.call)}>Переказати учаснику</button>}
             {!!s.leader &&
@@ -163,7 +180,7 @@ export function Roster({
             <button
               onClick={() =>
                 update((d) => {
-                  if (controls(d)) d.roster = d.roster.filter((x) => x.id !== m.id)
+                  removeMember(d, m.id, online)
                 })
               }
             >
@@ -188,7 +205,7 @@ export function Roster({
           </button>
         )}
         <button
-          disabled={draft.text.trim().length < 3}
+          disabled={!draft.text.trim()}
           onClick={() => send({ kind: 'ORD', team: s.faction, item: draft.text.trim(), pos: draft.pos })}
         >
           Створити QR наказу
@@ -196,9 +213,10 @@ export function Roster({
         {s.sentOrders
           .filter((o) => o.team === s.faction)
           .map((o) => (
-            <button key={o.id} onClick={() => show(o.code!)}>
-              {o.text} · QR
-            </button>
+            <div key={o.id}>
+              <button onClick={() => show(o.code!)}>{o.text} · QR</button>
+              {o.pos && <button onClick={() => locate(o.pos!)}>Показати на мапі</button>}
+            </div>
           ))}
       </details>
       <button onClick={share}>Передати мапу фракції</button>

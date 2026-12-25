@@ -22,7 +22,19 @@ export type Pin = {
   by?: string
   order?: string
 }
-export type Member = { id: string; call: string; key: string; deputy?: boolean; out?: boolean; last?: string }
+export type Member = {
+  id: string
+  call: string
+  key: string
+  at?: number
+  deputy?: boolean
+  out?: boolean
+  last?: string
+  changed?: string
+  removed?: boolean
+  synced?: boolean
+  rejoin?: boolean
+}
 export type Order = {
   id: string
   team: number
@@ -33,6 +45,7 @@ export type Order = {
   code?: string
 }
 export type Operation = {
+  release?: number
   pos?: number[]
   marks?: [string, number, number, string][]
   reusable?: boolean
@@ -100,6 +113,7 @@ export const accounts = () => ({
   rejectQueue: [] as string[],
   revision: 0,
   configVersion: 0,
+  localSchedule: false,
   refreshed: 0,
   rankCache: '',
   delivery: '',
@@ -109,6 +123,7 @@ export const accounts = () => ({
   outbox: [] as string[],
   leader: '',
   trader: '',
+  suspendedTrader: '',
   faction: 0,
   repairs: 0,
   granted: {} as Record<string, number>,

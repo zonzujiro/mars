@@ -7,7 +7,7 @@ import { Scanner } from './scanner'
 import { Capacitor } from '@capacitor/core'
 import { invalid } from './contracts/package'
 import { load, conflict, media, releaseMedia, type Game } from './packages/files'
-import { acquire, discard, restore, finish, occupied, type Identity } from './packages/lifecycle'
+import { acquire, discard, restore, finish, occupied, refreshContent, type Identity } from './packages/lifecycle'
 import { openProgress } from './infrastructure/progress'
 import { download } from './packages/download'
 import type { Run } from './domain/pilot'
@@ -30,6 +30,7 @@ export function Library({
   const [sending, send] = useState<ArrayBuffer>()
   const input = useRef<HTMLInputElement>(null)
   const busy = useRef(false)
+  const justDownloaded = useRef<string | undefined>(undefined)
   const [status, ready] = useState(Capacitor.isNativePlatform() ? 'APK · Офлайн' : 'Лише онлайн')
   useEffect(
     () => () => {
@@ -56,13 +57,49 @@ export function Library({
         show('retry')
       })
   }, [])
+  useEffect(() => {
+    const game = current?.game
+    const installation = game?.installation
+    if (!game || !installation || game.contentRevision === undefined) return
+    let stopped = false, running = false
+    let revision = game.contentRevision
+    async function check() {
+      if (running || stopped || !navigator.onLine || !game || !installation) return
+      running = true
+      try {
+        const pack = await refreshContent(game.id, installation, revision)
+        if (!pack || stopped) return
+        revision = pack.info.contentRevision!
+        const updated = media(pack)
+        set((previous) => previous?.game?.installation === installation
+          ? { ...previous, game: updated }
+          : previous)
+      } catch {
+        // Network, verification or storage failure leaves the current copy intact.
+      } finally {
+        running = false
+      }
+    }
+    if (justDownloaded.current !== installation) void check()
+    const timer = setInterval(() => {
+      if (!document.hidden) void check()
+    }, 300000)
+    window.addEventListener('online', check)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+      window.removeEventListener('online', check)
+    }
+  }, [current?.game?.installation])
   async function receive(source: File | string) {
     if (busy.current) return
     busy.current = true
     fail('')
     show('loading')
     try {
-      enter(await acquire(typeof source === 'string' ? await download(source) : source))
+      const result = typeof source === 'string' ? await acquire(await download(source), source) : await acquire(source)
+      justDownloaded.current = result.pack.installation
+      enter(result)
     } catch (e) {
       const reason = e instanceof Error ? e.message : ''
       fail(

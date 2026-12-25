@@ -1,9 +1,25 @@
 import { authorized } from '../domain/exchange.ts'
+import { audience, commandProof, currentCommand, recipient, rosterCommand, updateRoster } from './factions.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { createServer } from 'node:http'
 import { verify, validAmount } from '../domain/operations.ts'
 import { score } from '../domain/results.ts'
 import { validSchedule, validThresholds } from '../domain/emissions.ts'
+import { mapFeatures } from '../domain/mapRevision.ts'
+import { suits } from '../domain/fieldState.ts'
+const organizerCommand = (kind) => ['HEAL', 'REV', 'ACH', 'ROLE'].includes(kind)
+// Retain audit records and QR claims independently of the network delivery window.
+function limitCommands(ops, now) {
+  const counts = new Map()
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const op = ops[i]
+    if (!organizerCommand(op.kind) || !['queued', 'delivered'].includes(op.status)) continue
+    const count = counts.get(op.to) ?? 0
+    if (now - (op.issued ?? op.time) >= 12 * 3600000) op.status = 'expired'
+    else if (count >= 10) op.status = 'superseded'
+    else counts.set(op.to, count + 1)
+  }
+}
 const check = (ok, reason = 'invalid') => {
   if (!ok) throw Error(reason)
 }
@@ -39,6 +55,10 @@ function snapshot(d) {
       typeof d.call === 'string' &&
       d.call.length <= 128
   )
+  if (d.suit != null) {
+    check(typeof d.suit === 'string' && Object.hasOwn(suits, d.suit))
+    values.suit = d.suit
+  }
   return { ...values, call: d.call, final: d.final === true, received: Date.now() }
 }
 export function standings(players, who) {
@@ -140,6 +160,11 @@ export function events(path) {
     check(codes.length <= 100 && [b.sent, b.claims, b.reject].every(Array.isArray))
     const bodies = await Promise.all(codes.map((code) => verify(code, event)))
     const authority = load(event).authority
+    const game = { id: event, field: { authority } }
+    const factionProofs = await Promise.all(bodies.map((o) => commandProof(game, o)))
+    const rosterProof = b.proof && await commandProof(game, {
+      proof: b.proof, from, issuer, team: d.team
+    }, true)
     const proofs = await Promise.all(
       bodies.map((o) =>
         o && ['SALE', 'RPR', 'JOIN', 'QRWD'].includes(o.kind)
@@ -172,24 +197,37 @@ export function events(path) {
       if (p.data.final && d.final && p.data.revision !== d.revision) throw Error('conflicting final')
       const issues = [],
         retry = []
+      const roster = updateRoster(e, b, rosterProof)
+      if (b.proof && !roster) issues.push('identity')
       for (const [i, o] of bodies.entries()) {
         const sent = i < b.sent.length,
           rejected = i >= b.sent.length + b.claims.length
-        const admin = ['HEAL', 'REV', 'ACH', 'ROLE'].includes(o?.kind)
+        const admin = organizerCommand(o?.kind)
         const payer = e.players.find((x) => x.player === o?.from)
+        let op = e.ops.find((r) => r.id === o?.op)
+        const faction = factionProofs[i]
+        const priorDelivery = !sent && faction && op && op.code === codes[i] &&
+          (op.to === from || op.recipients?.includes(from))
+        const target = faction && o.to && e.players.find((x) => x.player === o.to)
+        const factionAllowed = faction && currentCommand(e, faction) &&
+          (!sent || (o.team === d.team && p.data.team === d.team)) &&
+          (!target || (!target.disabled && target.issuer === o.key))
         const valid =
           o &&
-          ((admin && o.issuer === e.authority && o.to) ||
+          (priorDelivery || (admin && o.issuer === e.authority && o.to) ||
+            (!sent && o.issuer === e.authority && proofs[i] && ['SALE', 'RPR', 'QRWD'].includes(o.kind)) ||
             (payer &&
               !payer.disabled &&
               payer.issuer === o.issuer &&
-              ((o.kind === 'PAY' && validAmount(o.amount)) || proofs[i])))
+              ((o.kind === 'PAY' && validAmount(o.amount)) || proofs[i] ||
+               factionAllowed)))
         if (!valid || (sent ? o.from !== from : o.to && o.to !== from) || o.from === o.to) {
           issues.push('identity')
-          retry.push(i)
+          // A superseded role cannot regain authority by resending this operation.
+          if (!faction || !e.ops.some((x) => x.to === from && x.stamp > faction.grant.stamp &&
+            ['ROLE', 'DEP', 'KICK'].includes(x.kind))) retry.push(i)
           continue
         }
-        let op = e.ops.find((r) => r.id === o.op)
         if (op && op.code !== codes[i]) {
           issues.push('conflict')
           retry.push(i)
@@ -203,9 +241,14 @@ export function events(path) {
             to: o.to,
             from: o.from,
             issuer: o.issuer,
+            team: o.team,
+            stamp: o.stamp,
+            item: o.kind === 'ROLE' || o.kind === 'DEP' ? o.item : undefined,
+            recipients: o.kind === 'ORD' ? [] : undefined,
             amount: o.amount,
             currency: 'UAH',
             time: Date.now(),
+            ...(admin && natural(o.stamp) ? { issued: Math.min(Date.now(), o.stamp) } : {}),
             status:
               e.expires && e.expires < Date.now()
                 ? 'expired'
@@ -215,26 +258,47 @@ export function events(path) {
             claims: []
           }
           e.ops.push(op)
+          if (op.status === 'queued' && ['DEP', 'KICK'].includes(op.kind)) rosterCommand(e, op)
+        }
+        if (sent && o.kind === 'ORD' && !op.published) {
+          op.recipients = audience(e, o)
+          op.published = true
         }
         if (!sent) {
           const previous = op.claims.find((c) => c.player === from)
           if (!previous)
             op.claims.push({ player: from, time: Date.now(), status: rejected ? 'rejected' : 'applied' })
-          op.status = op.claims.length > 1 ? 'disputed' : op.claims[0].status
+          if (op.kind !== 'ORD') op.status = op.claims.length > 1 ? 'disputed' : op.claims[0].status
           if (op.status === 'disputed') issues.push('disputed')
         }
       }
+      limitCommands(e.ops, Date.now())
       const inbox = []
-      for (const op of e.ops) {
+      // A dead player defers faction commands until revival. Never strand the
+      // organizer's revive behind a full page of those unacknowledged orders.
+      const priority = (op) => organizerCommand(op.kind) ? 0 : op.kind === 'PAY' ? 1 : 2
+      for (const op of [...e.ops].sort((a, b) => priority(a) - priority(b))) {
+        if (op.kind === 'ORD') {
+          if (op.published && op.team === p.data.team && !p.data.final && inbox.length < 20 &&
+            (!e.expires || e.expires > Date.now()) && op.recipients.includes(from) &&
+            !op.claims.some((c) => c.player === from) && recipient(e, op, p) &&
+            e.players.some((x) => x.player === op.from && !x.disabled && x.issuer === op.issuer)) {
+            inbox.push(op.code)
+            op.status = 'delivered'
+          }
+          if (op.published && op.recipients.length && op.recipients.every((id) => op.claims.some((c) => c.player === id)))
+            op.status = 'applied'
+          continue
+        }
         if (
-          !['PAY', 'ROLE', 'HEAL', 'REV', 'ACH'].includes(op.kind) ||
+          !['PAY', 'ROLE', 'HEAL', 'REV', 'ACH', 'DEP', 'KICK'].includes(op.kind) ||
           op.to !== from ||
           !['queued', 'delivered'].includes(op.status) ||
           inbox.length >= 20
         )
           continue
         if (
-          op.kind === 'PAY' &&
+          ['PAY', 'DEP', 'KICK'].includes(op.kind) &&
           !e.players.some((x) => x.player === op.from && !x.disabled && x.issuer === op.issuer)
         ) {
           op.status = 'review'
@@ -260,6 +324,7 @@ export function events(path) {
         .map(({ id, status, kind, amount, to }) => ({ id, status, kind, amount, to }))
       save(event, e)
       return {
+        roster,
         inbox,
         status,
         issues,
@@ -267,12 +332,28 @@ export function events(path) {
         revision: p.data.revision,
         final: p.data.final,
         config: e.config,
+        map: e.map?.release === d.release && e.map.stamp > (b.data.mapVersion ?? 0) ? e.map.raw : undefined,
         ranking: standings(e.players, from)
       }
     })
   }
   async function publish(event, raw) {
     const b = await verify(raw, event, 65536)
+    if (b?.kind === 'MAP') {
+      return transaction(() => {
+        const e = load(event)
+        check(b.issuer === e.authority && (!e.expires || e.expires > Date.now()))
+        check(b.release === (e.release ?? e.config?.release ?? 1))
+        check(!b.to && b.from === 'organizer' && validAmount(b.stamp) && mapFeatures(b))
+        if (raw !== e.map?.raw) {
+          check(b.stamp > (e.map?.stamp ?? 0), 'stale')
+          e.map = { raw, stamp: b.stamp, release: b.release }
+          e.audit.push({ action: 'map', stamp: b.stamp, time: Date.now() })
+          save(event, e)
+        }
+        return { stamp: b.stamp, op: b.op }
+      })
+    }
     check(b?.kind === 'CONFIG')
     const cfg = JSON.parse(b.item)
     return transaction(() => {
@@ -284,7 +365,17 @@ export function events(path) {
       return load(event).config
     })
   }
-  return { close: () => db.close(), sync, publish, manage: (...args) => transaction(() => manage(...args)) }
+  async function lookup(event, raw) {
+    const b = await verify(raw, event)
+    check(b?.kind === 'LOOKUP' && id(b.to) && natural(b.stamp) && Math.abs(Date.now() - b.stamp) <= 120000)
+    const e = load(event)
+    check(b.issuer === e.authority && (!e.expires || e.expires > Date.now()))
+    check(b.release === (e.release ?? e.config?.release ?? 1))
+    const p = e.players.find((row) => row.player === b.to)
+    check(p && !p.disabled && !p.data?.final)
+    return { op: b.op, id: p.player, key: p.issuer, call: p.data?.call ?? '' }
+  }
+  return { close: () => db.close(), sync, publish, lookup, manage: (...args) => transaction(() => manage(...args)) }
 }
 export function http(service, origin) {
   return createServer(async (req, res) => {
@@ -296,14 +387,14 @@ export function http(service, origin) {
       return res.end()
     }
     try {
-      check(req.method === 'POST' && /^\/[a-zA-Z0-9-]+(?:\/publish)?$/.test(req.url))
+      check(req.method === 'POST' && /^\/[a-zA-Z0-9-]+(?:\/(?:publish|lookup))?$/.test(req.url))
       let raw = ''
       for await (const chunk of req) {
         raw += chunk
         check(raw.length <= 524288)
       }
       const [, event, action] = req.url.split('/')
-      const data = action === 'publish' ? await service.publish(event, raw) : await service.sync(event, raw)
+      const data = await service[action ?? 'sync'](event, raw)
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify(data))
     } catch {

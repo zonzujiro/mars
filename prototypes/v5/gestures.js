@@ -96,6 +96,8 @@ export function bindGestures({ read, screen, modal, $, dock, readModel, action, 
       }
       if (area === 'NAV')
         return go(nav[(Math.max(0, nav.indexOf(page)) + (dx < 0 ? 1 : nav.length - 1)) % nav.length])
+      if (page === 'Стан' && dx > 0 && !key && document.body.matches('.liveSector:not(.playing)'))
+        return go('Профіль')
       if (page === 'Сканер' && demoScanner() && e.target.closest('article'))
         return action(dx < 0 ? 'nextCode' : 'prevCode')
       if (!nav.includes(page)) {
@@ -125,6 +127,20 @@ export function bindGestures({ read, screen, modal, $, dock, readModel, action, 
   }
   document.onkeydown = (e) => {
     if (e.target.closest('.scenarioPicker')) return
+    if (e.code === 'KeyQ' || e.code === 'KeyE') {
+      if (e.defaultPrevented || e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey ||
+        e.shiftKey || modal.open || e.target.isContentEditable ||
+        e.target.closest('input,textarea,select,aside,header,[role="textbox"]') ||
+        document.querySelector('[role="dialog"]:not([hidden]),[aria-modal="true"]:not(dialog):not([hidden])') ||
+        document.body.matches('.sectorDead,.retiredPilot,.lab,.sim')) return
+      const { p, tactical } = read()
+      if (!p.started || p.dead || p.closed || p.ended) return
+      const pages = dock(tactical)
+      const index = pages.indexOf($('nav .active')?.dataset.do?.slice(3))
+      if (index < 0 || !$('nav').offsetWidth) return
+      e.preventDefault()
+      return go(pages[(index + (e.code === 'KeyQ' ? -1 : 1) + pages.length) % pages.length])
+    }
     if (e.key === 'Enter' && e.target.matches('.moneyForm input')) {
       e.preventDefault()
       if (e.target.id === 'price') $('#reason').focus()

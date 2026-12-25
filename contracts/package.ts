@@ -2,6 +2,7 @@ import {validContent,type Content} from './content.ts'
 import {validSchedule,validThresholds,type EventTime} from '../domain/emissions.ts'
 export type Info = {
   id: string
+  contentRevision?: number
   edition: number
   field?: Content & { version: 1; training: boolean; armyKits: string[]; authority?:string;stock?:string[]; schedule?:EventTime[];thresholds?:number[] }
   title: string
@@ -59,6 +60,7 @@ export function decode(bytes: ArrayBuffer) {
   ]
   if (
     strings.some((v) => typeof v !== 'string' || !v.trim()) ||
+    (info.contentRevision !== undefined && (!Number.isSafeInteger(info.contentRevision) || info.contentRevision < 0)) ||
     !/^([A-Z0-9]{2,12})$/.test(id) ||
     id === 'P1' ||
     ![1,2].includes(edition) || (edition===1 && info.field!==undefined)

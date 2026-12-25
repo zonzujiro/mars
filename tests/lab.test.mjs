@@ -11,6 +11,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { publisher } from './publisher.js'
+import { organizerSlot } from '../infrastructure/organizerKey.ts'
 
 test('Organizer simulation · private save, diagnostics and return', async (t) => {
   const server = await createServer({
@@ -64,6 +65,62 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
     const settings = f.getByText('Майстер гри · локальні налаштування', { exact: true })
     assert.equal(await settings.count(), 0)
     await upload(root)
+    if (!(await state()).schedule?.length) {
+      const recipient = f.getByLabel('ID гравця або повний код')
+      await recipient.fill('FIRST')
+      assert.equal(await f.getByRole('button', { name: 'Лікування', exact: true }).count(), 0)
+      await recipient.fill('MARS:ID:1:FIRST:' + (await keys()).publicKey)
+      await f.getByRole('button', { name: 'Лікування', exact: true }).waitFor()
+      await recipient.fill('')
+      await recipient.fill('FIRST')
+      await f.getByRole('button', { name: 'Лікування', exact: true }).waitFor()
+      await recipient.fill('')
+      await hit('Режим торговця')
+      const beforeTill = (await state()).balance
+      await f.getByLabel('Сума, ₴').fill('50')
+      await hit('Нарахувати · 50 ₴')
+      await f.getByText('Баланс · ' + (beforeTill + 50) + ' ₴', { exact: true }).waitFor()
+      await hit('Зняти з каси · 50 ₴')
+      await f.getByText('Баланс · ' + beforeTill + ' ₴', { exact: true }).waitFor()
+      await f.getByText('Послуга й ціни', { exact: true }).click()
+      await f.locator('#pilotPanel').getByLabel('Назва', { exact: true }).fill('Послуга майстра')
+      await f.getByLabel('Ціна, ₴').fill('250')
+      await hit('Додати до прайсу')
+      await f.getByRole('button', { name: 'Послуга майстра · 250 ₴', exact: true }).waitFor()
+      await f.getByText('Послуга й ціни', { exact: true }).click()
+      await hit('Звичайна аптечка · 300 ₴')
+      await hit('Виставити рахунок · 300 ₴')
+      await f.getByText('Сканувати оплату').waitFor()
+      if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'organizer-shop.png' })
+      await hit('Закрити QR')
+      await hit('До майстра гри')
+      assert.equal((await state()).trader, '')
+      await f.getByText('Налаштувати вхід за паролем').click()
+      const password = crypto.randomUUID()
+      await f.getByLabel('Новий пароль майстра').fill(password)
+      await f.getByLabel('Повторіть пароль').fill(password)
+      await hit('Зберегти зашифрований ключ')
+      await f.getByText('Вхід за паролем налаштовано на цьому КПК').waitFor()
+      const storage = await p.evaluate(() => JSON.stringify(localStorage))
+      assert.ok(!storage.includes(root.secret) && !storage.includes(password))
+      await hit('Вийти з режиму майстра')
+      assert.equal(await settings.count(), 0)
+      await f.getByLabel('Пароль майстра').fill('invalid')
+      await hit('Показати пароль')
+      assert.equal(await f.getByLabel('Пароль майстра').getAttribute('type'), 'text')
+      await hit('Приховати пароль')
+      await hit('Увійти за паролем')
+      await f.getByText(/Перевірте пароль/).waitFor()
+      assert.equal(await settings.count(), 0)
+      if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'organizer-password.png' })
+      await f.getByLabel('Пароль майстра').fill(password)
+      await hit('Увійти за паролем')
+      await settings.waitFor()
+      await hit('Вийти й видалити ключ')
+      assert.equal(await f.getByLabel('Пароль майстра').count(), 0)
+      assert.equal(await p.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('mars.organizer.'))), false)
+      await upload(root)
+    }
     await settings.click()
     if (!(await state()).schedule?.length) {
       await hit('Додати викид')
@@ -138,6 +195,12 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
   await expand('Перевірки гри')
   for (let i = 0; i < 2; i++) {
     await click('Запустити всі 27')
+    await p.getByText('Можливості КПК · 6/6').waitFor()
+    await p.getByText('Сховище · Запис і читання доступні').waitFor()
+    if (process.env.PREVIEW && !i) {
+      await p.getByText('Сховище · Запис і читання доступні').scrollIntoViewIfNeeded()
+      await p.screenshot({ path: process.env.PREVIEW + 'phone.png' })
+    }
     await p.getByText('Повторити · 27', { exact: true }).waitFor({ state: 'attached' })
     assert.deepEqual(
       await p
@@ -187,6 +250,14 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
   assert.equal(restored.balance, 875)
   for (const key of ['outbox', 'steps', 'pendingPayments']) assert.deepEqual(restored[key], live[key])
   assert.equal((await state()).deaths, 0)
+  const slot = organizerSlot('T1', root.publicKey)
+  await p.evaluate(k => localStorage.setItem(k, 'synthetic'), slot)
+  await hit('Модулі')
+  await f.locator('article [data-do="go:Журнал"]').click()
+  await hit('Завершити гру')
+  await hit('Підтвердити завершення')
+  await p.locator('[data-view=gate]').waitFor()
+  assert.equal(await p.evaluate(k => localStorage.getItem(k), slot), null)
 })
 test('Checks distinguish mismatch and missing renderer', async () => {
   const all = checks()

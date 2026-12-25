@@ -1,6 +1,8 @@
 # Edition 2 event service · local pilot
 
-Use Node 24 and a private SQLite file outside the repository. SQLite support in this Node version is experimental. Run from the repository root. Only a local operator with access to the database can change enrollment, read individual results or publish configuration. The HTTP process binds to loopback. Use synthetic data.
+Use Node 24 and a private SQLite file outside the repository. SQLite support in this Node version is experimental. Run from the repository root. Only a local operator with access to the database can change enrollment or read individual results. An organizer with the event key can also publish settings and shared maps. The HTTP process binds to loopback. Use synthetic data.
+
+See [organizer publication and database results](../docs/service-173.md) for the 1.73 workflows.
 
 ```sh
 export MARS_DB="$HOME/private/mars-test.sqlite"

@@ -1,4 +1,5 @@
 import {validField} from '../domain/field.ts'
+import { syncTradeAccess } from '../domain/roles.ts'
 import { empty, type Run } from '../domain/pilot.ts'
 
 export function simulationKey(code: string, session: string | undefined, sandbox: boolean) {
@@ -17,6 +18,7 @@ function decode(value: string | null): Run {
     typeof r.finished !== 'boolean'
   )
     throw Error('Unsupported progress')
+  if (r.field) syncTradeAccess(r.field)
   const flag = (value: unknown) => value === true
   return {
     ...(r.field ? {field:r.field}:{}),

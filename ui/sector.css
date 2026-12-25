@@ -16,23 +16,10 @@
     min-height: 48px;
     margin-top: 5px;
   }
-  & .portraits {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-  }
-  & .pilotPage .portraits button {
-    padding: 2px;
-    overflow: hidden;
-  }
-  & .portraits button[aria-pressed='true'] {
-    outline: 2px solid var(--accent);
-  }
-  & .portraits img {
-    width: 100%;
-    aspect-ratio: 1;
-    object-fit: cover;
-    object-position: top;
+  & .sensorHelp {
+    margin-block: 8px;
+    & summary, & a { min-height: 44px; padding-block: 12px; color: var(--accent); cursor: pointer }
+    & a { display: block }
   }
 
 }

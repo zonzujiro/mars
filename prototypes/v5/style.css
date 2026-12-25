@@ -361,6 +361,7 @@ article:has(.scanner){display:flex;flex-direction:column;padding:10px 14px}
 .pinChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .pinChoices button.row{justify-content:flex-start;gap:8px;min-height:48px;margin:0;padding:6px 10px}
 .pinChoices svg{width:22px;height:22px;color:var(--accent)}
+#phone:has(.land[data-field]) .pinChoices button{touch-action:none}
 @media(prefers-reduced-motion:no-preference){
   dialog[open]:has(.pinChoices){animation:pinSlide .18s ease-out}
   @keyframes pinSlide{from{translate:0 100%}to{translate:0 0}}
@@ -374,3 +375,37 @@ article:has(.scanner){display:flex;flex-direction:column;padding:10px 14px}
 #phone .atlas .land .personalPin button[data-do] span{pointer-events:auto;cursor:pointer}
 
 #phone .atlas .cancelPick{position:absolute;top:54px;left:6px;z-index:3;background:var(--base);color:var(--accent);border-radius:8px}
+
+/* Keep the controls inside the glass and separate from location fixes. */
+#phone .atlas :is(.mapMeasure,.compassDial,.setNorth,.northMap)[hidden]{display:none}
+#phone .atlas .land[data-field]>div{transform:translate(-50%,-50%) rotate(var(--upright,0deg))}
+#phone .atlas .land .mapPath{position:absolute;inset:0;pointer-events:none;z-index:3}
+#phone .atlas .land .mapPath svg{width:100%;height:100%;padding:0;border:0;border-radius:0;background:none;overflow:visible;stroke:var(--accent);stroke-width:3px;fill:none;filter:drop-shadow(0 1px 1px black)}
+#phone .atlas .mapPath i{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;pointer-events:auto;touch-action:none;cursor:move}
+#phone .atlas .mapPath i:after{content:'';width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid #101b21;box-shadow:0 0 0 1px white}
+#phone .atlas:has(.mapMeasure:not([hidden])) :is(.leavePin,.zoom,.legend){display:none}
+#phone .atlas:has(.mapMeasure:not([hidden])) .land button{pointer-events:none;opacity:.45}
+#phone .atlas :is(.mapMeasure,.northMap,.compassDial,.setNorth){position:absolute;z-index:4;color:var(--accent);background:#101b21f5;border-radius:6px;min-height:44px;min-width:44px}
+#phone .atlas .mapMeasure{left:6px;bottom:6px;right:6px;display:flex;align-items:center;padding:0 4px;gap:2px}
+#phone .atlas .mapMeasure span{flex:1;color:white;font:500 14px/1.15 var(--label);padding-left:6px}
+#phone .atlas .mapMeasure svg{width:22px;height:22px}
+#phone .atlas .mapMeasure button{background:none;color:var(--accent);padding:0;font-size:23px;width:44px;height:44px}
+#phone .atlas .mapMeasure button:disabled{opacity:.45}
+#phone .atlas .northMap{right:9px;top:57px;padding:0}
+#phone .atlas .northMap svg{width:24px;height:24px}
+#phone .atlas .compassDial{left:8px;top:6px;padding:0;border-radius:50%;border:1px solid var(--accent)}
+#phone .atlas .compassDial i{width:12px;height:34px;background:linear-gradient(#ff6757 50%,#eee 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#phone .atlas .compassDial:has(i[hidden]):after{content:'—'}
+#phone .atlas .setNorth{left:57px;top:6px;font-size:14px}
+#phone .atlas .mapReadout{font:500 12px/1.2 var(--label);max-width:calc(50% - 26px);border-radius:4px}
+#phone .atlas:has(.compassDial:not([hidden])) .legend{display:none}
+#phone .atlas.embedded .compassDial{top:54px}
+#phone .atlas.embedded .northMap{left:55px;right:auto;top:6px}
+#phone .atlas.embedded:has(.setNorth:not([hidden])) .northMap{display:none}
+#phone .atlas.embedded:has(.compassDial:not([hidden])) .mapReadout{left:56px;max-width:calc(50% - 82px);top:53px}
+#phone .atlas.embedded .setNorth{top:5px}
+#phone .atlas:has(.cancelPick) :is(.mapReadout,.compassDial,.setNorth,.mapMeasure){display:none}
+@media(prefers-reduced-motion:no-preference){
+  #phone .atlas .land button:is(.taskEast,.taskWest) svg{animation:targetBeacon 2s ease-out infinite}
+  @keyframes targetBeacon{from{box-shadow:0 0 0 0 var(--accent)}to{box-shadow:0 0 0 11px transparent}}
+}

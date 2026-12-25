@@ -1,4 +1,5 @@
 import { useLaunch } from './startup'
+import { clearLeadership } from '../domain/roles'
 import { useState, useEffect, useRef } from 'react'
 import { LiveSector, type Preview, type Screen } from './Sector'
 import { LabControls } from './Lab'
@@ -190,7 +191,7 @@ function StageFrame({
                 onClick={() => {
                   update((d) => {
                     d.faction = i + 1
-                    d.deputy = ''; d.leader = ''
+                    clearLeadership(d)
                   })
                   open('home')
                 }}

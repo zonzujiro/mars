@@ -1,7 +1,11 @@
 import { practiceId } from './practice'
+import { organizerSlot } from '../infrastructure/organizerKey'
 import { packet, sendPacket } from '../infrastructure/eventSync'
 import { resultText } from '../domain/results'
-import { library, load, install, type Package } from './files'
+import { library, load, install, verify, type Package } from './files'
+import { download, updateSource } from './download'
+import { compatibleUpdate } from './updates'
+import { signatureBytes } from '../contracts/package'
 import { openProgress, simulationKey } from '../infrastructure/progress'
 import { openedMaterials, type Material } from '../domain/archive'
 import type { Run } from '../domain/pilot'
@@ -50,6 +54,7 @@ function documentFor(item: Material, pack?: Package): DocumentEntry {
     }
   return {
     title: info.audioTitle,
+    image: info.field?.audioImage,
     text: info.audioText,
     hint: info.hint,
     media: new Blob([bytes.slice(audioStart)], { type: 'audio/mpeg' })
@@ -112,6 +117,7 @@ async function cleanup() {
   const receipt = await library((s) => s.get(['cleanup']))
   if (!receipt) return
   const { id, session } = receipt
+  if (receipt.authority) localStorage.removeItem(organizerSlot(id, receipt.authority))
   localStorage.removeItem('mars.pilot.' + id.toLowerCase())
   for (const sandbox of [true, false]) localStorage.removeItem(simulationKey(id, session, sandbox))
   if (localStorage.getItem(legacy) === id) localStorage.removeItem(legacy)
@@ -160,7 +166,7 @@ async function complete(id: string, run: Run, pack?: Package, inactive = false) 
               type: 'audio/mpeg'
             })
           : documentFor('post', pack).media
-    documents.push({ title: n.title, text: (copy ? "Від гравця · " : "")+n.text, media })
+    documents.push({ title: n.title, text: (copy ? "Від гравця · " : "")+n.text, media, image: n.image })
   }
   const pending: { url: string; raw: string; key: string[] }[] = []
   if (run.field && pack?.info.field?.service && !pack.info.field.training) {
@@ -193,8 +199,11 @@ async function complete(id: string, run: Run, pack?: Package, inactive = false) 
       ])
     if (character) s.put(character, ['profile'])
     s.delete(id)
-    if (!inactive) s.put('', ['active'])
-    return s.put({ id, session: run.session }, ['cleanup'])
+    if (!inactive) {
+      s.delete(['updates'])
+      s.put('', ['active'])
+    }
+    return s.put({ id, session: run.session, authority: pack?.info.field?.authority }, ['cleanup'])
   }, true)
   await cleanup()
   if (pending.length) flush()
@@ -242,6 +251,7 @@ export const discard = (id: string, installation?: string) =>
     if ((await active()) !== id || progress.unavailable || progress.initial.team) throw Error('started')
     await library((s) => {
       s.delete(id)
+      s.delete(['updates'])
       return s.put('', ['active'])
     }, true)
     if (localStorage.getItem(legacy) === id) localStorage.removeItem(legacy)
@@ -279,12 +289,45 @@ export const restore = () =>
     }
     return null
   })
-export const acquire = (file: File) =>
+export const acquire = (file: File, source?: string) =>
   guard(async () => {
     if (await active()) throw Error(occupied)
     const pack = await install(file, (id) => {
       const saved = openProgress(id)
       if (saved.unavailable || saved.initial.team) throw Error('save')
-    })
+    }, source ? updateSource(source) : undefined)
     return { pack, identity: await profile() }
   })
+
+type Origin = { id: string; installation: string; source: string; revision: number; signature: ArrayBuffer }
+const origin = () => library<Origin | undefined>((s) => s.get(['updates']))
+
+export async function refreshContent(id: string, installation: string, revision: number) {
+  const entry = await origin()
+  if (!entry || entry.id !== id || entry.installation !== installation ||
+    !entry.source || updateSource(entry.source) !== entry.source) return
+  // No network or package signature verification inside the sector write lock.
+  const alreadyUpdated = entry.revision > revision
+  const file = alreadyUpdated ? undefined : await download(entry.source, entry.signature)
+  if (!file && !alreadyUpdated) return
+  const current = await load(id)
+  if (current.installation !== installation || current.info.contentRevision !== entry.revision) return
+  const candidate = file ? await verify(await file.arrayBuffer()) : current
+  if (candidate !== current && !compatibleUpdate(current.info, candidate.info)) return
+  return guard(async () => {
+    if (await active() !== id) return
+    const fresh = await origin()
+    if (fresh?.installation !== installation || fresh.id !== id || fresh.source !== entry.source ||
+      (await library((s) => s.get(['installation']))) !== installation) return
+    if (fresh.revision !== entry.revision) return
+    if (candidate !== current) {
+      await library((s) => {
+        s.put({
+          ...entry, revision: candidate.info.contentRevision, signature: candidate.bytes.slice(0, signatureBytes)
+        }, ['updates'])
+        return s.put(candidate.bytes, id)
+      }, true)
+    }
+    return { ...candidate, installation }
+  })
+}

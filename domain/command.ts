@@ -1,8 +1,20 @@
 import { verify, party, displayCall, validPlayer, type Envelope, type Member } from './operations.ts'
 import type { FieldState } from './fieldState.ts'
 import type { Info } from '../contracts/package.ts'
-import { factions } from './roles.ts'
+import { factions, syncTradeAccess } from './roles.ts'
 export const controls = (s: FieldState) => !!(s.leader || s.deputy)
+export const deliveredCommands = ['DEP', 'KICK', 'ORD']
+function dirty(s: FieldState, row: Member) {
+  const changed = crypto.randomUUID()
+  s.dispatchId = changed
+  return { ...row, changed }
+}
+export function removeMember(s: FieldState, id: string, online: boolean) {
+  if (!controls(s) || s.rosterTeam !== s.faction) return
+  s.roster = online
+    ? s.roster.map((m) => m.id === id ? dirty(s, { ...m, removed: true }) : m)
+    : s.roster.filter((m) => m.id !== id)
+}
 export const position = (a: unknown): a is number[] =>
   Array.isArray(a) && a.length === 2 && a.every((n) => Number.isFinite(n) && n >= 0 && n <= 100)
 export const kinds = ['DEP', 'KICK', 'ORD', 'MRK', 'FMP']
@@ -13,7 +25,8 @@ export function enroll(s: FieldState, m: Member, join = false) {
   if (old?.out && !join) return
   s.rosterTeam = s.faction
   s.roster = [
-    { ...old, ...m, key: m.key || old?.key || '', call: m.call || old?.call || '', out: false },
+    dirty(s, { ...old, ...m, key: m.key || old?.key || '', call: m.call || old?.call || '',
+      out: false, removed: false, rejoin: join || old?.rejoin, at: old?.at ?? Date.now() }),
     ...list.filter((x) => x !== old)
   ]
 }
@@ -46,7 +59,7 @@ export function validPayload(b: Envelope) {
     return (
       !b.to &&
       typeof b.item === 'string' &&
-      b.item.trim().length >= 3 &&
+      b.item.trim().length > 0 &&
       b.item.length <= 160 &&
       (b.pos === undefined || position(b.pos))
     )
@@ -71,7 +84,7 @@ export function outgoing(s: FieldState, b: Envelope, code: string, call: string)
   if (b.kind === 'DEP' || b.kind === 'KICK')
     s.roster = s.roster.map((m) =>
       m.id === b.to
-        ? { ...m, last: code, deputy: b.kind === 'DEP' && b.item === 'on', out: b.kind === 'KICK' }
+        ? dirty(s, { ...m, last: code, deputy: b.kind === 'DEP' && b.item === 'on', out: b.kind === 'KICK' })
         : m
     )
   if (b.kind === 'ORD' && b.pos) s.pins = [...s.pins, orderPin(b, s.id)]
@@ -105,9 +118,11 @@ export async function acceptCommand(s: FieldState, g: Info, b: Envelope, raw: st
     if (b.kind === 'KICK') {
       s.faction = 3
       s.deputy = ''
+      syncTradeAccess(s)
       return 'Вас виключено з фракції · Вільні'
     }
     s.deputy = b.item === 'on' ? raw : ''
+    syncTradeAccess(s)
     return s.deputy ? 'Ви заступник лідера' : 'Повноваження заступника знято'
   }
   const by = party(b.from, b.call)

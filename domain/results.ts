@@ -2,7 +2,7 @@ import {
   balance,
   harmThreshold,
   defenses,
-  doseReduction,
+  damageReduction,
   warningBonus,
   medicineBonus,
   wearReduction,
@@ -18,7 +18,7 @@ import { awards } from './roles.ts'
 export function perkTotals(s: FieldState) {
   return {
     ...defenses(s),
-    damage: doseReduction(s),
+    damage: damageReduction(s),
     threshold: harmThreshold(s.perks.includes('glow')),
     warning: warningBonus(s),
     medicine: medicineBonus(s),
@@ -46,9 +46,9 @@ export function observe(s: FieldState) {
 }
 export const effects: Record<string, string> = {
   first: 'На базі +5% лікування',
-  wolf: 'Шкода від дози −' + balance.radiation.wolfReduction + '%',
+  wolf: 'Шкода здоров’ю −' + balance.radiation.wolfReduction + '%',
   hair: 'Аптечки +5%',
-  unkill: 'Шкода від дози −' + balance.radiation.unkillReduction + '%',
+  unkill: 'Шкода здоров’ю −' + balance.radiation.unkillReduction + '%',
   dance: 'Шкода аномалій −5%',
   walker: 'Шкода аномалій −5%',
   darwin:
@@ -139,14 +139,16 @@ export type Stats = {
   earned: number
   rescues: number
 }
+export const points = { hour: 50, quest: 100, survived: 75, award: 100, note: 20, death: 25, stormDeath: 50 }
 export function score(d: Stats) {
   return (
-    Math.floor(d.alive / 3600) * 50 +
-    d.quests * 100 +
-    d.survived * 75 +
-    d.ach * 100 +
-    d.notes * 20 -
-    (d.deaths + d.stormDeaths) * 25
+    Math.floor(d.alive / 3600) * points.hour +
+    d.quests * points.quest +
+    d.survived * points.survived +
+    d.ach * points.award +
+    d.notes * points.note -
+    (d.deaths - d.stormDeaths) * points.death -
+    d.stormDeaths * points.stormDeath
   )
 }
 export function stats(s: FieldState): Stats {

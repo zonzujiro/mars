@@ -1,11 +1,11 @@
 type Player = { perks: string[] }
 
-// KPK 1.42. Positive magnitudes per minute, percentages unless otherwise noted.
+// KPK 1.73. Positive magnitudes per minute, percentages unless otherwise noted.
 // Calibrated dBm cutoffs are event settings and remain in FieldState.
 export const balance = {
   reusableCardSeconds: 10,
   radiation: {
-    dosePerMinute: { rad1: 8, rad2: 20, rad3: 60 },
+    dosePerMinute: { rad1: 30, rad2: 50, rad3: 80 },
     ticksPerSecond: { rad1: 10, rad2: 24, rad3: 60 },
     damageBands: [
       { from: 20, loss: 2 },
@@ -22,10 +22,11 @@ export const balance = {
     unkillReduction: 2,
     drinkRemoval: 5
   },
-  anomaly: { weak: 10, mid: 50 },
+  anomaly: { weak: 30, mid: 70 },
   emission: { dosePerMinute: 100, ticksPerSecond: 18 },
-  homeHealing: 5 / 3,
-  suit: { repairFactor: 0.7, protectionCap: 60, deathWear: 35, emissionWearBase: 50 },
+  homeHealing: 10,
+  medicine: { standard: 30, army: 60, rescue: 15 },
+  suit: { repairPerPoint: { JACK: 26, STALK: 48, MIL: 96, SCI: 98, EXO: 130 }, protectionCap: 60, deathWear: 15, emissionWearBase: 50 },
   recovery: {
     rescueSeconds: 90,
     extraSeconds: 30,
@@ -52,10 +53,10 @@ export function doseHarm(s: Player & { rad: number }) {
   if (s.rad < harmThreshold(s.perks.includes('glow'))) return 0
   let loss = 0
   for (const row of r.damageBands) if (s.rad >= row.from) loss = row.loss
-  return loss * (1 - doseReduction(s) / 100)
+  return loss * (1 - damageReduction(s) / 100)
 }
 export const count = (s: Player, ...keys: string[]) => keys.filter((k) => s.perks.includes(k)).length
-export const doseReduction = (s: Player) =>
+export const damageReduction = (s: Player) =>
   count(s, 'wolf') * r.wolfReduction + count(s, 'unkill') * r.unkillReduction
 export const drinkRate = (s: Player) => r.drinkRemoval * (1 + 0.05 * count(s, 'tan') + 0.1 * count(s, 'cure'))
 export const drinkDuration = (s: Player) =>

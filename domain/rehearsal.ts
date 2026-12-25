@@ -18,7 +18,7 @@ export async function rehearse(s: FieldState, g: Info, action: string) {
     const rank = 1 + [150, 350, 650].filter((p) => p > score(stats(s))).length
     return 'Навчальний рейтинг · ' + rank + ' з 4 · суперники 650, 350, 150 балів'
   }
-  if (action === 'rescue') return medicine(s, 'MED75') ? 'Реанімація · 30%' : 'Час реанімації минув'
+  if (action === 'rescue') return medicine(s, 'MED75') ? 'Реанімація · 15%' : 'Час реанімації минув'
   if (s.dead) return 'Спочатку відродіться'
   if (action === 'die') {
     s.hp = 0

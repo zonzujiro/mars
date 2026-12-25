@@ -22,7 +22,7 @@ export function catalog(shop: string): { item: string; amount: number; name: str
   if (shop !== 'T1' && shop !== 'T2') return []
   const prices =
     shop === 'T1'
-      ? { MED50: 300, MED75: 600, ANTI: 400, VODKA: 100, ANABIO: 1000 }
+      ? { MED50: 300, MED75: 600, ANTI: 800, VODKA: 100, ANABIO: 1500 }
       : { MED50: 350, MED75: 650, SCI: 1500, ANTI: 350, VODKA: 120, ANABIO: 900 }
   return [
     ...Object.entries(prices).map(([item, amount]) => ({

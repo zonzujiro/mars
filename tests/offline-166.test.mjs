@@ -64,6 +64,12 @@ test('signed recruitment starts the story once, deputy orders and map reports pr
   assert.equal(member.s.notes.length, 0)
   assert.equal(member.s.pins[0].description, text)
   assert.equal(deputy.s.pins[0].description, text)
+  for (const item of ['+', 'Б1']) {
+    await member.take(await leader.send({ kind: 'ORD', team: 6, item }))
+    assert.equal(member.s.orders[0].text, item)
+  }
+  for (const item of ['', '   ', text + '!'])
+    await assert.rejects(leader.send({ kind: 'ORD', team: 6, item }))
   const report = { kind: 'MRK', team: 6, marks: [['Лут', 4, 8, 'Box']] }
   await leader.take(await member.send(report))
   await leader.take(await member.send(report))
@@ -87,7 +93,7 @@ test('common trader hands in former T2 quest, with combined prices', async () =>
   await role(seller, 'trader')
   assert.deepEqual(
     catalog('T').map((g) => g.amount),
-    [300, 600, 1500, 400, 100, 1000, 1000, 3000, 6000, 6000, 15000]
+    [300, 600, 1500, 800, 100, 1500, 3000, 5000, 10000, 10000, 15000]
   )
   buyer.s.steps.Q2 = 1
   const payout = await seller.send({ kind: 'QRWD', shop: 'T', item: 'Q2', to: 'B' })

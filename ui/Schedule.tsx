@@ -4,7 +4,7 @@ import { sendPacket } from '../infrastructure/eventSync'
 import { useState, useRef } from 'react'
 import {
   nextEmission,
-  configure,
+  applySchedule,
   defaultThresholds,
   validThresholds,
   validSchedule
@@ -37,13 +37,12 @@ export function Schedule({
   const [levels, change] = useState(state.thresholds)
   const [pending, busy] = useState(false)
   const [draft, preview] = useState('')
-  const [published, mark] = useState(0)
   const [baseline, base] = useState(state.configVersion)
-  const stale = state.configVersion > Math.max(baseline, published)
+  const stale = state.configVersion > baseline
   const candidate =
     publication && !stale
       ? JSON.stringify({
-          version: Math.max(state.configVersion, published) + 1,
+          version: state.configVersion + 1,
           release: publication.release,
           schedule: rows,
           thresholds: levels,
@@ -67,18 +66,22 @@ export function Schedule({
             say('Перевірте час, тривалість і пороги сигналу.')
             return
           }
-          if (publication) {
+          if (publication && stale) return
+          if (publication && (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'publish') {
             preview(candidate)
             return
           }
+          preview('')
           const saving = ++revision.current
           const sorted = [...rows].sort((a, b) => a.minute - b.minute)
+          let saved = false
           update(
             (s) => {
-              configure(s, sorted, levels)
+              if (s.configVersion === state.configVersion) saved = applySchedule(s, sorted, levels)
             },
             () => {
               if (saving !== revision.current) return
+              if (!saved) return say('Редакція змінилася. Перевірте розклад.')
               set(sorted)
               say('Збережено на цьому КПК · не опубліковано')
             }
@@ -190,13 +193,19 @@ export function Schedule({
             </button>
           )}
           <button disabled={pending || (!!publication && stale)} type="submit">
-            {publication ? 'Переглянути зміни' : 'Зберегти на КПК'}
+            Зберегти на КПК
           </button>
           {publication && (
-            <p>
-              Версія гри {publication.release} · На КПК {state.configVersion} · На сервері{' '}
-              {published || 'не перевірено'}
-            </p>
+            <>
+              <button disabled={pending || stale} type="submit" value="publish">
+                Переглянути зміни
+              </button>
+              <p>
+                Версія гри {publication.release} · {state.localSchedule ? 'Лише на цьому КПК' :
+                  state.configVersion ? 'Опубліковано' : 'Публікацію не підтверджено'}
+                {state.configVersion > 0 && ' · Остання підтверджена редакція ' + state.configVersion}
+              </p>
+            </>
           )}
           {draft && draft === candidate && publication && (
             <>
@@ -226,7 +235,10 @@ export function Schedule({
                     )
                     const cfg = await sendPacket({ url: service + '/' + event + '/publish', raw })
                     if (JSON.stringify(cfg) !== draft) throw Error()
-                    mark(cfg.version)
+                    update((s) => {
+                      applySchedule(s, cfg.schedule, cfg.thresholds, cfg.version)
+                    })
+                    base(cfg.version)
                     preview('')
                     say('Сервер підтвердив розклад. Отримання КПК та датчиками ще не підтверджено.')
                   } catch {

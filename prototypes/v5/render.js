@@ -1,5 +1,34 @@
 import { pageHTML, simulationControls } from './views/pages.js'
+import { applyAppearance } from './views/appearance.js'
 import { stopPlayers } from './audio.js'
+
+// Keep the existing article as the only scroller. Move the live control back
+// to its original position on rotation, including after an embedded map.
+export function bindWarningRow(screen) {
+  const phone = screen.closest('#phone')
+  let row, anchor
+  function place() {
+    const separate = getComputedStyle(screen).getPropertyValue('--warning-row').trim() === '1'
+    if (separate && !row) {
+      row = screen.querySelector(':scope > :is(.workbench,.fieldHome) > .live')
+      if (!row) return
+      anchor = document.createComment('warning')
+      row.replaceWith(anchor)
+      row.classList.add('warningRow')
+      screen.before(row)
+    } else if (!separate && row) {
+      row.classList.remove('warningRow')
+      anchor.replaceWith(row)
+      row = anchor = null
+    }
+  }
+  new ResizeObserver(place).observe(phone)
+  return () => {
+    row?.remove()
+    row = anchor = null
+    if (screen.querySelector('.live')) place()
+  }
+}
 import { paths, icon } from './visuals.js'
 import {
   b,
@@ -86,6 +115,7 @@ export function renderFrame(ctx, ports) {
     const focused = document.activeElement?.closest('#phone') && document.activeElement.dataset.do
     queueMicrotask(syncHistory)
     document.body.dataset.skin = p.team
+    applyAppearance($('#phone'), ctx)
     $('#case').style.setProperty('--rail', 'url(' + new URL((['duty','will','msop'].includes(p.team) ? 'ghost' : p.team)+'-bezel.webp',document.baseURI).href + ')')
     const tape = $('#case .callsignTape')
     tape.firstChild.textContent = p.team === 'free' ? p.name : ''
@@ -153,6 +183,7 @@ export function renderFrame(ctx, ports) {
       view.addEventListener('scroll', () => rememberFieldCenter(view))
       mapResize.observe(view)
     }
+    viewport.syncCompass()
     gps.sync()
     browser.connectPlayers(toast)
     $('nav').innerHTML =
@@ -164,6 +195,7 @@ export function renderFrame(ctx, ports) {
               : icon(paths[i === 3 ? 4 : i])
             return b('go:' + t, glyph + t, page === t ? 'active' : '')
           })
+    ports.placeWarning()
     if (focused && !modal.open) refocus(focused)
     if (previousPage === page && previousTop && !p.dead) screen.scrollTop = previousTop
     screen.dataset.page = page

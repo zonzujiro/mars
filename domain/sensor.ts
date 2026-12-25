@@ -19,6 +19,7 @@ export function sensorConfig(s: Settings, d: Date) {
 }
 export class Detector {
   last: number | null = null
+  fresh = false
   near = false
   zone: Zone = 'clear'
   packet = ''
@@ -28,6 +29,7 @@ export class Detector {
   }
   // KPK 1.42 keeps contact history until another packet breaks the sequence.
   loseSignal() {
+    this.fresh = false
     this.last = null
     this.packet = ''
     this.zone = 'clear'
@@ -38,6 +40,7 @@ export class Detector {
     return this.zone
   }
   receive(value: string, now: number, s: Settings) {
+    this.fresh = false
     this.expire(now)
     const fields = value.split('|')
     if (fields.length !== 4) {
@@ -51,6 +54,7 @@ export class Detector {
     const r = Number(raw) - s.offset
     const [aw, am, an, rw, rm, rs, b] = s.thresholds
     this.packet = value.trimEnd()
+    this.fresh = true
     this.last = now
     const near = type === 'A' && r >= an
     if (type === 'A')

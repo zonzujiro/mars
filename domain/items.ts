@@ -1,4 +1,6 @@
-import { balance, warningBonus, medicineBonus, drinkDuration } from './balance.ts'
+import { balance, medicineBonus, drinkDuration } from './balance.ts'
+import { announced } from './emissions.ts'
+export { announced }
 import { displayCall } from './operations.ts'
 import { equip, suits, type Suit, bonus } from './equipment.ts'
 export { bonus }
@@ -15,8 +17,6 @@ export const medicines = {
   ANABIO: 'Анабіотик'
 }
 type Medicine = keyof typeof medicines
-export const announced = (s: FieldState) =>
-  s.storm > 0 && s.storm <= (s.duration ?? 600) + balance.warning.seconds + warningBonus(s)
 export function inject(s: FieldState) {
   if (s.dead || !announced(s) || s.immune || !s.reserve) return false
   s.reserve--
@@ -28,9 +28,9 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
   const hp = s.hp,
     rad = s.rad
   if (s.dead) {
-    if (k !== 'MED75' || !remaining(s)) return false
+    if ((k !== 'MED75' && k !== 'SCI') || !remaining(s)) return false
     s.dead = ''
-    s.hp = 30
+    s.hp = balance.medicine.rescue
     s.revival = 0
     s.rescues++
   } else {
@@ -38,16 +38,13 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
     switch (k) {
       case 'MED50':
       case 'MED75':
-        s.hp = Math.min(100, s.hp + (k === 'MED50' ? 50 : 75) * strength)
+        s.hp = Math.min(100, s.hp + (k === 'MED50' ? balance.medicine.standard : balance.medicine.army) * strength)
         break
       case 'ANTI':
         s.rad = 0
         break
       case 'SCI':
         s.hp = 100
-        s.rad = 0
-        s.scientific++
-        if (bonus(s, 'sci')) s.sciUntil = s.time + 600
         break
       case 'VODKA':
         s.drinks++
@@ -61,6 +58,11 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
         else if (announced(s)) s.immune = true
         else return false
     }
+  }
+  if (k === 'SCI') {
+    s.rad = 0
+    s.scientific++
+    if (s.scientific >= 3 || bonus(s, 'sci')) s.sciUntil = s.time + 600
   }
   if (['MED50', 'MED75', 'SCI'].includes(k)) s.meds++
   const changes = [
@@ -83,15 +85,15 @@ export function playerId(raw: string) {
     return null
   }
 }
-export function scan(s: FieldState, raw: string, g: Info) {
+export function scan(s: FieldState, raw: string, g: Info, verifiedCard = false) {
   const value = raw.trim()
   const note = [g.mapCode, g.audioCode].indexOf(value)
-  if (note >= 0) {
+  if (!s.dead && note >= 0) {
     const title = note ? g.audioTitle : g.mapTitle
     if (s.notes.includes(value)) return 'У журналі · ' + title
     const item = note ? '@radio' : '@map'
     s.copies = s.copies.filter((k) => k !== item)
-    s.acquired = { ...s.acquired, [item]: s.time }
+    s.acquired = { ...s.acquired, [item]: Date.now() }
     s.notes = [...s.notes, value]
     log(s, title)
     return 'Новий запис · ' + title
@@ -103,9 +105,9 @@ export function scan(s: FieldState, raw: string, g: Info) {
       : 'ID гравця · ' + player.id + ' · Для переказу відкрийте Гаманець'
   const code = value.toUpperCase()
   const [prefix, event, k, id, target, ...rest] = code.split(':')
-  const invalid = s.dead ? 'Потрібна армійська аптечка цієї гри.' : 'Невідомий код цієї гри.'
+  const invalid = s.dead ? 'Потрібна армійська або наукова аптечка цієї гри.' : 'Невідомий код цієї гри.'
   if (prefix !== 'MARS' || event !== g.id.toUpperCase() || !id) return invalid
-  if (s.dead && k !== 'MED75') return invalid
+  if (s.dead && k !== 'MED75' && k !== 'SCI') return invalid
   if (['REPR', 'HAND'].includes(k)) return 'Цей код сканує торговець.'
   if (k === 'SUM') return 'Цей код сканує організатор.'
   if (['JOIN', 'ORG', 'SALE', 'RPR', 'PAY'].includes(k)) return 'Код для іншої операції · ' + k
@@ -117,6 +119,8 @@ export function scan(s: FieldState, raw: string, g: Info) {
     return invalid
   if (target && target !== s.id.toUpperCase()) return 'Призначено іншому гравцю.'
   if (s.used.includes(code)) return 'Цей код уже використано.'
+  if (g.field?.authority && !g.field.training && !verifiedCard)
+    return 'Потрібна підписана картка організатора.'
   if (k === 'SUIT') {
     const kind = id.split('-')[0] as Suit
     const previous = s.suit && suits[s.suit.kind].name

@@ -28,7 +28,7 @@ export class Wearable {
   retry?: ReturnType<typeof setTimeout>
   settings: () => FieldState
   publish: (message: string, connected: boolean) => void
-  place: (z: Zone) => void
+  place: (z: Zone, fresh?: boolean) => void
   storage: Storage
   constructor(
     client: Transport,
@@ -83,7 +83,9 @@ export class Wearable {
       }
       const receive = (v: DataView) => {
         if (!current()) return
-        this.place(this.detector.receive(new TextDecoder().decode(v), Date.now(), this.settings()))
+        const now = Date.now()
+        const zone = this.detector.receive(new TextDecoder().decode(v), now, this.settings())
+        this.place(zone, this.detector.fresh)
       }
       await this.client.startNotifications(id, service, status, receive)
       if (!current()) return

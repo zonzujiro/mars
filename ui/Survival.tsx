@@ -199,16 +199,22 @@ export function Recovery({
   update,
   team,
   read,
+  resetScan,
   notice
 }: {
   state: FieldState
   update: Update
   team: number
   read: (code: string) => void
+  resetScan: () => void
   notice: string
   call: string
 }) {
-  const [scan, show] = useState(false)
+  const [scan, setScan] = useState<'kit' | 'command' | null>(null)
+  function show(source: typeof scan) {
+    resetScan()
+    setScan(source)
+  }
   const time = remaining(s)
   const zombie = s.dead === 'Викид' && !s.revival
   return (
@@ -224,16 +230,16 @@ export function Recovery({
       ) : time ? (
         <>
           <strong>{clock(time)}</strong>
-          <p>Напарник може підняти вас армійською аптечкою.</p>
-          {notice && <p role="alert">{notice}</p>}
-          {scan ? (
+          <p>Напарник може підняти вас армійською або науковою аптечкою (15% здоров’я).</p>
+          {!scan && notice && <p role="alert">{notice}</p>}
+          {scan === 'kit' ? (
             <>
-              <Scanner read={read} />
-              <button onClick={() => show(false)}>Скасувати</button>
+              <Scanner read={read} result={notice} onAgain={resetScan} />
+              <button onClick={() => show(null)}>Скасувати</button>
             </>
           ) : (
-            <button className="primary" onClick={() => show(true)}>
-              Сканувати аптечку
+            <button className="primary" onClick={() => show('kit')}>
+              Сканувати аптечку або команду
             </button>
           )}
         </>
@@ -261,10 +267,9 @@ export function Recovery({
         </>
       )}
       {!time && (
-        <details onToggle={(e) => show(e.currentTarget.open)}>
-          <summary>Сканувати запис, оплату або команду</summary>
-          {scan && <Scanner read={read} />}
-          {notice && <p role="status">{notice}</p>}
+        <details onToggle={(e) => show(e.currentTarget.open ? 'command' : null)}>
+          <summary>Сканувати команду організатора</summary>
+          {scan === 'command' && <Scanner read={read} result={notice} onAgain={resetScan} />}
         </details>
       )}
       <details>

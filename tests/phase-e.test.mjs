@@ -93,8 +93,8 @@ test('E13 actual health gained', () => {
     const a = fresh('a')
     a.hp = hp
     const msg = scan(a, 'MARS:TRAIN:MED50:A', { ...g, field: { stock: ['MED50:A'] } })
-    assert.equal(a.hp, Math.min(100, hp + 50))
-    assert.ok(msg.includes(hp === 100 ? 'Без змін' : hp === 32 ? '+50%' : '+10%'))
+    assert.equal(a.hp, Math.min(100, hp + 30))
+    assert.ok(msg.includes(hp === 100 ? 'Без змін' : hp === 32 ? '+30%' : '+10%'))
     assert.ok(a.history[0].includes(msg))
   }
 })
@@ -184,7 +184,7 @@ test('E06 phone and wearable follow independent midnight rules', () => {
     a.safe = !!a.storm
     elapsed(a, 3, +before + 1000)
     assert.equal(a.safe, minute === 1439)
-    assert.equal(a.storm, minute === 3 ? 0 : 540)
+    assert.equal(a.storm, minute === 3 ? 780 : 540)
     elapsed(a, 3, +before + 2000)
     assert.equal(a.storm, minute === 3 ? 779 : 539)
     assert.equal(sensorConfig(a, new Date(+before + 1000))[1], minute === 3 ? 'E|180,600' : 'E|')
@@ -218,7 +218,7 @@ test('E06 failed wearable write reports failure, overlapping updates coalesce', 
   assert.equal(sent.length, 5)
   assert.match(messages.at(-1), /передано/)
 })
-test('E06 exact midnight resets an expired cycle before credit', () => {
+test('E06 exact midnight closes a completed cycle with one survival credit', () => {
   const s = fresh('clock')
   s.schedule = [{ minute: 1439, seconds: 60 }]
   const before = new Date(2026, 1, 10, 23, 59, 59)
@@ -228,5 +228,5 @@ test('E06 exact midnight resets an expired cycle before credit', () => {
   s.immune = s.outside = true
   elapsed(s, 3, +before + 1000)
   elapsed(s, 3, +before + 2000)
-  assert.deepEqual([s.survived, s.drugSurvivals, s.storm, s.immune, s.outside], [0, 0, 0, false, false])
+  assert.deepEqual([s.survived, s.drugSurvivals, s.storm, s.immune, s.outside], [1, 1, 0, false, false])
 })

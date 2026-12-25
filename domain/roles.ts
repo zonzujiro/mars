@@ -5,20 +5,40 @@ export const awards =
     ' '
   )
 export const factions = [1, 2, 4, 5, 6, 7]
+export function clearLeadership(s: FieldState) {
+  // An independently issued merchant grant survives a change of faction.
+  if (s.trader === s.leader) s.trader = ''
+  s.leader = ''
+  s.deputy = ''
+  syncTradeAccess(s)
+}
+export function syncTradeAccess(s: FieldState) {
+  if (s.faction === 7 && s.deputy) {
+    if (s.trader) s.suspendedTrader = s.trader
+    s.trader = ''
+    return
+  }
+  if (s.suspendedTrader) {
+    s.trader ||= s.suspendedTrader
+    s.suspendedTrader = ''
+  }
+  if (s.leader && s.faction === 7 && !s.trader) s.trader = s.leader
+}
 export function command(s: FieldState, b: Envelope, raw: string) {
   if (!b.to || !b.key || b.key !== s.publicKey) return ''
   if (b.kind === 'ROLE' && Number.isSafeInteger(b.stamp) && b.stamp! > s.rolesAt) {
     if (b.item === 'plain') {
-      s.deputy=''
-      s.leader = ''
+      clearLeadership(s)
       s.trader = ''
     } else if (b.item === 'lead' && factions.includes(b.team!)) {
-      s.deputy=''
+      clearLeadership(s)
       s.leader = raw
       s.faction = b.team!
     } else if (b.item === 'trader') s.trader = raw
     else return ''
+    syncTradeAccess(s)
     s.rolesAt = b.stamp!
+    if (s.suspendedTrader) return 'Торгівля недоступна заступнику лідера МСОП'
     return (
       'Роль оновлено · ' +
       (b.item === 'lead'

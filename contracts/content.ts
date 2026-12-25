@@ -13,17 +13,20 @@ export type Mission = {
 }
 export type Entry = {
   audio?: string
+  image?: string
   id: string
   title: string
   text: string
   type: 'message' | 'document' | 'audio'
 }
-export type Marker = { zone?: string; name: string; x: number; y: number; type: string }
+export type Marker = { zone?: string; name: string; x: number; y: number; type: string; description?: string }
 export type Content = {
   splitShops?: boolean
   service?: string
   release?: number
   mapImage?: string
+  audioImage?: string
+  gridMetres?: 50
   missions?: Mission[]
   entries?: Entry[]
   markers?: Marker[]
@@ -31,6 +34,8 @@ export type Content = {
 }
 export function validContent(c: Content) {
   const text = (v: unknown) => typeof v === 'string' && v.trim().length > 0
+  const image = (v: unknown) =>
+    v === undefined || (typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(v))
   const id = (v: unknown) => text(v) && /^[A-Z0-9-]{1,48}$/.test(String(v))
   const xy = (v: number) => Number.isFinite(v) && v >= 0 && v <= 100
   const collection = <T extends { id: string }>(rows: T[] | undefined, ok: (row: T) => boolean) =>
@@ -45,7 +50,7 @@ export function validContent(c: Content) {
         /^https:\/\/[a-zA-Z0-9.-]+(:\d+)?$|^http:\/\/127\.0\.0\.1:\d+$/.test(c.service) &&
         Number.isSafeInteger(c.release) &&
         c.release! > 0)) &&
-    (c.mapImage === undefined || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(c.mapImage)) &&
+    image(c.mapImage) && image(c.audioImage) &&
     collection(
       c.missions,
       (m) =>
@@ -75,6 +80,7 @@ export function validContent(c: Content) {
       (n) =>
         text(n.title) &&
         text(n.text) &&
+        image(n.image) &&
         (n.audio === undefined || /^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(n.audio)) &&
         ['message', 'document', 'audio'].includes(n.type)
     ) &&
@@ -88,9 +94,11 @@ export function validContent(c: Content) {
                 /^(base[3-7]|shelter|weak|mid|contact|rad[1-3]|core)$/.test(m.zone))) &&
             text(m.name) &&
             text(m.type) &&
+            (m.description === undefined || typeof m.description === 'string') &&
             xy(m.x) &&
             xy(m.y)
         ))) &&
+    (c.gridMetres === undefined || c.gridMetres === 50) &&
     (!c.bounds ||
       (Array.isArray(c.bounds) &&
         c.bounds.length === 4 &&

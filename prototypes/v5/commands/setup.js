@@ -116,6 +116,6 @@ export function initialize(ctx) {
     })
     ctx.ports.storage.saveLayouts(ctx.state.layouts)
   }
-  ctx.patch({ tactical: ctx.ports.storage.tactical() })
+  ctx.patch({ tactical: ctx.ports.storage.tactical(), appearance: ctx.ports.storage.appearance() })
   selectLayout(ctx)
 }

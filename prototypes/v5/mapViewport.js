@@ -1,19 +1,87 @@
+import { gridScale, square, lengthOfPath, rotate } from './mapGeometry.js'
+
 export function bindMap(screen, isTactical, place, move) {
   let grid = false,
     compass = false,
     heading,
     seen = 0,
-    bounds
-  function point(land, x, y) {
+    correction = 0,
+    adjusting = false,
+    measuring = false,
+    route = [],
+    angle = 0,
+    scale = gridScale()
+  const clamp = (n) => Math.max(0, Math.min(1, n))
+  function coords(land, x, y) {
+    const v = land.parentElement
+    const rect = v.getBoundingClientRect()
     const r = land.getBoundingClientRect()
-    return [(x - r.left) / r.width, (y - r.top) / r.height].map((n) =>
-      (Math.max(0, Math.min(1, n)) * 100).toFixed(3)
-    )
+    const [dx, dy] = rotate([
+      (x - r.left - r.width / 2) * v.clientWidth / rect.width,
+      (y - r.top - r.height / 2) * v.clientHeight / rect.height
+    ], -angle)
+    return [0.5 + dx / land.offsetWidth, 0.5 + dy / land.offsetHeight].map(clamp)
+  }
+  function point(land, x, y) {
+    return coords(land, x, y).map((n) => (n * 100).toFixed(3))
+  }
+  function path(view) {
+    const box = view.parentElement.querySelector('.mapMeasure')
+    if (!box) return
+    box.hidden = !measuring
+    const land = view.querySelector('.land')
+    let layer = land.querySelector('.mapPath')
+    if (!measuring) {
+      layer?.remove()
+      return
+    }
+    if (!layer) {
+      layer = document.createElement('span')
+      layer.className = 'mapPath'
+      layer.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline vector-effect="non-scaling-stroke"/></svg>'
+      land.append(layer)
+    }
+    layer.querySelector('polyline').setAttribute('points', route.map(([x, y]) => [100*x, 100*y].join(',')).join(' '))
+    const handles = layer.querySelectorAll('i')
+    handles.forEach((handle, i) => { if (i >= route.length) handle.remove() })
+    route.forEach(([x,y], i) => {
+      const handle = handles[i] || document.createElement('i')
+      handle.dataset.vertex = String(i)
+      handle.style.left = x * 100 + '%'
+      handle.style.top = y * 100 + '%'
+      if (!handles[i]) layer.append(handle)
+    })
+    box.querySelector('[role=status]').textContent = route.length < 2
+      ? route.length ? 'Ще точку' : 'Торкніться мапи'
+      : lengthOfPath(scale, route)
+    box.querySelector('[data-do=undoMeasure]').disabled = !route.length
+  }
+  // Keep the entire rotated terrain within the range of the fixed sight.
+  function rotateLand(v) {
+    const land = v.querySelector('.land')
+    const x = land.offsetWidth / 2, y = land.offsetHeight / 2
+    const [dx, dy] = rotate([x, 0], angle), [ex, ey] = rotate([0, y], angle)
+    land.cx = Math.max(x, Math.abs(dx) + Math.abs(ex))
+    land.cy = Math.max(y, Math.abs(dy) + Math.abs(ey))
+    land.style.margin = angle ? 'calc(50cqh + '+(land.cy-y)+'px) calc(50cqw + '+(land.cx-x)+'px)' : ''
+    land.style.rotate = angle + 'deg'
+    land.style.setProperty('--upright', -angle + 'deg')
+    const north = v.parentElement.querySelector('.northMap')
+    if (north) {
+      north.hidden = !angle
+      north.firstElementChild.style.rotate = angle + 'deg'
+    }
   }
   function layout(v) {
     const lines = v.querySelector('.mapGrid')
     if (!lines) return
+    if (v.parentElement.querySelector('.cancelPick')) {
+      measuring = false
+      route = []
+    }
     lines.style.display = grid ? 'block' : 'none'
+    rotateLand(v)
+    path(v)
     refresh(v)
   }
   function refresh(v) {
@@ -21,25 +89,19 @@ export function bindMap(screen, isTactical, place, move) {
     if (!label) return
     const bits = []
     if (grid) {
-      const [w, s, e, n] = bounds || []
-      const cols = bounds ? ((e - w) * 111195 * Math.cos(((n + s) * Math.PI) / 360)) / 50 : 10
-      const rows = bounds ? ((n - s) * 111195) / 50 : 15
-      const [x, y] = aim(v)
-      v.style.setProperty('--cells', 100 / cols + '% ' + 100 / rows + '%')
-      let col = Math.min(Math.ceil(cols) - 1, Math.floor(x * cols)),
-        name = ''
-      const letters = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЮЯ'
-      while (col >= 0) {
-        name = letters[col % letters.length] + name
-        col = Math.floor(col / letters.length) - 1
-      }
-      bits.push(
-        name +
-          String(Math.min(Math.ceil(rows), Math.floor(y * rows) + 1)).padStart(2, '0') +
-          (bounds ? ' · 50 м' : ' · умовна')
-      )
+      v.style.setProperty('--cells', 100 / scale.cols + '% ' + 100 / scale.rows + '%')
+      bits.push(square(scale, aim(v)) + (scale.metres ? ' · 50 м' : ' · умовна'))
     }
-    if (compass) bits.push(Date.now() - seen < 3000 ? 'Курс ' + heading + '°' : 'Компас · немає даних')
+    const dial = v.parentElement.querySelector('.compassDial')
+    if (dial) {
+      const ready = Date.now() - seen < 3000
+      dial.hidden = !compass
+      const course = (heading - correction + 360) % 360
+      dial.firstElementChild.style.rotate = ready ? -course+'deg' : ''
+      dial.firstElementChild.hidden = !ready
+      v.parentElement.querySelector('.setNorth').hidden = !compass || !adjusting || !ready
+      if (compass) bits.push(ready ? 'Курс ' + course + '°' : 'Немає даних')
+    }
     label.hidden = !bits.length
     label.textContent = bits.join(' · ')
   }
@@ -51,24 +113,49 @@ export function bindMap(screen, isTactical, place, move) {
     }
   }
   let compassTimer
+  function syncCompass() {
+    const active = compass && !!screen.querySelector('.compassDial') && !document.hidden
+    for (const t of ['deviceorientation', 'deviceorientationabsolute'])
+      window[active ? 'addEventListener' : 'removeEventListener'](t, orientation)
+    if (!active) {
+      clearInterval(compassTimer)
+      compassTimer = null
+      seen = 0
+    } else if (!compassTimer) {
+      compassTimer = setInterval(() => refresh(screen.querySelector('.viewport')), 400)
+    }
+  }
+  document.addEventListener('visibilitychange', syncCompass)
   async function configure(cmd, data) {
     const view = screen.querySelector('.viewport')
     if (!view) return
-    if (cmd === 'gridMap') {
-      grid = !grid
-      bounds = data?.bounds
+    scale = gridScale(data?.bounds, data?.gridMetres)
+    if (cmd === 'gridMap') grid = !grid
+    if (cmd === 'measureMap') {
+      measuring = !measuring
+      route = []
+    }
+    if (cmd === 'undoMeasure') route.pop()
+    if (cmd === 'addMeasure') route.push(aim(view))
+    if (cmd === 'northMap') {
+      fieldCenter = aim(view)
+      angle = 0
+      restoreFieldCenter(view)
+    }
+    if (cmd === 'adjustCompass') adjusting = !adjusting
+    if (cmd === 'setNorth' && Date.now() - seen < 3000) {
+      correction = heading
+      adjusting = false
     }
     if (cmd === 'compassMap') {
       compass = !compass
+      adjusting = false
       if (compass) {
         try {
           await window.DeviceOrientationEvent?.requestPermission?.()
         } catch {}
       }
-      for (const t of ['deviceorientation', 'deviceorientationabsolute'])
-        window[compass ? 'addEventListener' : 'removeEventListener'](t, orientation)
-      clearInterval(compassTimer)
-      if (compass) compassTimer = setInterval(() => refresh(screen.querySelector('.viewport')), 400)
+      syncCompass()
     }
     layout(view)
   }
@@ -79,15 +166,19 @@ export function bindMap(screen, isTactical, place, move) {
   // Half a viewport of space around the terrain lets even the edges reach the sight.
   function aim(view) {
     const land = view.querySelector('.land')
-    return [view.scrollLeft / land.offsetWidth, view.scrollTop / land.offsetHeight].map((n) =>
-      Math.min(1, Math.max(0, n))
-    )
+    const [x,y] = rotate([view.scrollLeft - land.cx, view.scrollTop - land.cy], -angle)
+    return [x / land.offsetWidth + 0.5, y / land.offsetHeight + 0.5].map(clamp)
+  }
+  function scrollToPoint(view, [x, y], dx = 0, dy = 0) {
+    const land = view.querySelector('.land')
+    const [u,w] = rotate([(x-.5) * land.offsetWidth, (y-.5) * land.offsetHeight], angle)
+    view.scrollTo(land.cx + u - dx, land.cy + w - dy)
   }
   function restoreFieldCenter(view) {
     const land = view.querySelector('.land')
     const [x, y] = fieldCenter
     layout(view)
-    view.scrollTo(x * land.offsetWidth, y * land.offsetHeight)
+    scrollToPoint(view, [x, y])
     refresh(view)
     view.initialLeft = view.scrollLeft
     view.initialTop = view.scrollTop
@@ -110,7 +201,7 @@ export function bindMap(screen, isTactical, place, move) {
         restoreFieldCenter(target)
     }
   })
-  let hold, origin
+  let hold, origin, tap
   // Releasing a long touch can synthesize a click on the newly opened backdrop.
   let heldTouch = false
   screen.addEventListener(
@@ -129,13 +220,16 @@ export function bindMap(screen, isTactical, place, move) {
     cancelHold()
     heldTouch = false
     const land = e.target.closest('.land')
-    if (!place || !e.isPrimary || e.button !== 0 || !land || e.target.closest('button')) return
+    tap = land && e.isPrimary && !e.button && !e.target.closest('button,.personalPin,[data-vertex]')
+      ? { x: e.clientX, y: e.clientY } : null
+    if (!place || measuring || !e.isPrimary || e.button !== 0 || !land || e.target.closest('button')) return
 
     const x = e.clientX,
       y = e.clientY
     origin = { x, y }
     hold = setTimeout(() => {
       if (land.isConnected) {
+        tap = null
         heldTouch = e.pointerType === 'touch'
         place(...point(land, x, y))
       }
@@ -143,9 +237,46 @@ export function bindMap(screen, isTactical, place, move) {
     }, 650)
   })
   screen.addEventListener('pointermove', (e) => {
+    if (tap && Math.hypot(tap.x - e.clientX, tap.y - e.clientY) > 7) tap = null
     if (origin && Math.hypot(origin.x - e.clientX, origin.y - e.clientY) > 8) cancelHold()
   })
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) screen.addEventListener(type, cancelHold)
+  let vertex
+  screen.addEventListener('pointerdown', (e) => {
+    const handle = e.target.closest('[data-vertex]')
+    if (!handle || !measuring || !e.isPrimary || e.button) return
+    const i = Number(handle.dataset.vertex)
+    vertex = { handle, i, before: route[i], id: e.pointerId }
+    handle.setPointerCapture(e.pointerId)
+  })
+  screen.addEventListener('pointermove', (e) => {
+    if (vertex?.id !== e.pointerId) return
+    const land = vertex.handle.closest('.land')
+    route[vertex.i] = coords(land, e.clientX, e.clientY)
+    path(land.parentElement)
+  })
+  for (const type of ['pointerup', 'pointercancel'])
+    screen.addEventListener(type, (e) => {
+      if (vertex?.id !== e.pointerId) return
+      if (type === 'pointercancel') {
+        route[vertex.i] = vertex.before
+        path(vertex.handle.closest('.viewport'))
+      }
+      vertex = null
+    })
+  screen.addEventListener('click', (e) => {
+    const land = e.target.closest('.land[data-field]')
+    if (!tap || !land || heldTouch || e.target.closest('button,[data-vertex]')) return
+    tap = null
+    const location = coords(land, e.clientX, e.clientY)
+    if (measuring) {
+      route.push(location)
+      path(land.parentElement)
+    } else {
+      fieldCenter = location
+      restoreFieldCenter(land.parentElement)
+    }
+  })
   let pinDrag
   screen.addEventListener('pointerdown', (e) => {
     const pin = e.target.closest('.personalPin[data-pin]')
@@ -177,7 +308,7 @@ export function bindMap(screen, isTactical, place, move) {
   let drag
   screen.addEventListener('pointerdown', (e) => {
     const view = e.target.closest('.viewport')
-    if (pinDrag || !view || e.pointerType !== 'mouse' || e.button) return
+    if (vertex || pinDrag || !view || e.pointerType !== 'mouse' || e.button) return
     drag = { view, x: e.clientX, y: e.clientY, left: view.scrollLeft, top: view.scrollTop }
   })
   screen.addEventListener('pointermove', (e) => {
@@ -193,8 +324,15 @@ export function bindMap(screen, isTactical, place, move) {
     })
   let pinch
   const gap = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
+  const bearing = ([a,b]) => Math.atan2(b.clientY-a.clientY, b.clientX-a.clientX) * 180 / Math.PI
   screen.addEventListener('touchstart', (e) => {
-    pinch = e.target.closest('.viewport') && e.touches.length === 2 ? zoom / gap(e.touches) : 0
+    const land = e.target.closest('.viewport')?.querySelector('.land')
+    const [a,b] = e.touches
+    pinch = land && e.touches.length === 2 && gap(e.touches) > 0 ? {
+      ratio: zoom / gap(e.touches), start: bearing(e.touches), initial: angle,
+      rotate: land.hasAttribute('data-field'),
+      anchor: coords(land, (a.clientX+b.clientX)/2, (a.clientY+b.clientY)/2)
+    } : null
   })
   screen.addEventListener(
     'touchmove',
@@ -202,7 +340,9 @@ export function bindMap(screen, isTactical, place, move) {
       if (!pinch || e.touches.length !== 2) return
       e.preventDefault()
       const [a, b] = e.touches
-      scaleMap(pinch * gap(e.touches), (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2)
+      const delta = (bearing(e.touches) - pinch.start + 540) % 360 - 180
+      if (pinch.rotate) angle = (pinch.initial + (Math.abs(delta) < 4 ? 0 : delta)) % 360
+      scaleMap(pinch.ratio * gap(e.touches), (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, pinch.anchor)
     },
     { passive: false }
   )
@@ -215,7 +355,7 @@ export function bindMap(screen, isTactical, place, move) {
     },
     { passive: false }
   )
-  function scaleMap(value, x, y) {
+  function scaleMap(value, x, y, anchor) {
     const v = screen.querySelector('.viewport'),
       land = v?.querySelector('.land')
     if (!v) return
@@ -224,20 +364,53 @@ export function bindMap(screen, isTactical, place, move) {
     const cy = y == null ? v.clientHeight / 2 : ((y - r.top) * v.clientHeight) / r.height
     const dx = cx - v.clientWidth / 2,
       dy = cy - v.clientHeight / 2
-    const u = (v.scrollLeft + dx) / land.offsetWidth,
-      w = (v.scrollTop + dy) / land.offsetHeight
+    const position = anchor || (x == null ? aim(v) : coords(land, x, y))
     zoom = Math.max(1, Math.min(3, value))
     land.style.setProperty('--scale', zoom)
     land.style.width = land.style.height = zoom * 100 + '%'
     layout(v)
-    v.scrollTo(u * land.offsetWidth - dx, w * land.offsetHeight - dy)
-    if (isTactical()) {
-      v.initialLeft = null
-      rememberFieldCenter(v)
-    }
+    scrollToPoint(v, position, dx, dy)
+    v.initialLeft = null
+    rememberFieldCenter(v)
   }
   return {
+    bindPinChoices(modal, action) {
+      let drag
+      function done() {
+        if (drag) drag.button.style.translate = ''
+        drag = null
+      }
+      modal.addEventListener('pointerdown', (e) => {
+        const button = e.target.closest('.pinChoices button')
+        const land = screen.querySelector('.land[data-field]')
+        if (!button || !land || e.button || !e.isPrimary || button.dataset.do.split(':').length !== 5) return
+        drag = { button, land, x: e.clientX, y: e.clientY, id: e.pointerId }
+        button.setPointerCapture(e.pointerId)
+      })
+      modal.addEventListener('pointermove', (e) => {
+        if (drag?.id !== e.pointerId) return
+        const x = e.clientX - drag.x, y = e.clientY - drag.y
+        if (!drag.started && Math.hypot(x,y) < 8) return
+        drag.started = true
+        drag.button.style.translate = x+'px '+y+'px'
+      })
+      modal.addEventListener('pointerup', (e) => {
+        if (drag?.id !== e.pointerId) return
+        const { button, land, started } = drag
+        done()
+        if (!started) return
+        button.addEventListener('click', (ev) => ev.stopImmediatePropagation(), { once: true, capture: true })
+        const r = land.closest('.viewport').getBoundingClientRect()
+        const x = e.clientX, y = e.clientY
+        if (x >= r.left && x <= r.right && y >= r.top && y < Math.min(r.bottom, modal.getBoundingClientRect().top)) {
+          action('pilot:pin:'+button.dataset.do.split(':')[2]+':'+point(land,x,y).join(':'))
+        } else modal.close()
+      })
+      modal.addEventListener('pointercancel', done)
+      modal.addEventListener('close', done)
+    },
     configure,
+    syncCompass,
     aim,
     center(position) {
       fieldCenter = position || [0.5, 0.5]
