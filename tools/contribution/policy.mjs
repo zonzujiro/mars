@@ -8,12 +8,13 @@ export function changes(base){
   return [...new Set([...names('diff','--name-only','--no-renames',start),
     ...names('ls-files','--others','--exclude-standard')])]
 }
+export const pdaArt=f=>/^apps\/website\/public\/assets\/(free|ghost|chemist|bandit)-2\.webp$/.test(f)
 export function impact(files){
   const jobs=new Set(['guard']), review=[]
   for(const f of files){
     if(/test|spec|snapshot|baseline|^(\.github|\.githooks|tools\/|\.agents|\.claude)|AGENTS\.md|CLAUDE\.md|package.*json|wrangler|migration|deploy|contracts\/|permission|auth/i.test(f)) review.push(f)
     if(/^(docs\/.*|README|CONTRIBUTING)\.md$/.test(f)) continue
-    if(f.startsWith('apps/website/')) jobs.add('worker')
+    if(!pdaArt(f)&&f.startsWith('apps/website/')) jobs.add('worker')
     else if(/^(ui|prototypes|android|public)\//.test(f)||/^[^/]+\.(tsx|css)$/.test(f)) jobs.add('pda')
     else {
       // Server and PDA tests share the root package. Unknown and shared files fan out.

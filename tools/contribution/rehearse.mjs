@@ -8,9 +8,9 @@ import assert from 'node:assert/strict'
 mkdirSync('.local',{recursive:true})
 const dir=mkdtempSync(resolve('.local/mars-regression-'))
 const cases=[
-  ['equipment','100 - dur','101 - dur','survival','06 suit channels','1080 !== 1050'],
-  ['items','? 50 : 75','? 50 : 70','survival','05 signed inventory','75 !== 80'],
-  ['items','s.hp = 30','s.hp = 20','phase-g','Organizer card','20 !== 30'],
+  ['equipment','100 - dur','101 - dur','survival','06 suit channels','2448 !== 2400'],
+  ['balance','army: 60','army: 55','survival','05 signed inventory','60 !== 65'],
+  ['balance','rescue: 15','rescue: 20','phase-g','Organizer card','20 !== 15'],
   ['exchange','s.used.includes(b.op)','false','exchange','09 PAY','900 !== 300']
 ]
 function suite(name,scenario){
