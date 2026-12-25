@@ -1,1 +1,50 @@
-{"name":"mars-pilot","private":true,"type":"module","scripts":{"build:stage":"npm run build && node prepare.mjs --stage --offline","build":"node field.mjs && node prepare.mjs && tsc --noEmit && vite build && node prepare.mjs --offline","android":"npm run build && cap sync android && cd android && ./gradlew assembleDebug","dev":"node field.mjs && vite","test":"npm run build && node --test tests/*.mjs"},"dependencies":{"@capacitor-community/bluetooth-le":"^7.3.2","@capacitor/android":"^7.6.11","@capacitor/core":"^7.6.11","@fontsource-variable/exo-2":"^5.3.1","@fontsource-variable/oswald":"^5.3.1","@fontsource-variable/roboto":"^5.3.1","@fontsource-variable/roboto-condensed":"^5.3.1","fflate":"^0.8.4","jsqr":"^1.4.0","react":"^19.3.1","react-dom":"^19.3.1"},"devDependencies":{"@capacitor/cli":"^7.6.11","@types/qrcode":"^1.5.6","@types/react":"^19.3.4","@types/react-dom":"^19.3.0","playwright":"^1.64.1","pngjs":"^7.0.0","qrcode":"^1.5.4","typescript":"^7.0.2","vite":"^8.4.4"},"overrides":{"tar":"8.1.9"}}
+{
+  "name": "mars-pilot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:stage": "npm run build && node prepare.mjs --stage --offline",
+    "build": "node field.mjs && node prepare.mjs && tsc --noEmit && vite build && node prepare.mjs --offline",
+    "android": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
+    "dev": "node field.mjs && vite",
+    "test": "npm run build && node --test tests/*.mjs",
+    "check:safety": "node tools/contribution/run.mjs safety",
+    "qa:mobile": "node tools/contribution/run.mjs mobile",
+    "check:affected": "node tools/contribution/run.mjs affected",
+    "check": "node tools/contribution/run.mjs check",
+    "check:architecture": "node --test tests/architecture.test.mjs",
+    "setup": "node tools/contribution/run.mjs setup",
+    "impact": "node tools/contribution/run.mjs impact",
+    "preview:training": "node tools/contribution/run.mjs preview",
+    "doctor": "node tools/contribution/run.mjs doctor",
+    "check:all": "node tools/contribution/run.mjs all",
+    "qa:report": "node tools/contribution/run.mjs report"
+  },
+  "dependencies": {
+    "@capacitor-community/bluetooth-le": "^7.3.2",
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@fontsource-variable/exo-2": "^5.3.1",
+    "@fontsource-variable/oswald": "^5.3.1",
+    "@fontsource-variable/roboto": "^5.3.1",
+    "@fontsource-variable/roboto-condensed": "^5.3.1",
+    "fflate": "^0.8.4",
+    "jsqr": "^1.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.64.1",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  },
+  "overrides": {
+    "tar": "8.1.9"
+  }
+}

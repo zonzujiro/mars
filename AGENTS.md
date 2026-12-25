@@ -9,3 +9,9 @@ Keep unreleased event packs, organizer materials, private player data and unlock
 Before changing or reviewing player-facing UI, read [mobile design](docs/mobile-design.md), [UX acceptance](docs/ux-acceptance.md), the affected gameplay rules and the current implementation. These requirements apply to the pilot, prototypes and future versions. Carry forward accepted interactions and faction identities unless a user decision changes them. Record changes in the relevant design document and regression tests. A new feature or version does not reset prior decisions.
 
 Review each changed flow in context, including transient and failure states. For v5, run the mobile regression checks and affected gameplay tests described in the acceptance document. Inspect actual screenshots with overlays open. Report observed failures and distinguish emulator checks, simulations and physical-device evidence. Do not claim UX acceptance from viewport size or successful clicks alone.
+
+## Shared repository workflow
+
+For setup use CONTRIBUTING.md. For implementation, QA and independent review follow the matching shared skill under .agents/skills/mars-feature, mars-qa or mars-review (SKILL.md), even when the contributor only describes the outcome. See docs/contributor-checks.md for application boundaries. Use a fresh branch from fast-forwarded origin/master for independent changes. Keep corrections on the existing branch. Preserve unrelated work.
+
+Use an independent read-only reviewer for material changes. Give them the original request, sources and exact candidate. Correct findings and recheck affected behavior. Disclose unavailable checks. Do not weaken tests, bypass hooks, publish data, merge or deploy to complete a feature request.
