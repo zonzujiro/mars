@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
-import {buffer} from 'node:stream/consumers'
+import {archiveDestination} from './destination.mjs'
 import {getPlatformProxy} from 'wrangler'
 import {copySnapshot} from './copy.mjs'
 import {openArchive} from './archive.mjs'
@@ -19,19 +19,16 @@ if (bindings.length!==1 || bindings[0].bucket_name!==expected || bindings[0].rem
   throw Error('Cloudflare account or bucket mismatch')
 process.env.CLOUDFLARE_ACCOUNT_ID=config.account_id
 const key = readFileSync(keyFile)
-const source = openArchive(readFileSync(archive),key)
-const baseline = baseFile ? openArchive(readFileSync(baseFile),key) : undefined
+const run = process.env.MARS_HANDOFF_RUN
+if (run && target !== 'CANDIDATE') throw Error('Handoff requires candidate storage')
+const source = openArchive(readFileSync(archive),key,run)
+const baselineRun = process.env.MARS_BASELINE_RUN
+if (baselineRun && !baseFile) throw Error('Missing handoff baseline')
+const baseline = baseFile ? openArchive(readFileSync(baseFile),key,baselineRun) : undefined
 const session = await getPlatformProxy({configPath,persist:false,remoteBindings:true})
 try {
   const bucket = session.env[target]
-  const destination = {
-    list:opts=>bucket.list(opts),
-    get:k=>bucket.get(k),
-    async put(k,stream,opts) {
-      if (mode!=='restore') throw Error('Missing destination object')
-      return bucket.put(k,new Uint8Array(await buffer(stream)),opts)
-    }
-  }
+  const destination = archiveDestination(bucket,mode)
   const result = await copySnapshot(source,destination,{baseline})
   console.log(target,'verified',result)
 } finally {
