@@ -2,7 +2,7 @@ import {content} from './content.js'
 // Local-only synthetic training package for the installed pilot key.
 import { mkdtempSync, copyFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 const dir = mkdtempSync(join(tmpdir(), 'mars-training-'))
 try {
@@ -38,7 +38,13 @@ try {
       result: 'Так'
     })
   )
-  execFileSync(process.execPath, ['pack.mjs', dir, process.argv[2] ?? '.local/Phase-C.mars'])
+  if (process.env.NODE_TEST_CONTEXT) {
+    const pack = resolve('pack.mjs')
+    execFileSync(process.execPath, [pack, '--init'], {cwd: dir})
+    execFileSync(process.execPath, [pack, dir, 'training.mars'], {cwd: dir})
+  } else {
+    execFileSync(process.execPath, ['pack.mjs', dir, process.argv[2] ?? '.local/Phase-C.mars'])
+  }
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }
