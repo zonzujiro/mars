@@ -8,14 +8,15 @@ import assert from 'node:assert/strict'
 mkdirSync('.local',{recursive:true})
 const dir=mkdtempSync(resolve('.local/mars-regression-'))
 const cases=[
-  ['equipment','100 - dur','101 - dur','survival','1050'],
-  ['items','? 50 : 75','? 50 : 70','survival','80'],
-  ['items','s.hp = 30','s.hp = 20','phase-g','20 !== 30'],
-  ['exchange','s.used.includes(b.op)','false','exchange','09 PAY']
+  ['equipment','100 - dur','101 - dur','survival','06 suit channels','1080 !== 1050'],
+  ['items','? 50 : 75','? 50 : 70','survival','05 signed inventory','75 !== 80'],
+  ['items','s.hp = 30','s.hp = 20','phase-g','Organizer card','20 !== 30'],
+  ['exchange','s.used.includes(b.op)','false','exchange','09 PAY','900 !== 300']
 ]
-function suite(name){
-  const r=spawnSync(process.execPath,['--test','--test-reporter=spec','tests/'+name+'.test.mjs'],{
-    cwd:dir,encoding:'utf8',timeout:30000
+function suite(name,scenario){
+  const filter=scenario?['--test-name-pattern=^'+scenario]:[]
+  const r=spawnSync(process.execPath,['--test','--test-reporter=spec',...filter,'tests/'+name+'.test.mjs'],{
+    cwd:dir,encoding:'utf8',timeout:30000,env:{...process.env,FORCE_COLOR:'0'}
   })
   if(r.error)throw r.error
   return {status:r.status,log:r.stdout+r.stderr}
@@ -26,12 +27,12 @@ try{
     const before=suite(name)
     assert.equal(before.status,0,before.log)
   }
-  for(const [file,original,mutation,name,expected] of cases){
+  for(const [file,original,mutation,name,scenario,expected] of cases){
     const path=dir+'/domain/'+file+'.ts'
     const source=readFileSync(path,'utf8')
     assert.equal(source.split(original).length,2,'Refresh mutation for '+file)
     writeFileSync(path,source.replace(original,mutation))
-    const result=suite(name)
+    const result=suite(name,scenario)
     writeFileSync(path,source)
     assert.ok(result.status===1&&result.log.includes('ERR_ASSERTION')&&result.log.includes(expected),result.log)
     console.log('Detected',file,mutation)

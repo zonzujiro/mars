@@ -53,9 +53,12 @@ export function push(input){
   for(const line of input.trim().split('\n').filter(Boolean)){
     const [,src,dest,old]=line.split(' ')
     if(dest==='refs/heads/master') throw Error('Use a feature branch and pull request.')
-    if(!dest.startsWith('refs/heads/')||/^0+$/.test(src)) continue
+    if(/^0+$/.test(src)) continue
+    // Peel annotated tags. Reject refs to standalone blobs or trees without
+    // commit history that can be checked against the project.
+    const tip=git('rev-parse','--verify',src+'^{commit}')
     const fresh=/^0+$/.test(old)
-    if(!fresh) git('merge-base','--is-ancestor',old,src)
-    history((fresh?git('merge-base','origin/master',src):old)+'..'+src)
+    if(!fresh) git('merge-base','--is-ancestor',old,tip)
+    history((fresh?git('merge-base','origin/master',tip):old)+'..'+tip)
   }
 }
