@@ -120,10 +120,14 @@ test('base healing and hazards, no entry hit, short gap includes damage', () => 
   advance(s, 3, 180)
   assert.equal(Math.round(s.hp), 80)
   s.zone = 'contact'
-  s.schedule=[];s.day=new Date(0).setHours(0,0,0,0);s.time=-s.day/1000
-  elapsed(s, 3, 6000)
+  // Epoch midnight in UTC is the legacy unset-day sentinel.
+  s.schedule = []
+  s.day = new Date(2026, 0, 15).getTime()
+  s.time = 180
+  const start = s.day + s.time * 1000
+  elapsed(s, 3, start + 6000)
   assert.ok(s.dead)
-  elapsed(s, 3, 7000)
+  elapsed(s, 3, start + 7000)
   assert.ok(s.dead)
 })
 test('lethal dose with simultaneous HP loss persists a readable record', () => {
