@@ -1,3 +1,4 @@
+import { prices, goods } from '../simulation/catalog.js'
 import { clock, money } from './controls.js'
 import { envTools } from './field.js'
 import { leader, organizer } from './organization.js'
@@ -141,6 +142,34 @@ export function simulationStatus(p) {
     '</div><div>' + esc(status.join(' · ')) + '</div>'
 }
 
+function sandboxTools({ p, role }) {
+  const section = (id, label, rows) =>
+    '<details data-tools="' + id + '"><summary>' + label + '</summary>' +
+    grid(list(rows, ([action, text]) => b(action, text))) + '</details>'
+  const items = ['MED','RAD','SUIT']
+  const step = p.steps[p.team] || 0
+  return '<div class="sandboxTools">' +
+    section('time', 'Час і стан', [
+      ['fixture:10','+10 с'], ['fixture:300','+5 хв'], ['fixture:600','+10 хв'],
+      ['die','Загибель'], ['fixture:dose25','Доза +25'], ['fixture:dose50','Доза +50'],
+      ...(p.storm || p.active || p.wound ? [['fixture:next','До кінця відліку']] : [])
+    ]) +
+    section('gear', 'Видати спорядження', [
+      ...items.map(key => ['fixture:' + key, goods[key] + ' +1']),
+      ['go:Спорядження','Інвентар · ' + p.items.length]
+    ]) +
+    section('trade', 'Рахунки та баланс', [
+      ...items.map(key => ['fixture:bill' + key, goods[key] + ' · ' + prices[key] + ' ₴']),
+      ['fixture:fund','+100 ₴'], ['fixture:empty','Обнулити баланс'], ['go:Гаманець','Гаманець']
+    ]) +
+    section('field', 'Знахідки та завдання', [
+      ['scan:POST','Журнал поста'], ['scan:LAB','Протокол № 17'],
+      ['scan:CAMP','Фото табору'], ['scan:SHARE','Копія журналу'],
+      ...(step === 2 && role !== 2 ? [['scan:HQ','Здати звіт']] : []),
+      ['go:Журнал','Журнал'], ...(role !== 2 ? [['go:Завдання фракції','Завдання']] : [])
+    ]) + '</div>'
+}
+
 export function simulationControls(ctx) {
   const { p, running, demoScanner } = ctx
   const down = !!p.dead && !p.closed
@@ -154,6 +183,7 @@ export function simulationControls(ctx) {
   }
   return (
     header +
+    (!down && !ctx.pilot && !ctx.flow && demoScanner() ? sandboxTools(ctx) : '') +
     (down ? b('jump', p.search ? 'Пропустити очікування' : '+30 с', 'row') : '') +
     grid(
       list(

@@ -321,3 +321,10 @@ article:has(.scanner){display:flex;flex-direction:column;padding:10px 14px}
 .task.mission small{font-size:15px;font-weight:550}
 .task.mission .art:after{background:linear-gradient(#0001,#05070680 38%,#040605ec 95%)}
 @container pda (max-width:365px) or (max-height:735px){.assignment .task.mission{padding:13px;min-height:142px}.task.mission strong{font-size:21px}}
+
+#sim .sandboxTools{margin:6px 0 14px;border-top:1px solid #ffffff26}
+#sim .sandboxTools details{border-bottom:1px solid #ffffff26}
+#sim .sandboxTools summary{cursor:pointer;color:#efbf7c;min-height:44px;display:flex;align-items:center;justify-content:space-between}
+#sim .sandboxTools summary::after{content:'+';font-size:22px}
+#sim .sandboxTools details[open] summary::after{content:'−'}
+#sim .sandboxTools button{white-space:normal;overflow-wrap:anywhere;min-height:44px;padding:6px}

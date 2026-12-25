@@ -254,3 +254,5 @@ Keep the entire PDA, including its faction bezel, status row and navigation dock
 ## Staging website
 
 The site opens directly into the v5 browser playground. Start the desktop preview at 390 × 844 and fit it to smaller windows while retaining full-size touch targets. Keep phone browsers full width. Вхід у гру opens /play/ for game packages, training, registration and archive access. КПК та симулятор returns to the playground. The Android build retains its own entry screen.
+
+The standalone simulator groups time and condition changes, gear grants, bills and balance, and field discoveries above the existing quick buttons. Bills use the purchase confirmation. Copies and originals follow scanner rules. The countdown action advances to the earliest active timer. Pinning keeps quick changes visible on mobile. Inventory, wallet and discovery actions reveal the PDA. These controls never edit package saves.

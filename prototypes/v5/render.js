@@ -195,7 +195,9 @@ export function renderFrame(ctx, ports) {
       '<p>Проведіть по картці для звороту, по нижній панелі — для зміни екрана. Утримуйте віджет для налаштувань.</p>' +
       b('reset', 'Відновити приклад', 'row')
     const simulator = $('#sim')
+    const expanded = [...simulator.querySelectorAll('details[data-tools][open]')].map(el => el.dataset.tools)
     simulator.innerHTML = controls
+    for (const el of simulator.querySelectorAll('details[data-tools]')) el.open = expanded.includes(el.dataset.tools)
     simulator.querySelector('.simPin').setAttribute('aria-pressed', String(document.body.classList.contains('simPinned')))
     if (simulator.dataset.down !== String(down)) simulator.scrollTop = 0
     simulator.dataset.down = String(down)
