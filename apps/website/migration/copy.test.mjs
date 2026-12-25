@@ -27,6 +27,21 @@ try {
   await assert.rejects(copySnapshot(source,changing),/Destination inventory changed/)
   await target.delete('photos/test')
   assert.deepEqual(await run(),result)
+  const baseline = mf.env.BASELINE
+  await copySnapshot(source,baseline)
+  const update = () => copySnapshot(source,target,{baseline})
+  await source.put('audio/new','new recording')
+  for (const key of ['photos/test','audio/test','organizer/backups/before-reading-1.json']) {
+    const before = await baseline.get(key)
+    const bytes = await before.arrayBuffer()
+    const metadata = {httpMetadata:before.httpMetadata,customMetadata:before.customMetadata}
+    await source.put(key,new Uint8Array(bytes.byteLength).fill(77),metadata)
+    await assert.rejects(update,/Immutable object changed/)
+    assert.deepEqual(await (await target.get(key)).arrayBuffer(),bytes)
+    assert.equal(await target.head('audio/new'),null)
+    await source.put(key,bytes,metadata)
+  }
+  await source.delete('audio/new')
   await target.put('audio/test','other')
   await assert.rejects(run,/Destination verification failed/)
   assert.equal(await (await target.get('audio/test')).text(),'other')

@@ -2,6 +2,7 @@
 // Source and target implement the Workers R2 bucket API. Use a fresh destination.
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
+import {isDeepStrictEqual} from 'node:util'
 
 async function inventory(bucket) {
   const rows = new Map()
@@ -27,7 +28,9 @@ async function read(bucket,key) {
     customMetadata:object.customMetadata}}
 }
 
-export async function copySnapshot(source, destination) {
+// Incremental mode requires a separate immutable copy of the last common
+// snapshot. Fence both writers and keep the target offline until verification.
+export async function copySnapshot(source, destination, {baseline} = {}) {
   const initial = await inventory(source)
   const stateKey = 'organizer/state-v2.json'
   const state = await (await source.get(stateKey))?.json()
@@ -43,16 +46,46 @@ export async function copySnapshot(source, destination) {
   }
   const existing = await inventory(destination)
   for (const key of existing.keys()) if (!initial.has(key)) throw Error('Unexpected destination data')
+  const replacements = new Map()
+  if (baseline) {
+    if (baseline === source || baseline === destination) throw Error('Independent baseline required')
+    const original = await inventory(baseline)
+    const prior = await (await baseline.get(stateKey))?.json()
+    if (prior?.schema !== 2 || !Number.isSafeInteger(prior.rev) || state.rev < prior.rev)
+      throw Error('Missing baseline or older source revision')
+    for (const key of original.keys()) {
+      if (!initial.has(key) || !existing.has(key)) throw Error('Missing baseline object')
+    }
+    // Reject divergent histories before writing even the first new object.
+    for (const key of existing.keys()) {
+      const current = await read(destination,key)
+      const incoming = await read(source,key)
+      const priorData = original.has(key) ? (await read(baseline,key)).data : undefined
+      if (priorData && !isDeepStrictEqual(incoming.data,priorData)) {
+        if (key === stateKey) {
+          if (state.rev === prior.rev) throw Error('Conflicting CRM revision')
+        } else if (!key.startsWith('traffic/')) throw Error('Immutable object changed')
+      }
+      if (isDeepStrictEqual(current.data,incoming.data)) continue
+      if (!priorData || !isDeepStrictEqual(current.data,priorData))
+        throw Error('Independent destination change')
+      replacements.set(key,current.etag)
+    }
+    assert.deepEqual(await inventory(baseline),original,'Baseline changed')
+    assert.deepEqual(await inventory(source),initial,'Source changed during preflight')
+    assert.deepEqual(await inventory(destination),existing,'Destination changed during preflight')
+  }
   let bytes = 0
   const verified = new Map()
   // State becomes available only after referenced objects are present.
   for (const key of [...initial.keys()].filter(k=>k!==stateKey).concat(stateKey)) {
     const {data:expected} = await read(source,key)
-    if (!existing.has(key)) {
+    if (!existing.has(key) || replacements.has(key)) {
       const src = await source.get(key)
       if (src?.etag !== initial.get(key).etag) throw Error('Source changed')
       const result = await destination.put(key,src.body,{
-        onlyIf:{etagDoesNotMatch:'*'}, httpMetadata:src.httpMetadata, customMetadata:src.customMetadata
+        onlyIf:replacements.has(key) ? {etagMatches:replacements.get(key)} : {etagDoesNotMatch:'*'},
+        httpMetadata:src.httpMetadata, customMetadata:src.customMetadata
       })
       if (!result) throw Error('Concurrent destination write')
     }

@@ -3,6 +3,8 @@
   "compatibility_date":"2026-01-01",
   "r2_buckets":[
     {"binding":"SOURCE","bucket_name":"synthetic-source"},
-    {"binding":"TARGET","bucket_name":"synthetic-target"}
+    {"binding":"TARGET","bucket_name":"synthetic-target"},
+    {"binding":"RECOVERY","bucket_name":"synthetic-recovery"},
+    {"binding":"BASELINE","bucket_name":"synthetic-baseline"}
   ]
 }
