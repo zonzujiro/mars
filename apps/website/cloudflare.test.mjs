@@ -14,6 +14,15 @@ for(const variant of [{CRM_READY:undefined},{BUCKET:{head:async()=>null}}])
   assert.equal((await handler.fetch(new Request('https://test.invalid/'),{...env,...variant})).status,503)
 const spoof = {'oai-authenticated-user-id':'1','oai-authenticated-user-email':env.MARS_EDITOR_EMAIL,
   'Cf-Access-Authenticated-User-Email':env.MARS_EDITOR_EMAIL}
+const stage = gateway(() => publicKey,{ownerOnly:true})
+for(const path of ['/','/site.js','/organizer','/api/editor','/api/content','/media/test']){
+  for(const headers of [spoof,{'cf-access-jwt-assertion':await token(env.MARS_SECOND_EDITOR_EMAIL)},
+    {'cf-access-jwt-assertion':await token(env.MARS_EDITOR_EMAIL,'wrong')}]){
+    assert.equal((await stage.fetch(new Request('https://stage.test'+path,{headers}),env)).status,403)
+  }
+}
+assert.equal((await stage.fetch(new Request('https://stage.test/organizer',{
+  headers:{'cf-access-jwt-assertion':await token(env.MARS_EDITOR_EMAIL)}}),env)).status,200)
 assert.equal((await get(spoof,'/api/editor')).status,403)
 for (const t of ['bad', await token(env.MARS_EDITOR_EMAIL,'wrong'), await token(env.MARS_EDITOR_EMAIL,undefined,1),
     await token('other@example.test')]) {

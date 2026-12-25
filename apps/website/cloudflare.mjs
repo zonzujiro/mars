@@ -8,12 +8,12 @@ function certificates(issuer) {
 }
 
 // Only the generated Sites handler sees the legacy identity headers.
-export function gateway(resolve = certificates) {
+export function gateway(resolve = certificates, {ownerOnly = false} = {}) {
   return {
     async fetch(request, env, ctx) {
       // Guard the original first-read seed until the destination is verified.
       if (env.CRM_READY !== 'yes' || !env.ACCESS_AUD || !env.ACCESS_ISSUER ||
-          !env.MARS_EDITOR_EMAIL || !(await env.BUCKET.head('organizer/state-v2.json'))?.size) {
+          !env.MARS_EDITOR_EMAIL) {
         return new Response('Service unavailable', {status:503,headers:{'Cache-Control':'no-store'}})
       }
       const headers = new Headers(request.headers)
@@ -36,6 +36,12 @@ export function gateway(resolve = certificates) {
           // Invalid or expired sessions have public access only.
         }
       }
+      if (ownerOnly && (!headers.get('oai-authenticated-user-id') ||
+          headers.get('oai-authenticated-user-email')?.trim().toLowerCase() !== env.MARS_EDITOR_EMAIL.trim().toLowerCase())) {
+        return new Response('Forbidden', {status:403,headers:{'Cache-Control':'private, no-store'}})
+      }
+      if (!(await env.BUCKET.head('organizer/state-v2.json'))?.size)
+        return new Response('Service unavailable', {status:503,headers:{'Cache-Control':'no-store'}})
       const path = new URL(request.url).pathname
       const response = await site.fetch(new Request(request, { headers }), env, ctx)
       if (headers.has('oai-authenticated-user-id') || path.startsWith('/organizer') ||
