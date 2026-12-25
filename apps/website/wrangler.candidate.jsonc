@@ -1,8 +1,8 @@
 {
   "name": "mars-web-crm",
-  "main": "cloudflare.mjs",
+  "main": "candidate.mjs",
   "compatibility_date": "2026-01-01",
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
   "routes": [],
   "assets": { "directory": "./dist/client", "binding": "ASSETS", "run_worker_first": true },

@@ -43,6 +43,10 @@ try {
   }
   await source.delete('audio/new')
   await target.put('audio/test','other')
+  await source.put('audio/earlier','missing from destination')
+  await assert.rejects(run,/Destination verification failed before resume/)
+  assert.equal(await target.head('audio/earlier'),null)
+  await source.delete('audio/earlier')
   await assert.rejects(run,/Destination verification failed/)
   assert.equal(await (await target.get('audio/test')).text(),'other')
   console.log('Synthetic bucket transfer, media, history, traffic, resume and conflict checks passed')

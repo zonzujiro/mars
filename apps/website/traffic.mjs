@@ -66,13 +66,14 @@ async function audienceHistory(bucket,end){
  const state=saved?await saved.json():{next:firstTrafficDay,history:{}}
  // Re-read yesterday to allow in-flight visits across midnight.
  const initialDay=state.next
- const stop=Math.min(end-dayMs,state.next+30*dayMs)
+ const stop=bucket.readOnly?end-dayMs:Math.min(end-dayMs,state.next+30*dayMs)
  if(state.next<stop){
   for(;state.next<stop;state.next+=dayMs){
    const day=isoDay(state.next)
    const parts=await Promise.all([0,1].map(async n=>(await bucket.get(trafficKey(day,n)))?.json()))
    observeDay(state.history,parts,state.next)
   }
+  if(bucket.readOnly)return state.history
   await bucket.put(key,JSON.stringify(state),{onlyIf:saved?{etagMatches:saved.etag}:{etagDoesNotMatch:'*'}})
   if(state.next<end-dayMs)return null
   // A large backfill and a full month report may exceed the request budget.
@@ -112,7 +113,7 @@ async function traffic(bucket,range){
  const days=[]
  for(let time=Math.max(start,firstTrafficDay);time<=last;){
   const base=time-(time-firstTrafficDay)%block
-  if(count>30&&base+block<=end-dayMs){
+  if(!bucket.readOnly&&count>30&&base+block<=end-dayMs){
    const key='traffic/blocks/v1/'+isoDay(base),cached=await bucket.get(key)
    if(!cached){
     const rows=[]

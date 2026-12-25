@@ -25,4 +25,17 @@ Only deploy through cloudflare.mjs. The generated dist/server/index.js expects t
 
 ## Production candidate
 
-Run `npm run check:candidate` from this directory. The separate `wrangler.candidate.jsonc` targets the `mars-web-crm` Worker and bucket with no routes, workers.dev or preview URLs. Keep it unconfigured until the production Access policy and final handoff are verified. Never reuse the staging audience. The synthetic recovery test uses the previous identity interface with local buckets. It does not grant write access to the managed Sites bucket. A real reverse transfer needs an authorized destination adapter or a restored copy in a separate private bucket and an approved rebind. The old Sites system remains authoritative until cutover.
+Run `npm run check:candidate` from this directory. The separate `wrangler.candidate.jsonc` targets the `mars-web-crm` Worker and bucket. Its workers.dev URL requires the owner's production Access policy and a separate JWT audience. Version previews and custom routes stay disabled. The candidate entry point rejects write methods and cannot persist analytics or editor changes. It is only for preflight. Do not direct the public domain at this read-only entry point. The old Sites system remains authoritative until cutover.
+
+## Snapshot checks and recovery
+
+From this directory use Node 24 and Wrangler authenticated to the owner's account. Verify the account and binding names before any transfer. Keep the encrypted exports and private key outside Git. Check the archive's provenance independently. Only use a trusted export from the organizer or authorized transfer job.
+
+```sh
+node migration/transfer.mjs verify CANDIDATE "$SNAPSHOT" "$KEY_FILE"
+node migration/transfer.mjs verify RECOVERY "$SNAPSHOT" "$KEY_FILE"
+```
+
+Verification never writes objects. To populate an empty bucket replace `verify` with `restore`. For a fenced incremental transfer into CANDIDATE only, append the path to the last common encrypted export to the restore command. Use the same key for both snapshots. Never update the recovery baseline in place. Repeat verification from a new session after copying.
+
+For rollback before writes, keep Sites active. After writes, stop both writers and preserve the newer data. Rehearse `copySnapshot` into isolated storage with the rollback handler and check media, editor state and analytics before considering a rebind. Recovery tests do not confer permission or connectivity to write to the managed Sites bucket.

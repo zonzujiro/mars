@@ -3,6 +3,7 @@ import { getPlatformProxy } from 'wrangler'
 import { generateKeyPair, SignJWT } from 'jose'
 import site from '../dist/server/index.js'
 import { gateway } from '../cloudflare.mjs'
+import { candidate } from '../candidate.mjs'
 import { copySnapshot } from './copy.mjs'
 
 // Both endpoints are local. The source uses the Sites identity contract.
@@ -61,6 +62,14 @@ try {
   assert.ok(JSON.stringify(snapshot).includes('draft-only'))
   await copySnapshot(SOURCE,proxy.env.BASELINE)
   await copySnapshot(SOURCE,TARGET)
+  const untouched = async () => (await TARGET.list()).objects.map(o=>[o.key,o.etag])
+  const initialObjects = await untouched()
+  const preview = client(candidate(()=>publicKey),{BUCKET:TARGET,CRM_READY:'yes',ACCESS_AUD:'test',ACCESS_ISSUER:issuer},
+    {'cf-access-jwt-assertion':token})
+  assert.deepEqual(await (await preview(editor)).json(),snapshot)
+  assert.deepEqual(await readStats(preview),report)
+  await preview(editor,{body:draft,status:405})
+  assert.deepEqual(await untouched(),initialObjects)
   assert.deepEqual(await (await after(editor)).json(),snapshot)
   assert.deepEqual(await readStats(after),report)
   await after(editor,{publicRead:true,status:403})
