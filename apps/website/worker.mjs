@@ -167,7 +167,12 @@ async function handle(request,env,ctx){
  if(path==='/api/visit')return record(request,env.BUCKET,allowed)
  if(path==='/api/stats')return allowed&&get?traffic(env.BUCKET,url.searchParams.get('range')):error('Доступ закрито',403)
  if(path.startsWith('/organizer')){
-  if(!allowed)return html(LOGIN_TEMPLATE
+  const login=LOGIN_TEMPLATE
+  if(!allowed&&env.ACCESS_AUD)return html(login
+   .replace('ACCESS_MESSAGE','<p>Потрібен обліковий запис організатора.</p>')
+   .replace('AUTH_URL','/cdn-cgi/access/logout')
+   .replace('AUTH_LABEL','Змінити обліковий запис'),403)
+  if(!allowed)return html(login
    .replace('ACCESS_MESSAGE',email?'<p>Цей обліковий запис не має доступу. Увійдіть з облікового запису організатора.</p>':'')
    .replace('AUTH_URL',email?'/signout-with-chatgpt?return_to=/organizer':'/signin-with-chatgpt?return_to=/organizer')
    .replace('AUTH_LABEL',email?'Змінити обліковий запис':'Увійти через ChatGPT'),email?403:200)
