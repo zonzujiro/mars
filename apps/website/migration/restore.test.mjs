@@ -142,5 +142,34 @@ try {
   await SOURCE.put(agent.key.slice('handoff/rehearsal-01/'.length),'{"Googlebot":7}')
   await assert.rejects(transfer,/Source shard changed/)
   console.log('Editorial freeze and concurrent visit and bot handoff passed')
+  const {MIDNIGHT,MORNING} = proxy.env
+  const identity = {'oai-authenticated-user-id':'1','oai-authenticated-user-email':email}
+  const setup = client(site,{BUCKET:MIDNIGHT},identity)
+  await setup(editor)
+  const boundary = fence(site,'kyiv-midnight')
+  const during = client(boundary,{BUCKET:MIDNIGHT},identity)
+  const clock = Date.now
+  try {
+    const midnight = Date.parse('2026-12-26T00:00:00+02:00')
+    Date.now = ()=>midnight-1000
+    const track = ()=>during('/api/visit',{publicRead:true,status:204,headers:{'x-mars':'metrics'},body:visit})
+    await track()
+    let finished = false
+    const bot = await boundary.fetch(new Request(origin+'/',{headers:{'user-agent':'Googlebot'}}),
+      {BUCKET:MIDNIGHT},{waitUntil(task){task.then(()=>{finished=true})}})
+    assert.equal(bot.status,200)
+    assert.equal(finished,true)
+    assert.equal((await (await MIDNIGHT.get('handoff/kyiv-midnight/traffic/v1/2026-12-25/agents')).json()).Googlebot,1)
+    Date.now = ()=>midnight+1000
+    await track()
+    const report = await readStats(during)
+    assert.deepEqual(report.days.slice(-2).map(d=>[d.day,d.views]),[['2026-12-25',1],['2026-12-26',1]])
+    assert.equal(report.agents.Googlebot,1)
+    assert.equal(report.visitors,1)
+    assert.equal(report.sessions,1)
+    await copySnapshot(sealedView(MIDNIGHT,'kyiv-midnight'),MORNING)
+    assert.deepEqual(await readStats(client(site,{BUCKET:MORNING},identity)),report)
+  } finally {Date.now=clock}
+  console.log('Kyiv midnight and scheduled bot handoff passed')
   console.log('Synthetic Sites to Cloudflare CRM restore, isolation, publishing, media and analytics passed')
 } finally {await proxy.dispose()}
