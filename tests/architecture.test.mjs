@@ -1,24 +1,28 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, statSync, existsSync } from 'node:fs'
 import { posix as path } from 'node:path'
 import { parseSync } from 'vite'
+import { execFileSync } from 'node:child_process'
+import { inventory } from '../tools/contribution/lint.mjs'
 
 const field = 'prototypes/v5/'
 const graph = new Map()
+const generated = 'apps/website/dist/server/index.js'
 function resolveImport(file, specifier) {
   if (!specifier.startsWith('.')) return specifier
   const target = path.join(path.dirname(file), specifier.split('?')[0])
-  const match = ['', '.ts', '.tsx', '.js']
+  if (target === generated && file.startsWith('apps/website/')) return generated
+  const match = ['', '.ts', '.tsx', '.js', '.cjs', '.mjs', '/index.ts', '/index.tsx', '/index.js']
     .map((ext) => target + ext)
-    .find((candidate) => existsSync(candidate))
+    .find((candidate) => existsSync(candidate) && statSync(candidate).isFile())
   assert.ok(match, 'Missing ' + specifier + ' in ' + file)
   return match
 }
-function inspect(file, stack = []) {
+function inspect(file, stack = [], read = readFileSync, targetGraph = graph) {
   assert.ok(!stack.includes(file), 'Import cycle: ' + [...stack, file].join(' -> '))
-  if (graph.has(file)) return
-  const source = readFileSync(file, 'utf8')
+  if (targetGraph.has(file)) return
+  const source = read(file, 'utf8')
   const { program, errors } = parseSync(file, source)
   assert.deepEqual(errors, [], file)
   const imports = new Set(),
@@ -26,6 +30,12 @@ function inspect(file, stack = []) {
   function walk(node) {
     if (!node || typeof node !== 'object') return
     if (node.type === 'Identifier') names.add(node.name)
+    if (node.type === 'MemberExpression' && node.computed && typeof node.property.value === 'string')
+      names.add(node.property.value)
+    if (node.type === 'CallExpression' && node.callee.name === 'require')
+      node = { type: 'ImportExpression', source: node.arguments[0] }
+    if (node.type === 'ImportExpression' && typeof node.source?.value !== 'string' && !isTest(file))
+      throw Error('Unresolved dynamic import ' + file)
     if (
       ['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration', 'ImportExpression'].includes(
         node.type
@@ -35,15 +45,31 @@ function inspect(file, stack = []) {
       const spec = node.source.value
       const target = resolveImport(file, spec)
       imports.add(target)
-      if (spec.startsWith('.') && /\.[jt]sx?$/.test(target)) inspect(target, [...stack, file])
+      if (spec.startsWith('.') && target !== generated && /\.[cm]?[jt]sx?$/.test(target))
+        inspect(target, [...stack, file], read, targetGraph)
     }
     for (const child of Object.values(node)) walk(child)
   }
   walk(program)
-  graph.set(file, { imports, names })
+  targetGraph.set(file, { imports, names })
+}
+function isTest(file) {
+  return file === 'apps/website/test.mjs' || file.startsWith('tests/') || /\.test\.|\/test\.cjs$/.test(file)
 }
 inspect('src.tsx')
 inspect(field + 'app.js')
+// build.mjs embeds this entry into sw.js.
+inspect(field + 'offline.js')
+const reachable = new Set(graph.keys())
+const all = existsSync('.git')
+  ? inventory(
+      execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { encoding: 'utf8' })
+        .split('\0')
+        .filter((file) => existsSync(file))
+    )
+  : [...reachable]
+for (const file of all) inspect(file)
+console.log('Architecture inventory', all.length, 'files. Entry reachability', reachable.size, 'files')
 
 test('pilot and standalone dependency graphs are acyclic and remain separate', () => {
   for (const file of [
@@ -52,10 +78,11 @@ test('pilot and standalone dependency graphs are acyclic and remain separate', (
     field + 'commands.js',
     field + 'views/pages.js'
   ])
-    assert.ok(graph.has(file), file)
+    assert.ok(reachable.has(file), file)
   for (const [file, { imports }] of graph)
     for (const dep of imports) {
-      if (graph.has(dep)) assert.equal(file.startsWith(field), dep.startsWith(field), file + ' -> ' + dep)
+      if (reachable.has(file) && graph.has(dep))
+        assert.equal(file.startsWith(field), dep.startsWith(field), file + ' -> ' + dep)
     }
 })
 test('rules and protocol code cannot import UI or access browser state', () => {
@@ -88,4 +115,85 @@ test('package offsets and media resources stay outside React', () => {
     for (const name of ['DataView', 'createObjectURL', 'revokeObjectURL'])
       assert.ok(!names.has(name), file + ' uses ' + name)
   }
+})
+
+const adapterOwners = {
+  localStorage: ['ui/usePilot.ts', 'ui/useDetector.tsx', 'ui/OrganizerAccess.tsx', 'ui/LabCapabilities.tsx'],
+  sessionStorage: ['ui/Playground.tsx'],
+  indexedDB: [],
+  fetch: ['ui/LabCapabilities.tsx']
+}
+function boundaries(file, { names, imports }) {
+  if (isTest(file) || file.startsWith('tools/')) return
+  const rootUI = (name) => /^[^/]+\.tsx$/.test(name)
+  if (file.startsWith('server/'))
+    for (const name of ['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'indexedDB'])
+      assert.ok(!names.has(name), file + ' uses ' + name)
+  for (const dep of imports) {
+    if (file.startsWith('apps/website/') || file.startsWith('server/'))
+      assert.ok(!rootUI(dep), file + ' imports client ' + dep)
+    assert.ok(!isTest(dep) && !dep.startsWith('tests/'), file + ' imports test ' + dep)
+    assert.ok(!dep.startsWith('../') && !dep.startsWith('/'), file + ' escapes repository ' + dep)
+    if (file.startsWith('apps/website/'))
+      assert.ok(
+        !/^(ui|domain|packages|infrastructure|server|prototypes)\//.test(dep),
+        file + ' crosses into PDA ' + dep
+      )
+    else assert.ok(!dep.startsWith('apps/website/'), file + ' crosses into website ' + dep)
+    if (file.startsWith('server/'))
+      assert.ok(!/^(ui|packages|infrastructure|prototypes)\//.test(dep), file + ' imports client ' + dep)
+    if (rootUI(file) || /^(ui|domain|contracts|packages|infrastructure)\//.test(file))
+      assert.ok(!/^(tools|server|prototypes)\//.test(dep), file + ' imports private implementation ' + dep)
+    if (file.startsWith('packages/'))
+      assert.ok(!/^(react|ui\/)|\.tsx$/.test(dep), file + ' imports UI ' + dep)
+  }
+  if (/^(domain|contracts)\//.test(file))
+    for (const name of [
+      'fetch',
+      'XMLHttpRequest',
+      'WebSocket',
+      'window',
+      'localStorage',
+      'navigator',
+      'indexedDB',
+      'sessionStorage',
+      'document'
+    ])
+      assert.ok(!names.has(name), file + ' uses ' + name)
+  if (rootUI(file) || file.startsWith('ui/'))
+    for (const [name, owners] of Object.entries(adapterOwners))
+      assert.ok(!names.has(name) || owners.includes(file), file + ' bypasses adapter ' + name)
+}
+test('all source files respect application and runtime boundaries', () => {
+  for (const [file, node] of graph) boundaries(file, node)
+  const orphans = all.filter(
+    (file) =>
+      !isTest(file) &&
+      !reachable.has(file) &&
+      (/^(ui|domain|contracts|packages|infrastructure)\//.test(file) ||
+        /^[^/]+\.tsx?$/.test(file) ||
+        /^prototypes\/v5\/.*\.js$/.test(file))
+  )
+  assert.deepEqual(orphans, [], 'orphan production modules ' + orphans.join(', '))
+})
+test('unreachable cycles, runtime imports and missing adapters are rejected', () => {
+  const probe = (file, source) => {
+    const candidate = new Map()
+    inspect(file, [], () => source, candidate)
+    boundaries(file, candidate.get(file))
+  }
+  assert.throws(() => probe('games.tsx', 'indexedDB.open()'), /bypasses adapter/)
+  assert.throws(() => probe('server/events.mjs', 'window.document'), /uses window/)
+  assert.throws(() => probe('domain/example.ts', "import './items.ts'"), /Import cycle/)
+  assert.throws(() => probe('domain/example.ts', "globalThis['fetch']('/')"), /uses fetch/)
+  assert.throws(() => probe('ui/new.tsx', "indexedDB.open('demo')"), /bypasses adapter/)
+  assert.throws(() => probe('ui/new.tsx', 'import(target)'), /Unresolved dynamic import/)
+  assert.throws(
+    () => boundaries('ui/new.tsx', { imports: new Set(['tests/content.js']), names: new Set() }),
+    /imports test/
+  )
+  assert.throws(
+    () => boundaries('server/new.mjs', { imports: new Set(['ui/private.ts']), names: new Set() }),
+    /imports client/
+  )
 })
