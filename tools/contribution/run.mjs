@@ -212,6 +212,7 @@ async function main() {
     inspect(files)
     if (mode !== 'safety') {
       npm('run', 'check:quality-policy')
+      if (mode !== 'commit') npm('run', 'qa:critical')
       npm('run', 'format:check')
       npm('run', 'lint')
       npm('run', 'check:types')
