@@ -142,7 +142,8 @@ async function main(){
     history(base+'..HEAD')
     inspect(files)
     if(mode!=='safety'){
-      node('--test','tools/contribution/policy.test.mjs','tools/contribution/compiler.test.mjs')
+      npm('run','check:quality-policy')
+      npm('run','lint')
       npm('run','check:types')
       node('--test','tests/architecture.test.mjs')
       const selected=job=>mode==='all'||mode==='affected'&&plan.jobs.includes(job)

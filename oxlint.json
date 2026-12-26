@@ -1,0 +1,36 @@
+{
+  "plugins": [
+    "typescript",
+    "react",
+    "jsx-a11y"
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-debugger": "error",
+    "no-duplicate-case": "error",
+    "no-dupe-keys": "error",
+    "no-unreachable": "error",
+    "no-unsafe-finally": "error",
+    "no-self-assign": "error",
+    "no-fallthrough": "error",
+    "no-invalid-regexp": "error",
+    "no-empty-pattern": "error",
+    "no-loss-of-precision": "error",
+    "no-constant-binary-expression": "error",
+    "no-async-promise-executor": "error",
+    "no-cond-assign": "error",
+    "no-dupe-else-if": "error",
+    "no-empty-character-class": "error",
+    "no-ex-assign": "error",
+    "no-obj-calls": "error",
+    "no-sparse-arrays": "error",
+    "no-unsafe-optional-chaining": "error",
+    "no-useless-catch": "error",
+    "use-isnan": "error",
+    "valid-typeof": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error"
+  }
+}
