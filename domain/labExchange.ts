@@ -21,7 +21,7 @@ export class Peers {
   invoice?: { peer: FieldState; bill: string }
   hand = ''
 
-  async act(s: FieldState, g: Info, action: string, present?: (raw:string) => void) {
+  async act(s: FieldState, g: Info, action: string, present?: (raw: string) => void) {
     if (!g.field?.training || g.field.service) throw Error('Лише тренування')
     const signer = await this.signer
     s.publicKey = signer.publicKey
@@ -35,7 +35,7 @@ export class Peers {
     const accept = async (raw: string) => {
       this.lastKind = kind
       this.last = raw
-      if (present && ['SALE','REPR','JOIN'].includes(kind)) {
+      if (present && ['SALE', 'REPR', 'JOIN'].includes(kind)) {
         present(raw)
         return 'Перевірте пропозицію на КПК'
       }
@@ -75,7 +75,9 @@ export class Peers {
     await receive(peer, g, await command(peer, 'ROLE', 'trader'))
     if (kind === 'QRWD') {
       const b = await verify(this.hand, g.id)
-      const mission = g.field.missions?.find((m) => m.id === b?.item && (m.shop===item||(!g.field?.splitShops&&item==='T')))
+      const mission = g.field.missions?.find(
+        (m) => m.id === b?.item && (m.shop === item || (!g.field?.splitShops && item === 'T'))
+      )
       if (!mission || b?.kind !== 'HAND' || b.from === peer.id) return 'Перевірте магазин і передачу'
       return send({ kind, item: mission.id, shop: item, to: b.from })
     }

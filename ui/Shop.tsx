@@ -93,9 +93,7 @@ export function Shop({
                 kind: 'BILL',
                 shop,
                 amount: total,
-                item: cart
-                  .map((g) => g.name + ' × ' + g.count + ' · ' + g.amount * g.count + ' ₴')
-                  .join(', ')
+                item: cart.map((g) => g.name + ' × ' + g.count + ' · ' + g.amount * g.count + ' ₴').join(', ')
               })
             }
           >

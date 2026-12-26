@@ -50,8 +50,13 @@ export function post(s: FieldState, amount: number, label: string) {
 }
 export async function authorized(g: Info, b: Envelope, role: string) {
   if (role === 'lead') return commander(g, b)
-  if (role === 'trader' && g.field?.authority && b.issuer === g.field.authority &&
-      ['QRWD', 'RPR', 'SALE'].includes(b.kind)) return true
+  if (
+    role === 'trader' &&
+    g.field?.authority &&
+    b.issuer === g.field.authority &&
+    ['QRWD', 'RPR', 'SALE'].includes(b.kind)
+  )
+    return true
   if (!b.proof) return false
   const grant = await verify(b.proof, g.id)
   return (
@@ -79,7 +84,10 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, r
     const admin = ['DEP', 'KICK'].includes(o.kind)
     if (admin) {
       b.stamp = Date.now()
-      if (s.rosterTeam !== s.faction || !s.roster.some((m) => !m.removed && !m.out && m.id === o.to && m.key === o.key))
+      if (
+        s.rosterTeam !== s.faction ||
+        !s.roster.some((m) => !m.removed && !m.out && m.id === o.to && m.key === o.key)
+      )
         throw Error('Перевірте учасника')
     }
     if (o.kind !== 'MRK') b.proof = s.leader || s.deputy
@@ -120,7 +128,8 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, r
   } else throw Error('Доступ заборонено')
   const code = await seal(b, key.secret)
   // Leave room for the signed payment's recipient and bill reference.
-  if (o.kind === 'BILL' && code.length > 2200) throw Error('Чек завеликий для QR. Розділіть товари на два чеки.')
+  if (o.kind === 'BILL' && code.length > 2200)
+    throw Error('Чек завеликий для QR. Розділіть товари на два чеки.')
   if ((kinds.includes(o.kind) || o.kind === 'PAY') && code.length > 2850) throw Error('Забагато даних для QR')
   outgoing(s, b, code, recipientCall)
   if (o.kind === 'BILL') {
@@ -140,7 +149,11 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, r
     log(s, s.ledger[0].label + ' · −' + o.amount + ' ₴', 'PAY', b.op)
   }
   s.lastCode = code
-  if (g.field?.service && !g.field.training && ['PAY', 'ROLE', 'HEAL', 'ACH', 'REV', ...deliveredCommands].includes(o.kind)) {
+  if (
+    g.field?.service &&
+    !g.field.training &&
+    ['PAY', 'ROLE', 'HEAL', 'ACH', 'REV', ...deliveredCommands].includes(o.kind)
+  ) {
     s.dispatchId = b.op
     s.outbox = [...s.outbox, code]
   }
@@ -272,7 +285,11 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     b.op,
     b.kind === 'REV' || b.kind === 'HEAL' ? { vitals: ['hp', 'dose'] } : undefined
   )
-  if ((!kinds.includes(b.kind) || deliveredCommands.includes(b.kind)) && g.field?.service && !g.field.training)
+  if (
+    (!kinds.includes(b.kind) || deliveredCommands.includes(b.kind)) &&
+    g.field?.service &&
+    !g.field.training
+  )
     s.claims = [...s.claims, raw]
   s.used = [...s.used, b.op]
   return message

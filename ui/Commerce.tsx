@@ -107,7 +107,9 @@ export function Commerce({
   }, [s.bills, cartBill])
   const scanId = useRef(0)
   useLayoutEffect(() => {
-    const invalidate = () => { scanId.current++ }
+    const invalidate = () => {
+      scanId.current++
+    }
     invalidate()
     return () => {
       invalidate()
@@ -164,7 +166,8 @@ export function Commerce({
     tell('')
     const full = playerId(value)
     const id = full?.id ?? value
-    const match = full ?? recipients.current.get(id) ?? s.roster.find((m) => m.id === id && !m.out && !m.removed)
+    const match =
+      full ?? recipients.current.get(id) ?? s.roster.find((m) => m.id === id && !m.out && !m.removed)
     if (match?.key && id !== s.id) {
       recipients.current.set(id, match)
       to(id, match.call)
@@ -182,10 +185,19 @@ export function Commerce({
     tell('Пошук гравця…')
     try {
       const op = crypto.randomUUID()
-      const raw = await seal({
-        kind: 'LOOKUP', op, from: s.id, to: target, event: game.id,
-        release: game.field.release, issuer: organizer.publicKey, stamp: Date.now()
-      }, organizer.secret)
+      const raw = await seal(
+        {
+          kind: 'LOOKUP',
+          op,
+          from: s.id,
+          to: target,
+          event: game.id,
+          release: game.field.release,
+          issuer: organizer.publicKey,
+          stamp: Date.now()
+        },
+        organizer.secret
+      )
       const row = await sendPacket({ url: game.field.service + '/' + game.id + '/lookup', raw })
       if (version !== scanId.current || !authorized.current) return
       if (row?.op !== op || row.id !== target || !/^[\w-]{43}$/.test(row.key)) throw Error()
@@ -236,7 +248,13 @@ export function Commerce({
           {page === 'organizer' && target && (
             <>
               {organizer && game.field?.service && validPlayer(target) && target !== s.id && (
-                <button onClick={asyncAction(findRecipient, () => tell('Не вдалося виконати дію. Повторіть спробу.'))}>{key ? 'Оновити за ID' : 'Знайти за ID'}</button>
+                <button
+                  onClick={asyncAction(findRecipient, () =>
+                    tell('Не вдалося виконати дію. Повторіть спробу.')
+                  )}
+                >
+                  {key ? 'Оновити за ID' : 'Знайти за ID'}
+                </button>
               )}
               {!key && <small>Без мережі відскануйте ID або вставте повний код із ключем КПК.</small>}
             </>
@@ -247,70 +265,73 @@ export function Commerce({
           )}
           {reading === 'id' && (
             <Scanner
-              read={asyncAction(async (v: string) => {
-                const version = ++scanId.current
-                const player = playerId(v)
-                if (!player && page === 'leader') {
-                  const raw = v.trim()
-                  const report = await verify(raw, game.id)
-                  if (version !== scanId.current) return
-                  if (report?.kind !== 'MRK') return tell('Потрібен ID гравця або QR з мітками')
-                  let result = ''
-                  update(
-                    async (d) => {
-                      if (version !== scanId.current) return
-                      result = await receive(d, game, raw)
-                    },
-                    () => {
-                      if (version !== scanId.current) return
-                      tell(result)
-                      read('')
-                    }
-                  )
-                  return
-                }
-                if (!player && page === 'wallet') {
-                  to('')
-                  const b = await readBill(s, game.id, v.trim())
-                  if (version !== scanId.current) return
-                  if (!b) return tell('Потрібен ID або несплачений рахунок')
-                  lock({
-                    code: v.trim(),
-                    item: [b.shop, b.item].filter(Boolean).join(' · '),
-                    amount: b.amount!
-                  })
-                  set(String(b.amount))
-                  to(b.from, b.call)
-                  read('')
-                  tell('')
-                  return
-                }
-                if (player && player.id !== s.id && (page !== 'organizer' || player.key)) {
-                  if (page === 'leader' && player.team === s.faction && player.key) {
-                    if (s.rosterTeam === s.faction && s.roster.some((m) => m.id === player.id && m.out)) {
-                      tell('Виключено · передайте QR виключення учаснику')
+              read={asyncAction(
+                async (v: string) => {
+                  const version = ++scanId.current
+                  const player = playerId(v)
+                  if (!player && page === 'leader') {
+                    const raw = v.trim()
+                    const report = await verify(raw, game.id)
+                    if (version !== scanId.current) return
+                    if (report?.kind !== 'MRK') return tell('Потрібен ID гравця або QR з мітками')
+                    let result = ''
+                    update(
+                      async (d) => {
+                        if (version !== scanId.current) return
+                        result = await receive(d, game, raw)
+                      },
+                      () => {
+                        if (version !== scanId.current) return
+                        tell(result)
+                        read('')
+                      }
+                    )
+                    return
+                  }
+                  if (!player && page === 'wallet') {
+                    to('')
+                    const b = await readBill(s, game.id, v.trim())
+                    if (version !== scanId.current) return
+                    if (!b) return tell('Потрібен ID або несплачений рахунок')
+                    lock({
+                      code: v.trim(),
+                      item: [b.shop, b.item].filter(Boolean).join(' · '),
+                      amount: b.amount!
+                    })
+                    set(String(b.amount))
+                    to(b.from, b.call)
+                    read('')
+                    tell('')
+                    return
+                  }
+                  if (player && player.id !== s.id && (page !== 'organizer' || player.key)) {
+                    if (page === 'leader' && player.team === s.faction && player.key) {
+                      if (s.rosterTeam === s.faction && s.roster.some((m) => m.id === player.id && m.out)) {
+                        tell('Виключено · передайте QR виключення учаснику')
+                        read('')
+                        return
+                      }
+                      update((d) => {
+                        if (controls(d) && d.faction === player.team)
+                          enroll(d, { id: player.id, call: player.call, key: player.key })
+                      })
+                      tell('Учасник вашої фракції · ' + player.id)
                       read('')
                       return
                     }
-                    update((d) => {
-                      if (controls(d) && d.faction === player.team)
-                        enroll(d, { id: player.id, call: player.call, key: player.key })
-                    })
-                    tell('Учасник вашої фракції · ' + player.id)
+                    if (page === 'organizer') recipients.current.set(player.id, player)
+                    to(player.id, player.call)
+                    setKey(player.key)
+                    tell('')
                     read('')
-                    return
+                  } else {
+                    to('')
+                    setKey('')
+                    tell('Потрібен ID іншого гравця')
                   }
-                  if (page === 'organizer') recipients.current.set(player.id, player)
-                  to(player.id, player.call)
-                  setKey(player.key)
-                  tell('')
-                  read('')
-                } else {
-                  to('')
-                  setKey('')
-                  tell('Потрібен ID іншого гравця')
-                }
-              }, () => tell('Не вдалося виконати дію. Повторіть спробу.'))}
+                },
+                () => tell('Не вдалося виконати дію. Повторіть спробу.')
+              )}
             />
           )}
         </>
@@ -355,15 +376,21 @@ export function Commerce({
             throw Error('Увійдіть у режим майстра')
           if (page === 'leader' && (!controls(d) || d.faction !== s.faction))
             throw Error('Перевірте повноваження')
-          if (page === 'merchant' && (shopRef.current !== shop ||
-              (masterShop ? !authorized.current : !d.trader || d.trader !== s.trader)))
+          if (
+            page === 'merchant' &&
+            (shopRef.current !== shop ||
+              (masterShop ? !authorized.current : !d.trader || d.trader !== s.trader))
+          )
             throw Error('Перевірте торговця та магазин')
           result = await issue(
             d,
             game,
             o,
-            organizer && (['ROLE', 'REV', 'HEAL', 'ACH'].includes(o.kind) ||
-              (masterShop && ['BILL', 'QRWD', 'RPR'].includes(o.kind))) ? organizer : await device(d),
+            organizer &&
+              (['ROLE', 'REV', 'HEAL', 'ACH'].includes(o.kind) ||
+                (masterShop && ['BILL', 'QRWD', 'RPR'].includes(o.kind)))
+              ? organizer
+              : await device(d),
             label
           )
         } catch (e) {
@@ -415,7 +442,9 @@ export function Commerce({
         <>
           <div className="couponCard">
             <h2>{s.balance} ₴</h2>
-            <small style={{ overflowWrap: 'anywhere' }}>{call} · {teams[s.faction]} · ID {s.id}</small>
+            <small style={{ overflowWrap: 'anywhere' }}>
+              {call} · {teams[s.faction]} · ID {s.id}
+            </small>
           </div>
           <details>
             <summary>Мій ID</summary>
@@ -429,8 +458,8 @@ export function Commerce({
       {activation && !code && !reading && !target && <p role="status">{activation}</p>}
       {page === 'leader' && controls(s) && !code && !target && (
         <p>
-            Ви {s.leader ? 'лідер' : 'заступник лідера'} фракції «{teams[s.faction]}». Скануйте ID кандидата й
-            покажіть йому QR запрошення. Цей сканер також приймає мітки учасників фракції.
+          Ви {s.leader ? 'лідер' : 'заступник лідера'} фракції «{teams[s.faction]}». Скануйте ID кандидата й
+          покажіть йому QR запрошення. Цей сканер також приймає мітки учасників фракції.
         </p>
       )}
       {notice && !shown?.paidBy && <p role="alert">{notice}</p>}
@@ -457,14 +486,17 @@ export function Commerce({
           {!shown?.paidBy && <Code value={code} />}
           {roleLabel && (
             <button
-              onClick={asyncAction(async () => {
-                try {
-                  await navigator.clipboard.writeText(code)
-                  tell('Код скопійовано')
-                } catch {
-                  tell('Не вдалося скопіювати. Покажіть QR гравцю.')
-                }
-              }, () => tell('Не вдалося виконати дію. Повторіть спробу.'))}
+              onClick={asyncAction(
+                async () => {
+                  try {
+                    await navigator.clipboard.writeText(code)
+                    tell('Код скопійовано')
+                  } catch {
+                    tell('Не вдалося скопіювати. Покажіть QR гравцю.')
+                  }
+                },
+                () => tell('Не вдалося виконати дію. Повторіть спробу.')
+              )}
             >
               Копіювати код
             </button>
@@ -600,18 +632,25 @@ export function Commerce({
               )}
             </WalletSheet>
           )}
-          {page !== 'wallet' && page !== 'merchant' && (page !== 'organizer' || organizer || game.field?.training) && fields}
+          {page !== 'wallet' &&
+            page !== 'merchant' &&
+            (page !== 'organizer' || organizer || game.field?.training) &&
+            fields}
           {masterShop && !confirm && (
-            <button onClick={() => {
-              scanId.current++
-              read('')
-              tell('')
-              to('')
-              set('')
-              prepare(undefined)
-              reward(undefined)
-              openShop(false)
-            }}>До майстра гри</button>
+            <button
+              onClick={() => {
+                scanId.current++
+                read('')
+                tell('')
+                to('')
+                set('')
+                prepare(undefined)
+                reward(undefined)
+                openShop(false)
+              }}
+            >
+              До майстра гри
+            </button>
           )}
           {(page === 'wallet' || (page === 'merchant' && (s.trader || masterShop))) && (
             <details>
@@ -653,7 +692,10 @@ export function Commerce({
             </button>
           )}
           {page === 'leader' && controls(s) && !reading && !target && (
-            <Roster online={!!game.field?.service && !game.field.training} {...{ syncStatus, s, send, update, show, pay, place, locate, draft, write, share }} />
+            <Roster
+              online={!!game.field?.service && !game.field.training}
+              {...{ syncStatus, s, send, update, show, pay, place, locate, draft, write, share }}
+            />
           )}
           {page === 'leader' && controls(s) && (
             <button
@@ -690,14 +732,20 @@ export function Commerce({
                     {game.field?.training ? 'Тренувальний доступ' : 'Ключ завантажено'} · Скануйте ID
                     отримувача
                   </p>
-                  {organizer && <button onClick={() => {
-                    scanId.current++
-                    read('')
-                    tell('')
-                    to('')
-                    setKey('')
-                    openShop(true)
-                  }}>Режим торговця</button>}
+                  {organizer && (
+                    <button
+                      onClick={() => {
+                        scanId.current++
+                        read('')
+                        tell('')
+                        to('')
+                        setKey('')
+                        openShop(true)
+                      }}
+                    >
+                      Режим торговця
+                    </button>
+                  )}
                   <MapEditor game={game} s={s} update={update} signer={organizer} />
                   {organizer && !game.field?.training && (
                     <>
@@ -804,7 +852,11 @@ export function Commerce({
               >
                 Сканувати QR покупця
               </button>
-              {reading === 'payment' && <Scanner read={asyncAction(merchantScan, () => tell('Не вдалося виконати дію. Повторіть спробу.'))} />}
+              {reading === 'payment' && (
+                <Scanner
+                  read={asyncAction(merchantScan, () => tell('Не вдалося виконати дію. Повторіть спробу.'))}
+                />
+              )}
               <button
                 onClick={() => {
                   prepare(undefined)
@@ -814,7 +866,11 @@ export function Commerce({
               >
                 Здача завдання
               </button>
-              {reading === 'hand' && <Scanner read={asyncAction(merchantScan, () => tell('Не вдалося виконати дію. Повторіть спробу.'))} />}
+              {reading === 'hand' && (
+                <Scanner
+                  read={asyncAction(merchantScan, () => tell('Не вдалося виконати дію. Повторіть спробу.'))}
+                />
+              )}
               {hand && hand.shop === shop && (
                 <button onClick={() => send(hand)}>Підтвердити винагороду</button>
               )}
@@ -845,7 +901,11 @@ export function Commerce({
               >
                 Ремонт
               </button>
-              {reading === 'repair' && <Scanner read={asyncAction(merchantScan, () => tell('Не вдалося виконати дію. Повторіть спробу.'))} />}
+              {reading === 'repair' && (
+                <Scanner
+                  read={asyncAction(merchantScan, () => tell('Не вдалося виконати дію. Повторіть спробу.'))}
+                />
+              )}
               {request && (
                 <>
                   <p>
@@ -896,7 +956,17 @@ export function Commerce({
     </>
   )
 }
-export function PlayerID({ state: s, update, call, codeOnly = false }: { state: FieldState; update: Update; call?: string; codeOnly?: boolean }) {
+export function PlayerID({
+  state: s,
+  update,
+  call,
+  codeOnly = false
+}: {
+  state: FieldState
+  update: Update
+  call?: string
+  codeOnly?: boolean
+}) {
   const [until, arm] = useState(0)
   useLayoutEffect(() => {
     arm(0)
@@ -951,7 +1021,15 @@ export function PlayerID({ state: s, update, call, codeOnly = false }: { state: 
     </>
   )
 }
-function WalletSheet({ children, close, full }: { children: React.ReactNode; close: () => void; full?: boolean }) {
+function WalletSheet({
+  children,
+  close,
+  full
+}: {
+  children: React.ReactNode
+  close: () => void
+  full?: boolean
+}) {
   const ref = useRef<HTMLDialogElement>(null),
     start = useRef(0)
   useLayoutEffect(() => {

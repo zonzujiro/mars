@@ -8,9 +8,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": [
-      "vite/client"
-    ],
+    "types": ["vite/client"],
     "skipLibCheck": false,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
@@ -28,13 +26,5 @@
     "noImplicitReturns": true,
     "noPropertyAccessFromIndexSignature": true
   },
-  "include": [
-    "*.ts",
-    "*.tsx",
-    "contracts",
-    "domain",
-    "infrastructure",
-    "packages",
-    "ui"
-  ]
+  "include": ["*.ts", "*.tsx", "contracts", "domain", "infrastructure", "packages", "ui"]
 }

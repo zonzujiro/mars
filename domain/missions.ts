@@ -5,7 +5,14 @@ import type { FieldState } from './fieldState.ts'
 export function records(g: Info): (Entry & { code: string })[] {
   return [
     { id: '@map', code: g.mapCode, title: g.mapTitle, text: g.mapText, type: 'document' },
-    { id: '@radio', code: g.audioCode, title: g.audioTitle, text: g.audioText, type: 'audio', image: g.field?.audioImage },
+    {
+      id: '@radio',
+      code: g.audioCode,
+      title: g.audioTitle,
+      text: g.audioText,
+      type: 'audio',
+      image: g.field?.audioImage
+    },
     ...(g.field?.entries ?? []).map((n) => ({ ...n, code: 'MARS:' + g.id + ':NOTE:' + n.id }))
   ]
 }

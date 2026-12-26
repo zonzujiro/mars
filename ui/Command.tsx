@@ -127,7 +127,15 @@ export function Roster({
         <summary>Склад фракції · {members.filter((m) => !m.out).length}</summary>
         {online && (
           <>
-            <button onClick={() => update((d) => { d.dispatchId = crypto.randomUUID() })}>Синхронізувати</button>
+            <button
+              onClick={() =>
+                update((d) => {
+                  d.dispatchId = crypto.randomUUID()
+                })
+              }
+            >
+              Синхронізувати
+            </button>
             <p role="status">
               {syncStatus || 'Очікуємо зв’язку'}
               {!!s.refreshed && ' · ' + new Date(s.refreshed).toLocaleTimeString('uk-UA')}

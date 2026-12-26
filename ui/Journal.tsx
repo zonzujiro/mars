@@ -163,8 +163,7 @@ export function Journal({
                     .forEach((el) => {
                       if (el !== e.currentTarget) el.open = false
                     })
-                if (e.currentTarget.open && !s.read.includes(n.id))
-                  update((d) => markRead(d, n.id))
+                if (e.currentTarget.open && !s.read.includes(n.id)) update((d) => markRead(d, n.id))
               }}
             >
               <summary>
@@ -216,7 +215,11 @@ export function Journal({
               {n.pos && <button onClick={() => locate?.(n.pos!)}>Місце наказу на мапі</button>}
               {n.id === '@map' && <img style={{ maxWidth: '100%' }} src={game.map} alt={n.title} />}
               {n.type !== 'order' && n.image && (
-                <img style={{ maxWidth: '100%', maxHeight: '28dvh', objectFit: 'contain' }} src={n.image} alt={n.title} />
+                <img
+                  style={{ maxWidth: '100%', maxHeight: '28dvh', objectFit: 'contain' }}
+                  src={n.image}
+                  alt={n.title}
+                />
               )}
               {n.type === 'audio' && (
                 <>

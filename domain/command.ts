@@ -12,7 +12,7 @@ function dirty(s: FieldState, row: Member) {
 export function removeMember(s: FieldState, id: string, online: boolean) {
   if (!controls(s) || s.rosterTeam !== s.faction) return
   s.roster = online
-    ? s.roster.map((m) => m.id === id ? dirty(s, { ...m, removed: true }) : m)
+    ? s.roster.map((m) => (m.id === id ? dirty(s, { ...m, removed: true }) : m))
     : s.roster.filter((m) => m.id !== id)
 }
 export const position = (a: unknown): a is number[] =>
@@ -25,8 +25,16 @@ export function enroll(s: FieldState, m: Member, join = false) {
   if (old?.out && !join) return
   s.rosterTeam = s.faction
   s.roster = [
-    dirty(s, { ...old, ...m, key: m.key || old?.key || '', call: m.call || old?.call || '',
-      out: false, removed: false, rejoin: join || old?.rejoin, at: old?.at ?? Date.now() }),
+    dirty(s, {
+      ...old,
+      ...m,
+      key: m.key || old?.key || '',
+      call: m.call || old?.call || '',
+      out: false,
+      removed: false,
+      rejoin: join || old?.rejoin,
+      at: old?.at ?? Date.now()
+    }),
     ...list.filter((x) => x !== old)
   ]
 }

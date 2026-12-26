@@ -9,7 +9,15 @@ import { Scanner } from './scanner'
 import { Capacitor } from '@capacitor/core'
 import { invalid } from './contracts/package'
 import { load, conflict, media, releaseMedia, type Game } from './packages/files'
-import { acquire, discard, restore, finish, occupied, refreshContent, type Identity } from './packages/lifecycle'
+import {
+  acquire,
+  discard,
+  restore,
+  finish,
+  occupied,
+  refreshContent,
+  type Identity
+} from './packages/lifecycle'
 import { openProgress } from './infrastructure/progress'
 import { download } from './packages/download'
 import type { Run } from './domain/pilot'
@@ -64,7 +72,8 @@ export function Library({
     const game = currentGame()
     const installation = game?.installation
     if (!game || !installation || game.contentRevision === undefined) return
-    let stopped = false, running = false
+    let stopped = false,
+      running = false
     let revision = game.contentRevision
     async function check() {
       if (running || stopped || !navigator.onLine || !game || !installation) return
@@ -74,9 +83,9 @@ export function Library({
         if (!pack || stopped) return
         revision = pack.info.contentRevision!
         const updated = media(pack)
-        set((previous) => previous?.game?.installation === installation
-          ? { ...previous, game: updated }
-          : previous)
+        set((previous) =>
+          previous?.game?.installation === installation ? { ...previous, game: updated } : previous
+        )
       } catch {
         // Network, verification or storage failure leaves the current copy intact.
       } finally {
@@ -87,7 +96,9 @@ export function Library({
     const timer = setInterval(() => {
       if (!document.hidden) void check()
     }, 300000)
-    const online = () => { void check() }
+    const online = () => {
+      void check()
+    }
     window.addEventListener('online', online)
     return () => {
       stopped = true
@@ -101,7 +112,8 @@ export function Library({
     fail('')
     show('loading')
     try {
-      const result = typeof source === 'string' ? await acquire(await download(source), source) : await acquire(source)
+      const result =
+        typeof source === 'string' ? await acquire(await download(source), source) : await acquire(source)
       justDownloaded.current = result.pack.installation
       enter(result)
     } catch (e) {
@@ -134,146 +146,173 @@ export function Library({
   const [practice, setPractice] = useState<Game>()
   if (practice) {
     const leave = () => setPractice(undefined)
-    return children(practice, leave, undefined, async run => {
-      await finish(practiceId, run)
-      leave()
-    }, status)
+    return children(
+      practice,
+      leave,
+      undefined,
+      async (run) => {
+        await finish(practiceId, run)
+        leave()
+      },
+      status
+    )
   }
-  const field=current?.game?.edition===2
-  const play=current&&(field||view==='play')?children(current.game, () => show('library'), current.identity, complete, status):null
-  if (!field && view==='play')return play
+  const field = current?.game?.edition === 2
+  const play =
+    current && (field || view === 'play')
+      ? children(current.game, () => show('library'), current.identity, complete, status)
+      : null
+  if (!field && view === 'play') return play
   const personal = (
     <button className="packageLink" onClick={() => show('archive')}>
       Особистий архів
       <span aria-hidden="true" />
     </button>
   )
-  return (<>
-    {field&&<div hidden={view!=='play'}>{play}</div>}
-    {view!=='play'&&<Instrument
-      view={view}
-      status={
-        <span className={status.includes('офлайн') || status.startsWith('APK') ? 'ready' : ''}>{status}</span>
-      }
-    >
-      {error && <p role="alert">{error}</p>}
-      {view === 'loading' ? (
-        <p role="status">Завантаження КПК…</p>
-      ) : view === 'retry' ? (
-        <button onClick={() => location.reload()}>Перезавантажити КПК</button>
-      ) : view === 'archive' ? (
-        <Archive back={back} />
-      ) : view === 'transfer' ? (
-        <Transfer send={sending} receive={asyncAction(receive)} close={back} />
-      ) : view === 'scan' ? (
-        <>
-          <h1>QR організатора</h1>
-          <p>Зчитайте QR або введіть HTTPS-посилання на пакет .mars.</p>
-          <Scanner read={asyncAction(receive)} />
-          <details>
-            <summary>Як відкрити гру офлайн?</summary>
-            <p>На iPhone відкрийте КПК у Safari, натисніть «Поширити» й додайте на початковий екран. На Android відкрийте меню Chrome й установіть застосунок або скористайтеся APK організатора.</p>
-            <p>У браузері відкрийте КПК поза месенджером і приватним режимом. Завантажте пакет на цьому пристрої й перевірте запуск у режимі польоту.</p>
-          </details>
-          <button onClick={back}>Назад</button>
-        </>
-      ) : view === 'discard' && current?.game ? (
-        <>
-          <h1>Видалити пакет?</h1>
-          <p>{current.game.title} · Реєстрацію ще не завершено. Персонаж та архів залишаться на пристрої.</p>
-          <button onClick={back}>Назад</button>
-          <button
-            className="danger"
-            onClick={asyncAction(async () => {
-              try {
-                await discard(current.game!.id,current.game!.installation)
-                enter(null)
-              } catch {
-                fail('Перевірте стан гри та перезавантажте КПК.')
-              }
-            })}
-          >
-            Підтвердити видалення
-          </button>
-        </>
-      ) : current ? (
-        <>
-          <h1>{current.game?.title ?? 'Тиша в ефірі'}</h1>
-          {current.game && !openProgress(current.game.id).initial.team ? (
-            <button onClick={() => show('discard')}>Видалити пакет</button>
+  return (
+    <>
+      {field && <div hidden={view !== 'play'}>{play}</div>}
+      {view !== 'play' && (
+        <Instrument
+          view={view}
+          status={
+            <span className={status.includes('офлайн') || status.startsWith('APK') ? 'ready' : ''}>
+              {status}
+            </span>
+          }
+        >
+          {error && <p role="alert">{error}</p>}
+          {view === 'loading' ? (
+            <p role="status">Завантаження КПК…</p>
+          ) : view === 'retry' ? (
+            <button onClick={() => location.reload()}>Перезавантажити КПК</button>
+          ) : view === 'archive' ? (
+            <Archive back={back} />
+          ) : view === 'transfer' ? (
+            <Transfer send={sending} receive={asyncAction(receive)} close={back} />
+          ) : view === 'scan' ? (
+            <>
+              <h1>QR організатора</h1>
+              <p>Зчитайте QR або введіть HTTPS-посилання на пакет .mars.</p>
+              <Scanner read={asyncAction(receive)} />
+              <details>
+                <summary>Як відкрити гру офлайн?</summary>
+                <p>
+                  На iPhone відкрийте КПК у Safari, натисніть «Поширити» й додайте на початковий екран. На
+                  Android відкрийте меню Chrome й установіть застосунок або скористайтеся APK організатора.
+                </p>
+                <p>
+                  У браузері відкрийте КПК поза месенджером і приватним режимом. Завантажте пакет на цьому
+                  пристрої й перевірте запуск у режимі польоту.
+                </p>
+              </details>
+              <button onClick={back}>Назад</button>
+            </>
+          ) : view === 'discard' && current?.game ? (
+            <>
+              <h1>Видалити пакет?</h1>
+              <p>
+                {current.game.title} · Реєстрацію ще не завершено. Персонаж та архів залишаться на пристрої.
+              </p>
+              <button onClick={back}>Назад</button>
+              <button
+                className="danger"
+                onClick={asyncAction(async () => {
+                  try {
+                    await discard(current.game!.id, current.game!.installation)
+                    enter(null)
+                  } catch {
+                    fail('Перевірте стан гри та перезавантажте КПК.')
+                  }
+                })}
+              >
+                Підтвердити видалення
+              </button>
+            </>
+          ) : current ? (
+            <>
+              <h1>{current.game?.title ?? 'Тиша в ефірі'}</h1>
+              {current.game && !openProgress(current.game.id).initial.team ? (
+                <button onClick={() => show('discard')}>Видалити пакет</button>
+              ) : (
+                <p>Щоб отримати інший пакет, завершіть поточну гру в журналі.</p>
+              )}
+              {current.game && (
+                <button
+                  className="primary"
+                  onClick={asyncAction(async () => {
+                    try {
+                      const selected = await load(current.game!.id)
+                      if (selected.installation !== current.game!.installation) throw Error('stale')
+                      send(selected.bytes)
+                      show('transfer')
+                    } catch {
+                      fail(invalid)
+                    }
+                  })}
+                >
+                  Передати
+                </button>
+              )}
+              {personal}
+              <button
+                onClick={() => {
+                  fail('')
+                  show('play')
+                }}
+              >
+                Назад
+              </button>
+            </>
           ) : (
-            <p>Щоб отримати інший пакет, завершіть поточну гру в журналі.</p>
+            <div className="entryScreen">
+              <div className="sectorPhoto">
+                <div className="viewfinder" />
+                <span className="sectorTag">M.A.R.S.　/　КПК</span>
+                <h1>Вхід у сектор</h1>
+              </div>
+              <div className="gateActions">
+                <p>Оберіть гру або тренування.</p>
+                <input
+                  hidden
+                  ref={input}
+                  type="file"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    e.target.value = ''
+                    if (f) void receive(f)
+                  }}
+                />
+                <button
+                  className="primary"
+                  onClick={() => {
+                    fail('')
+                    show('scan')
+                  }}
+                >
+                  Сканувати QR організатора
+                </button>
+                <button
+                  onClick={() => {
+                    fail('')
+                    show('transfer')
+                  }}
+                >
+                  Отримати від гравця
+                </button>
+                <button onClick={() => input.current?.click()}>Імпортувати .mars</button>
+                <button onClick={() => setPractice(practiceGame())}>Тренування без пакета</button>
+              </div>
+              {personal}
+              {document.documentElement.hasAttribute('data-stage') && (
+                <a className="stageReturn" href="/">
+                  КПК та симулятор
+                </a>
+              )}
+            </div>
           )}
-          {current.game && (
-            <button
-              className="primary"
-              onClick={asyncAction(async () => {
-                try {
-                  const selected=await load(current.game!.id)
-                  if(selected.installation!==current.game!.installation)throw Error('stale')
-                  send(selected.bytes)
-                  show('transfer')
-                } catch {
-                  fail(invalid)
-                }
-              })}
-            >
-              Передати
-            </button>
-          )}
-          {personal}
-          <button
-            onClick={() => {
-              fail('')
-              show('play')
-            }}
-          >
-            Назад
-          </button>
-        </>
-      ) : (
-        <div className="entryScreen">
-          <div className="sectorPhoto">
-            <div className="viewfinder" />
-            <span className="sectorTag">M.A.R.S.　/　КПК</span>
-            <h1>Вхід у сектор</h1>
-          </div>
-          <div className="gateActions">
-            <p>Оберіть гру або тренування.</p>
-            <input
-              hidden
-              ref={input}
-              type="file"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                e.target.value = ''
-                if (f) void receive(f)
-              }}
-            />
-            <button
-              className="primary"
-              onClick={() => {
-                fail('')
-                show('scan')
-              }}
-            >
-              Сканувати QR організатора
-            </button>
-            <button
-              onClick={() => {
-                fail('')
-                show('transfer')
-              }}
-            >
-              Отримати від гравця
-            </button>
-            <button onClick={() => input.current?.click()}>Імпортувати .mars</button>
-            <button onClick={() => setPractice(practiceGame())}>Тренування без пакета</button>
-          </div>
-          {personal}
-          {document.documentElement.hasAttribute('data-stage') && <a className="stageReturn" href="/">КПК та симулятор</a>}
-        </div>
+        </Instrument>
       )}
-    </Instrument>}
-  </>)
+    </>
+  )
 }

@@ -1,11 +1,12 @@
 import { decode, invalid, minBytes, maxBytes, signatureBytes, type Info } from '../contracts/package'
 import publicKey from '../pack-key.json'
 export type Package = ReturnType<typeof decode> & { bytes: ArrayBuffer; installation?: string }
-export type Game = Info & { map: string; audio: string; installation?:string }
+export type Game = Info & { map: string; audio: string; installation?: string }
 export function media({ bytes, info, mapStart, audioStart, installation }: Package): Game {
   const file = new Blob([bytes])
   return {
-    ...info, installation,
+    ...info,
+    installation,
     map: URL.createObjectURL(file.slice(mapStart, audioStart, 'image/png')),
     audio: URL.createObjectURL(file.slice(audioStart, undefined, 'audio/mpeg'))
   }
@@ -57,7 +58,7 @@ export function library<T>(fn: (store: IDBObjectStore) => IDBRequest<T>, write =
 export const load = async (id: string) => {
   const p = await verify(await library((s) => s.get(id)))
   if (p.info.id !== id) throw Error(invalid)
-  p.installation=await library(s=>s.get(["installation"]))
+  p.installation = await library((s) => s.get(['installation']))
   return p
 }
 
@@ -67,7 +68,7 @@ function same(a: ArrayBuffer, b: ArrayBuffer, offset = 0) {
   return a.byteLength === b.byteLength && new Uint8Array(a, offset).every((v, i) => v === target[i + offset])
 }
 
-export async function install(file: File, beforeWrite?:(id:string)=>void, source?: string) {
+export async function install(file: File, beforeWrite?: (id: string) => void, source?: string) {
   if (file.size > maxBytes) throw Error(invalid)
   const pack = await verify(await file.arrayBuffer())
   const { id } = pack.info
@@ -75,14 +76,20 @@ export async function install(file: File, beforeWrite?:(id:string)=>void, source
   if (prior && (await verify(prior).catch(() => null)) && !same(prior, pack.bytes, signatureBytes))
     throw Error(conflict)
   beforeWrite?.(id)
-  pack.installation=crypto.randomUUID()
+  pack.installation = crypto.randomUUID()
   await library((store) => {
-    store.put(pack.installation,["installation"])
+    store.put(pack.installation, ['installation'])
     if (source && pack.info.contentRevision !== undefined)
-      store.put({
-        source, id, installation: pack.installation, revision: pack.info.contentRevision,
-        signature: pack.bytes.slice(0, signatureBytes)
-      }, ['updates'])
+      store.put(
+        {
+          source,
+          id,
+          installation: pack.installation,
+          revision: pack.info.contentRevision,
+          signature: pack.bytes.slice(0, signatureBytes)
+        },
+        ['updates']
+      )
     else store.delete(['updates'])
     store.put(pack.bytes, id)
     return store.put(id, ['active'])
