@@ -7,7 +7,7 @@ export function owned(file) {
   return (
     /\.(?:[cm]?[jt]sx?|css|json|md)$/i.test(file) &&
     !/(^|\/)(?:package-lock\.json|writer\.bundle\.js)$/.test(file) &&
-    !/^(?:android\/app\/src\/main\/assets\/public|public\/field|\.pipeline\/runtime)\//.test(file)
+    !/^(?:android\/app\/src\/main\/assets\/public|public\/field)\//.test(file)
   )
 }
 

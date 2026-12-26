@@ -1,0 +1,76 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { impact, prohibited } from './policy.mjs'
+
+test('Pipeline uses a locked private package independent of app installs', () => {
+  const name = '@zonzujiro/pipeline'
+  const read = (file) => readFileSync('.pipeline/' + file, 'utf8')
+  const pkg = JSON.parse(read('package.json'))
+  const lock = JSON.parse(read('package-lock.json')).packages
+  const version = pkg.dependencies[name]
+  assert.equal(pkg.private, true)
+  assert.match(version, /^\d+\.\d+\.\d+$/)
+  assert.equal(lock[''].dependencies[name], version)
+  assert.equal(lock['node_modules/' + name].version, version)
+  assert.match(lock['node_modules/' + name].integrity, /^sha512-/)
+  assert.equal(read('.npmrc').trim(), '@zonzujiro:registry=https://npm.pkg.github.com')
+  for (const file of ['package.json', 'apps/website/package.json'])
+    assert.ok(!readFileSync(file, 'utf8').includes(name))
+  for (const path of [
+    '.pipeline/profile.yaml',
+    '.pipeline/run',
+    '.pipeline/scripts/setup.sh',
+    '.pipeline/.npmrc'
+  ]) {
+    assert.deepEqual(impact([path]).review, [path])
+    assert.deepEqual(impact([path]).jobs, ['guard', 'pda', 'worker'])
+    assert.equal(prohibited(path, ''), false)
+  }
+  for (const dir of ['tasks', 'worktrees', 'state', 'engine', 'runtime', 'node_modules'])
+    assert.ok(prohibited('.pipeline/' + dir + '/record.md', ''))
+  for (const [key, mode] of [
+    ['quick_checks', 'affected'],
+    ['full_checks', 'all']
+  ])
+    assert.ok(read('profile.yaml').includes(key + ': bash .pipeline/scripts/check.sh check:' + mode))
+})
+
+if (process.platform === 'linux')
+  test('launcher rejects missing and stale installs and forwards arguments to the local CLI', (t) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'mars pipeline-'))
+    t.after(() => rmSync(cwd, { recursive: true, force: true }))
+    const local = join(cwd, '.pipeline/node_modules')
+    const pkg = join(local, '@zonzujiro/pipeline')
+    mkdirSync(pkg, { recursive: true })
+    mkdirSync(join(local, '.bin'))
+    for (const file of ['.node-version', '.pipeline/run', '.pipeline/package.json'])
+      copyFileSync(file, join(cwd, file))
+    execFileSync('git', ['init', '-q'], { cwd })
+    const script = (path, body) => {
+      writeFileSync(path, '#!/bin/bash\nset -eu\n' + body)
+      chmodSync(path, 0o755)
+    }
+    script(
+      join(cwd, 'fnm'),
+      '[[ "$1" == exec && "$2" == "--using=$(cat .node-version)" ]]\nshift 2\nexec "$@"'
+    )
+    const env = { ...process.env, PATH: cwd + ':' + process.env.PATH }
+    const args = ['send', 'back', '42', 'two words']
+    const run = () => spawnSync('./.pipeline/run', args, { cwd, env, encoding: 'utf8' })
+    assert.match(run().stderr, /setup first/)
+    script(join(local, '.bin/pipeline'), 'printf "%s\\n" "$@"')
+    const pin = JSON.parse(readFileSync('.pipeline/package.json', 'utf8')).dependencies['@zonzujiro/pipeline']
+    for (const version of ['0.0.0', pin]) {
+      writeFileSync(join(pkg, 'package.json'), JSON.stringify({ version }))
+      const result = run()
+      if (version === pin) assert.deepEqual(result.stdout.trim().split('\n'), args)
+      else assert.match(result.stderr, /setup first/)
+    }
+    for (const file of ['.pipeline/run', '.pipeline/scripts/setup.sh', '.pipeline/scripts/check.sh'])
+      execFileSync('bash', ['-n', file])
+    assert.equal(spawnSync('bash', ['.pipeline/scripts/check.sh', 'deploy']).status, 2)
+  })

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+engine=$PWD/.pipeline
+version=$(cat .node-version)
+if [[ ${1:-} == setup ]]; then
+  for tool in fnm gh claude flock script; do
+    command -v "$tool" >/dev/null || { echo "Missing $tool. See CONTRIBUTING.md." >&2; exit 1; }
+  done
+  [[ -d .git ]] || { echo "Run setup in the main clone." >&2; exit 1; }
+  gh auth status --hostname github.com >/dev/null 2>&1 || { echo "Run gh auth login first." >&2; exit 1; }
+  gh api repos/zonzujiro/mars --jq .permissions.push | grep -qx true || {
+    echo "Your GitHub account needs write access to zonzujiro/mars." >&2; exit 1;
+  }
+  fnm exec --using="$version" node -v 2>/dev/null || fnm install "$version"
+  # Hold the same lock as the scheduler throughout both dependency installs.
+  mkdir -p "$engine/state"
+  exec 9>>"$engine/state/worker.lock"
+  flock -n 9 || { echo "Pipeline is running. Use a fresh clone for upgrades." >&2; exit 1; }
+  (cd "$engine" && fnm exec --using="$version" npm ci --ignore-scripts --no-audit --no-fund)
+  fnm exec --using="$version" npm run setup
+  echo "For first use, run .pipeline/run login with your Claude account."
+  exit 0
+fi
+bin="$engine/node_modules/.bin/pipeline"
+if [[ ! -x "$bin" ]] || ! fnm exec --using="$version" node -e '
+  const expected = require("./.pipeline/package.json").dependencies["@zonzujiro/pipeline"]
+  const installed = require("./.pipeline/node_modules/@zonzujiro/pipeline/package.json")
+  process.exitCode = installed.version === expected ? 0 : 1
+'; then
+  echo "Run .pipeline/run setup first. Use a fresh clone for upgrades." >&2
+  exit 1
+fi
+exec fnm exec --using="$version" "$bin" "$@"
