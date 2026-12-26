@@ -19,5 +19,5 @@ cleanup:
     - .local/verification.json
 scripts:
   setup_worktree: .pipeline/scripts/setup.sh
-  quick_checks: fnm exec --using=24 npm run check:affected
-  full_checks: fnm exec --using=24 npm run check:all
+  quick_checks: bash .pipeline/scripts/check.sh check:affected
+  full_checks: bash .pipeline/scripts/check.sh check:all
