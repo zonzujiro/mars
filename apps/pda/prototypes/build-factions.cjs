@@ -9,22 +9,26 @@ const cover = phoneOnly ? 'none' : 'var(--operator)'
 const boards = ['ghost', 'chem', 'bandit', 'free', 'neutral']
 const selected = process.argv[4]
 fs.mkdirSync(path.join(path.dirname(output), 'Faction-views'), { recursive: true })
+const marker = /\bconst\s+boardData\s*=\s*\{\s*\}/g
+const terminal = read('terminal.js')
+if (terminal.match(marker)?.length !== 1) throw Error('Expected one empty boardData declaration')
+const embedded = terminal.replace(
+  marker,
+  () =>
+    'const boardData=' +
+    JSON.stringify(
+      Object.fromEntries(
+        boards.map((key) => [
+          key,
+          fs.readFileSync(path.join(__dirname, 'boards', key + '.png')).toString('base64')
+        ])
+      )
+    )
+)
 const src = read('index.html')
   .replace('<link rel="stylesheet" href="terminal.css">', () => '<style>' + read('terminal.css') + '</style>')
-  .replace('<script src="terminal.js"></script>', () => '<script>' + read('terminal.js') + '</script>')
-  .replace(
-    /const boardData\s*=\s*\{\}/,
-    () =>
-      'const boardData=' +
-      JSON.stringify(
-        Object.fromEntries(
-          boards.map((key) => [
-            key,
-            fs.readFileSync(path.join(__dirname, 'boards', key + '.png')).toString('base64')
-          ])
-        )
-      )
-  )
+  .replace('<script src="terminal.js"></script>', () => '<script>' + embedded + '</script>')
+
   .replace(
     /<link rel="stylesheet" href="(factions.css|pda.css|modules.css|field.css)">/g,
     (_, file) => '<style>' + read(file) + '</style>'

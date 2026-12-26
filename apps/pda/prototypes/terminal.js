@@ -147,6 +147,77 @@ function orderFiles(inner, id, spec) {
   }
   inner.append(block)
 }
+function showRecords(inner, spec) {
+  if (['journal', 'found'].includes(view)) {
+    const entries = [...inner.querySelectorAll('button.item')]
+    const rest = [...inner.querySelectorAll('button:not(.item)')]
+    const header = view === 'journal' ? 'Польовий архів' : 'Рація · R-07'
+    const list = document.createElement('section')
+    list.className = 'records'
+    list.innerHTML = '<h1>' + esc(header) + '</h1>'
+    const scans = new Map(),
+      initial = new Map()
+    populateRecords(entries, scans, initial, spec)
+
+    for (const groups of [scans, initial]) {
+      if (groups === initial && !groups.size) continue
+      const section = document.createElement('section')
+      section.className = groups === scans ? 'scanLibrary' : 'startLibrary'
+      section.innerHTML =
+        '<h2>' + (groups === scans ? 'Матеріали з QR-міток' : 'Матеріали на старті') + '</h2>'
+      if (!groups.size) {
+        section.innerHTML +=
+          '<p>' +
+          (s.finished
+            ? 'Під час гри міток не зчитано.'
+            : 'Поки що порожньо. Перепустка реєструє гравця. Щоб отримати матеріали, зчитайте ігрову мітку.') +
+          '</p>'
+        if (!s.finished) section.insertAdjacentHTML('beforeend', go('Зчитати ігрову мітку · Демо', 'unlock'))
+      }
+      for (const [title, rows] of groups) {
+        const label = document.createElement('h3')
+        label.textContent = title
+        section.append(label, ...rows)
+      }
+      list.append(section)
+    }
+    const status = inner.querySelector('[role=status]')
+    inner.replaceChildren(list, ...rest)
+    if (status) inner.prepend(status)
+  }
+}
+function populateRecords(entries, scans, initial, spec) {
+  for (const row of entries) {
+    const f = s.files[Number(row.dataset.a.slice(5))]
+    const groups = f[2] === 'qr' ? scans : initial
+    const title = linkFor(f) || (f[2] === 'start' ? 'Вступ' : 'Зв’язок невідомий')
+    if (!groups.has(title)) groups.set(title, [])
+    groups.get(title).push(row)
+    row.querySelector('small').textContent =
+      ({ IMG: 'Зображення', AUD: 'Аудіо', VID: 'Відео', TXT: 'Текст' }[f[0]] || f[0]) +
+      ' · ' +
+      (s.opened.has(f) ? 'Відкрито' : 'Нове')
+    const icon = row.querySelector('.icon')
+    const mark = {
+      IMG: 'M3 3H21V21H3ZM3 17L9 10L14 15L17 12L21 16',
+      AUD: 'M2 10V14M6 6V18M10 2V22M14 8V16M18 5V19M22 10V14',
+      VID: 'M2 5H15V19H2ZM15 10L22 6V18L15 14Z',
+      TXT: 'M4 2H15L20 7V22H4ZM8 11H16M8 15H16M8 19H13'
+    }
+    icon.innerHTML =
+      '<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="' +
+      (mark[f[0]] || mark.TXT) +
+      '"/></svg>'
+    const idx = ['IMG', 'AUD', 'VID'].indexOf(f[0])
+    if (idx >= 0 && f[2] === 'qr' && !f[4]) {
+      const photo = document.createElement('i')
+      photo.className = 'evidence'
+      imageWindow(photo, spec.photos[idx])
+      row.prepend(photo)
+    }
+    row.setAttribute('aria-label', f[1] + ' · ' + title + ' · ' + row.querySelector('small').textContent)
+  }
+}
 function mountTerminal(d, inner) {
   const spec = tooling[faction],
     stage = d.closest('.stage')
@@ -181,122 +252,64 @@ function mountTerminal(d, inner) {
       esc(s.joined ? s.call.toUpperCase() : 'ДЕМО') +
       '</strong><time class="pdaTime"></time>'
   }
-  if (!s.loaded) {
-    inner.classList.add('onboard')
-    if (view === 'register' && s.team == null) {
-      inner.querySelector('.eyebrow').outerHTML = '<h1>Вхід у сектор</h1>'
-      inner.querySelector('label').firstChild.textContent = 'Позивний'
-      inner.querySelector('input').placeholder = ''
-      inner.querySelector('p').remove()
-      inner.querySelector('[data-a=readPass]').innerHTML =
-        '<svg width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg> Сканувати QR'
-      inner.querySelector('.space')?.remove()
+  function setupTerminalControls() {
+    if (!s.loaded) {
+      inner.classList.add('onboard')
+      if (view === 'register' && s.team == null) {
+        inner.querySelector('.eyebrow').outerHTML = '<h1>Вхід у сектор</h1>'
+        inner.querySelector('label').firstChild.textContent = 'Позивний'
+        inner.querySelector('input').placeholder = ''
+        inner.querySelector('p').remove()
+        inner.querySelector('[data-a=readPass]').innerHTML =
+          '<svg width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg> Сканувати QR'
+        inner.querySelector('.space')?.remove()
+      }
+      inner.insertAdjacentHTML('afterbegin', '<div class="missionArt"></div>')
     }
-    inner.insertAdjacentHTML('afterbegin', '<div class="missionArt"></div>')
-  }
-  pdaClock()
-  if (dock) {
-    const labels = { quest: factions[faction][3], scan: 'Сканер', journal: 'Журнал', modules: 'Модулі' }
-    for (const key of dock.children) {
-      const label = labels[key.dataset.a] || key.textContent
-      key.setAttribute('aria-label', label)
-      key.title = label
-      key.lastChild.textContent = label
-      if (key.dataset.a === 'quest') {
-        key.dataset.a = 'quests'
-        key.classList.toggle('on', ['quest', 'quests', 'briefing'].includes(view))
+    pdaClock()
+    if (dock) {
+      const labels = { quest: factions[faction][3], scan: 'Сканер', journal: 'Журнал', modules: 'Модулі' }
+      for (const key of dock.children) {
+        const label = labels[key.dataset.a] || key.textContent
+        key.setAttribute('aria-label', label)
+        key.title = label
+        key.lastChild.textContent = label
+        if (key.dataset.a === 'quest') {
+          key.dataset.a = 'quests'
+          key.classList.toggle('on', ['quest', 'quests', 'briefing'].includes(view))
+        }
+        if (['found', 'entry'].includes(view) && key.dataset.a === 'journal') key.classList.add('on')
       }
-      if (['found', 'entry'].includes(view) && key.dataset.a === 'journal') key.classList.add('on')
     }
   }
-  if (view === 'quests') orderList(inner, spec)
-  if (view === 'briefing') {
-    inner.classList.add('orderDetail')
-    inner.innerHTML =
-      '<div class="orders"><h1>Інструктаж</h1><p>Ознайомтеся з повідомленням перед виходом.</p></div>'
-    orderFiles(inner, 'brief', spec)
-  }
-  if (view === 'quest') {
-    const story = inner.querySelector('p').textContent
-    inner.innerHTML =
-      '<div class="missionArt"></div><div class="orders"><h1>Зникла зміна</h1><div class="objective">' +
-      (s.scanned ? '☑' : '☐') +
-      ' Знайти рацію</div><div class="objective">' +
-      (s.scanned ? '☑' : '☐') +
-      ' Зчитати мітку рації</div></div>'
-    imageWindow(inner.querySelector('.missionArt'), spec.art)
-    const detail = document.createElement('p')
-    detail.className = 'brief'
-    detail.textContent = story
-    inner.querySelector('.orders').append(detail)
-    inner.classList.add('orderDetail')
-    orderFiles(inner, 'shift', spec)
-  }
-  if (['journal', 'found'].includes(view)) {
-    const entries = [...inner.querySelectorAll('button.item')]
-    const rest = [...inner.querySelectorAll('button:not(.item)')]
-    const header = view === 'journal' ? 'Польовий архів' : 'Рація · R-07'
-    const list = document.createElement('section')
-    list.className = 'records'
-    list.innerHTML = '<h1>' + esc(header) + '</h1>'
-    const scans = new Map(),
-      initial = new Map()
-    for (const row of entries) {
-      const f = s.files[Number(row.dataset.a.slice(5))]
-      const groups = f[2] === 'qr' ? scans : initial
-      const title = linkFor(f) || (f[2] === 'start' ? 'Вступ' : 'Зв’язок невідомий')
-      if (!groups.has(title)) groups.set(title, [])
-      groups.get(title).push(row)
-      row.querySelector('small').textContent =
-        ({ IMG: 'Зображення', AUD: 'Аудіо', VID: 'Відео', TXT: 'Текст' }[f[0]] || f[0]) +
-        ' · ' +
-        (s.opened.has(f) ? 'Відкрито' : 'Нове')
-      const icon = row.querySelector('.icon')
-      const mark = {
-        IMG: 'M3 3H21V21H3ZM3 17L9 10L14 15L17 12L21 16',
-        AUD: 'M2 10V14M6 6V18M10 2V22M14 8V16M18 5V19M22 10V14',
-        VID: 'M2 5H15V19H2ZM15 10L22 6V18L15 14Z',
-        TXT: 'M4 2H15L20 7V22H4ZM8 11H16M8 15H16M8 19H13'
-      }
-      icon.innerHTML =
-        '<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="' +
-        (mark[f[0]] || mark.TXT) +
-        '"/></svg>'
-      const idx = ['IMG', 'AUD', 'VID'].indexOf(f[0])
-      if (idx >= 0 && f[2] === 'qr' && !f[4]) {
-        const photo = document.createElement('i')
-        photo.className = 'evidence'
-        imageWindow(photo, spec.photos[idx])
-        row.prepend(photo)
-      }
-      row.setAttribute('aria-label', f[1] + ' · ' + title + ' · ' + row.querySelector('small').textContent)
+  setupTerminalControls()
+  function showOrders() {
+    if (view === 'quests') orderList(inner, spec)
+    if (view === 'briefing') {
+      inner.classList.add('orderDetail')
+      inner.innerHTML =
+        '<div class="orders"><h1>Інструктаж</h1><p>Ознайомтеся з повідомленням перед виходом.</p></div>'
+      orderFiles(inner, 'brief', spec)
     }
-    for (const groups of [scans, initial]) {
-      if (groups === initial && !groups.size) continue
-      const section = document.createElement('section')
-      section.className = groups === scans ? 'scanLibrary' : 'startLibrary'
-      section.innerHTML =
-        '<h2>' + (groups === scans ? 'Матеріали з QR-міток' : 'Матеріали на старті') + '</h2>'
-      if (!groups.size) {
-        section.innerHTML +=
-          '<p>' +
-          (s.finished
-            ? 'Під час гри міток не зчитано.'
-            : 'Поки що порожньо. Перепустка реєструє гравця. Щоб отримати матеріали, зчитайте ігрову мітку.') +
-          '</p>'
-        if (!s.finished) section.insertAdjacentHTML('beforeend', go('Зчитати ігрову мітку · Демо', 'unlock'))
-      }
-      for (const [title, rows] of groups) {
-        const label = document.createElement('h3')
-        label.textContent = title
-        section.append(label, ...rows)
-      }
-      list.append(section)
+    if (view === 'quest') {
+      const story = inner.querySelector('p').textContent
+      inner.innerHTML =
+        '<div class="missionArt"></div><div class="orders"><h1>Зникла зміна</h1><div class="objective">' +
+        (s.scanned ? '☑' : '☐') +
+        ' Знайти рацію</div><div class="objective">' +
+        (s.scanned ? '☑' : '☐') +
+        ' Зчитати мітку рації</div></div>'
+      imageWindow(inner.querySelector('.missionArt'), spec.art)
+      const detail = document.createElement('p')
+      detail.className = 'brief'
+      detail.textContent = story
+      inner.querySelector('.orders').append(detail)
+      inner.classList.add('orderDetail')
+      orderFiles(inner, 'shift', spec)
     }
-    const status = inner.querySelector('[role=status]')
-    inner.replaceChildren(list, ...rest)
-    if (status) inner.prepend(status)
   }
+  showOrders()
+  showRecords(inner, spec)
   function position() {
     const land = stage.classList.contains('land') && innerWidth >= 560
     d.classList.toggle('horizontal', land)

@@ -143,6 +143,18 @@ if (playground) {
       if (g.axis === 'y' && g.handle) g.panel.style.translate = '0 ' + Math.max(-30, y * 0.65) + 'px'
     }
   })
+  function finishVerticalGesture(g, y) {
+    if (g.axis === 'y' && Math.abs(y) > 46) {
+      if (g.handle) {
+        if (y > 0 || !expanded) perform([y > 0 ? 'dismiss' : 'expand'], 0)
+      } else if (!sheet && mode === 'play') {
+        if (y > 0 && (g.el.closest('#top') || (surface === 2 && !$('#system').scrollTop)))
+          perform(['surface', 3], 0)
+        if (y < 0 && surface === 1) perform(['surface', 2], 0)
+        if (y < 0 && surface === 3 && g.el.closest('#system>.line')) perform(['surface', 0], 0)
+      }
+    }
+  }
   function end(e) {
     if (fingers.delete(e.pointerId) && !fingers.size) pinching = false
     const g = gesture
@@ -156,16 +168,7 @@ if (playground) {
       d = x < 0 ? 1 : -1
     if (g.el.closest('.job')) return
     if (g.axis === 'x' && Math.abs(x) > 46) perform(horizontal(g.el, d), d)
-    if (g.axis === 'y' && Math.abs(y) > 46) {
-      if (g.handle) {
-        if (y > 0 || !expanded) perform([y > 0 ? 'dismiss' : 'expand'], 0)
-      } else if (!sheet && mode === 'play') {
-        if (y > 0 && (g.el.closest('#top') || (surface === 2 && !$('#system').scrollTop)))
-          perform(['surface', 3], 0)
-        if (y < 0 && surface === 1) perform(['surface', 2], 0)
-        if (y < 0 && surface === 3 && g.el.closest('#system>.line')) perform(['surface', 0], 0)
-      }
-    }
+    finishVerticalGesture(g, y)
   }
   window.addEventListener('pointerup', end)
   window.addEventListener('pointercancel', end)

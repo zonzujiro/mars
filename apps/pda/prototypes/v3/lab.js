@@ -439,6 +439,9 @@ function labAction(a, v) {
     }
     return true
   }
+  return panelAction(a, v, i)
+}
+function panelAction(a, v, i) {
   if (a === 'privacy') {
     privateMode = !privateMode
     return true
@@ -469,6 +472,9 @@ function labAction(a, v) {
     if (v === 'safe') filter = 'Укриття'
     return true
   }
+  return widgetAction(a, v, i)
+}
+function widgetAction(a, v, i) {
   if (!s.name || s.ended || s.dead || !s.online) return false
   if (a === 'sheet') {
     surface = 0
@@ -519,6 +525,33 @@ rigView.addEventListener(
   },
   { passive: true }
 )
+function swipeCommand(first, dx, dy) {
+  let action
+  if (first.carousel && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    action = [
+      first.carousel.matches('.passCard')
+        ? 'account'
+        : first.carousel.matches('.passPreview')
+          ? 'cycle'
+          : 'nextSuit',
+      dx < 0 ? '1' : '-1'
+    ]
+  } else if (mode === 'start') return
+  else if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.6 && !surface && !sheet) {
+    const order = ['Мапа', 'Стан', 'Журнал'],
+      at = order.indexOf(page),
+      dest = order[at + (dx < 0 ? 1 : -1)]
+    if (at >= 0 && dest) action = ['go', dest]
+  } else if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+    function verticalSwipe() {
+      if (sheet && first.handle) action = [dy > 0 ? 'dismiss' : 'expand']
+      else if (!sheet && surface === 1 && dy < 0) action = ['surface', '2']
+      else if (!sheet && dy > 0 && (first.top || (surface === 2 && !first.scroll))) action = ['surface', '3']
+    }
+    verticalSwipe()
+  }
+  return action
+}
 rigView.addEventListener(
   'touchend',
   (e) => {
@@ -528,27 +561,7 @@ rigView.addEventListener(
       dy = t.clientY - touch.y,
       first = touch
     touch = null
-    let action
-    if (first.carousel && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      action = [
-        first.carousel.matches('.passCard')
-          ? 'account'
-          : first.carousel.matches('.passPreview')
-            ? 'cycle'
-            : 'nextSuit',
-        dx < 0 ? '1' : '-1'
-      ]
-    } else if (mode === 'start') return
-    else if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.6 && !surface && !sheet) {
-      const order = ['Мапа', 'Стан', 'Журнал'],
-        at = order.indexOf(page),
-        dest = order[at + (dx < 0 ? 1 : -1)]
-      if (at >= 0 && dest) action = ['go', dest]
-    } else if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx) * 1.5) {
-      if (sheet && first.handle) action = [dy > 0 ? 'dismiss' : 'expand']
-      else if (!sheet && surface === 1 && dy < 0) action = ['surface', '2']
-      else if (!sheet && dy > 0 && (first.top || (surface === 2 && !first.scroll))) action = ['surface', '3']
-    }
+    const action = swipeCommand(first, dx, dy)
     if (action) {
       if (e.cancelable) e.preventDefault()
       else {

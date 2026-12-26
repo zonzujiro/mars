@@ -1,4 +1,40 @@
 let preview = null
+function simulatorPanel() {
+  return panel === 'Сцени'
+    ? '<p>Спочатку поставте гру на паузу. Сцени змінюють поточну гру й записуються в журнал.</p>' +
+        btn('scene:dose', 'Зона +10 · провести 5 хв', 'wide', !!timer || s.dead) +
+        btn('scene:alarm', 'Початок тривоги · 5 хв до викиду', 'wide', !!timer || s.dead || !!s.storm) +
+        btn('scene:failure', 'Втрата зв’язку в аномалії · 30 с', 'wide', !!timer || s.dead || !s.online) +
+        btn('scene:base', 'Загибель · чужа база', 'wide', !!timer || s.dead)
+    : panel === 'Зони'
+      ? grid(list(zones, (z, i) => btn('move:' + i, z, i === s.zone ? 'on' : ''))) +
+        '<p>Зміна за хвилину без захисту. Впритул — миттєва загибель.</p>'
+      : panel === 'Події'
+        ? list(quests, (q, i) =>
+            btn(
+              'step:' + i,
+              q[0] +
+                ' · ' +
+                (done(i)
+                  ? 'Виконано'
+                  : s.progress[i] < 0
+                    ? 'Взяти'
+                    : s.progress[i] === q.length - 4
+                      ? 'Підтвердити здачу'
+                      : q[3 + s.progress[i]]),
+              'wide',
+              done(i)
+            )
+          ) +
+          btn('storm', 'Тривога → викид через 5 хв', 'wide', !!s.storm) +
+          btn('gift', 'Ворон · +300 ₴', 'wide', s.gift) +
+          btn('leader', 'Призначити лідером', 'wide', s.leader)
+        : grid(btn('battery:12', 'Заряд 12%') + btn('battery:92', 'Заряд 92%')) +
+          btn('link', s.online ? 'Від’єднати КПК' : 'Відновити зв’язок', 'wide') +
+          btn('hurt', 'Поранення −40', 'wide') +
+          btn('finish', 'Завершити гру', 'wide') +
+          '<p>Тестовий баланс. Від 50 % дози −5 здоров’я/хв. Захист костюмів 10–40 %. Пси-маяк −10/хв без шолома. Монстр лише попереджає.</p>'
+}
 function simulator() {
   const locked = !s.name || s.ended
   return (
@@ -35,40 +71,7 @@ function simulator() {
     '<div class="switch">' +
     list(['Зони', 'Події', 'Сервіс', 'Сцени'], (t) => btn('panel:' + t, t, t === panel ? 'on' : '')) +
     '</div>' +
-    (panel === 'Сцени'
-      ? '<p>Спочатку поставте гру на паузу. Сцени змінюють поточну гру й записуються в журнал.</p>' +
-        btn('scene:dose', 'Зона +10 · провести 5 хв', 'wide', !!timer || s.dead) +
-        btn('scene:alarm', 'Початок тривоги · 5 хв до викиду', 'wide', !!timer || s.dead || !!s.storm) +
-        btn('scene:failure', 'Втрата зв’язку в аномалії · 30 с', 'wide', !!timer || s.dead || !s.online) +
-        btn('scene:base', 'Загибель · чужа база', 'wide', !!timer || s.dead)
-      : panel === 'Зони'
-        ? grid(list(zones, (z, i) => btn('move:' + i, z, i === s.zone ? 'on' : ''))) +
-          '<p>Зміна за хвилину без захисту. Впритул — миттєва загибель.</p>'
-        : panel === 'Події'
-          ? list(quests, (q, i) =>
-              btn(
-                'step:' + i,
-                q[0] +
-                  ' · ' +
-                  (done(i)
-                    ? 'Виконано'
-                    : s.progress[i] < 0
-                      ? 'Взяти'
-                      : s.progress[i] === q.length - 4
-                        ? 'Підтвердити здачу'
-                        : q[3 + s.progress[i]]),
-                'wide',
-                done(i)
-              )
-            ) +
-            btn('storm', 'Тривога → викид через 5 хв', 'wide', !!s.storm) +
-            btn('gift', 'Ворон · +300 ₴', 'wide', s.gift) +
-            btn('leader', 'Призначити лідером', 'wide', s.leader)
-          : grid(btn('battery:12', 'Заряд 12%') + btn('battery:92', 'Заряд 92%')) +
-            btn('link', s.online ? 'Від’єднати КПК' : 'Відновити зв’язок', 'wide') +
-            btn('hurt', 'Поранення −40', 'wide') +
-            btn('finish', 'Завершити гру', 'wide') +
-            '<p>Тестовий баланс. Від 50 % дози −5 здоров’я/хв. Захист костюмів 10–40 %. Пси-маяк −10/хв без шолома. Монстр лише попереджає.</p>') +
+    simulatorPanel() +
     '</fieldset>' +
     btn('reset', volumeDemo ? 'Скинути тестові дані' : 'Нова гра', 'wide') +
     '<p>Демо · BLE, GPS, QR та грошові операції змодельовано. Час іде лише при запуску таймера у відкритій вкладці.</p>'
@@ -109,64 +112,7 @@ function refresh(el, html) {
   patch(el, template.content)
 }
 let mode = volumeDemo ? 'play' : ''
-function render() {
-  const active = s.name && !s.ended && s.online && !s.dead
-  const skinTeam = preview || s.team
-  const next = !s.name ? 'start' : s.ended ? 'end' : !s.online ? 'offline' : s.dead ? 'dead' : 'play'
-  const switched = mode !== next
-  if (switched) {
-    $('output').hidden = true
-    account = 'money'
-    resetZoom()
-    sheet = ''
-    mode = next
-    pending = null
-    feedback = ''
-    code = ''
-    if (next === 'play') page = 'Стан'
-  }
-  document.body.classList.toggle('night', !!s.night)
-  $('#phone').className = 'stage ' + skinTeam
-  const rig = $('.rig')
-  if (rig.dataset.team !== skinTeam || rig.dataset.name !== s.name) {
-    faction = skinTeam
-    rig.dataset.team = skinTeam
-    rig.dataset.name = s.name
-    rig.querySelector('.rim')?.remove()
-    if (typeof boards !== 'undefined') {
-      if (!plateUrls[skinTeam]) {
-        const bytes = Uint8Array.from(atob(boards[skinTeam].split(',')[1]), (c) => c.charCodeAt(0))
-        plateUrls[skinTeam] = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))
-      }
-      $('#phone').style.setProperty('--plate', 'url(' + plateUrls[skinTeam] + ')')
-    }
-    s.call = s.name
-    fitRim(rig, tooling[skinTeam])
-  }
-  const compact = active && (page !== 'Стан' || variant !== 0)
-  $('#top').classList.toggle('compact', compact)
-  refresh(
-    $('#top'),
-    (compact
-      ? compactVitals()
-      : s.name || preview
-        ? icon(factions[skinTeam][9]) +
-          '<span>' +
-          factions[skinTeam][0].toUpperCase() +
-          '</span><strong>' +
-          (preview
-            ? '<small class="previewTag">ДЕМО</small>' + esc(s.name.toUpperCase())
-            : esc(s.name.toUpperCase())) +
-          '</strong>'
-        : 'М.А.Р.С. / КПК 03') +
-      '<time title="Заряд датчика">' +
-      (s.online
-        ? (compact ? icon('M2 6H19V18H2ZM22 10V14M5 9H15V15H5Z') : '● ') + (s.battery ?? 92) + '%'
-        : 'OFF') +
-      '</time>' +
-      (active && !compact ? btn('die', 'Мене вбили', 'casualty') : '')
-  )
-  const el = $('article')
+function renderWarnings(active, next, compact) {
   const warningText = active
     ? [warning(), s.battery < 20 ? 'Низький заряд' : ''].filter(Boolean).join(' • ')
     : ''
@@ -191,6 +137,72 @@ function render() {
       s.hp >= 25 &&
       !(s.battery < 20)
   )
+}
+function renderRig(skinTeam) {
+  document.body.classList.toggle('night', !!s.night)
+  $('#phone').className = 'stage ' + skinTeam
+  const rig = $('.rig')
+  if (rig.dataset.team !== skinTeam || rig.dataset.name !== s.name) {
+    faction = skinTeam
+    rig.dataset.team = skinTeam
+    rig.dataset.name = s.name
+    rig.querySelector('.rim')?.remove()
+    if (typeof boards !== 'undefined') {
+      if (!plateUrls[skinTeam]) {
+        const bytes = Uint8Array.from(atob(boards[skinTeam].split(',')[1]), (c) => c.charCodeAt(0))
+        plateUrls[skinTeam] = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))
+      }
+      $('#phone').style.setProperty('--plate', 'url(' + plateUrls[skinTeam] + ')')
+    }
+    s.call = s.name
+    fitRim(rig, tooling[skinTeam])
+  }
+}
+function renderHeader(compact, active, skinTeam) {
+  $('#top').classList.toggle('compact', compact)
+  refresh(
+    $('#top'),
+    (compact
+      ? compactVitals()
+      : s.name || preview
+        ? icon(factions[skinTeam][9]) +
+          '<span>' +
+          factions[skinTeam][0].toUpperCase() +
+          '</span><strong>' +
+          (preview
+            ? '<small class="previewTag">ДЕМО</small>' + esc(s.name.toUpperCase())
+            : esc(s.name.toUpperCase())) +
+          '</strong>'
+        : 'М.А.Р.С. / КПК 03') +
+      '<time title="Заряд датчика">' +
+      (s.online
+        ? (compact ? icon('M2 6H19V18H2ZM22 10V14M5 9H15V15H5Z') : '● ') + (s.battery ?? 92) + '%'
+        : 'OFF') +
+      '</time>' +
+      (active && !compact ? btn('die', 'Мене вбили', 'casualty') : '')
+  )
+}
+function render() {
+  const active = s.name && !s.ended && s.online && !s.dead
+  const skinTeam = preview || s.team
+  const next = !s.name ? 'start' : s.ended ? 'end' : !s.online ? 'offline' : s.dead ? 'dead' : 'play'
+  const switched = mode !== next
+  if (switched) {
+    $('output').hidden = true
+    account = 'money'
+    resetZoom()
+    sheet = ''
+    mode = next
+    pending = null
+    feedback = ''
+    code = ''
+    if (next === 'play') page = 'Стан'
+  }
+  renderRig(skinTeam)
+  const compact = active && (page !== 'Стан' || variant !== 0)
+  renderHeader(compact, active, skinTeam)
+  const el = $('article')
+  renderWarnings(active, next, compact)
   refresh(el, '<div class="pageBody">' + screen() + '</div>')
   refresh(
     $('nav'),
@@ -283,6 +295,9 @@ function act(a, v, approved = false) {
     document.body.classList.remove('open')
     return
   }
+  return handleSimulation(a, v, i, approved)
+}
+function handleSimulation(a, v, i, approved) {
   if (!s.name || s.ended) return
   if (a === 'scene') {
     if (timer || s.dead || !confirm('Змінити поточну гру? Сцена може призвести до загибелі персонажа.'))
@@ -310,6 +325,9 @@ function act(a, v, approved = false) {
     go('Стан')
     return
   }
+  return handleClockAndWorld(a, v, i, approved)
+}
+function handleClockAndWorld(a, v, i, approved) {
   if (a === 'run') {
     if (timer) pause()
     else
@@ -352,6 +370,9 @@ function act(a, v, approved = false) {
     }
     return
   }
+  return handlePlayer(a, v, i, approved)
+}
+function handlePlayer(a, v, i, approved) {
   if (s.dead) return 'Спочатку відродіться'
   if (a === 'hurt') {
     s.hp = limit(s.hp - 40)
@@ -371,6 +392,9 @@ function act(a, v, approved = false) {
     }
     return error || s.log[0][1]
   }
+  return handleOnline(a, v, i, approved)
+}
+function handleOnline(a, v, i, approved) {
   if (!s.online) return 'Відновіть зв’язок'
   if (!approved && ['buy', 'exchange', 'send', 'portion', 'helmet'].includes(a)) {
     sheet = ''
@@ -429,6 +453,12 @@ function act(a, v, approved = false) {
       return
     }
 
+    default:
+      return handleScanner(a, v, i)
+  }
+}
+function handleScanner(a, v, i) {
+  switch (a) {
     case 'cancelScan':
       code = ''
       feedback = ''
@@ -484,6 +514,12 @@ function act(a, v, approved = false) {
       }
       return
     }
+    default:
+      return handleEconomy(a, v, i)
+  }
+}
+function handleEconomy(a, v, i) {
+  switch (a) {
     case 'exchange': {
       const err = pay(v, 500, 'Обмін на 450 ₴')
       if (err) return err

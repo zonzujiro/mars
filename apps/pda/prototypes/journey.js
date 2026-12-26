@@ -135,6 +135,9 @@ function nextHint() {
       ]
     return ['Інтернет доступний', 'Збережіть прогрес у приватному профілі.', 'Зберегти онлайн', 'login']
   }
+  return fieldHint()
+}
+function fieldHint() {
   if (view === 'finish')
     return [
       'Завершення гри',
@@ -197,6 +200,60 @@ function nextHint() {
     s.shared ? 'finish' : 'handoff'
   ]
 }
+function appendRouteLinks(demoButton) {
+  if (view === 'profile' && s.saved && !s.bio && !s.requested && !s.returned)
+    document
+      .querySelector('#app [data-a=request]')
+      ?.insertAdjacentHTML('beforebegin', demoButton('Додати біографію', 'character'))
+  if (role === 'site')
+    document.querySelector('.dossier')?.insertAdjacentHTML('beforeend', demoButton('До профілю', 'phone'))
+  if (s.loaded && view === 'entry' && index === 0)
+    document.querySelector('.pageBody')?.insertAdjacentHTML('beforeend', demoButton('Зникла зміна', 'quest'))
+  if (s.loaded && view === 'journal' && s.shared)
+    document
+      .querySelector('.records h1')
+      ?.insertAdjacentHTML('afterend', '<p>Матеріали R-07 передано напарнику.</p>')
+}
+function renderProgressOrders() {
+  if (view === 'progress') {
+    const login = document.querySelector('#app [data-a=login]')
+    if (login && !s.online) {
+      login.dataset.a = 'reconnect'
+      login.textContent = 'Демо · З’явився інтернет'
+    }
+    document.querySelector('.pageBody h1')?.insertAdjacentHTML(
+      'afterend',
+      '<ul class="outcomes">' +
+        knownOrders()
+          .map((id) => '<li>' + questLabel[id] + ' · ' + orderStatus(id) + '</li>')
+          .join('') +
+        '</ul>'
+    )
+  }
+}
+function mountRouteControls(route) {
+  if (view === 'manual' && $('passcode')) $('passcode').placeholder = codes[s.issued]
+  if ($('issuedPass'))
+    $('issuedPass').onchange = (e) => {
+      s.issued = Number(e.target.value)
+      draw()
+    }
+  const picker = document.querySelector('#app #previewTeam')
+  if (picker) {
+    const label = document.createElement('label')
+    label.textContent = 'Фракція · Перегляд у демо'
+    label.append(picker)
+    route.querySelector('section').before(label)
+  }
+  if (role === 'phone') {
+    const utility = document.querySelector('.utility')
+    if (!utility.querySelector('.showGuide'))
+      utility.insertAdjacentHTML('afterbegin', '<button class="showGuide">Підказка ↓</button>')
+    utility.querySelector('.showGuide').onclick = () => route.scrollIntoView()
+    route.insertAdjacentHTML('beforeend', '<button class="returnGame">До телефону ↑</button>')
+    route.querySelector('.returnGame').onclick = () => window.scrollTo(0, 0)
+  }
+}
 function renderRoute() {
   rememberRun()
   const route = $('route')
@@ -249,54 +306,9 @@ function renderRoute() {
       ? 'Дані демо залишаються в цьому браузері. «Нова сесія» стирає їх.'
       : 'Сховище недоступне. Прогрес діє до перезавантаження.') +
     '</footer>'
-  if (view === 'manual' && $('passcode')) $('passcode').placeholder = codes[s.issued]
-  if ($('issuedPass'))
-    $('issuedPass').onchange = (e) => {
-      s.issued = Number(e.target.value)
-      draw()
-    }
-  const picker = document.querySelector('#app #previewTeam')
-  if (picker) {
-    const label = document.createElement('label')
-    label.textContent = 'Фракція · Перегляд у демо'
-    label.append(picker)
-    route.querySelector('section').before(label)
-  }
-  if (role === 'phone') {
-    const utility = document.querySelector('.utility')
-    if (!utility.querySelector('.showGuide'))
-      utility.insertAdjacentHTML('afterbegin', '<button class="showGuide">Підказка ↓</button>')
-    utility.querySelector('.showGuide').onclick = () => route.scrollIntoView()
-    route.insertAdjacentHTML('beforeend', '<button class="returnGame">До телефону ↑</button>')
-    route.querySelector('.returnGame').onclick = () => window.scrollTo(0, 0)
-  }
-  if (view === 'progress') {
-    const login = document.querySelector('#app [data-a=login]')
-    if (login && !s.online) {
-      login.dataset.a = 'reconnect'
-      login.textContent = 'Демо · З’явився інтернет'
-    }
-    document.querySelector('.pageBody h1')?.insertAdjacentHTML(
-      'afterend',
-      '<ul class="outcomes">' +
-        knownOrders()
-          .map((id) => '<li>' + questLabel[id] + ' · ' + orderStatus(id) + '</li>')
-          .join('') +
-        '</ul>'
-    )
-  }
-  if (view === 'profile' && s.saved && !s.bio && !s.requested && !s.returned)
-    document
-      .querySelector('#app [data-a=request]')
-      ?.insertAdjacentHTML('beforebegin', demoButton('Додати біографію', 'character'))
-  if (role === 'site')
-    document.querySelector('.dossier')?.insertAdjacentHTML('beforeend', demoButton('До профілю', 'phone'))
-  if (s.loaded && view === 'entry' && index === 0)
-    document.querySelector('.pageBody')?.insertAdjacentHTML('beforeend', demoButton('Зникла зміна', 'quest'))
-  if (s.loaded && view === 'journal' && s.shared)
-    document
-      .querySelector('.records h1')
-      ?.insertAdjacentHTML('afterend', '<p>Матеріали R-07 передано напарнику.</p>')
+  mountRouteControls(route)
+  renderProgressOrders()
+  appendRouteLinks(demoButton)
 }
 document.addEventListener(
   'click',

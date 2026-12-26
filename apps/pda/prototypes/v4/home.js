@@ -60,81 +60,96 @@ function faceContent(w) {
   const info = (main, sub = '') => '<strong>' + main + '</strong><span>' + sub + '</span>'
   const protection = info(s.suit * 10 + '%', suits[s.suit] + ' · ' + (s.helmet ? 'Пси-шолом' : 'Без шолома'))
   const at = rate(r.dose) + '%/хв'
-  switch (w.id) {
-    case 'status':
-      return back
-        ? protection +
-            (!small
-              ? '<span>' +
-                (s.bio ? 'Анабіотик · ' : '') +
-                (s.drink ? 'Діє порція · ' : '') +
-                'Шкода −' +
-                rate(r.damage) +
-                '/хв</span>'
-              : '')
-        : '<div class="readings">' +
-            statBar('Здоров’я', s.hp) +
-            statBar('Доза', s.rad) +
-            '</div>' +
-            (small ? '' : '<span>' + suits[s.suit] + ' · ' + s.suit * 10 + '%</span>')
-    case 'hazard':
-      return back
-        ? info('−' + rate(r.damage) + '/хв', sheltered() ? 'В укритті' : 'Шкода здоров’ю')
-        : (!small
-            ? '<div class="detector" aria-hidden="true"><i style="width:' +
-              Math.min(r.dose * 2, 100) +
-              '%"></i></div>'
-            : '') +
-            info(
-              '+' + at,
-              r.emission
-                ? 'Викид'
-                : r.poison
-                  ? 'Опромінення'
-                  : s.storm
-                    ? sheltered()
-                      ? 'Захищено'
-                      : 'До укриття'
-                    : s.zone === 0
-                      ? 'Без загроз'
-                      : zoneName()
+  return vitalsAndGear()
+  function vitalsAndGear() {
+    switch (w.id) {
+      case 'status':
+        return back
+          ? protection +
+              (!small
+                ? '<span>' +
+                  (s.bio ? 'Анабіотик · ' : '') +
+                  (s.drink ? 'Діє порція · ' : '') +
+                  'Шкода −' +
+                  rate(r.damage) +
+                  '/хв</span>'
+                : '')
+          : '<div class="readings">' +
+              statBar('Здоров’я', s.hp) +
+              statBar('Доза', s.rad) +
+              '</div>' +
+              (small ? '' : '<span>' + suits[s.suit] + ' · ' + s.suit * 10 + '%</span>')
+      case 'hazard':
+        return back
+          ? info('−' + rate(r.damage) + '/хв', sheltered() ? 'В укритті' : 'Шкода здоров’ю')
+          : (!small
+              ? '<div class="detector" aria-hidden="true"><i style="width:' +
+                Math.min(r.dose * 2, 100) +
+                '%"></i></div>'
+              : '') +
+              info(
+                '+' + at,
+                r.emission
+                  ? 'Викид'
+                  : r.poison
+                    ? 'Опромінення'
+                    : s.storm
+                      ? sheltered()
+                        ? 'Захищено'
+                        : 'До укриття'
+                      : s.zone === 0
+                        ? 'Без загроз'
+                        : zoneName()
+              )
+      case 'gear':
+        return back ? protection : info(suits[s.suit], s.helmet ? 'Пси-шолом' : 'Без шолома')
+      default:
+        return accountAndMap()
+    }
+  }
+  function accountAndMap() {
+    switch (w.id) {
+      case 'balance':
+        return back
+          ? '<div class="transactions">' +
+              (list(
+                (s.ledger || []).filter((t) => t.money).slice(0, large ? 5 : small ? 2 : 3),
+                (t) =>
+                  '<span><em>' +
+                  esc(t.title) +
+                  '</em><b>' +
+                  (t.money > 0 ? '+' : '') +
+                  moneyText(t.money) +
+                  '</b></span>'
+              ) || 'Ще немає операцій') +
+              '</div>'
+          : info(moneyText(s.money), 'На рахунку')
+      case 'chart':
+        return back
+          ? info(
+              m.active ? points('Завдання').find((t) => t[4] === s.track)?.[0] || m.title : 'Без цілі',
+              m.active ? m.step : 'Відкрити мапу'
             )
-    case 'gear':
-      return back ? protection : info(suits[s.suit], s.helmet ? 'Пси-шолом' : 'Без шолома')
-    case 'balance':
-      return back
-        ? '<div class="transactions">' +
-            (list(
-              (s.ledger || []).filter((t) => t.money).slice(0, large ? 5 : small ? 2 : 3),
-              (t) =>
-                '<span><em>' +
-                esc(t.title) +
-                '</em><b>' +
-                (t.money > 0 ? '+' : '') +
-                moneyText(t.money) +
-                '</b></span>'
-            ) || 'Ще немає операцій') +
-            '</div>'
-        : info(moneyText(s.money), 'На рахунку')
-    case 'chart':
-      return back
-        ? info(
-            m.active ? points('Завдання').find((t) => t[4] === s.track)?.[0] || m.title : 'Без цілі',
-            m.active ? m.step : 'Відкрити мапу'
-          )
-        : info('Сектор 07', 'Без GPS')
-    case 'air':
-      return back
-        ? info('00:24', 'Тестовий сигнал')
-        : info(audio.paused ? 'Пауза' : 'В ефірі', small ? '' : 'Польова частота')
-    case 'team':
-      return info(factions[s.team][0], esc(s.name))
-    case 'diary':
-      return info(esc(s.log[0]?.[1] || 'Без подій'), s.log[0]?.[0] || '')
-    case 'recorder':
-      return recorderFace(back, small)
-    case 'notes':
-      return info(esc(myNotes().find((n) => n.text)?.text || 'Нова нотатка'))
+          : info('Сектор 07', 'Без GPS')
+      case 'air':
+        return back
+          ? info('00:24', 'Тестовий сигнал')
+          : info(audio.paused ? 'Пауза' : 'В ефірі', small ? '' : 'Польова частота')
+      default:
+        return teamAndJournal()
+    }
+  }
+  function teamAndJournal() {
+    switch (w.id) {
+      case 'team':
+        return info(factions[s.team][0], esc(s.name))
+      case 'diary':
+        return info(esc(s.log[0]?.[1] || 'Без подій'), s.log[0]?.[0] || '')
+      case 'recorder':
+        return recorderFace(back, small)
+      case 'notes':
+        return info(esc(myNotes().find((n) => n.text)?.text || 'Нова нотатка'))
+    }
   }
 }
 function ordersView() {
@@ -338,6 +353,9 @@ function homeAction(a, v) {
     }
     return true
   }
+  return editHome(a, v)
+}
+function editHome(a, v) {
   if (!editing) return false
   const i = working.findIndex((t) => t.id === v),
     w = working[i]

@@ -51,13 +51,50 @@ function horizon() {
  <g fill="#11191c">${trees}<path d="M0 198H460V220H0Z"/></g>
  </svg>`
 }
-function pda() {
-  fitObserver?.disconnect()
-  if (role !== 'phone') return
-  const d = document.querySelector('.device'),
-    inner = d.querySelector('.inner'),
-    left = d.querySelector('.bodyGrid').firstElementChild
-  d.classList.add('pda')
+function mountPanorama(d, inner, left, story) {
+  left.className = 'panorama'
+  left.innerHTML =
+    horizon() +
+    '<div><small>СЕКТОР 07</small><strong>' +
+    esc(story ? 'Зникла зміна' : s.title) +
+    '</strong></div>'
+  if (!story && !['register', 'install', 'manual', 'receive'].includes(view)) left.classList.add('compact')
+  if (d.closest('.ghost')) {
+    const ledger = ['journal', 'entry', 'found', 'linked'].includes(view)
+    left.innerHTML =
+      '<div><small>ПРИВИД  /  СЕКТОР 07</small><strong>' +
+      esc(story ? questLabel.shift : ledger ? 'Польовий архів' : s.title) +
+      '</strong></div>'
+    if (ledger) left.classList.remove('compact')
+    if (view === 'journal') {
+      inner.querySelector('h1').textContent = 'Матеріали'
+      inner.querySelector('.eyebrow').textContent = 'Журнал / ' + s.title
+    }
+  }
+}
+function adaptPage(inner) {
+  if (view === 'register' && s.team == null) {
+    inner.querySelector('h1').remove()
+    inner.querySelector('.eyebrow').textContent = s.title + ' · Реєстрація'
+    inner.querySelector('p').textContent = 'Угруповання визначає перепустка.'
+    inner.querySelector('.space small').textContent = 'Демо · Камера вимкнена. Для CRM введіть код вручну.'
+  }
+  if (view === 'journal') {
+    const intro = inner.querySelector('.loose[data-a^="open-"]')
+    if (s.scanned && intro && s.files[Number(intro.dataset.a.slice(5))][2] === 'start') {
+      inner.querySelectorAll('.item')[inner.querySelectorAll('.item').length - 1].after(intro)
+    }
+    inner.querySelector('[data-a=scan]')?.remove()
+    if (!s.finished) inner.querySelector('p')?.remove()
+  }
+  if (['found', 'entry'].includes(view)) inner.querySelector('[data-a=journal]')?.remove()
+  if (view === 'scan') {
+    inner.querySelector('small').remove()
+    inner.querySelector('h1').textContent = 'Мітка R-07'
+  }
+  if (view === 'install') inner.querySelector('h2').remove()
+}
+function mountDock(d, inner) {
   const keys = {
     quest: 'M5 4H19V21H5ZM9 2H15V6H9ZM8 13L11 16L16 10',
     journal: 'M2 6H10L12 8H22V20H2ZM3 6V4H11L13 6H20V8',
@@ -92,47 +129,19 @@ function pda() {
     (s.joined ? teams[s.team] : 'Польовий термінал') +
     '</span><time class="pdaTime"></time>'
   pdaClock()
+}
+function pda() {
+  fitObserver?.disconnect()
+  if (role !== 'phone') return
+  const d = document.querySelector('.device'),
+    inner = d.querySelector('.inner'),
+    left = d.querySelector('.bodyGrid').firstElementChild
+  d.classList.add('pda')
+  mountDock(d, inner)
   const story = view === 'quest'
   d.dataset.view = view
-  if (view === 'register' && s.team == null) {
-    inner.querySelector('h1').remove()
-    inner.querySelector('.eyebrow').textContent = s.title + ' · Реєстрація'
-    inner.querySelector('p').textContent = 'Угруповання визначає перепустка.'
-    inner.querySelector('.space small').textContent = 'Демо · Камера вимкнена. Для CRM введіть код вручну.'
-  }
-  if (view === 'journal') {
-    const intro = inner.querySelector('.loose[data-a^="open-"]')
-    if (s.scanned && intro && s.files[Number(intro.dataset.a.slice(5))][2] === 'start') {
-      inner.querySelectorAll('.item')[inner.querySelectorAll('.item').length - 1].after(intro)
-    }
-    inner.querySelector('[data-a=scan]')?.remove()
-    if (!s.finished) inner.querySelector('p')?.remove()
-  }
-  if (['found', 'entry'].includes(view)) inner.querySelector('[data-a=journal]')?.remove()
-  if (view === 'scan') {
-    inner.querySelector('small').remove()
-    inner.querySelector('h1').textContent = 'Мітка R-07'
-  }
-  if (view === 'install') inner.querySelector('h2').remove()
-  left.className = 'panorama'
-  left.innerHTML =
-    horizon() +
-    '<div><small>СЕКТОР 07</small><strong>' +
-    esc(story ? 'Зникла зміна' : s.title) +
-    '</strong></div>'
-  if (!story && !['register', 'install', 'manual', 'receive'].includes(view)) left.classList.add('compact')
-  if (d.closest('.ghost')) {
-    const ledger = ['journal', 'entry', 'found', 'linked'].includes(view)
-    left.innerHTML =
-      '<div><small>ПРИВИД  /  СЕКТОР 07</small><strong>' +
-      esc(story ? questLabel.shift : ledger ? 'Польовий архів' : s.title) +
-      '</strong></div>'
-    if (ledger) left.classList.remove('compact')
-    if (view === 'journal') {
-      inner.querySelector('h1').textContent = 'Матеріали'
-      inner.querySelector('.eyebrow').textContent = 'Журнал / ' + s.title
-    }
-  }
+  adaptPage(inner)
+  mountPanorama(d, inner, left, story)
   if (story) {
     inner.querySelector('.station')?.remove()
     if (!s.finished) inner.querySelector('[data-a=scan]')?.remove()

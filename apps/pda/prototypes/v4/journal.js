@@ -417,6 +417,9 @@ function journalAction(a, v) {
     if (confirm('Відкинути незбережений запис?')) unsaved = null
     return true
   }
+  return noteAction(a, v)
+}
+function noteAction(a, v) {
   if (a === 'note') {
     if (writing) return true
     const text = $('#note').value.trim()
@@ -450,6 +453,9 @@ function journalAction(a, v) {
     }
     return true
   }
+  return journalResetAction(a, v)
+}
+function journalResetAction(a, v) {
   if (['finish', 'reset', 'sample'].includes(a) && (micState || writing || unsaved)) {
     flash('Спочатку завершіть і збережіть запис')
     return true
