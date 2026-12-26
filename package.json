@@ -19,7 +19,9 @@
     "doctor": "node tools/contribution/run.mjs doctor",
     "check:all": "node tools/contribution/run.mjs all",
     "qa:rehearse": "node tools/contribution/rehearse.mjs",
-    "qa:report": "node tools/contribution/run.mjs report"
+    "qa:report": "node tools/contribution/run.mjs report",
+    "check:compiler": "node tools/contribution/compiler.mjs",
+    "check:types": "npm run check:compiler && tsc --noEmit"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^7.3.2",
@@ -42,7 +44,7 @@
     "playwright": "^1.64.1",
     "pngjs": "^7.0.0",
     "qrcode": "^1.5.4",
-    "typescript": "^7.0.2",
+    "typescript": "7.0.2",
     "vite": "^8.4.4"
   },
   "overrides": {
