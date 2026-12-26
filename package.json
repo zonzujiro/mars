@@ -7,7 +7,7 @@
     "build": "node field.mjs && node prepare.mjs && tsc --noEmit && vite build && node prepare.mjs --offline && node tools/contribution/budget.mjs",
     "android": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
     "dev": "node field.mjs && vite",
-    "test": "npm run build && node --test tests/*.mjs",
+    "test": "npm run build && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/contribution/execution.mjs --test-reporter-destination=stderr tests/*.mjs",
     "check:safety": "node tools/contribution/run.mjs safety",
     "qa:mobile": "node tools/contribution/run.mjs mobile",
     "check:affected": "node tools/contribution/run.mjs affected",
@@ -25,7 +25,7 @@
     "check:types": "npm run check:compiler && tsc --noEmit",
     "lint": "node tools/contribution/lint.mjs",
     "lint:audit": "node tools/contribution/lint.mjs --audit",
-    "check:quality-policy": "node --test tools/contribution/*.test.mjs",
+    "check:quality-policy": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/contribution/execution.mjs --test-reporter-destination=stderr tools/contribution/*.test.mjs",
     "format": "node tools/contribution/format.mjs --write",
     "format:check": "node tools/contribution/format.mjs"
   },

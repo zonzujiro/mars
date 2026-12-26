@@ -2,8 +2,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseSync } from 'vite'
 import { readFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnSync, execFileSync } from 'node:child_process'
 function inventory(file, source) {
+  if (!/^(tests\/|tools\/contribution\/)?[^/]+$/.test(file))
+    throw Error('Nested suite outside runner ' + file)
   const { program, errors } = parseSync(file, source)
   assert.deepEqual(errors, [], file)
   const tests = new Set(),
@@ -80,4 +85,34 @@ test('empty, focused and skipped controls fail for the intended reason', () => {
     "run('x',t=>t.skip())"
   ])
     assert.throws(() => check(s), /Disabled test/)
+})
+
+test('runtime reporter rejects skipped and unreachable tests', (t) => {
+  assert.throws(() => inventory('tests/deep/probe.test.mjs', ''), /Nested suite/)
+  const dir = mkdtempSync(join(tmpdir(), 'mars-tests-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'probe.mjs')
+  for (const [code, reason] of [
+    ["test('valid',()=>{})", null],
+    ["if(false)test('missing',()=>{})", 'Empty suite'],
+    ["const opts={skip:true};test('skipped',opts,()=>{})", 'Disabled test']
+  ]) {
+    writeFileSync(file, "import test from 'node:test';" + code)
+    const r = spawnSync(
+      process.execPath,
+      [
+        '--test',
+        ...'--test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/contribution/execution.mjs --test-reporter-destination=stderr'.split(
+          ' '
+        ),
+        file
+      ],
+      { encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined } }
+    )
+    if (!reason) assert.equal(r.status, 0, r.stderr)
+    else {
+      assert.equal(r.status, 1, r.stderr)
+      assert.ok(r.stderr.includes(reason), r.stderr)
+    }
+  }
 })
