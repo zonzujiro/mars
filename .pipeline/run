@@ -1,11 +1,35 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-engine=${PIPELINE_ENGINE:-"$PWD/../pipeline"}
-if [[ ! -f "$engine/src/cli.ts" || ! -f "$engine/web/dist/index.html" ]]; then
-  echo "Set PIPELINE_ENGINE to a built Pipeline checkout. See CONTRIBUTING.md." >&2
+engine=$PWD/.pipeline/runtime
+version=$(cat "$engine/.node-version")
+if [[ ${1:-} == setup ]]; then
+  for tool in fnm gh claude flock script; do
+    command -v "$tool" >/dev/null || { echo "Missing $tool. See CONTRIBUTING.md." >&2; exit 1; }
+  done
+  [[ -d .git ]] || { echo "Run setup in the main clone." >&2; exit 1; }
+  gh auth status --hostname github.com >/dev/null 2>&1 || { echo "Run gh auth login first." >&2; exit 1; }
+  gh api repos/zonzujiro/mars --jq .permissions.push | grep -qx true || {
+    echo "Your GitHub account needs write access to zonzujiro/mars." >&2; exit 1;
+  }
+  for node in 24 "$version"; do
+    fnm exec --using="$node" node -v 2>/dev/null || fnm install "$node"
+  done
+  fnm exec --using=24 npm run setup
+  (
+    cd "$engine"
+    manager=$(fnm exec --using="$version" node -p "require('./package.json').packageManager")
+    fnm exec --using="$version" npm exec --yes --package="$manager" -- pnpm install --frozen-lockfile
+  )
+  if [[ ! -s "${XDG_CONFIG_HOME:-$HOME/.config}/pipeline/claude-token" ]]; then
+    echo "Run .pipeline/run login once with your own Claude account."
+  fi
+  exit 0
+fi
+if [[ ! -f "$engine/web/dist/index.html" || ! -d "$engine/node_modules/yaml" ]]; then
+  echo "Run .pipeline/run setup first." >&2
   exit 1
 fi
-node_bin=$(fnm exec --using="$(cat "$engine/.node-version")" node -p process.execPath)
+node_bin=$(fnm exec --using="$version" node -p process.execPath)
 export PATH="${node_bin%/*}:$PATH"
 exec "$node_bin" "$engine/src/cli.ts" "$@"

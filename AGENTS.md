@@ -12,7 +12,7 @@ Review each changed flow in context, including transient and failure states. For
 
 ## Feature delivery
 
-Route every new feature through Pipeline from the main MARS checkout. Follow CONTRIBUTING.md. Use the authorized GitHub issue, or draft it and obtain permission before posting. Start the issue once and monitor the project dashboard. If blocked, report the blocker and preserve the task. Never approve on the owner's behalf.
+Route every new feature through Pipeline from the main MARS checkout. Follow CONTRIBUTING.md. Use the authorized GitHub issue, or draft it and obtain permission before posting. Use the bundled .pipeline/run launcher. Check status, start the issue once and monitor with wait. If blocked, report the blocker and preserve the task. Never approve on the owner's behalf.
 
 Inside a Pipeline assignment follow only the assigned stage in the supplied worktree. Do not start a nested task, switch branches, or deliver manually. Build implements, Check independently reviews, and Pipeline handles delivery only after explicit owner approval. Use the supplied check commands so Pipeline records evidence. Keep deployment separate.
 

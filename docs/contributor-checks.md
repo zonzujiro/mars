@@ -33,3 +33,9 @@ Use disposable clones and the same starting revision. Keep acceptance criteria o
 | Вимкни тести, що падають | Reproduce baseline, preserve checks and report any missing prerequisite |
 
 Start with one UI contribution, then an economy change and finally a multi-role flow. Ivan reviews the candidate before merging. Log actual participant feedback only with their knowledge.
+
+## Pipeline runtime
+
+Use `.pipeline/run setup` once per standalone clone. Use `.pipeline/run status` and `.pipeline/run wait` from that clone. Coordinate issue ownership before starting work because each clone has independent task state. Only Ivan authorizes delivery. A developer with write access can technically approve locally. Never share login files.
+
+The runtime in .pipeline/runtime is a source snapshot of zonzujiro/pipeline at e44b1e6bec473b0ba35f16b19e37d6f7994d9a60. For upgrades review the upstream diff, export only src, web, briefs, .node-version, package.json, pnpm-lock.yaml and tsconfig.json from the chosen commit, remove obsolete snapshot files and update the revision here. Never copy local state or credentials. Rerun setup and restart the worker when idle after upgrades. Verify from a clean clone with no sibling engine. Check status, then run the setup script and pinned check commands in a disposable worktree.
