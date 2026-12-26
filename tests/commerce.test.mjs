@@ -107,14 +107,38 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await b.f.locator('#pilotPanel img:visible').first().waitFor()
   const traderGrant = (await b.state()).lastCode
   await b.shot('role-grant')
+  const opener = b.f.getByRole('button', { name: 'Розгорнути QR', exact: true })
+  await opener.focus()
+  await opener.press('Enter')
+  const dialog = b.f.getByRole('dialog', { name: 'QR-код повноважень' })
+  await dialog.waitFor()
+  assert.ok(await dialog.evaluate((el) => el.contains(el.ownerDocument.activeElement)))
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await b.p.keyboard.press(key)
+    assert.ok(await dialog.evaluate((el) => el.contains(el.ownerDocument.activeElement)), key)
+  }
+  await b.p.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  assert.ok(await opener.evaluate((el) => el === el.ownerDocument.activeElement))
   await b.hit('Розгорнути QR')
   await b.f.locator('dialog.fullRole img').waitFor()
   await b.shot('role-expanded')
-  for (const [width, height] of [[320, 568], [844, 390]]) {
+  for (const [width, height] of [
+    [320, 568],
+    [844, 390]
+  ]) {
     await b.p.setViewportSize({ width, height })
     const qr = b.f.locator('dialog.fullRole img')
     await qr.waitFor()
     await b.shot('role-expanded-' + width)
+    const close = await dialog.getByRole('button', { name: 'Закрити' }).boundingBox()
+    assert.ok(
+      close &&
+        close.x >= 0 &&
+        close.y >= 0 &&
+        close.x + close.width <= width + 1 &&
+        close.y + close.height <= height + 1
+    )
     const bounds = await qr.boundingBox()
     assert.ok(bounds.width > Math.min(width, height) * 0.8)
     assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= height)
@@ -161,6 +185,22 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.f.getByText('Послуга й ціни', { exact: true }).click()
   await a.wallet()
   await a.f.locator('#pilotPanel h2').filter({ hasText: '500 ₴' }).first().waitFor()
+  const transfer = a.f.getByRole('button', { name: 'Переказати', exact: true })
+  const beforeTransfer = (await a.state()).balance
+  await transfer.focus()
+  await transfer.press('Enter')
+  const sheet = a.f.getByRole('dialog', { name: 'Операція гаманця' })
+  const first = sheet.getByRole('button', { name: 'Закрити', exact: true })
+  const last = sheet.getByRole('button', { name: 'Скасувати', exact: true })
+  await first.focus()
+  await a.p.keyboard.press('Shift+Tab')
+  assert.ok(await last.evaluate((el) => el === el.ownerDocument.activeElement))
+  await a.p.keyboard.press('Tab')
+  assert.ok(await first.evaluate((el) => el === el.ownerDocument.activeElement))
+  await a.p.keyboard.press('Escape')
+  await sheet.waitFor({ state: 'hidden' })
+  assert.ok(await transfer.evaluate((el) => el === el.ownerDocument.activeElement))
+  assert.equal((await a.state()).balance, beforeTransfer)
   await a.hit('Переказати')
   await a.f.getByLabel('Сума, ₴').fill('300')
   await a.shot('payment')
@@ -271,7 +311,13 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await b.hit('Модулі')
   await b.f.locator('article [data-do="go:Завдання фракції"]').click()
   await b.f.getByText('Завдання фракції · Борг').waitFor()
-  assert.equal(await b.f.locator('#pilotPanel').getByText(/Заміри/).count(), 0)
+  assert.equal(
+    await b.f
+      .locator('#pilotPanel')
+      .getByText(/Заміри/)
+      .count(),
+    0
+  )
   await b.shot('tasks')
   await b.scan('MARS:T1:QSTEP:Q2:1')
   await b.f.getByText(/Перевірте черговість/).waitFor()
@@ -316,8 +362,8 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await b.f.locator('#pilotPanel img:visible').first().waitFor()
   await b.shot('share')
   await a.scan((await b.state()).lastCode)
-  await a.f.locator('details[data-record][open] summary').filter({hasText:'Тест 1'}).waitFor()
-  await a.f.locator('details[data-record][open] small').filter({hasText:'Від гравця'}).waitFor()
+  await a.f.locator('details[data-record][open] summary').filter({ hasText: 'Тест 1' }).waitFor()
+  await a.f.locator('details[data-record][open] small').filter({ hasText: 'Від гравця' }).waitFor()
   assert.equal((await a.state()).notes.length, 0)
   await a.p.reload()
   await a.hit('Модулі')
@@ -359,13 +405,26 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.shot('award-toast')
   const types = a.f.getByLabel('Тип запису')
   assert.deepEqual(await types.locator('option').allTextContents(), ['Усі · 3', 'Документи · 1', 'Аудіо · 2'])
+  const journal = a.f.locator('details[data-record][open]')
+  await journal.evaluate((el) =>
+    el.ownerDocument.addEventListener(
+      'click',
+      () => {
+        el.ownerDocument.body.dataset.openCount = String(
+          el.ownerDocument.querySelectorAll('details[data-record][open]').length
+        )
+      },
+      { once: true }
+    )
+  )
   await a.hit('Наступний запис')
+  assert.equal(await a.f.locator('body').getAttribute('data-open-count'), '1')
   await a.f.locator('details[data-record][open] summary').filter({ hasText: 'Тест 2' }).waitFor()
   await a.hit('Попередній запис')
   await a.f.locator('details[data-record][open] summary').filter({ hasText: 'Тест 4' }).waitFor()
   await types.selectOption('document')
   assert.equal(await a.f.locator('details[data-record]').count(), 1)
-  assert.equal(await a.f.getByRole('button', {name:'Наступний запис'}).count(), 0)
+  assert.equal(await a.f.getByRole('button', { name: 'Наступний запис' }).count(), 0)
   assert.ok((await a.state()).perks.includes('listen'))
   await a.hit('Модулі')
   await a.f.locator('article [data-do="go:Досягнення"]').click()
@@ -373,8 +432,8 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.shot('award')
   await a.hit('Переглянуто')
   const awardView = a.f.locator('[data-view=awards] h1')
-  await awardView.dispatchEvent('pointerdown', { isPrimary:true, clientX:280, clientY:70 })
-  await awardView.dispatchEvent('pointerup', { isPrimary:true, clientX:50, clientY:70 })
+  await awardView.dispatchEvent('pointerdown', { isPrimary: true, clientX: 280, clientY: 70 })
+  await awardView.dispatchEvent('pointerup', { isPrimary: true, clientX: 50, clientY: 70 })
   await a.f.getByText('Сумарні бонуси').waitFor()
   await a.hit('Цілі')
   await a.hit('Мої бонуси')
@@ -408,9 +467,17 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   assert.deepEqual((await b.state()).profile, prior.profile)
   await b.hit('Модулі')
   await b.f.locator('article [data-do="go:Завдання фракції"]').click()
-  await b.f.locator('[data-view=quest]').getByText(/Виміряйте фон у точці Б/).waitFor()
+  await b.f
+    .locator('[data-view=quest]')
+    .getByText(/Виміряйте фон у точці Б/)
+    .waitFor()
   assert.equal((await b.state()).steps.Q2, 1)
-  const order = await issue(leader, game, { kind: 'ORD', team: 6, item: 'Тестовий наказ', pos: [25, 30] }, signer)
+  const order = await issue(
+    leader,
+    game,
+    { kind: 'ORD', team: 6, item: 'Тестовий наказ', pos: [25, 30] },
+    signer
+  )
   const found = (await b.state()).notes.length
   await b.scan(order)
   await b.f.locator('[data-view=quest] details[open]').getByText('Місце наказу на мапі').waitFor()

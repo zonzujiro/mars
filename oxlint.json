@@ -1,8 +1,6 @@
 {
   "plugins": ["typescript", "react", "jsx-a11y"],
-  "categories": {
-    "correctness": "off"
-  },
+  "categories": { "correctness": "off" },
   "rules": {
     "no-debugger": "error",
     "no-duplicate-case": "error",
@@ -27,7 +25,15 @@
     "use-isnan": "error",
     "valid-typeof": "error",
     "typescript/no-explicit-any": "error",
-    "typescript/ban-ts-comment": "error"
+    "typescript/ban-ts-comment": "error",
+    "jsx-a11y/aria-props": "error",
+    "jsx-a11y/aria-role": "error",
+    "jsx-a11y/aria-proptypes": "error",
+    "jsx-a11y/alt-text": "error",
+    "jsx-a11y/tabindex-no-positive": "error",
+    "jsx-a11y/no-access-key": "error",
+    "jsx-a11y/role-has-required-aria-props": "error",
+    "jsx-a11y/click-events-have-key-events": "error"
   },
   "overrides": [
     {
