@@ -69,6 +69,7 @@ export function repairRequest(raw: string, event: string) {
   const amount = quote(item, +dur, +discount)
   if (amount)
     return { kind: 'RPR', ...(call ? { call } : {}), to, item, amount, dur: +dur, discount: +discount }
+  return undefined
 }
 export function validTrade(o: Operation) {
   if (o.kind === 'RPR')

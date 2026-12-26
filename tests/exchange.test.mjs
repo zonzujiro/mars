@@ -178,3 +178,9 @@ test('12 unfinished cross-faction fallback follows acquisition order', () => {
   const g = { field: { missions: ['A', 'B', 'C'].map((id) => ({ id, steps: ['turn in'] })) } }
   assert.equal(tracked({ tracked: 'A', steps: { A: 1, C: 0, B: 0 } }, g).id, 'C')
 })
+
+test('repair parser explicitly declines malformed and unsupported quotations', () => {
+  assert.equal(repairRequest('MARS:TRAIN:REPR:b', 'TRAIN'), undefined)
+  assert.equal(repairRequest('MARS:TRAIN:REPR:b:UNKNOWN:50:0', 'TRAIN'), undefined)
+  assert.equal(repairRequest('MARS:TRAIN:REPR:b:STALK:50:0', 'TRAIN')?.kind, 'RPR')
+})

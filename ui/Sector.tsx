@@ -45,7 +45,6 @@ import { type Run, empty } from '../domain/pilot'
 import { saveProgress, type Identity } from '../packages/lifecycle'
 import { openProgress } from '../infrastructure/progress'
 import type { Game } from '../packages/files'
-import { Code } from '../transfer'
 import { device } from '../infrastructure/eventSync'
 import { Scanner } from '../scanner'
 import './sector.css'
@@ -266,7 +265,7 @@ export function LiveSector({
   // Pair against the installed package. No draft progress is saved before admission.
   const [registration] = useState(() => {
     if (state) return
-    const id = identity?.player?.id
+    const id = identity?.player?.['id']
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
     const shortId = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => alphabet[b & 31]).join('')
     const f = initialField(typeof id === 'string' && id ? id : shortId(),

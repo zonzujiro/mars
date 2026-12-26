@@ -22,7 +22,11 @@
     "isolatedModules": true,
     "forceConsistentCasingInFileNames": true,
     "incremental": true,
-    "tsBuildInfoFile": ".local/typescript/pda.tsbuildinfo"
+    "tsBuildInfoFile": ".local/typescript/pda.tsbuildinfo",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true
   },
   "include": [
     "*.ts",

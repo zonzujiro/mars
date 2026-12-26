@@ -25,7 +25,7 @@ export function Shop({
   const [name, rename] = useState('')
   const [price, setPrice] = useState('')
   const [editing, edit] = useState<number>()
-  const legacy = shop === 'T' ? (state.priceLists.T1 ?? state.priceLists.T2) : undefined
+  const legacy = shop === 'T' ? (state.priceLists['T1'] ?? state.priceLists['T2']) : undefined
   const goods = state.priceLists[shop] ?? legacy ?? catalog(shop)
   const amount = Number(price)
   const valid = /^\d+$/.test(price) && amount > 0 && Number.isSafeInteger(amount)

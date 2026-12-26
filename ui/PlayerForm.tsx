@@ -9,7 +9,7 @@ const portraits: Record<string, string> = {
   explorer: 'chemist-2', drifter: 'bandit-2', analyst: 'bundle/farewell-chem'
 }
 export function portrait(p: Profile) {
-  const asset = Object.hasOwn(portraits, p.avatar) ? portraits[p.avatar] : portraits.free
+  const asset = Object.hasOwn(portraits, p.avatar) ? portraits[p.avatar] : portraits['free']
   return p.photo || '/field/' + asset + '.webp'
 }
 

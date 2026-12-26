@@ -238,7 +238,7 @@ export function checks(qr?: (text: string) => Promise<string>) {
       const p = new Peers()
       await p.act(s, g, 'QST:Q1')
       await p.act(s, g, 'QSTEP:Q1:1')
-      const a = s.steps.Q1
+      const a = s.steps['Q1']
       for (const x of ['QSTEP:Q1:0', 'QSTEP:Q1:1', 'HAND:Q1', 'QRWD:T2', 'QRWD:T2']) await p.act(s, g, x)
       return [a, s.balance, s.completed.length]
     }),
