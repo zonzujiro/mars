@@ -37,6 +37,10 @@ export function Journal({
   const open = (index: number) => {
     const el = list.current?.querySelectorAll<HTMLDetailsElement>('details[data-record]')[index]
     if (!el) return
+    // Toggle events are queued. Retire the old controls before exposing the new ones.
+    list.current?.querySelectorAll<HTMLDetailsElement>('details[data-record][open]').forEach((other) => {
+      if (other !== el) other.open = false
+    })
     el.open = true
     el.querySelector('summary')?.focus({ preventScroll: true })
     el.scrollIntoView({ block: 'nearest' })
