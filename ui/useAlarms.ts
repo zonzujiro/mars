@@ -49,7 +49,8 @@ export function useAlarms(state: FieldState | undefined, connected: boolean) {
     bind()
     frame?.addEventListener('load', bind)
     document.addEventListener('pointerdown', unlock, true)
-    let tick = 0, dead = !!ref.current.dead
+    let tick = 0,
+      dead = !!ref.current.dead
     const timer = setInterval(() => {
       const a = audio,
         s = ref.current
@@ -78,16 +79,21 @@ export function useAlarms(state: FieldState | undefined, connected: boolean) {
         }
         return
       }
-      const radiation = band(s.zone)
-      const count = radiation ? balance.radiation.ticksPerSecond[radiation]
-        : s.storm && s.storm <= s.duration && !s.zone.startsWith('base') && s.zone !== 'shelter'
-          ? balance.emission.ticksPerSecond : 0
-      for (let i = 0; i < count; i++) beep(3200, 0.005, Math.random(), 'square')
-      if (radiation === 'rad3') beep(140, 0.95, 0, 'sawtooth')
-      if ((s.zone === 'mid' || s.zone === 'weak') && tick % (s.zone === 'mid' ? 1 : 2) === 0)
-        beep(1400, 0.08)
-      if (announced(s) && s.storm > s.duration && tick % 2 === 0)
-        beep(600 + (tick % 6) * 100, 0.25, 0, 'sawtooth')
+      const signalHazard = () => {
+        const radiation = band(s.zone)
+        const count = radiation
+          ? balance.radiation.ticksPerSecond[radiation]
+          : s.storm && s.storm <= s.duration && !s.zone.startsWith('base') && s.zone !== 'shelter'
+            ? balance.emission.ticksPerSecond
+            : 0
+        for (let i = 0; i < count; i++) beep(3200, 0.005, Math.random(), 'square')
+        if (radiation === 'rad3') beep(140, 0.95, 0, 'sawtooth')
+        if ((s.zone === 'mid' || s.zone === 'weak') && tick % (s.zone === 'mid' ? 1 : 2) === 0)
+          beep(1400, 0.08)
+        if (announced(s) && s.storm > s.duration && tick % 2 === 0)
+          beep(600 + (tick % 6) * 100, 0.25, 0, 'sawtooth')
+      }
+      signalHazard()
     }, 1000)
     return () => {
       refresh.current = undefined

@@ -161,59 +161,7 @@ export function Field({
         }}
         data-storage-key={simulationKey(code, run.session, simulation)}
         data-team={skins[run.team]}
-        data-sector={
-          run.field
-            ? JSON.stringify({
-                hp: Math.round(run.field.hp),
-                clock: Math.floor(run.field.time / 60) * 60,
-                rad: Math.round(run.field.rad),
-                zone: run.field.zone === 'clear' ? '' : pilot.zone,
-                fieldZone: run.field.zone,
-                phoneCharge,
-                lowHealth: run.field.hp < 25,
-                drinkLeft: Math.max(0, run.field.vodkaUntil - run.field.time),
-                scienceLeft: Math.max(0, run.field.sciUntil - run.field.time),
-                homeBase: eligible(run.team, run.field.zone),
-                revivalBases: zones
-                  .filter((z) => eligible(run.team, z))
-                  .map((z) => zoneLabels[z])
-                  .join(' / '),
-                fieldDose: doseRate(run.field.zone),
-                emissionRate: balance.emission.dosePerMinute,
-                fieldHarm: +doseHarm(run.field).toFixed(2),
-                mapData: pilot.mapData,
-                training: pilot.training,
-                service: pilot.service,
-                authority: pilot.authority,
-                fieldLeader: !!(run.field.leader || run.field.deputy),
-                fieldTrader: !!run.field.trader,
-                sensor: !!pilot.connected,
-                sensorRules: true,
-                newAwards: run.field.unseen.length,
-                recent: run.field.history.slice(0, 3).map(timedLine),
-                impacts: run.field.activity
-                  .filter((e) => ['hp', 'dose', 'medicine', 'death', 'gear'].includes(e.source))
-                  .slice(0, 2)
-                  .map((e) => timedLine(e.line)),
-                suit: Math.round(protection(run.field).anomaly),
-                gearName: run.field.suit ? suits[run.field.suit.kind].name : 'Без костюма',
-                gearDurability: run.field.suit ? Math.floor(run.field.suit.dur) : null,
-                resistance: protection(run.field),
-                reserve: run.field.reserve,
-                immune: run.field.immune,
-                safe: run.field.zone === 'shelter' || run.field.zone.startsWith('base') || run.field.immune,
-                storm: !announced(run.field) ? 0 : Math.max(0, run.field.storm - run.field.duration),
-                active: run.field.storm <= run.field.duration ? run.field.storm : 0,
-                id: run.field.id,
-                name: run.call,
-                bio: run.bio,
-                photo: portrait(run.field.profile),
-                cash: run.field.balance,
-                teamName: run.team > 4 ? ['Долг', 'Воля', 'МСОП'][run.team - 5] : undefined,
-                dead: !!run.field.dead
-              })
-            : undefined
-        }
+        data-sector={sectorData({ run, pilot, phoneCharge })}
         data-retired={String(!simulation && pilot.retired)}
         data-call={run.call}
         data-bio={run.bio ?? ''}
@@ -233,4 +181,66 @@ export function Field({
         )}
     </>
   )
+}
+
+function sectorData({
+  run,
+  pilot,
+  phoneCharge
+}: {
+  run: Pilot['run']
+  pilot: React.ComponentProps<typeof Field>['pilot']
+  phoneCharge: number | null
+}) {
+  return run.field
+    ? JSON.stringify({
+        hp: Math.round(run.field.hp),
+        clock: Math.floor(run.field.time / 60) * 60,
+        rad: Math.round(run.field.rad),
+        zone: run.field.zone === 'clear' ? '' : pilot.zone,
+        fieldZone: run.field.zone,
+        phoneCharge,
+        lowHealth: run.field.hp < 25,
+        drinkLeft: Math.max(0, run.field.vodkaUntil - run.field.time),
+        scienceLeft: Math.max(0, run.field.sciUntil - run.field.time),
+        homeBase: eligible(run.team, run.field.zone),
+        revivalBases: zones
+          .filter((z) => eligible(run.team, z))
+          .map((z) => zoneLabels[z])
+          .join(' / '),
+        fieldDose: doseRate(run.field.zone),
+        emissionRate: balance.emission.dosePerMinute,
+        fieldHarm: +doseHarm(run.field).toFixed(2),
+        mapData: pilot.mapData,
+        training: pilot.training,
+        service: pilot.service,
+        authority: pilot.authority,
+        fieldLeader: !!(run.field.leader || run.field.deputy),
+        fieldTrader: !!run.field.trader,
+        sensor: !!pilot.connected,
+        sensorRules: true,
+        newAwards: run.field.unseen.length,
+        recent: run.field.history.slice(0, 3).map(timedLine),
+        impacts: run.field.activity
+          .filter((e) => ['hp', 'dose', 'medicine', 'death', 'gear'].includes(e.source))
+          .slice(0, 2)
+          .map((e) => timedLine(e.line)),
+        suit: Math.round(protection(run.field).anomaly),
+        gearName: run.field.suit ? suits[run.field.suit.kind].name : 'Без костюма',
+        gearDurability: run.field.suit ? Math.floor(run.field.suit.dur) : null,
+        resistance: protection(run.field),
+        reserve: run.field.reserve,
+        immune: run.field.immune,
+        safe: run.field.zone === 'shelter' || run.field.zone.startsWith('base') || run.field.immune,
+        storm: !announced(run.field) ? 0 : Math.max(0, run.field.storm - run.field.duration),
+        active: run.field.storm <= run.field.duration ? run.field.storm : 0,
+        id: run.field.id,
+        name: run.call,
+        bio: run.bio,
+        photo: portrait(run.field.profile),
+        cash: run.field.balance,
+        teamName: run.team > 4 ? ['Долг', 'Воля', 'МСОП'][run.team - 5] : undefined,
+        dead: !!run.field.dead
+      })
+    : undefined
 }

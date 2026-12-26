@@ -66,42 +66,7 @@ export function Shop({
         ))}
       </details>
       <h2>Товари{shop === 'T' ? '' : ' · ' + shop}</h2>
-      {cart.length > 0 && (
-        <>
-          <h2>Чек · {total} ₴</h2>
-          {cart.map((g, i) => (
-            <p key={i}>
-              {g.name} × {g.count} · {g.amount * g.count} ₴
-              <button
-                aria-label={'Відняти · ' + g.name}
-                onClick={() =>
-                  setCart((rows) =>
-                    rows
-                      .map((r, j) => (j === i ? { ...r, count: r.count - 1 } : r))
-                      .filter((r) => r.count > 0)
-                  )
-                }
-              >
-                −1
-              </button>
-            </p>
-          ))}
-          <button
-            disabled={!Number.isSafeInteger(total)}
-            onClick={() =>
-              send({
-                kind: 'BILL',
-                shop,
-                amount: total,
-                item: cart.map((g) => g.name + ' × ' + g.count + ' · ' + g.amount * g.count + ' ₴').join(', ')
-              })
-            }
-          >
-            Виставити рахунок · {total} ₴
-          </button>
-          <button onClick={() => setCart([])}>Очистити чек</button>
-        </>
-      )}
+      {cart.length > 0 && cartReceipt({ total, cart, setCart, send, shop })}
       {goods.map((g, i) => (
         <button key={i} onClick={() => add(g)}>
           {g.name} · {g.amount} ₴
@@ -167,6 +132,55 @@ export function Shop({
         ))}
         <button onClick={() => save(catalog(shop))}>Відновити ціни{shop === 'T' ? '' : ' · ' + shop}</button>
       </details>
+    </>
+  )
+}
+
+function cartReceipt({
+  total,
+  cart,
+  setCart,
+  send,
+  shop
+}: {
+  total: number
+  cart: Cart
+  setCart: React.Dispatch<React.SetStateAction<Cart>>
+  send: (op: Operation) => void
+  shop: string
+}) {
+  return (
+    <>
+      <h2>Чек · {total} ₴</h2>
+      {cart.map((g, i) => (
+        <p key={i}>
+          {g.name} × {g.count} · {g.amount * g.count} ₴
+          <button
+            aria-label={'Відняти · ' + g.name}
+            onClick={() =>
+              setCart((rows) =>
+                rows.map((r, j) => (j === i ? { ...r, count: r.count - 1 } : r)).filter((r) => r.count > 0)
+              )
+            }
+          >
+            −1
+          </button>
+        </p>
+      ))}
+      <button
+        disabled={!Number.isSafeInteger(total)}
+        onClick={() =>
+          send({
+            kind: 'BILL',
+            shop,
+            amount: total,
+            item: cart.map((g) => g.name + ' × ' + g.count + ' · ' + g.amount * g.count + ' ₴').join(', ')
+          })
+        }
+      >
+        Виставити рахунок · {total} ₴
+      </button>
+      <button onClick={() => setCart([])}>Очистити чек</button>
     </>
   )
 }

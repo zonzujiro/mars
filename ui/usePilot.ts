@@ -22,6 +22,30 @@ export type Page =
   | 'finish'
   | 'boot'
   | 'device'
+function useStorageChanges(run: Run, code: string) {
+  useEffect(() => {
+    if (!run.team) return
+    function changed(e: StorageEvent) {
+      if (e.key !== simulationKey(code, run.session, false)) return
+      if (!e.newValue) {
+        location.reload()
+        return
+      }
+      try {
+        const current = simulation(e.newValue).p
+        const previous = e.oldValue ? simulation(e.oldValue).p : undefined
+        // The embedded frame also fires storage events on this window.
+        // Saving an activation draft for an already retired player must not tear down the camera.
+        if ((current?.['ended'] && !previous?.['ended']) || current?.['id'] !== previous?.['id'])
+          location.reload()
+      } catch {
+        /* A malformed external save cannot replace the current player. */
+      }
+    }
+    window.addEventListener('storage', changed)
+    return () => window.removeEventListener('storage', changed)
+  }, [run.session, run.team, code])
+}
 export function usePilot({
   game,
   library,
@@ -49,70 +73,10 @@ export function usePilot({
   const { team, phase, finished } = run
   const [sharing, share] = useState<Evidence>('radio')
   const [retired, block] = useState(false)
-  function syncCharacter() {
-    if (!run.team) return
-    try {
-      const { p, history: archive } = simulation(
-        localStorage.getItem(simulationKey(code, run.session, false)) ?? 'null'
-      )
-      if (!p) return
-      block(!!p['ended'])
-      if (p['ended']) {
-        show('home')
-        return
-      }
-      if (archive.length > (run.generation ?? identity?.history?.length ?? 0)) {
-        block(true)
-        setAnswer('')
-        const { name, team, bio } = p
-        if (
-          typeof name !== 'string' ||
-          typeof team !== 'string' ||
-          (bio !== undefined && typeof bio !== 'string')
-        )
-          return
-        const next = {
-          ...empty,
-          call: name,
-          bio: bio ?? '',
-          team: skins.indexOf(team),
-          ...(run.session !== undefined ? { session: run.session } : {}),
-          generation: archive.length,
-          past: openedMaterials(run)
-        }
-        if (next.team > 0)
-          void save(next, 'home').then((ok) => {
-            if (ok) block(false)
-          })
-      }
-    } catch {
-      /* The field reports invalid saves and preserves the original bytes. */
-    }
-  }
+  const { syncCharacter } = bindCharacterSync({ run, code, block, show, identity, setAnswer, save })
   const syncSession = useEffectEvent(syncCharacter)
   useEffect(() => syncSession(), [run.session])
-  useEffect(() => {
-    if (!run.team) return
-    function changed(e: StorageEvent) {
-      if (e.key !== simulationKey(code, run.session, false)) return
-      if (!e.newValue) {
-        location.reload()
-        return
-      }
-      try {
-        const current = simulation(e.newValue).p
-        const previous = e.oldValue ? simulation(e.oldValue).p : undefined
-        // The embedded frame also fires storage events on this window.
-        // Saving an activation draft for an already retired player must not tear down the camera.
-        if ((current?.['ended'] && !previous?.['ended']) || current?.['id'] !== previous?.['id'])
-          location.reload()
-      } catch {
-        /* A malformed external save cannot replace the current player. */
-      }
-    }
-    window.addEventListener('storage', changed)
-    return () => window.removeEventListener('storage', changed)
-  }, [run.session, run.team, code])
+  useStorageChanges(run, code)
   function go(p: Page) {
     if (retired && ['scan', 'report', 'quest', 'tasks', 'share'].includes(p)) {
       show('journal')
@@ -163,45 +127,26 @@ export function usePilot({
       )[event]
     )
   }
-  const view = !team && page !== 'scan' ? 'register' : page
-  const label = (game ? run.reported : phase === 2) ? '✓ Виконано' : finished ? 'Не завершено' : 'Активне'
-  const objective = game
-    ? run.reported
-      ? game.result
-      : finished
-        ? 'Розслідування закрито.'
-        : game.steps[phase]
-    : phase === 2
-      ? 'Зв’язок відновлено.'
-      : phase
-        ? 'Зчитайте мітку на посту.'
-        : 'Знайдіть рацію в черговій кімнаті. Зчитайте її мітку.'
-  const title = game?.title ?? 'Зникла зміна'
-  const intro = 'Вступ до гри'
-  const radio = game?.mapTitle ?? 'Останній сеанс'
-  const photo = game?.audioTitle ?? 'Фото з поста'
-  const firstType = game ? 'Карта' : 'Текст · R-07'
-  const secondType = game ? 'Аудіо' : 'Зображення · Пост'
-  const open = (dest: Page) => {
-    returnTo(page)
-    if (retired && dest === 'brief' && !run.brief) return
-    if (dest === 'brief' && !run.brief) void save({ ...run, brief: true }, dest)
-    else go(dest)
-  }
-  async function reset() {
-    try {
-      await complete(run)
-    } catch {
-      message('Не вдалося завершити гру. Перевірте сховище та перезавантажте КПК.')
-    }
-  }
-  function reportChoice(i: number) {
-    if (retired) return
-    if (!game) return
-    const result = submitReport(run, game, answer, i)
-    if ('error' in result) return message(result.error)
-    void save(result.run, 'quest')
-  }
+  const { objective, view, label, title, intro, radio, photo, firstType, secondType } = pilotLabels({
+    team,
+    page,
+    game,
+    run,
+    phase,
+    finished
+  })
+  const { open, reset, reportChoice } = pilotActions({
+    returnTo,
+    page,
+    retired,
+    run,
+    save,
+    go,
+    complete,
+    message,
+    game,
+    answer
+  })
   return {
     syncCharacter,
     retired,
@@ -242,3 +187,145 @@ export function usePilot({
   }
 }
 export type Pilot = ReturnType<typeof usePilot>
+
+function bindCharacterSync({
+  run,
+  code,
+  block,
+  show,
+  identity,
+  setAnswer,
+  save
+}: {
+  run: Run
+  code: string
+  block: React.Dispatch<React.SetStateAction<boolean>>
+  show: React.Dispatch<React.SetStateAction<Page>>
+  identity: Identity | undefined
+  setAnswer: React.Dispatch<React.SetStateAction<string>>
+  save: (r: Run, p: Page) => Promise<true | undefined>
+}) {
+  function syncCharacter() {
+    if (!run.team) return
+    try {
+      const { p, history: archive } = simulation(
+        localStorage.getItem(simulationKey(code, run.session, false)) ?? 'null'
+      )
+      if (!p) return
+      block(!!p['ended'])
+      if (p['ended']) {
+        show('home')
+        return
+      }
+      if (archive.length > (run.generation ?? identity?.history?.length ?? 0)) {
+        block(true)
+        setAnswer('')
+        const { name, team, bio } = p
+        if (
+          typeof name !== 'string' ||
+          typeof team !== 'string' ||
+          (bio !== undefined && typeof bio !== 'string')
+        )
+          return
+        const next = {
+          ...empty,
+          call: name,
+          bio: bio ?? '',
+          team: skins.indexOf(team),
+          ...(run.session !== undefined ? { session: run.session } : {}),
+          generation: archive.length,
+          past: openedMaterials(run)
+        }
+        if (next.team > 0)
+          void save(next, 'home').then((ok) => {
+            if (ok) block(false)
+          })
+      }
+    } catch {
+      /* The field reports invalid saves and preserves the original bytes. */
+    }
+  }
+  return { syncCharacter }
+}
+function pilotLabels({
+  team,
+  page,
+  game,
+  run,
+  phase,
+  finished
+}: {
+  team: number
+  page: Page
+  game: Game | null
+  run: Run
+  phase: number
+  finished: boolean
+}) {
+  const view = !team && page !== 'scan' ? 'register' : page
+  const label = (game ? run.reported : phase === 2) ? '✓ Виконано' : finished ? 'Не завершено' : 'Активне'
+  const objective = game
+    ? run.reported
+      ? game.result
+      : finished
+        ? 'Розслідування закрито.'
+        : game.steps[phase]
+    : phase === 2
+      ? 'Зв’язок відновлено.'
+      : phase
+        ? 'Зчитайте мітку на посту.'
+        : 'Знайдіть рацію в черговій кімнаті. Зчитайте її мітку.'
+  const title = game?.title ?? 'Зникла зміна'
+  const intro = 'Вступ до гри'
+  const radio = game?.mapTitle ?? 'Останній сеанс'
+  const photo = game?.audioTitle ?? 'Фото з поста'
+  const firstType = game ? 'Карта' : 'Текст · R-07'
+  const secondType = game ? 'Аудіо' : 'Зображення · Пост'
+  return { objective, view, label, title, intro, radio, photo, firstType, secondType }
+}
+
+function pilotActions({
+  returnTo,
+  page,
+  retired,
+  run,
+  save,
+  go,
+  complete,
+  message,
+  game,
+  answer
+}: {
+  returnTo: React.Dispatch<React.SetStateAction<Page>>
+  page: Page
+  retired: boolean
+  run: Run
+  save: (r: Run, p: Page) => Promise<true | undefined>
+  go: (p: Page) => void
+  complete: (run: Run) => Promise<void>
+  message: React.Dispatch<React.SetStateAction<string>>
+  game: Game | null
+  answer: string
+}) {
+  const open = (dest: Page) => {
+    returnTo(page)
+    if (retired && dest === 'brief' && !run.brief) return
+    if (dest === 'brief' && !run.brief) void save({ ...run, brief: true }, dest)
+    else go(dest)
+  }
+  async function reset() {
+    try {
+      await complete(run)
+    } catch {
+      message('Не вдалося завершити гру. Перевірте сховище та перезавантажте КПК.')
+    }
+  }
+  function reportChoice(i: number) {
+    if (retired) return
+    if (!game) return
+    const result = submitReport(run, game, answer, i)
+    if ('error' in result) return message(result.error)
+    void save(result.run, 'quest')
+  }
+  return { open, reset, reportChoice }
+}
