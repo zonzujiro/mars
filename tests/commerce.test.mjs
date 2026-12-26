@@ -79,6 +79,15 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
     b = await player('Бета')
   await a.wallet()
   await a.f.locator('#pilotPanel').getByText('Мій ID', { exact: true }).click()
+  const { traderGrant, id } = await verifyRoleGrant({ a, b })
+  const { reopened } = await verifyOfflineDebit({ a, url, b })
+  await verifyMerchantAndAwards({ b, reopened, a })
+  await verifyJournalPlayback({ a, b })
+  const { game, prior, signer } = await verifyFactionOrders({ b })
+  await verifyQuestSettlement({ game, prior, signer, b, a, traderGrant, id, player })
+})
+
+async function verifyRoleGrant({ a, b }) {
   await a.hit('Показати ID')
   await a.f.locator('[data-view=wallet] img:visible').first().waitFor()
   const id = await a.state()
@@ -178,6 +187,9 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.f.getByText(/Модулі → Торгівля/).waitFor()
   await a.shot('merchant-open')
   await a.f.getByLabel('Сума, ₴').fill('500')
+  return { traderGrant, id }
+}
+async function verifyOfflineDebit({ a, url, b }) {
   await a.hit('Нарахувати · 500 ₴')
   await a.f.locator('#pilotPanel').getByText('Баланс · 500 ₴', { exact: true }).waitFor()
   await a.shot('trader-till')
@@ -269,6 +281,9 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.p.context().setOffline(false)
   await b.p.context().setOffline(true)
   await b.scan(reopened)
+  return { reopened }
+}
+async function verifyMerchantAndAwards({ b, reopened, a }) {
   await b.f.locator('#pilotPanel').getByText('Зараховано 300 ₴').waitFor()
   await b.p.reload()
   await b.f.locator('article:visible').waitFor()
@@ -370,6 +385,8 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.f.locator('details[data-record][open] small').filter({ hasText: 'Від гравця' }).waitFor()
   assert.equal((await a.state()).notes.length, 0)
   await a.p.reload()
+}
+async function verifyJournalPlayback({ a, b }) {
   await a.hit('Модулі')
   await a.f.locator('article [data-do="go:Журнал"]').click()
   await a.f.locator('summary').filter({ hasText: 'Тест 1' }).click()
@@ -450,6 +467,8 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.scan('MARS:ID:1:' + (await b.state()).id)
   await a.f.locator('[data-view=wallet]').waitFor()
   assert.equal(await a.f.getByLabel(/ID отримувача/).inputValue(), (await b.state()).id)
+}
+async function verifyFactionOrders({ b }) {
   const game = { id: 'T1', field: { training: true } }
   const leader = initialField('leader', {}, 0)
   const signer = await keys()
@@ -519,6 +538,9 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
     await b.scan('MARS:T1:' + part)
     await b.f.locator('[data-view=quest]').waitFor()
   }
+  return { game, prior, signer }
+}
+async function verifyQuestSettlement({ game, prior, signer, b, a, traderGrant, id, player }) {
   const reward = (shop) => issue(merchant, game, { kind: 'QRWD', item: 'Q1', shop, to: prior.id }, signer)
   const merchant = initialField('seller', {}, 0)
   merchant.publicKey = signer.publicKey
@@ -589,4 +611,4 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
     }
     await c.p.close()
   }
-})
+}

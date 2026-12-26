@@ -62,6 +62,13 @@ test('field installation, competing registration, profile, reload and finish', a
     }
   })
   context.setDefaultTimeout(4500)
+  const { f, state, shot, hit, home, button } = await registerAndConnect({ server, page, file, context })
+  const { zone, enter, portrait } = await checkCharacterRecovery({ f, state, page, shot, hit, home })
+  await checkStormAndTreatment({ shot, zone, hit, home, f, state, enter, page, portrait })
+  await checkHistoryAndGear({ zone, page, hit, f, home, state, shot, enter, button, context })
+})
+
+async function registerAndConnect({ server, page, file, context }) {
   const url = server.resolvedUrls.local[0]
   const button = (name, p = page) => p.getByRole('button', { name, exact: true }).click()
   const install = async () => {
@@ -158,6 +165,9 @@ test('field installation, competing registration, profile, reload and finish', a
   await shot('gear')
   await hit('Модулі')
   await f.locator('[data-do="go:Профіль"]:visible').first().click()
+  return { f, state, shot, hit, home, button }
+}
+async function checkCharacterRecovery({ f, state, page, shot, hit, home }) {
   await f.locator('.dossierCard').waitFor()
   const firstId = (await state()).field.id
   assert.match(firstId, /^[A-Z2-9]{5}$/)
@@ -262,6 +272,9 @@ test('field installation, competing registration, profile, reload and finish', a
   await f.locator('.recovery .cameraFeed').waitFor()
   await f.getByText('Сканувати команду організатора', { exact: true }).click()
   await f.locator('.recovery .cameraFeed').waitFor({ state: 'detached' })
+  return { zone, enter, portrait }
+}
+async function checkStormAndTreatment({ shot, zone, hit, home, f, state, enter, page, portrait }) {
   await shot('revival')
   await zone.selectOption('clear')
   await hit('+15:00')
@@ -355,6 +368,8 @@ test('field installation, competing registration, profile, reload and finish', a
     .locator('.practice summary')
     .filter({ hasText: /^Тренування/ })
     .click()
+}
+async function checkHistoryAndGear({ zone, page, hit, f, home, state, shot, enter, button, context }) {
   await zone.selectOption('base7')
   await page.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.zone === 'base7')
   await hit('+0:01')
@@ -445,4 +460,4 @@ test('field installation, competing registration, profile, reload and finish', a
   await page.locator('.caseReader img[alt=Clip]').evaluate((img) => img.decode())
   await page.locator('.caseReader audio').evaluate((audio) => audio.play())
   await shot('archive-photo')
-})
+}

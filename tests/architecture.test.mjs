@@ -128,12 +128,7 @@ const adapterOwners = {
   indexedDB: [],
   fetch: ['apps/pda/ui/LabCapabilities.tsx']
 }
-function boundaries(file, { names, imports }) {
-  if (isTest(file) || file.startsWith('tools/')) return
-  const rootUI = (name) => /^(?:apps\/pda\/)?[^/]+\.tsx$/.test(name)
-  if (file.startsWith('services/event-server/'))
-    for (const name of ['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'indexedDB'])
-      assert.ok(!names.has(name), file + ' uses ' + name)
+function checkImports(file, imports, rootUI) {
   for (const dep of imports) {
     if (file.startsWith('apps/website/') || file.startsWith('services/event-server/'))
       assert.ok(!rootUI(dep), file + ' imports client ' + dep)
@@ -155,6 +150,14 @@ function boundaries(file, { names, imports }) {
     if (file.startsWith('apps/pda/packages/'))
       assert.ok(!/^(react|apps\/pda\/ui\/)|\.tsx$/.test(dep), file + ' imports UI ' + dep)
   }
+}
+function boundaries(file, { names, imports }) {
+  if (isTest(file) || file.startsWith('tools/')) return
+  const rootUI = (name) => /^(?:apps\/pda\/)?[^/]+\.tsx$/.test(name)
+  if (file.startsWith('services/event-server/'))
+    for (const name of ['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'indexedDB'])
+      assert.ok(!names.has(name), file + ' uses ' + name)
+  checkImports(file, imports, rootUI)
   if (/^packages\/(game-domain|contracts)\//.test(file))
     for (const name of [
       'fetch',

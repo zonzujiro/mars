@@ -84,6 +84,11 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
 
   const a = await player('Борей'),
     b = await player('Вітер')
+  const { refresh, panel } = await checkSyncAndRetry({ a, b, db, admin, player })
+  await checkServiceSettlement({ a, admin, refresh, b, panel, net, db })
+})
+
+async function checkSyncAndRetry({ a, b, db, admin, player }) {
   async function panel(client) {
     await client.hit('Модулі')
     await client.f.locator('[data-do="go:Налаштування"]').click()
@@ -173,6 +178,9 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
   await a.hit('Переглянути зміни')
   await a.shot('publish')
   await a.hit('Підтвердити публікацію')
+  return { refresh, panel }
+}
+async function checkServiceSettlement({ a, admin, refresh, b, panel, net, db }) {
   await a.f.getByText(/Сервер підтвердив/).waitFor()
   await a.p.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.configVersion === 1)
   assert.equal((await a.state()).localSchedule, false)
@@ -257,4 +265,4 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
   for (let i = 0; i < 50 && !db.manage('T1', 'results').players[1].data.final; i++)
     await b.p.waitForTimeout(100)
   assert.equal(db.manage('T1', 'results').players[1].data.final, true)
-})
+}

@@ -86,6 +86,11 @@ module.exports = async function compare(page) {
       ).flat()
     )
   })
+  const { zones } = await compareTradesAndScans({ repairs, quote, page, fresh })
+  await compareSurvival({ suits, zones, page, fresh, advance })
+}
+
+async function compareTradesAndScans({ repairs, quote, page, fresh }) {
   for (const [k, dur, discount, amount] of repairs) assert.equal(quote(k, dur, discount), amount)
   const meds = ['MED50', 'MED75', 'SCI', 'ANTI', 'VODKA', 'ANABIO']
   const outcomes = await page.evaluate((meds) => {
@@ -157,6 +162,9 @@ module.exports = async function compare(page) {
     rad3: 'radStrong',
     clear: 'clear'
   }
+  return { zones }
+}
+async function compareSurvival({ suits, zones, page, fresh, advance }) {
   const trials = []
   for (const kind of [null, ...Object.keys(suits)]) {
     for (const dur of kind ? [100, 50, 20, 0] : [0]) {
