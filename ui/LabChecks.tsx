@@ -1,3 +1,4 @@
+import { asyncAction } from './asyncAction'
 import QRCode from 'qrcode'
 import decode from 'jsqr'
 import { useEffect, useRef, useState } from 'react'
@@ -81,7 +82,7 @@ export function LabChecks({ game, freeze }: { game: Game; freeze: (on: boolean) 
                 {results[i].status} · {results[i].actual}
               </p>
             )}
-            <button disabled={running} onClick={() => start([i])}>
+            <button disabled={running} onClick={asyncAction(() => start([i]))}>
               {results[i] ? 'Повторити' : 'Перевірити'} · {i + 1}
             </button>
           </section>

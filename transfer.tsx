@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffectEvent, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { connectTransfer } from './infrastructure/peer'
 import { Scanner } from './scanner'
@@ -29,13 +29,14 @@ export function Transfer({ send, offer, receive, close }: Props) {
   const [scan, camera] = useState(!send && !offer)
   const [error, fail] = useState('')
   const [progress, set] = useState('')
+  const deliver = useEffectEvent(receive)
   const peer = useRef<ReturnType<typeof connectTransfer>>(undefined)
   const [fatal, setFatal] = useState(false)
   useEffect(() => {
     const connection = connectTransfer({
       send,
       offer,
-      receive,
+      receive: deliver,
       code(value) {
         display(value)
         set('')
@@ -74,7 +75,7 @@ export function Transfer({ send, offer, receive, close }: Props) {
       connection?.stop()
       peer.current = undefined
     }
-  }, [])
+  }, [send, offer])
   function read(value: string) {
     void peer.current?.read(value)
   }

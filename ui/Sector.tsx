@@ -1,3 +1,5 @@
+import { asyncAction } from './asyncAction'
+import { useEffectEvent } from 'react'
 import { practiceId, seedPractice } from '../packages/practice'
 import type { FieldState } from '../domain/field'
 import { timedLine } from './eventTime'
@@ -109,7 +111,7 @@ export function Sector(props: Props) {
           симуляції.
         </p>
         <button onClick={leave}>Перевірити знову</button>
-        <button onClick={restore}>Відновити відсутнє збереження</button>
+        <button onClick={asyncAction(restore)}>Відновити відсутнє збереження</button>
         <button onClick={props.library}>Пакети ігор</button>
       </Instrument>
     )
@@ -277,11 +279,13 @@ export function LiveSector({
   const detector = useDetector(state, update, !preview && game.id !== practiceId, registration)
   useAlarms(state, detector.connected)
   connected.current = detector.connected
+  const tick = useEffectEvent(() => update(() => {}))
+  const inPreview = !!preview
   useEffect(() => {
-    if (preview || !run.team) return
-    const timer = setInterval(() => update(() => {}), 1000)
+    if (inPreview || !run.team) return
+    const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
-  }, [run.team, detector.connected])
+  }, [run.team, detector.connected, inPreview])
   useEffect(() => {
     if (state?.dead) {
       scanVersion.current++
@@ -558,7 +562,7 @@ export function LiveSector({
       return
     }
     if (target === 'inject') {
-      update((s) => inject(s))
+      update((s) => { inject(s) })
       return
     }
     if (target === 'library') return library()
@@ -703,7 +707,7 @@ export function LiveSector({
         </p>
       )}
       {state.reserve > 0 && (
-        <button disabled={!announced(state) || state.immune} onClick={() => update((s) => inject(s))}>
+        <button disabled={!announced(state) || state.immune} onClick={() => update((s) => { inject(s) })}>
           Вколоти анабіотик · {state.reserve}
         </button>
       )}

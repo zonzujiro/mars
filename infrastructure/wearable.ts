@@ -65,7 +65,7 @@ export class Wearable {
       this.id = ''
       this.place(this.detector.loseSignal())
       this.publish('Немає зв’язку · повторне підключення', false)
-      this.retry = setTimeout(() => this.connect(true), this.attempts++ < 5 ? 2000 : 6000)
+      this.retry = setTimeout(() => void this.connect(true), this.attempts++ < 5 ? 2000 : 6000)
     }
     try {
       await this.client.initialize()

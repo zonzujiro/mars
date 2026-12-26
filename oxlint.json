@@ -32,5 +32,19 @@
     "valid-typeof": "error",
     "typescript/no-explicit-any": "error",
     "typescript/ban-ts-comment": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/*.ts",
+        "**/*.tsx"
+      ],
+      "rules": {
+        "typescript/no-floating-promises": "error",
+        "typescript/no-misused-promises": "error",
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "error"
+      }
+    }
+  ]
 }

@@ -1,3 +1,4 @@
+import { asyncAction } from './asyncAction'
 import { useState } from 'react'
 import { publishMap, signMap, type Feature } from '../domain/mapRevision'
 import type { FieldState, Update } from '../domain/fieldState'
@@ -261,7 +262,7 @@ export function MapEditor({
                 Замінити спільний шар для всіх гравців? Об’єктів · {list.length}. Особисті мітки залишаться.
               </p>
               <button
-                onClick={async () => {
+                onClick={asyncAction(async () => {
                   busy(true)
                   tell('Очікуємо підтвердження…')
                   warn('')
@@ -286,7 +287,7 @@ export function MapEditor({
                   } finally {
                     busy(false)
                   }
-                }}
+                })}
               >
                 Підтвердити публікацію мапи
               </button>

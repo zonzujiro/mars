@@ -43,6 +43,7 @@ export function Playground() {
       navigator.serviceWorker.register('/sw.js').catch(() => console.warn('Офлайн-кеш недоступний'))
     }
   }, [])
+  useLaunch(data ? undefined : document)
   if (
     matchMedia('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone
@@ -60,7 +61,6 @@ export function Playground() {
     sessionStorage.removeItem('mars.pilot.v5-sim')
     location.reload()
   }
-  useLaunch(data ? undefined : document)
   if (!data)
     return (
       <div className="bench">

@@ -1,3 +1,4 @@
+import { asyncAction } from './asyncAction'
 import {Scanner} from '../scanner'
 import {Code} from '../transfer'
 import {documentCode} from '../domain/pilot'
@@ -93,7 +94,7 @@ export function Finish({pilot}:Props){
   return <>
     <h1>{finished?'Стерти історію тесту?':'Завершити гру?'}</h1>
     <p>{finished?'Локальні записи цієї сесії буде видалено.':'Пакет і прогрес буде видалено. Відкриті матеріали залишаться в особистому архіві. Персонаж збережеться, якщо його історію не завершено.'}</p>
-    <button onClick={()=>go('journal')}>Назад</button><button className="danger" onClick={reset}>{finished?'Стерти й почати знову':'Підтвердити завершення'}</button>
+    <button onClick={()=>go('journal')}>Назад</button><button className="danger" onClick={asyncAction(reset)}>{finished?'Стерти й почати знову':'Підтвердити завершення'}</button>
   </>
 }
 

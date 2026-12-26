@@ -41,6 +41,7 @@ test('type information is active in the audit',()=>{
   const path=dir+'/demo.ts'
   try{
     writeFileSync(path,'export function demo() { Promise.resolve(1) }')
+    assert.throws(()=>lint([path]), /no-floating-promises/)
     assert.ok(lint([path],true).some(d=>d.code==='typescript(no-floating-promises)'))
   } finally {unlinkSync(path);rmdirSync(dir)}
 })

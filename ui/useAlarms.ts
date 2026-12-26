@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import type { FieldState } from '../domain/field'
 import { announced } from '../domain/items'
 export function useAlarms(state: FieldState | undefined, connected: boolean) {
+  const active = !!state
   const ref = useRef(state)
   ref.current = state
   const radio = useRef(connected)
@@ -98,5 +99,5 @@ export function useAlarms(state: FieldState | undefined, connected: boolean) {
       document.removeEventListener('pointerdown', unlock, true)
       void audio?.close()
     }
-  }, [!!state])
+  }, [active])
 }

@@ -227,4 +227,4 @@ export function vitalChange(s: FieldState, source: 'hp' | 'dose' | 'gear', cause
   )
   if (source === 'gear') s.gearHistory = [line, ...s.gearHistory].slice(0, historyLimit)
 }
-export type Update = (change: (s: FieldState) => void, after?: () => void, reading?: Zone) => void
+export type Update = (change: (s: FieldState) => void | Promise<void>, after?: () => void, reading?: Zone) => void

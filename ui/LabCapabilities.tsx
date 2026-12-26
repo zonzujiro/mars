@@ -1,3 +1,4 @@
+import { asyncAction } from './asyncAction'
 import { Capacitor } from '@capacitor/core'
 import { useImperativeHandle, useRef, useState, type Ref } from 'react'
 import type { Game } from '../packages/files'
@@ -118,7 +119,7 @@ export function LabCapabilities({ game, ref }: { game: Game; ref: Ref<() => void
   return (
     <details>
       <summary>Можливості КПК · {report.length}/6</summary>
-      <button onClick={run}>Перевірити КПК</button>
+      <button onClick={asyncAction(run)}>Перевірити КПК</button>
       {Capacitor.isNativePlatform() && (
         <small>Android може запитати дозвіл Bluetooth. Без з’єднання з детектором.</small>
       )}
@@ -129,7 +130,7 @@ export function LabCapabilities({ game, ref }: { game: Game; ref: Ref<() => void
           </p>
         )
       )}
-      <button onClick={exercise}>Відкрити й закрити камеру</button>
+      <button onClick={asyncAction(exercise)}>Відкрити й закрити камеру</button>
       <p>{camera}</p>
     </details>
   )

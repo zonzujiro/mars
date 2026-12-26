@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffectEvent, useEffect, useRef, useState } from 'react'
 import type { Run } from '../domain/pilot'
 import type { Update } from '../domain/field'
 import type { Game } from '../packages/files'
@@ -35,28 +35,30 @@ export function useEvent(game: Game, r: Run, update: Update) {
       busy.current = false
     }
   }
+  const synchronize = useEffectEvent(() => { void sync() })
+  const dead = !!s?.dead
   useEffect(() => {
     if (!enabled) return
-    const start = setTimeout(sync, 2500),
-      timer = setInterval(sync, s?.dead ? 30000 : 120000)
+    const start = setTimeout(synchronize, 2500),
+      timer = setInterval(synchronize, dead ? 30000 : 120000)
     const retry = setInterval(() => {
       const f = latest.current.field
-      if (f && (f.outbox.length || f.claims.length || f.rejectQueue.length || f.roster.some((m) => m.changed))) void sync()
+      if (f && (f.outbox.length || f.claims.length || f.rejectQueue.length || f.roster.some((m) => m.changed))) synchronize()
     }, 60000)
-    window.addEventListener('online', sync)
+    window.addEventListener('online', synchronize)
     return () => {
       clearInterval(retry)
       clearTimeout(start)
       clearInterval(timer)
-      window.removeEventListener('online', sync)
+      window.removeEventListener('online', synchronize)
     }
-  }, [enabled, !!s?.dead])
+  }, [enabled, dead])
   const newest = s?.dispatchId
   useEffect(() => {
     if (!enabled || !newest) return
     const send = () => {
       if (busy.current) timer = setTimeout(send, 250)
-      else void sync()
+      else synchronize()
     }
     let timer = setTimeout(send, 0)
     return () => clearTimeout(timer)
@@ -64,7 +66,7 @@ export function useEvent(game: Game, r: Run, update: Update) {
   if (!enabled || !s) return { panel: null, refresh: null }
   const refresh = (
     <>
-      <button onClick={sync}>Перевірити зараз</button>
+      <button onClick={() => void sync()}>Перевірити зараз</button>
       <p role="status">{status}</p>
     </>
   )
