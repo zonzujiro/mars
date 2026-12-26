@@ -20,6 +20,15 @@ function grid(bytes) {
   }
   return Buffer.from(cells.map((v, i) => Math.round(v / counts[i]))).toString('base64')
 }
+async function performActions(p, actions) {
+  for (const a of actions)
+    if (a === 'long') await p.fill('#manualCode', 'Довгий-код-'.repeat(10))
+    else
+      await p
+        .locator('[data-do="' + a + '"]:visible:not([inert] *)')
+        .first()
+        .click()
+}
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
 try {
   for (const [name, actions] of Object.entries({
@@ -66,13 +75,7 @@ try {
           .locator(tactical ? 'body.tactical .status' : '.status')
           .first()
           .waitFor()
-      for (const a of actions)
-        if (a === 'long') await p.fill('#manualCode', 'Довгий-код-'.repeat(10))
-        else
-          await p
-            .locator('[data-do="' + a + '"]:visible:not([inert] *)')
-            .first()
-            .click()
+      await performActions(p, actions)
       if (name === 'failure') await p.getByText('Невідома знахідка', { exact: true }).waitFor()
       if (name === 'dialog') await p.locator('#manualCode').waitFor()
       if (name === 'death') await p.locator('.revClock').waitFor()
