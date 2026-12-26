@@ -18,6 +18,7 @@
     "preview:training": "node tools/contribution/run.mjs preview",
     "doctor": "node tools/contribution/run.mjs doctor",
     "check:all": "node tools/contribution/run.mjs all",
+    "qa:critical": "node --experimental-test-coverage --test-coverage-include=domain/identity.ts --test-coverage-branches=100 --test-coverage-functions=100 --test tools/contribution/identity.test.mjs tests/invariants.test.mjs && npm run qa:rehearse",
     "qa:rehearse": "node tools/contribution/rehearse.mjs",
     "qa:report": "node tools/contribution/run.mjs report",
     "check:compiler": "node tools/contribution/compiler.mjs",
