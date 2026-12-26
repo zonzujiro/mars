@@ -442,7 +442,8 @@ export function widget(ctx, k, config = layout(ctx)) {
 
   const faces = buildWidget(ctx, k, size, wide)
   if (!faces) return ''
-  const { front, reverse, art, other, to } = faces
+  const { art, other, to } = faces
+  let { front, reverse } = faces
   if (size === 3 && twoFaces(ctx, k)) {
     front += reverse
     reverse = front
