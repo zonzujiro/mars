@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build:stage": "npm run build && node prepare.mjs --stage --offline",
-    "build": "node field.mjs && node prepare.mjs && tsc --noEmit && vite build && node prepare.mjs --offline",
+    "build": "node field.mjs && node prepare.mjs && tsc --noEmit && vite build && node prepare.mjs --offline && node tools/contribution/budget.mjs",
     "android": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
     "dev": "node field.mjs && vite",
     "test": "npm run build && node --test tests/*.mjs",
