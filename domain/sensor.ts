@@ -1,12 +1,12 @@
+import { startOffset, scheduleMinute, seconds } from './identity.ts'
 import { validThresholds } from './emissions.ts'
 import type { FieldState, Zone } from './field.ts'
 type Settings = Pick<FieldState, 'offset' | 'thresholds' | 'schedule'>
 export function sensorConfig(s: Settings, d: Date) {
-  const seconds = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()
+  const now = seconds(d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds())
   const entries = []
   for (const m of s.schedule ?? []) {
-    let start = m.minute * 60 - seconds
-    if (start + m.seconds < 0) start += 86400
+    const start = startOffset(scheduleMinute(m.minute), seconds(m.seconds), now)
     if (start <= 10800) entries.push({ start, seconds: m.seconds })
   }
   return [

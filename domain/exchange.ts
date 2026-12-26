@@ -1,3 +1,4 @@
+import { delivery, canApply } from './identity.ts'
 import { acceptMap } from './mapRevision.ts'
 import { commander, kinds, outgoing, validPayload, acceptCommand, deliveredCommands } from './command.ts'
 import { redeemCard } from './cards.ts'
@@ -174,8 +175,7 @@ export async function receive(s: FieldState, g: Info, raw: string) {
   const b = await verify(raw, g.id)
   if (b?.kind === 'MAP') return acceptMap(s, g, b)
   if (b?.kind === 'CARD') return redeemCard(s, g, b)
-  if (!b || b.from === s.id || (b.to && b.to !== s.id) || s.used.includes(b.op) || s.rejected.includes(b.op))
-    return 'Код недійсний, чужий або вже використаний'
+  if (!b || !canApply[delivery(s, b.from, b.op, b.to)]) return 'Код недійсний, чужий або вже використаний'
   if (b.kind === 'COPY') {
     const n = records(g).find((n) => n.id === b.item)
     if (!n) return 'Невідомий матеріал'
