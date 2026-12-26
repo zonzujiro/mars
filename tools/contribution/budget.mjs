@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib'
 import { pathToFileURL } from 'node:url'
 export function verify(files, paths, synthetic) {
   const cached = new Set(paths)
+  if (cached.size !== paths.length) throw Error('Duplicate offline URL')
   let startup = new Set()
   function requireAsset(url) {
     const name = url.endsWith('/') ? url + 'index.html' : url
@@ -27,10 +28,25 @@ export function verify(files, paths, synthetic) {
         /url\(\s*(?:"([^"]+)"|'([^']+)'|([^)'"\s]+))\s*\)/g
       ))
         visit(double ?? single ?? bare, file)
+    if (file.endsWith('.css'))
+      for (const [, src] of body.matchAll(/@import\s*["']([^"']+)["']/gi)) visit(src, file)
     if (file.endsWith('.webmanifest')) for (const icon of JSON.parse(body).icons) visit(icon.src, file)
     if (file.endsWith('.js')) {
       const { program, errors } = parseSync(file, body)
       if (errors.length) throw Error('Invalid startup JS ' + file)
+      function lazy(node) {
+        if (!node || typeof node !== 'object') return
+        if (node.type === 'ImportExpression' && typeof node.source?.value === 'string')
+          visit(node.source.value, file)
+        if (
+          node.type === 'ImportExpression' &&
+          node.source.type === 'TemplateLiteral' &&
+          !node.source.expressions.length
+        )
+          visit(node.source.quasis[0].value.cooked, file)
+        for (const child of Object.values(node)) lazy(child)
+      }
+      lazy(program)
       for (const node of program.body) if (node.source) visit(node.source.value, file)
     }
   }
@@ -52,6 +68,7 @@ export function verify(files, paths, synthetic) {
   const launch = startup
   startup = new Set()
   visit('/field/')
+  if (![...startup].some((x) => x.endsWith('.css'))) throw Error('Missing field startup stylesheet')
   if (![...startup].some((x) => x.endsWith('.js'))) throw Error('Missing field startup script')
   const report = {
     media: synthetic ? 'synthetic' : 'external',

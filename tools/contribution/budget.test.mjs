@@ -4,7 +4,7 @@ import { verify } from './budget.mjs'
 test('offline graph includes indirect JS, CSS fonts and complete cache', () => {
   const files = new Map(
     Object.entries({
-      '/field/index.html': '<script src="/a.js"></script>',
+      '/field/index.html': '<script src="/a.js"></script><link href="/b.css">',
       '/index.html': '<script src="/a.js"></script><link href="/b.css">',
       '/a.js': 'import "./child.js"',
       '/child.js': '',
@@ -13,6 +13,17 @@ test('offline graph includes indirect JS, CSS fonts and complete cache', () => {
     }).map(([k, v]) => [k, Buffer.from(v)])
   )
   const paths = ['/field/', '/', '/a.js', '/b.css', '/child.js', '/font.woff2']
+  assert.throws(() => verify(files, [...paths, '/field/'], true), /Duplicate offline URL/)
+  for (const [file, source, reason] of [
+    ['/a.js', 'import(`./lazy.js`)', /Missing offline asset/],
+    ['/a.js', "import('./missing.js')", /Missing offline asset/],
+    ['/b.css', "@import './missing.css'", /Missing offline asset/],
+    ['/field/index.html', '<script src="/a.js"></script>', /Missing field startup stylesheet/]
+  ]) {
+    const copy = new Map(files)
+    copy.set(file, Buffer.from(source))
+    assert.throws(() => verify(copy, paths, true), reason)
+  }
   assert.equal(verify(files, paths, true).dependencies.length, 5)
   assert.throws(() => verify(files, paths.slice(0, -1), true), /Not cached.*font/)
   for (const name of ['/child.js', '/font.woff2']) {
