@@ -35,7 +35,14 @@ function isolate() {
 }
 const mode = process.argv[2]
 const base = process.env.MARS_BASE || 'origin/master'
-const report = { checks: [], synthetic: false }
+const report = {
+  checks: [],
+  synthetic: false,
+  versions: { node: process.version },
+  evidence: {},
+  skipped: []
+}
+const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
 function run(cmd, ...args) {
   const t = Date.now()
   const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' && cmd === 'npm' })
@@ -214,11 +221,24 @@ async function main() {
       npm('run', 'check:quality-policy')
       if (mode !== 'commit') npm('run', 'qa:critical')
       npm('run', 'format:check')
-      npm('run', 'lint')
+      npm('run', 'lint', '--', '--record')
+      report.lint = readJson('.local/lint-summary.json')
+      const { audit } = await import('./ownership.mjs')
+      const started = Date.now()
+      report.ownership = audit()
+      report.ownership.ms = Date.now() - started
+      console.log('Ownership and maintenance', JSON.stringify(report.ownership))
       npm('run', 'check:types')
       node('--test', 'tests/architecture.test.mjs')
       const selected = (job) => mode === 'all' || (mode === 'affected' && plan.jobs.includes(job))
+      for (const name of ['typescript', 'prettier', 'oxlint', 'oxlint-tsgolint', 'playwright', 'vite'])
+        report.versions[name] = readJson('node_modules/' + name + '/package.json').version
+      if (!selected('worker')) report.skipped.push('Worker tests and dry runs')
+      if (!selected('pda') && mode !== 'mobile') report.skipped.push('PDA integration and mobile')
+      if (!selected('android') || !plan.jobs.includes('android')) report.skipped.push('Android build')
+      report.skipped.push('Physical BLE, compass and camera')
       if (selected('worker')) {
+        report.versions.wrangler = readJson('apps/website/node_modules/wrangler/package.json').version
         npm('--prefix', 'apps/website', 'run', 'check:js')
         npm('--prefix', 'apps/website', 'run', 'check:worker')
         for (const config of ['www', 'candidate']) {
@@ -241,9 +261,17 @@ async function main() {
           process.env.PREVIEW = resolve('.local/screens/integrated-')
           await media()
           npm('test')
+          report.budget = readJson('.local/budget.json')
+          report.evidence.screens = '.local/screens'
+          if (!report.synthetic) report.skipped.push('Synthetic visual baselines')
           node('prepare.mjs', '--stage', '--offline')
           for (const test of ['startup', 'stage', 'map-pins', 'command-ui']) node('tests/' + test + '.cjs')
           await mobile()
+          if (report.synthetic)
+            report.evidence.visual = {
+              path: '.local/visual',
+              scenes: Object.keys(readJson('.local/visual/candidate.json')).length
+            }
           if (selected('android') && plan.jobs.includes('android')) npm('run', 'android')
         } finally {
           restore()
@@ -252,6 +280,7 @@ async function main() {
     }
     if (report.source !== fingerprint(changes(base)) || report.head !== git('rev-parse', 'HEAD'))
       throw Error('Source changed during checks')
+    if (mode === 'safety') report.skipped.push('All non-safety checks')
     report.passed = true
   } finally {
     save()
