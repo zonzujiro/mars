@@ -11,5 +11,10 @@ dist/
 *.mars
 *.pem
 
-/prototypes/v5/undefined/
+/apps/pda/prototypes/v5/undefined/
+/apps/pda/public/field/
+
+# Build outputs left behind when switching from the previous layout.
+/android/
 /public/field/
+/prototypes/v5/undefined/

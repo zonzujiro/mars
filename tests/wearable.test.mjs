@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Detector, sensorConfig } from '../domain/sensor.ts'
-import { timing } from '../domain/emissions.ts'
-import { Wearable } from '../infrastructure/wearable.ts'
+import { Detector, sensorConfig } from '../packages/game-domain/sensor.ts'
+import { timing } from '../packages/game-domain/emissions.ts'
+import { Wearable } from '../apps/pda/infrastructure/wearable.ts'
 test('08 synthetic firmware frames, calibrated edges, continuity and stale timer', () => {
   const d = new Detector(),
     cfg = timing()

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { outgoing } from '../domain/command.ts'
-import { initialField } from '../domain/field.ts'
-import { records } from '../domain/missions.ts'
+import { outgoing } from '../packages/game-domain/command.ts'
+import { initialField } from '../packages/game-domain/field.ts'
+import { records } from '../packages/game-domain/missions.ts'
 
 test('orders omit missing positions and retain zero coordinates through storage', () => {
   const s = initialField('a', {}, 0)
@@ -26,7 +26,7 @@ test('only local installation metadata identifies a game', async () => {
   const result = await build({
     configFile: false,
     logLevel: 'error',
-    build: { write: false, lib: { entry: 'packages/files.ts', formats: ['es'] } }
+    build: { write: false, lib: { entry: 'apps/pda/packages/files.ts', formats: ['es'] } }
   })
   const code = (Array.isArray(result) ? result[0] : result).output[0].code
   const { media, releaseMedia } = await import(

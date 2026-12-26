@@ -17,7 +17,7 @@ test('field installation, competing registration, profile, reload and finish', a
   const browser = await chromium.launch()
   t.after(() => browser.close())
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
-  const { key, pack } = publisher(t, readFileSync('public/field/radio0.mp3'))
+  const { key, pack } = publisher(t, readFileSync('apps/pda/public/field/radio0.mp3'))
   const card = new PNG({ width: 144, height: 80 })
   for (let i = 0; i < card.data.length; i += 4) {
     const x = (i / 4) % card.width
@@ -184,9 +184,9 @@ async function checkCharacterRecovery({ f, state, page, shot, hit, home }) {
   assert.equal(await f.getByRole('button', { name: 'Аватар 10' }).getAttribute('aria-pressed'), 'true')
   await shot('dossier-edit')
   const photo = f.locator('input[type=file]')
-  await photo.setInputFiles('public/512.png')
+  await photo.setInputFiles('apps/pda/public/512.png')
   await hit('Прибрати фото')
-  await photo.setInputFiles('public/512.png')
+  await photo.setInputFiles('apps/pda/public/512.png')
   await f.getByRole('button', { name: 'Прибрати фото' }).waitFor()
   await f.getByLabel('Позивний').fill('Сокіл')
   await hit('Зберегти')

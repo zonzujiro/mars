@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { encodeLink, parseLink } from '../contracts/link.ts'
-import { createAssembly } from '../infrastructure/assembly.ts'
-import { connectTransfer } from '../infrastructure/peer.ts'
+import { encodeLink, parseLink } from '../packages/contracts/link.ts'
+import { createAssembly } from '../apps/pda/infrastructure/assembly.ts'
+import { connectTransfer } from '../apps/pda/infrastructure/peer.ts'
 
 const nonce = 'a'.repeat(32)
 const sdp = 'm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\na=candidate:test'

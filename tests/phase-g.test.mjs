@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialField, advance } from '../domain/field.ts'
+import { initialField, advance } from '../packages/game-domain/field.ts'
 const fresh = () => initialField('test', { names: [] }, 0)
 test('KPK 1.73 · unprotected dose, damage bands, glow and lethal center', () => {
   for (const [rad, hp] of [
@@ -33,12 +33,12 @@ test('KPK 1.73 · unprotected dose, damage bands, glow and lethal center', () =>
   }
 })
 
-import { printCard, cardItems } from '../domain/cards.ts'
-import { issue, receive } from '../domain/exchange.ts'
-import { keys } from '../domain/operations.ts'
-import { scan, playerId } from '../domain/items.ts'
-import { die } from '../domain/field.ts'
-import { eventTime, timedLine } from '../ui/eventTime.ts'
+import { printCard, cardItems } from '../packages/game-domain/cards.ts'
+import { issue, receive } from '../packages/game-domain/exchange.ts'
+import { keys } from '../packages/game-domain/operations.ts'
+import { scan, playerId } from '../packages/game-domain/items.ts'
+import { die } from '../packages/game-domain/field.ts'
+import { eventTime, timedLine } from '../apps/pda/ui/eventTime.ts'
 
 test('Organizer card · event binding, test scan, legacy identity, recovery and suit', async () => {
   const key = await keys(),

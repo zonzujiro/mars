@@ -1,9 +1,9 @@
 import decodeQR from 'jsqr'
 import { PNG } from 'pngjs'
 import { readFileSync } from 'node:fs'
-import { keys } from '../domain/operations.ts'
-import { issue, receive } from '../domain/exchange.ts'
-import { initialField } from '../domain/field.ts'
+import { keys } from '../packages/game-domain/operations.ts'
+import { issue, receive } from '../packages/game-domain/exchange.ts'
+import { initialField } from '../packages/game-domain/field.ts'
 import { content } from './content.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -17,12 +17,16 @@ import { publisher } from './publisher.js'
 
 test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   // Isolated production build with a synthetic publisher, including the real offline worker.
-  const { key, pack } = publisher(t, readFileSync('public/field/radio0.mp3'))
+  const { key, pack } = publisher(t, readFileSync('apps/pda/public/field/radio0.mp3'))
   const dir = mkdtempSync(join(tmpdir(), 'mars-offline-'))
   const outDir = join(dir, 'dist')
   const publicKey = join(dir, 'public-key.json')
   writeFileSync(publicKey, key)
-  await build({ logLevel: 'error', resolve: { alias: { '../pack-key.json': publicKey } }, build: { outDir } })
+  await build({
+    logLevel: 'error',
+    resolve: { alias: { '../../../pack-key.json': publicKey } },
+    build: { outDir }
+  })
   execFileSync(process.execPath, [resolve('prepare.mjs'), '--offline'], { cwd: dir })
   const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 } })
   t.after(async () => {

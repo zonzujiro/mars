@@ -1,0 +1,230 @@
+/* Equipment wells and journal photographs. All paint stays within existing boxes. */
+[data-look='stalker']
+  #phone
+  :is(
+    .status,
+    .tile,
+    .mission,
+    .hero,
+    .passCard,
+    .roleCard,
+    .outfit,
+    .achievement,
+    .finder,
+    .profileLaunch,
+    .passport,
+    .identityCard
+  ) {
+  border-radius: 1px;
+  box-shadow:
+    inset 0 0 0 1px #635d504d,
+    inset 0 0 6px #080706c9;
+  border-color: #090908;
+  color: var(--ivory);
+}
+[data-look='stalker'] #phone .status {
+  background: linear-gradient(90deg, #161714, #1b1d1a 64%, #0c0d0c 64%, #171b19 64.5%, #101412);
+  box-shadow:
+    inset 0 0 0 1px #282a24,
+    inset 0 2px 6px #000b;
+}
+[data-look='stalker'] #phone .status .front > small:first-child {
+  color: var(--ivory);
+}
+[data-look='stalker'] #phone .status .armor {
+  filter: drop-shadow(0 2px 3px #0008) saturate(0.72);
+}
+[data-look='stalker'] #phone .stats strong {
+  position: relative;
+  color: transparent;
+  text-shadow: none;
+}
+[data-look='stalker'] #phone .stats strong .zoneMark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font: 530 1em/1 var(--label);
+  color: #f1eadc;
+  font-variant-numeric: tabular-nums;
+}
+[data-look='stalker'] #phone .stats meter {
+  appearance: none;
+  display: block;
+  border: none;
+  background: #080807;
+  border-radius: 0;
+  box-shadow: 0 1px #80776538;
+  overflow: hidden;
+}
+[data-look='stalker'] #phone .stats > span {
+  --fill: #c04332;
+}
+[data-look='stalker'] #phone .stats > span + span {
+  --fill: #d99847;
+}
+[data-look='stalker'] #phone .stats meter::-webkit-meter-bar {
+  background: #322f29;
+  height: 100%;
+  border: 1px solid #080807;
+  border-radius: 0;
+}
+[data-look='stalker'] #phone .stats meter::-webkit-meter-optimum-value {
+  background: var(--fill);
+  border-radius: 0;
+}
+[data-look='stalker'] #phone .stats meter::-moz-meter-bar {
+  background: var(--fill);
+}
+[data-look='stalker'] #phone .apps button > span {
+  border-radius: 1px;
+  box-shadow:
+    inset 0 0 0 1px #45463d,
+    inset 0 1px 9px #040505b8;
+  filter: saturate(0.76);
+}
+[data-look='stalker'] #phone :is(.art, .face) {
+  filter: saturate(0.71);
+}
+[data-look='stalker'] #phone .finder .art {
+  filter: blur(3px) saturate(0.62);
+}
+[data-look='stalker'] #phone .outfit .art {
+  filter: brightness(0.35) saturate(0.45);
+}
+[data-look='stalker']
+  #phone
+  :is(.mission, .hero, .passCard, .roleCard, .achievement, .profileLaunch, .passport)
+  .art:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 12px 2px #100e0bd9;
+  pointer-events: none;
+  background: url(./wear.svg);
+  opacity: 0.75;
+}
+[data-look='stalker']
+  #phone
+  :is(.mission, .hero, .passCard, .roleCard, .achievement, .profileLaunch, .passport)
+  .art:after {
+  background:
+    linear-gradient(100deg, #0f0e0cce 30%, transparent 91%), linear-gradient(transparent 32%, #0b0908be);
+}
+[data-look='stalker'] #phone .mission .art:after {
+  background: linear-gradient(0deg, #090806a8, transparent 75%);
+}
+[data-look='stalker'] #phone .mission :is(strong, h2) {
+  text-wrap: balance;
+  color: #f0e8dc;
+  text-shadow: 0 1px 2px #000;
+}
+[data-look='stalker'] #phone .mission small {
+  position: relative;
+  color: var(--amber);
+  opacity: 1;
+  text-shadow: 0 1px 2px #000;
+  background: #110f0dbf;
+  box-shadow: 0 0 0 640px #110f0dbf;
+  clip-path: inset(-7px -40px -200px -40px);
+  pointer-events: none;
+}
+[data-look='stalker'] #phone .mission small:before {
+  content: '';
+  display: inline-block;
+  width: 0.87em;
+  height: 0.87em;
+  margin-right: 0.43em;
+  background:
+    linear-gradient(#211710, #211710) center 34%/2px 35% no-repeat,
+    radial-gradient(circle at 50% 71%, #211710 1px, transparent 1.4px),
+    var(--amber);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  vertical-align: baseline;
+}
+[data-look='stalker'] #phone .mission :is(strong, h2, .progress) {
+  position: relative;
+}
+[data-look='stalker'] #phone .progress i {
+  background: #6e935a;
+  border-radius: 0;
+}
+[data-look='stalker'] #phone .progress i.current {
+  background:
+    linear-gradient(var(--amber), var(--amber)) left center/ min(26px, 100%) 100% no-repeat,
+    linear-gradient(#ac9d8255, #ac9d8255) center/100% 2px no-repeat;
+}
+[data-look='stalker'] #phone .progress i.empty {
+  background: #ffffff30;
+}
+[data-look='stalker'] #phone .passCard strong {
+  font-family: var(--label);
+  font-weight: 540;
+  letter-spacing: 0;
+}
+[data-look='stalker'] #phone .flip {
+  color: #e7ddce;
+  background: linear-gradient(225deg, #090806c7, transparent 82%);
+}
+[data-look='stalker'] #phone .notice {
+  background: #2c2119;
+  border-color: var(--amber);
+}
+[data-look='stalker'] #phone .notice button {
+  color: #f6d5a5;
+}
+[data-look='stalker'] #phone .mission strong {
+  font-family: var(--label);
+  font-weight: 520;
+  text-transform: none;
+}
+[data-look='stalker'] #phone .tile .front > strong {
+  font-family: var(--label);
+  font-weight: 510;
+  text-transform: none;
+}
+[data-look='stalker'] #phone .tile[data-tile='dose'] {
+  background: #151816;
+}
+[data-look='stalker'] #phone .tile[data-tile='dose'] .front {
+  background: none;
+}
+[data-look='stalker'] #phone .tile[data-tile='dose'] meter {
+  appearance: none;
+  background: #080807;
+  border-radius: 0;
+  accent-color: #d99847;
+}
+[data-look='stalker'] #phone .tile[data-tile='dose'] meter::-webkit-meter-bar {
+  background: #322f29;
+  border: 1px solid #080807;
+  border-radius: 0;
+}
+[data-look='stalker'] #phone .tile[data-tile='dose'] meter::-moz-meter-bar {
+  background: #d99847;
+}
+[data-look='stalker'] #phone .tile[data-tile='dose'] meter::-webkit-meter-optimum-value {
+  background: #d99847;
+}
+[data-look='stalker'] #phone .status .front small:first-child {
+  color: var(--ivory);
+}
+[data-look='stalker'] #phone .profileLaunch .art:after {
+  background: linear-gradient(90deg, #0b0b0aa1 52%, #0b0b0a33);
+}
+[data-look='stalker'] #phone .atlas .land .marked:before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 23px;
+  height: 23px;
+  transform: translateX(-50%) rotate(45deg);
+  border: 1px solid #70ecc7;
+  z-index: 1;
+  pointer-events: none;
+}
+[data-look='stalker'] #phone .atlas .land .marked svg {
+  padding: 8px;
+}

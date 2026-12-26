@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { events } from '../server/events.mjs'
-import { keys } from '../domain/operations.ts'
-import { initialField } from '../domain/fieldState.ts'
-import { issue, receive } from '../domain/exchange.ts'
-import { enroll, removeMember } from '../domain/command.ts'
-import { packet, applyReply } from '../infrastructure/eventSync.ts'
+import { events } from '../services/event-server/events.mjs'
+import { keys } from '../packages/game-domain/operations.ts'
+import { initialField } from '../packages/game-domain/fieldState.ts'
+import { issue, receive } from '../packages/game-domain/exchange.ts'
+import { enroll, removeMember } from '../packages/game-domain/command.ts'
+import { packet, applyReply } from '../apps/pda/infrastructure/eventSync.ts'
 
 const memory = new Map()
 Object.defineProperty(globalThis, 'localStorage', {
@@ -14,12 +14,16 @@ Object.defineProperty(globalThis, 'localStorage', {
 
 test('shared roster, addressed command delivery, offline order fan-out and stale deputy rejection', async (t) => {
   const authority = await keys()
-  const game = { id: 'SYNC', field: { authority: authority.publicKey, service: 'http://localhost', release: 1 } }
+  const game = {
+    id: 'SYNC',
+    field: { authority: authority.publicKey, service: 'http://localhost', release: 1 }
+  }
   const service = events(':memory:')
   t.after(() => service.close())
   service.manage(game.id, 'create', { authority: authority.publicKey })
   async function player(id) {
-    const pair = await keys(), s = initialField(id, {}, 0)
+    const pair = await keys(),
+      s = initialField(id, {}, 0)
     const session = 'run-' + id
     s.faction = 5
     s.publicKey = pair.publicKey
@@ -36,13 +40,20 @@ test('shared roster, addressed command delivery, offline order fan-out and stale
       return reply
     }
     return {
-      s, sync, prepare, member: { id, key: pair.publicKey, call: id },
+      s,
+      sync,
+      prepare,
+      member: { id, key: pair.publicKey, call: id },
       send: (o) => issue(s, game, { team: 5, ...o }, pair)
     }
   }
   const [leader, deputy, member, extra, bystander] = await Promise.all(['L', 'D', 'M', 'X', 'Z'].map(player))
-  const grant = await issue(initialField('GM', {}, 0), game,
-    { kind: 'ROLE', item: 'lead', team: 5, to: 'L', key: leader.s.publicKey }, authority)
+  const grant = await issue(
+    initialField('GM', {}, 0),
+    game,
+    { kind: 'ROLE', item: 'lead', team: 5, to: 'L', key: leader.s.publicKey },
+    authority
+  )
   await receive(leader.s, game, grant)
   for (const row of [deputy, member]) enroll(leader.s, row.member)
   const addressed = { to: 'D', key: deputy.s.publicKey }
@@ -79,7 +90,10 @@ test('shared roster, addressed command delivery, offline order fan-out and stale
   removeMember(deputy.s, 'X', true)
   await deputy.sync()
   await leader.sync()
-  assert.equal(leader.s.roster.some((m) => m.id === 'X'), false)
+  assert.equal(
+    leader.s.roster.some((m) => m.id === 'X'),
+    false
+  )
   assert.equal(extra.s.faction, 5)
   // An accepted order remains claimable after its author loses authority.
   for (let i = 0; i < 20; i++) await deputy.send({ kind: 'ORD', item: 'Before revocation ' + i })

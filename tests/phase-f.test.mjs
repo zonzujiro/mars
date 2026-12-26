@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, die, elapsed, initialField, remaining, validField } from '../domain/field.ts'
-import { configure, defaultThresholds, nextEmission, trigger } from '../domain/emissions.ts'
-import { inject, medicine } from '../domain/items.ts'
-import { sensorConfig } from '../domain/sensor.ts'
-import { checkpoint, markHeard } from '../domain/missions.ts'
-import { unlock, stats, score } from '../domain/results.ts'
+import { advance, die, elapsed, initialField, remaining, validField } from '../packages/game-domain/field.ts'
+import { configure, defaultThresholds, nextEmission, trigger } from '../packages/game-domain/emissions.ts'
+import { inject, medicine } from '../packages/game-domain/items.ts'
+import { sensorConfig } from '../packages/game-domain/sensor.ts'
+import { checkpoint, markHeard } from '../packages/game-domain/missions.ts'
+import { unlock, stats, score } from '../packages/game-domain/results.ts'
 
 const now = +new Date(2026, 1, 10, 12)
 const fresh = () => initialField('P', { spec: 's', origin: 'o', avatar: '', photo: 'p', names: [] }, now)
@@ -173,7 +173,7 @@ test('F03 short suspension retains the shelter reading', () => {
   assert.equal(s.rad, 0)
 })
 
-import { mappedZone, distanceMetres } from '../prototypes/v5/position.js'
+import { mappedZone, distanceMetres } from '../apps/pda/prototypes/v5/position.js'
 test('F12 one mapped base is usable, generic shelter and uncalibrated distance are not', () => {
   const base = { zone: 'base5', x: 0, y: 100 }
   const markers = [base, { zone: 'shelter' }, { zone: 'shelter' }]
@@ -184,9 +184,9 @@ test('F12 one mapped base is usable, generic shelter and uncalibrated distance a
   assert.equal(distanceMetres([30, 50, 31, 51], [0, 0], base), 111195)
 })
 
-import { issue, receive, post, readBill } from '../domain/exchange.ts'
-import { keys } from '../domain/operations.ts'
-import { catalog } from '../domain/trade.ts'
+import { issue, receive, post, readBill } from '../packages/game-domain/exchange.ts'
+import { keys } from '../packages/game-domain/operations.ts'
+import { catalog } from '../packages/game-domain/trade.ts'
 
 test('F14 default shop prices and independent billed payment after reload', async () => {
   assert.deepEqual(

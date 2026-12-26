@@ -44,8 +44,8 @@ function checkTransaction(node) {
 export function inspectModule(file, source) {
   const { program, errors } = parseSync(file, source)
   assert.deepEqual(errors, [], file)
-  const client = /\.tsx?$/.test(file) && !file.startsWith('apps/')
-  const server = file === 'server/events.mjs'
+  const client = /\.tsx?$/.test(file) && !file.startsWith('apps/website/')
+  const server = file === 'services/event-server/events.mjs'
   const intervals = [],
     cleanup = [],
     sql = [],
@@ -64,7 +64,10 @@ export function inspectModule(file, source) {
       checkTransaction(node)
     }
     if (client && node.type === 'MemberExpression' && name(node) === 'onLine')
-      assert.ok(['games.tsx', 'ui/LabCapabilities.tsx'].includes(file), 'Online dependency ' + file)
+      assert.ok(
+        ['apps/pda/games.tsx', 'apps/pda/ui/LabCapabilities.tsx'].includes(file),
+        'Online dependency ' + file
+      )
   }
   function checkServerCall(op, arg, parents) {
     const enclosing = parents.findLast(fn)
@@ -88,12 +91,15 @@ export function inspectModule(file, source) {
   function checkClientCall(op, arg, parent, parents) {
     if (['fetch', 'sendBeacon'].includes(op))
       assert.ok(
-        ['infrastructure/eventSync.ts', 'packages/download.ts'].includes(file) ||
-          (file === 'ui/LabCapabilities.tsx' && name(arg) === 'audio'),
+        ['apps/pda/infrastructure/eventSync.ts', 'apps/pda/packages/download.ts'].includes(file) ||
+          (file === 'apps/pda/ui/LabCapabilities.tsx' && name(arg) === 'audio'),
         'Network owner ' + file
       )
     if (op === 'createObjectURL') {
-      assert.ok(['packages/files.ts', 'ui/Archive.tsx'].includes(file), 'Media owner ' + file)
+      assert.ok(
+        ['apps/pda/packages/files.ts', 'apps/pda/ui/Archive.tsx'].includes(file),
+        'Media owner ' + file
+      )
       urls.push(parent.id?.name ?? parent.key?.name)
     }
     if (op === 'revokeObjectURL') released.push(name(arg))
@@ -172,7 +178,7 @@ export function audit() {
       .split('\0')
       .filter((f) => existsSync(f))
   )
-  assert.ok(files.includes('server/events.mjs'))
+  assert.ok(files.includes('services/event-server/events.mjs'))
   const stats = files.map((file) => inspectModule(file, readFileSync(file, 'utf8')))
   return {
     files: files.length,

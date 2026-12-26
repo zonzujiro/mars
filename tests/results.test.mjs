@@ -1,13 +1,17 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { initialField, advance, die, validField, log } from '../domain/field.ts'
-import { progress, unlock, score, perkTotals } from '../domain/results.ts'
-import { awards } from '../domain/roles.ts'
-import { protection } from '../domain/equipment.ts'
+import { initialField, advance, die, validField, log } from '../packages/game-domain/field.ts'
+import { progress, unlock, score, perkTotals } from '../packages/game-domain/results.ts'
+import { awards } from '../packages/game-domain/roles.ts'
+import { protection } from '../packages/game-domain/equipment.ts'
 const fresh = () => initialField('P', { spec: 's', origin: 'o', avatar: '', photo: 'p', names: [] }, 0)
 
 test('1.73 non-contact HP damage combines general bonuses with channel-specific armor', () => {
-  for (const [zone, loss] of [['weak', 28.5], ['mid', 66.5], ['clear', 38]]) {
+  for (const [zone, loss] of [
+    ['weak', 28.5],
+    ['mid', 66.5],
+    ['clear', 38]
+  ]) {
     const s = Object.assign(fresh(), { perks: ['wolf', 'unkill'], zone, rad: zone === 'clear' ? 90 : 0 })
     advance(s, 3, 60)
     assert.ok(Math.abs(s.hp - (100 - loss)) < 1e-6)

@@ -8,6 +8,6 @@ Appearance lives in the local preferences adapter alongside tactical mode. Disal
 
 ## Verification
 
-Run `node --test tests/appearance.test.mjs tests/storage.test.mjs tests/architecture.test.mjs`. Against a built standalone v5 directory run `PREVIEW=.local/themes- node prototypes/v5/appearance.test.cjs /absolute/path/to/v5-demo`. Inspect the theme sheet, both animated wallet variants, simple settings and failed storage warning at 320 × 568, 390 × 844 and 844 × 390. Test with and without reduced motion. Load the service worker once, disable network, reload and switch themes before opening the wallet.
+Run `node --test tests/appearance.test.mjs tests/storage.test.mjs tests/architecture.test.mjs`. Against a built standalone v5 directory run `PREVIEW=.local/themes- node apps/pda/prototypes/v5/appearance.test.cjs /absolute/path/to/v5-demo`. Inspect the theme sheet, both animated wallet variants, simple settings and failed storage warning at 320 × 568, 390 × 844 and 844 × 390. Test with and without reduced motion. Load the service worker once, disable network, reload and switch themes before opening the wallet.
 
 The standalone Chromium run covered all three sizes, persistence after reload, normal and tactical navigation, reduced motion, denied writes and the browser fullscreen toggle when supported. An offline loopback check reloaded the app with network disabled, selected Артефакт and decoded the bundled image. Hardware behavior remains unverified.

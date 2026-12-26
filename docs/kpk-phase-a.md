@@ -8,4 +8,4 @@ Public firmware inventory includes player sensor, anomaly, radiation and five ba
 
 ## Phase A in PDA v5
 
-Edition 2 supplies player state to the existing v5 field via ui/Field.tsx. The package owns health, dose, exposure, death and recovery. The instrument owns layout and navigation. Use v5 clients for exchanges. Trader and quest steps in the reference trace are later work. Training inputs simulate beacon signals. They provide no evidence of physical integration.
+Edition 2 supplies player state to the existing v5 field via apps/pda/ui/Field.tsx. The package owns health, dose, exposure, death and recovery. The instrument owns layout and navigation. Use v5 clients for exchanges. Trader and quest steps in the reference trace are later work. Training inputs simulate beacon signals. They provide no evidence of physical integration.

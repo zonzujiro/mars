@@ -1,0 +1,168 @@
+.voucher {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.voucher p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.voucher p svg {
+  flex: none;
+  color: var(--accent);
+}
+.voucher h1 {
+  color: #f4ab92;
+}
+.voucher.credit h1 {
+  color: #9dd6ac;
+}
+.voucher > small:last-child {
+  margin-top: 10px;
+  border-top: 1px dashed #c1ad8d54;
+  padding-top: 9px;
+  letter-spacing: 0.03em;
+}
+.mission .progress.steps {
+  align-items: center;
+  gap: 9px;
+}
+.mission .progress.steps i {
+  flex: none;
+  width: 13px;
+  height: 5px;
+  position: relative;
+  background: transparent !important;
+  box-shadow: none;
+}
+.mission .progress.steps i:before {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  background: #95bd78;
+  clip-path: polygon(0 48%, 17% 31%, 40% 56%, 83% 7%, 100% 24%, 41% 93%);
+}
+.mission .progress.steps i.current:before {
+  background: var(--amber, var(--accent));
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 50% 0, 50% 25%, 25% 50%, 50% 75%, 75% 50%, 50% 25%);
+}
+[data-look='stalker'] #phone .mission .progress.steps i {
+  background: none;
+}
+[data-look='stalker'] #phone .mission small:before {
+  display: none;
+}
+[data-look='stalker'][data-skin='free'] #phone {
+  --uniform: url(./factionkit0.webp);
+  --outpost: url(./posts0.webp);
+  --unit: #cfb37a;
+}
+[data-look='stalker'][data-skin='ghost'] #phone {
+  --uniform: url(./factionkit1.webp);
+  --outpost: url(./posts1.webp);
+  --unit: #bfc6cc;
+}
+[data-look='stalker'][data-skin='chem'] #phone {
+  --uniform: url(./factionkit2.webp);
+  --outpost: url(./posts2.webp);
+  --unit: #8fc5c7;
+}
+[data-look='stalker'][data-skin='bandit'] #phone {
+  --uniform: url(./factionkit3.webp);
+  --outpost: url(./posts3.webp);
+  --unit: #de907b;
+}
+[data-look='stalker'] #phone {
+  --suit: var(--uniform);
+}
+[data-look='stalker'] #phone .mission .art:is([data-shot='3'], [data-shot='0']) {
+  --scene: var(--outpost);
+  --crop: 36%;
+}
+[data-look='stalker'] #phone .name svg {
+  color: var(--unit);
+}
+[data-look='stalker'] #phone .status {
+  background-image: linear-gradient(
+    90deg,
+    #161714,
+    #1b1d1a 64%,
+    #0c0d0c 64%,
+    color-mix(in srgb, var(--unit) 14%, #131614) 64.5%,
+    #101412
+  );
+}
+[data-look='stalker'] #phone .aim {
+  --beam: #f0c381;
+  outline: none;
+}
+[data-look='stalker'] #phone .aim i {
+  border-radius: 0;
+  filter: drop-shadow(0 1px 1px #000a);
+  border-color: #e5dfce;
+  border-width: 2px 0 0 2px;
+}
+[data-look='stalker'] #phone .aim em {
+  height: 1px;
+  box-shadow: 0 0 3px #d8994470;
+}
+[data-look='stalker'] #phone .scannerActions .shutter svg {
+  border-radius: 2px;
+  background: #ded5c5;
+  color: #211c17;
+  outline: 1px solid #8e8678;
+  border: 3px solid #1a1714;
+}
+[data-look='stalker'] #phone .scannerActions .shutter:active svg {
+  background: var(--amber);
+}
+.quickBar.walletActions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.exchangeChoice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  margin: 16px 0 12px;
+  background: var(--tone);
+  padding: 3px;
+  border-radius: 6px;
+}
+.exchangeChoice label {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  cursor: pointer;
+}
+.exchangeChoice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.exchangeChoice span {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 4px;
+  color: inherit;
+}
+.exchangeChoice input:checked + span {
+  background: var(--accent);
+  color: #131411;
+}
+.exchangeChoice input:focus-visible + span {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}

@@ -1,0 +1,206 @@
+#phone.down :is(#bar, nav) {
+  display: none;
+}
+#phone.down section article:has(.revival) {
+  padding: 0;
+  background: #10100f;
+  container-type: size;
+}
+.revival {
+  --light: #ffb44e;
+  --x: 0%;
+  --y: 0%;
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  align-items: center;
+  color: #f5e6c6;
+  background: #111110;
+  overflow: hidden;
+  font:
+    400 16px/1.4 'Roboto Condensed Variable',
+    sans-serif;
+}
+:is([data-skin='chem'], [data-skin='free']) .revival {
+  --x: 100%;
+  --light: #88dedb;
+  background: #0a1114;
+  color: #dfeeed;
+}
+:is([data-skin='bandit'], [data-skin='free']) .revival {
+  --y: 100%;
+}
+.revival:before,
+.revival .mist {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(100cqw, 56cqh);
+  z-index: -2;
+  pointer-events: none;
+}
+.revival:before {
+  background:
+    linear-gradient(#0006, transparent 56%),
+    url(./revival.png) var(--x) var(--y) / 201% 201% no-repeat;
+  mask-image: linear-gradient(black 58%, #0006 76%, transparent);
+}
+.revival .mist {
+  z-index: -1;
+  inset-inline: -40%;
+  background: radial-gradient(ellipse at 33% 52%, #e4ddd22b, transparent 48%);
+  animation: drift 17s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from {
+    transform: translateX(-18%);
+  }
+  to {
+    transform: translateX(20%);
+  }
+}
+.revival .unit {
+  height: clamp(120px, 41cqh, 98cqw);
+  padding: clamp(16px, 4cqh, 36px) 18px 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 8px;
+  font:
+    500 15px 'Oswald Variable',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  text-shadow: 0 1px 6px #000;
+}
+.revival .unit svg {
+  width: 29px;
+  height: 29px;
+  filter: drop-shadow(0 1px 4px #000);
+}
+.revInfo {
+  width: 100%;
+  padding: 0 18px 24px;
+  text-shadow: 0 2px 7px #000;
+}
+#phone .revInfo small {
+  display: block;
+  color: inherit;
+  opacity: 0.88;
+  font:
+    400 15px 'Roboto Condensed Variable',
+    sans-serif;
+}
+#phone.down article .revInfo h2 {
+  font:
+    500 clamp(18px, 5.4cqw, 25px)/1.35 'Oswald Variable',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin: 12px auto 16px;
+  color: inherit;
+}
+.revClock {
+  font:
+    450 min(24cqw, 12cqh)/1.12 'Oswald Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+.revTrack {
+  width: 80%;
+  height: 2px;
+  background: #ffffff30;
+  margin: clamp(16px, 3cqh, 28px) auto clamp(20px, 4cqh, 34px);
+}
+.revTrack i {
+  display: block;
+  height: 100%;
+  background: var(--light);
+  width: var(--progress);
+  box-shadow: 0 0 8px var(--light);
+}
+.revBase {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--light);
+  font:
+    650 23px 'Exo 2 Variable',
+    sans-serif;
+}
+.travel .revBase {
+  margin-top: 36px;
+}
+.revInfo p {
+  margin: 10px 0 0;
+  color: inherit;
+}
+#phone .revInfo .link {
+  margin: 10px auto 0;
+  color: var(--light);
+  font-size: 18px;
+}
+#phone .revInfo .pulse {
+  display: block;
+  width: 88%;
+  height: 36px;
+  margin: clamp(14px, 6cqh, 60px) auto 0;
+  stroke: var(--light);
+  fill: none;
+  stroke-width: 1;
+  mask-image: linear-gradient(90deg, transparent, #000 45%, #000 55%, transparent);
+  animation: heartbeat var(--beat, 3s) infinite;
+}
+@keyframes heartbeat {
+  0%,
+  25%,
+  100% {
+    opacity: 0.42;
+  }
+  10% {
+    opacity: 1;
+    filter: drop-shadow(0 0 3px var(--light));
+  }
+}
+body.tactical .revival:before,
+body.tactical .revival .mist {
+  display: none;
+}
+body.tactical .revival {
+  --light: var(--accent);
+  background: transparent;
+}
+@container (max-height:560px) {
+  .revival .unit {
+    height: 28cqh;
+    min-height: 72px;
+    padding-top: 8px;
+  }
+  .revival:before {
+    height: 40cqh;
+  }
+  .revInfo .pulse {
+    display: none !important;
+  }
+  #phone.down article .revInfo h2,
+  .revTrack,
+  .travel .revBase {
+    margin: 8px auto;
+  }
+  .revInfo {
+    padding-bottom: 8px;
+  }
+  .revInfo p {
+    margin-top: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #phone .revival :is(.mist, .pulse) {
+    animation: none;
+  }
+}

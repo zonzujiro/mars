@@ -1,0 +1,106 @@
+.instruments #phone article .tiles .tile:is([data-tile='docs'], [data-tile='money']):not(.wide) {
+  aspect-ratio: 1;
+  min-width: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+}
+.instruments
+  #phone
+  article
+  .tiles
+  .tile:is([data-tile='docs'], [data-tile='money']):not(.wide)
+  > :is(.front, .dial) {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.docPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  filter: brightness(0.48);
+}
+.docCaption,
+[data-tile='docs'] strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.docCaption {
+  font-size: 15px;
+  line-height: 1.2;
+}
+[data-tile='docs'] .playback {
+  margin: 0 6px;
+  min-width: 0;
+}
+[data-tile='docs'] .playback small {
+  display: none;
+}
+#phone article .brief {
+  padding: 15px;
+  font-size: 18px;
+  min-height: 78px;
+}
+
+#phone article:has(.status) .live {
+  min-height: 72px;
+  padding: 14px;
+  font-size: 18px;
+}
+
+#phone dialog .journalTransfer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  margin-top: 6px;
+  border: 0;
+  border-top: 1px solid #ffffff20;
+  border-radius: 0;
+  background: transparent;
+  color: var(--action-ink, var(--accent));
+  font: 500 14px/1.3 var(--label, sans-serif);
+}
+body.tactical #phone dialog .journalTransfer {
+  color: var(--accent);
+  padding-inline: 2px;
+  font-size: 13px;
+}
+#phone .journalTransfer svg {
+  width: 17px;
+  height: 17px;
+  color: inherit;
+}
+#phone.moduleV4 article[data-page='Журнал'] .finding .entry {
+  margin-bottom: 0;
+  padding-bottom: 4px;
+}
+#phone.moduleV4 dialog .journalTransfer {
+  font: 600 14px var(--v4-reading);
+  padding-inline: 16px;
+}
+#phone article:has(.status) .live strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1.18;
+  margin-top: 6px;
+}
+#phone article:has(.status) .live:has(strong) {
+  display: block;
+  text-align: left;
+}
+.docCaption em {
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 650;
+}

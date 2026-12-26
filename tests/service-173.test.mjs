@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { events } from '../server/events.mjs'
-import { keys, seal } from '../domain/operations.ts'
-import { initialField } from '../domain/fieldState.ts'
-import { publishMap, signMap } from '../domain/mapRevision.ts'
-import { applyReply, packet } from '../infrastructure/eventSync.ts'
-import { issue, receive } from '../domain/exchange.ts'
+import { events } from '../services/event-server/events.mjs'
+import { keys, seal } from '../packages/game-domain/operations.ts'
+import { initialField } from '../packages/game-domain/fieldState.ts'
+import { publishMap, signMap } from '../packages/game-domain/mapRevision.ts'
+import { applyReply, packet } from '../apps/pda/infrastructure/eventSync.ts'
+import { issue, receive } from '../packages/game-domain/exchange.ts'
 
 const storage = new Map()
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (id) => storage.get(id) } })
@@ -140,27 +140,47 @@ test('1.73 event database retains synchronized player results', async (t) => {
   Object.assign(player.field, { suit: { kind: 'SCI', dur: 90 }, alive: 3600, balance: 345 })
   await sync(player)
   const record = db.manage(g.id, 'results')
-  const { alive, deaths, balance, ach, quests, suit } = record.players.find(p => p.player === 'player').data
+  const { alive, deaths, balance, ach, quests, suit } = record.players.find((p) => p.player === 'player').data
   assert.deepEqual([alive, deaths, balance, ach, quests, suit], [3600, 0, 345, 0, 0, 'SCI'])
   player.field.balance = 275
   await sync(player)
-  assert.deepEqual(db.manage(g.id, 'results').players.filter(p => p.player === 'player').map(p => p.data.balance), [275])
+  assert.deepEqual(
+    db
+      .manage(g.id, 'results')
+      .players.filter((p) => p.player === 'player')
+      .map((p) => p.data.balance),
+    [275]
+  )
 })
 
 test('organizer lookup is signed, fresh, event-bound and restricted to one active enrollee', async (t) => {
   const { g, db, admin, player, sync } = await setup(t)
   await sync(player)
   const request = {
-    kind: 'LOOKUP', event: g.id, op: crypto.randomUUID(), from: 'host', issuer: admin.publicKey,
-    to: 'player', release: 3, stamp: Date.now()
+    kind: 'LOOKUP',
+    event: g.id,
+    op: crypto.randomUUID(),
+    from: 'host',
+    issuer: admin.publicKey,
+    to: 'player',
+    release: 3,
+    stamp: Date.now()
   }
   const lookup = async (changes, signer = admin) =>
     db.lookup(g.id, await seal({ ...request, issuer: signer.publicKey, ...changes }, signer.secret))
   assert.deepEqual(await lookup({}), {
-    id: 'player', key: player.key.publicKey, call: player.call, op: request.op
+    id: 'player',
+    key: player.key.publicKey,
+    call: player.call,
+    op: request.op
   })
   await assert.rejects(lookup({}, player.key))
-  for (const changes of [{ event: 'OTHER' }, { stamp: Date.now() - 121000 }, { release: 2 }, { to: 'missing' }])
+  for (const changes of [
+    { event: 'OTHER' },
+    { stamp: Date.now() - 121000 },
+    { release: 2 },
+    { to: 'missing' }
+  ])
     await assert.rejects(lookup(changes))
   db.manage(g.id, 'disable', { player: 'player' })
   await assert.rejects(lookup({}))

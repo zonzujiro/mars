@@ -4,12 +4,12 @@ import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs'
 import { inventory, directives, lint, counts, limit } from './lint.mjs'
 
 test('inventory covers new code and rejects local overrides', () => {
-  assert.deepEqual(inventory(['ui/a.tsx', 'other/new.cjs', 'apps/website/writer.bundle.js']), [
-    'ui/a.tsx',
+  assert.deepEqual(inventory(['apps/pda/ui/a.tsx', 'other/new.cjs', 'apps/website/writer.bundle.js']), [
+    'apps/pda/ui/a.tsx',
     'other/new.cjs'
   ])
   assert.throws(() => inventory(['README.md']), /Empty lint/)
-  assert.throws(() => inventory(['ui/.oxlintrc.json']), /Unexpected lint configuration/)
+  assert.throws(() => inventory(['apps/pda/ui/.oxlintrc.json']), /Unexpected lint configuration/)
   assert.throws(() => directives('bad.ts', '// @ts-ignore\nx()'), /Suppression/)
   assert.throws(() => directives('bad.js', '/* oxlint-disable */'), /Suppression/)
   directives('valid.ts', 'const message = "// eslint-disable"')
@@ -40,7 +40,7 @@ test('invalid JS and TS fail for the intended rule', () => {
 })
 
 test('per-file limits reject growth including new files', () => {
-  const entry = { filename: 'domain/a.ts', code: 'typescript(no-floating-promises)' }
+  const entry = { filename: 'packages/game-domain/a.ts', code: 'typescript(no-floating-promises)' }
   const cap = counts([entry])
   limit(counts([entry]), cap)
   assert.throws(() => limit(counts([entry, entry]), cap), /New lint debt/)
@@ -48,7 +48,7 @@ test('per-file limits reject growth including new files', () => {
 })
 
 test('type information is active in the audit', () => {
-  const dir = mkdtempSync('domain/lint-fixture-')
+  const dir = mkdtempSync('packages/game-domain/lint-fixture-')
   const path = dir + '/demo.ts'
   try {
     writeFileSync(path, 'export function demo() { Promise.resolve(1) }')

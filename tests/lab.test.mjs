@@ -1,17 +1,17 @@
 import decodeQR from 'jsqr'
 import { PNG } from 'pngjs'
-import { verify } from '../domain/operations.ts'
+import { verify } from '../packages/game-domain/operations.ts'
 import { readFileSync } from 'node:fs'
-import { keys } from '../domain/operations.ts'
-import { SimulationSignal } from '../domain/simulationSignal.ts'
-import { initialField } from '../domain/field.ts'
-import { checks, inspect } from '../domain/diagnostics.ts'
+import { keys } from '../packages/game-domain/operations.ts'
+import { SimulationSignal } from '../packages/game-domain/simulationSignal.ts'
+import { initialField } from '../packages/game-domain/field.ts'
+import { checks, inspect } from '../packages/game-domain/diagnostics.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { publisher } from './publisher.js'
-import { organizerSlot } from '../infrastructure/organizerKey.ts'
+import { organizerSlot } from '../apps/pda/infrastructure/organizerKey.ts'
 
 test('Organizer simulation · private save, diagnostics and return', async (t) => {
   const server = await createServer({
@@ -23,7 +23,7 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
   const browser = await chromium.launch()
   t.after(() => browser.close())
 
-  const { key, pack } = publisher(t, readFileSync('public/field/radio0.mp3'))
+  const { key, pack } = publisher(t, readFileSync('apps/pda/public/field/radio0.mp3'))
 
   const root = await keys()
   const file = pack({
@@ -195,9 +195,9 @@ test('Calibrated frames, stale disconnect and reconnect', () => {
   assert.equal(s.zone, 'rad3')
 })
 
-import { fixture, freshLab } from '../domain/lab.ts'
-import { Peers } from '../domain/labExchange.ts'
-import { catalog } from '../domain/trade.ts'
+import { fixture, freshLab } from '../packages/game-domain/lab.ts'
+import { Peers } from '../packages/game-domain/labExchange.ts'
+import { catalog } from '../packages/game-domain/trade.ts'
 test('F17 retained settings and reset do not share player, roles, queue or claims', () => {
   const live = initialField('live', { names: ['A'] }, 0)
   Object.assign(live, {
