@@ -1055,6 +1055,14 @@ function WalletSheet({
   }, [])
   return (
     <dialog
+      aria-label={full ? 'QR-код повноважень' : 'Операція гаманця'}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          event.stopPropagation()
+          event.preventDefault()
+          close()
+        }
+      }}
       className={full ? 'walletSheet fullRole' : 'walletSheet'}
       ref={ref}
       onCancel={close}
