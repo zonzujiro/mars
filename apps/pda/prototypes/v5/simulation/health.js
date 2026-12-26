@@ -15,8 +15,8 @@ export function health(player, teams, uid, operation, ...args) {
   let home = false,
     clearTrail = false,
     warning
-  const log = (...entry) => {
-    p = record(p, uid, ...entry).player
+  const log = (k, t, detail, extra, notify) => {
+    p = record(p, uid, k, t, { detail, extra, notify }).player
   }
   const eventBy = (id) => p.log.find((e) => e.id === id)
   const toast = (text) => {
@@ -88,17 +88,45 @@ export function health(player, teams, uid, operation, ...args) {
     p.storm = p.sensorRules ? 300 : 120
     log('hp', 'Тривога', 'До викиду ' + p.storm / 60 + ' хв', {}, false)
   }
+  function beginEmission() {
+    if (p.sensorRules) {
+      p.active = 600
+      p.exposure = 0
+      p.emissionDose = 0
+      log('hp', 'Викид', 'Тривалість 10 хв')
+    } else if (!protectedZone({ p, teams }) && !p.dead) die()
+    else endEmission()
+  }
+  function tickEnvironment() {
+    if (base({ p, teams }) && ++p.healing >= 180) {
+      p.healing = 0
+      if (p.hp < 100) {
+        const h = Math.min(5, 100 - p.hp)
+        p.hp += h
+        log('hp', 'База · +' + h + ' HP', 'Доза без змін')
+      }
+    }
+    if (p.zone === 'Радіація' && ++p.hazardTime >= 180) {
+      p.hazardTime = 0
+      radiate()
+    }
+    if (p.zone === 'Аномалія' && ++p.hazardTime >= 60) {
+      p.hazardTime = 0
+      damage(p.force || 10)
+    }
+    if (p.rad < 50) p.drain = 0
+    else if (!p.dead && (p.drain = (p.drain || 0) + 1) >= 60) {
+      p.drain = 0
+      p.hp = Math.max(0, p.hp - 5)
+      log('hp', 'Опромінення · −5 HP', 'Доза ' + p.rad + '%')
+      if (!p.hp) die()
+    }
+  }
   function tick(n) {
     while (n-- && !p.ended && !p.closed) {
       p.clock++
       if (p.storm && !--p.storm) {
-        if (p.sensorRules) {
-          p.active = 600
-          p.exposure = 0
-          p.emissionDose = 0
-          log('hp', 'Викид', 'Тривалість 10 хв')
-        } else if (!protectedZone({ p, teams }) && !p.dead) die()
-        else endEmission()
+        beginEmission()
         continue
       } else if (p.active) {
         p.active--
@@ -121,29 +149,7 @@ export function health(player, teams, uid, operation, ...args) {
         die()
         continue
       }
-      if (base({ p, teams }) && ++p.healing >= 180) {
-        p.healing = 0
-        if (p.hp < 100) {
-          const h = Math.min(5, 100 - p.hp)
-          p.hp += h
-          log('hp', 'База · +' + h + ' HP', 'Доза без змін')
-        }
-      }
-      if (p.zone === 'Радіація' && ++p.hazardTime >= 180) {
-        p.hazardTime = 0
-        radiate()
-      }
-      if (p.zone === 'Аномалія' && ++p.hazardTime >= 60) {
-        p.hazardTime = 0
-        damage(p.force || 10)
-      }
-      if (p.rad < 50) p.drain = 0
-      else if (!p.dead && (p.drain = (p.drain || 0) + 1) >= 60) {
-        p.drain = 0
-        p.hp = Math.max(0, p.hp - 5)
-        log('hp', 'Опромінення · −5 HP', 'Доза ' + p.rad + '%')
-        if (!p.hp) die()
-      }
+      tickEnvironment()
     }
   }
   function radiate() {

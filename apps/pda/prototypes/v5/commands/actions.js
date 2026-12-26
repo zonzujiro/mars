@@ -49,6 +49,9 @@ export function action(ctx, cmd) {
       return draw(ctx)
     }
   }
+  return pilotCommand(ctx, cmd, pins)
+}
+function pilotCommand(ctx, cmd, pins) {
   if (ctx.ports.pilot && cmd.startsWith('pilot:')) {
     ctx.ports.browser.close()
     const route = cmd.slice(6)
@@ -88,6 +91,9 @@ export function action(ctx, cmd) {
           .map((n) => n * 100)
           .join(':')
     )
+  return mapCommand(ctx, cmd, pins)
+}
+function mapCommand(ctx, cmd, pins) {
   if (cmd === 'newPin' || /^pinAt:[\d.]+:[\d.]+$/.test(cmd) || /^(editPin|movePin):\d+$/.test(cmd)) {
     const index = cmd.startsWith('pinAt:') ? NaN : Number(cmd.split(':')[1])
     const old = ctx.state.p.mapData ? ctx.state.p.mapData.markers.find((m) => m.pin === index) : pins[index]
@@ -120,6 +126,9 @@ export function action(ctx, cmd) {
       )
     return ctx.ports.viewport.center(position)
   }
+  return displayCommand(ctx, cmd)
+}
+function displayCommand(ctx, cmd) {
   if (cmd === 'expand') {
     ctx.ports.modal.classList.toggle('expanded')
     return
@@ -148,6 +157,9 @@ export function action(ctx, cmd) {
     group = ctx.ports.modal.querySelector('input[name=group]:checked')?.value,
     serial = ctx.ports.browser.field('serial'),
     amount = ctx.ports.browser.readAmount('amount')
+  return simulatorCommand(ctx, a, k, { group, memberName, identity, serial, amount })
+}
+function simulatorCommand(ctx, a, k, fields) {
   if (a === 'tactical') {
     ctx.patch({ tactical: !ctx.state.tactical })
     ctx.ports.storage.saveTactical(ctx.state.tactical)
@@ -199,6 +211,9 @@ export function action(ctx, cmd) {
       ].includes(a))
   )
     document.body.classList.remove('sim')
+  return scenarioCommand(ctx, a, k, fields)
+}
+function scenarioCommand(ctx, a, k, fields) {
   if (a === 'scanScene') return scanScene(ctx)
   if (a === 'relay' && ctx.ports.flow === 'trade') {
     ctx.patch({ relay: !ctx.state.relay })
@@ -234,6 +249,9 @@ export function action(ctx, cmd) {
 
   if (a === 'sellerScan' && ctx.state.paid)
     return swapPhone(ctx, ctx.state.seller, 'Сканер', qrValue(ctx.model(), ctx.state.sceneReceipt))
+  return sheetCommand(ctx, a, k, fields)
+}
+function sheetCommand(ctx, a, k, fields) {
   if (a === 'close') {
     const finish = () => {
       ctx.ports.browser.close()
@@ -272,6 +290,11 @@ export function action(ctx, cmd) {
       'Запит · ' + ctx.state.p.draft.name,
       tag('Покажіть код майстру гри.')
     )
+
+  return playerCommand(ctx, a, k, fields)
+}
+function playerCommand(ctx, a, k, fields) {
+  const { group } = fields
   const blocked = submissionBlock(ctx.state.p, a)
   if (blocked === 'ended') return ctx.ports.browser.toast('Історію завершено')
   if (blocked === 'waiting') return ctx.ports.browser.toast('Спочатку почніть гру')
@@ -286,6 +309,10 @@ export function action(ctx, cmd) {
     if (ctx.state.p.seen.includes(ctx.state.pending.id)) return ctx.ports.browser.toast('Уже сплачено')
     if (ctx.state.p.cash < ctx.state.pending.sum) return ctx.ports.browser.toast('Недостатньо коштів')
   }
+  return runPlayerAction(ctx, a, k, fields)
+}
+function runPlayerAction(ctx, a, k, fields) {
+  const { group, memberName, identity, serial, amount } = fields
   if (a === 'attach' && (!serial || ledger(ctx).devices.some((d) => d.active && d.serial === serial)))
     return ctx.ports.browser.toast('Номер відсутній або зайнятий')
   if (a !== 'quote' && a !== 'addMember' && a !== 'enroll') ctx.ports.browser.close()

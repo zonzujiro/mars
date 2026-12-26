@@ -54,15 +54,14 @@ export function onOld(ctx, { k }) {
 }
 
 export function onBonus(ctx) {
-  return moneySheet(
-    ctx,
-    'Бонус майстра',
-    'bonus',
-    ctx.state.p.bonus,
-    tag('За досягнення «Дослідник»'),
-    'bonusSave',
-    'Зберегти'
-  )
+  return moneySheet(ctx, {
+    heading: 'Бонус майстра',
+    id: 'bonus',
+    value: ctx.state.p.bonus,
+    fields: tag('За досягнення «Дослідник»'),
+    action: 'bonusSave',
+    label: 'Зберегти'
+  })
 }
 
 export function onReset(ctx) {

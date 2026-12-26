@@ -23,8 +23,7 @@ function fieldSettings(p) {
     (p.training ? b('pilot:simulation', 'Симуляція', 'row') : '')
   )
 }
-function launcher(ctx) {
-  const { role, tactical, pilot, p } = ctx
+function moduleEntries(pilot, tactical) {
   const entries = [
     ['Персонаж', 'heart'],
     ['Гаманець', 'wallet'],
@@ -39,6 +38,11 @@ function launcher(ctx) {
     entries.push(['Рейтинг', 'ranking'])
   }
   if (tactical) entries.splice(1, 0, ['Мапа', 1])
+  return entries
+}
+function launcher(ctx) {
+  const { role, tactical, pilot, p } = ctx
+  const entries = moduleEntries(pilot, tactical)
   const tools =
     (role === 1 ? b('go:Керування фракцією', symTeam(ctx) + 'Керування фракцією ›', 'row') : '') +
     (merchant(ctx) ? b('go:Торгівля', sym('trade') + 'Торгівля ›', 'row') : '') +
@@ -122,6 +126,13 @@ export function pageHTML(ctx, simulationControls) {
       )
     case 'Модулі':
       return launcher(ctx)
+    default:
+      return characterPage(ctx, simulationControls)
+  }
+}
+function characterPage(ctx, simulationControls) {
+  const { role, roles, page, p, archive } = ctx
+  switch (page) {
     case 'Персонаж':
       return dossier(ctx)
     case 'Гаманець':

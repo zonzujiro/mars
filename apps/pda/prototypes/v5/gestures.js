@@ -1,6 +1,22 @@
 import { twoFaces } from './views/history.js'
 import { layout } from './views/layout.js'
 
+function blocksShortcut(e, modal) {
+  return (
+    e.defaultPrevented ||
+    e.repeat ||
+    e.isComposing ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.shiftKey ||
+    modal.open ||
+    e.target.isContentEditable ||
+    e.target.closest('input,textarea,select,aside,header,[role="textbox"]') ||
+    document.querySelector('[role="dialog"]:not([hidden]),[aria-modal="true"]:not(dialog):not([hidden])') ||
+    document.body.matches('.sectorDead,.retiredPilot,.lab,.sim')
+  )
+}
 export function bindGestures({ read, screen, modal, $, dock, readModel, action, go, dismiss, demoScanner }) {
   let sound
   let start,
@@ -55,57 +71,64 @@ export function bindGestures({ read, screen, modal, $, dock, readModel, action, 
     start = null
     clearTimeout(press)
   }
+  function finishSlide(e) {
+    const { row, x, y } = slide,
+      dx = Math.abs(e.clientX - x)
+    document.onpointercancel(e)
+    if (dx > 10) skip = true
+    if (dx > 56 && dx > Math.abs(e.clientY - y) * 1.5) action('ack:' + row.dataset.swipe)
+    return
+  }
   document.onpointerup = (e) => {
     const { p, page, trail, tactical } = read()
-    if (slide && slide.id === e.pointerId) {
-      const { row, x, y } = slide,
-        dx = Math.abs(e.clientX - x)
-      document.onpointercancel(e)
-      if (dx > 10) skip = true
-      if (dx > 56 && dx > Math.abs(e.clientY - y) * 1.5) action('ack:' + row.dataset.swipe)
-      return
-    }
+    if (slide && slide.id === e.pointerId) return finishSlide(e)
     clearTimeout(press)
     if (!start) return
     const dx = e.clientX - start[0],
       dy = e.clientY - start[1],
       [, , area, key, bar] = start
     start = null
-    if (skip || modal.open || p.dead || p.ended || p.closed || !p.started) return
-    if (bar === 'bar' && dy > 55 && dy > Math.abs(dx) * 1.5) {
-      skip = true
-      return action('notices')
-    }
-    const nav = dock(tactical)
-    if (area === 'NAV' && dy < -55 && -dy > Math.abs(dx) * 1.5) {
-      skip = true
-      return go('Модулі')
-    }
-    if (
-      Math.abs(dx) > 60 &&
-      Math.abs(dx) > Math.abs(dy) * 2 &&
-      !modal.open &&
-      !p.dead &&
-      !p.ended &&
-      !p.closed
-    ) {
-      skip = true
-      if (key && key !== 'goal') {
-        const size = layout(readModel()).sizes[key]
-        return !twoFaces(readModel(), key, size) || size === 3 ? undefined : action('flip:' + key)
+    function handleSwipe() {
+      if (skip || modal.open || p.dead || p.ended || p.closed || !p.started) return
+      if (bar === 'bar' && dy > 55 && dy > Math.abs(dx) * 1.5) {
+        skip = true
+        return action('notices')
       }
-      if (area === 'NAV')
-        return go(nav[(Math.max(0, nav.indexOf(page)) + (dx < 0 ? 1 : nav.length - 1)) % nav.length])
-      if (page === 'Стан' && dx > 0 && !key && document.body.matches('.liveSector:not(.playing)'))
-        return go('Профіль')
-      if (page === 'Сканер' && demoScanner() && e.target.closest('article'))
-        return action(dx < 0 ? 'nextCode' : 'prevCode')
-      if (!nav.includes(page)) {
-        if (dx > 0 && trail.length) dismiss()
-        return
+      const nav = dock(tactical)
+      if (area === 'NAV' && dy < -55 && -dy > Math.abs(dx) * 1.5) {
+        skip = true
+        return go('Модулі')
       }
-      go(nav[(Math.max(0, nav.indexOf(page)) + (dx < 0 ? 1 : nav.length - 1)) % nav.length])
+      if (
+        Math.abs(dx) > 60 &&
+        Math.abs(dx) > Math.abs(dy) * 2 &&
+        !modal.open &&
+        !p.dead &&
+        !p.ended &&
+        !p.closed
+      ) {
+        skip = true
+        function navigateSwipe() {
+          if (key && key !== 'goal') {
+            const size = layout(readModel()).sizes[key]
+            return !twoFaces(readModel(), key, size) || size === 3 ? undefined : action('flip:' + key)
+          }
+          if (area === 'NAV')
+            return go(nav[(Math.max(0, nav.indexOf(page)) + (dx < 0 ? 1 : nav.length - 1)) % nav.length])
+          if (page === 'Стан' && dx > 0 && !key && document.body.matches('.liveSector:not(.playing)'))
+            return go('Профіль')
+          if (page === 'Сканер' && demoScanner() && e.target.closest('article'))
+            return action(dx < 0 ? 'nextCode' : 'prevCode')
+          if (!nav.includes(page)) {
+            if (dx > 0 && trail.length) dismiss()
+            return
+          }
+          go(nav[(Math.max(0, nav.indexOf(page)) + (dx < 0 ? 1 : nav.length - 1)) % nav.length])
+        }
+        return navigateSwipe()
+      }
     }
+    return handleSwipe()
   }
   document.onclick = (e) => {
     if (skip && e.detail) {
@@ -125,33 +148,25 @@ export function bindGestures({ read, screen, modal, $, dock, readModel, action, 
     }
     action(cmd)
   }
+
+  bindKeyboard({ modal, read, dock, $, go, action, dismiss })
+}
+
+function bindKeyboard({ modal, read, dock, $, go, action, dismiss }) {
+  function switchDock(e, modal, read, dock, $, go) {
+    if (blocksShortcut(e, modal)) return
+    const { p, tactical } = read()
+    if (!p.started || p.dead || p.closed || p.ended) return
+    const pages = dock(tactical)
+    const index = pages.indexOf($('nav .active')?.dataset.do?.slice(3))
+    if (index < 0 || !$('nav').offsetWidth) return
+    e.preventDefault()
+    return go(pages[(index + (e.code === 'KeyQ' ? -1 : 1) + pages.length) % pages.length])
+  }
   document.onkeydown = (e) => {
     if (e.target.closest('.scenarioPicker')) return
     if (e.code === 'KeyQ' || e.code === 'KeyE') {
-      if (
-        e.defaultPrevented ||
-        e.repeat ||
-        e.isComposing ||
-        e.altKey ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.shiftKey ||
-        modal.open ||
-        e.target.isContentEditable ||
-        e.target.closest('input,textarea,select,aside,header,[role="textbox"]') ||
-        document.querySelector(
-          '[role="dialog"]:not([hidden]),[aria-modal="true"]:not(dialog):not([hidden])'
-        ) ||
-        document.body.matches('.sectorDead,.retiredPilot,.lab,.sim')
-      )
-        return
-      const { p, tactical } = read()
-      if (!p.started || p.dead || p.closed || p.ended) return
-      const pages = dock(tactical)
-      const index = pages.indexOf($('nav .active')?.dataset.do?.slice(3))
-      if (index < 0 || !$('nav').offsetWidth) return
-      e.preventDefault()
-      return go(pages[(index + (e.code === 'KeyQ' ? -1 : 1) + pages.length) % pages.length])
+      return switchDock(e, modal, read, dock, $, go)
     }
     if (e.key === 'Enter' && e.target.matches('.moneyForm input')) {
       e.preventDefault()

@@ -3,14 +3,14 @@ import * as quests from '../simulation/quests.js'
 import { teamName } from '../views/controls.js'
 import { settleInvoice } from '../simulation/wallet.js'
 
-export function log(ctx, ...args) {
-  const result = record(ctx.state.p, ctx.ports.uid, ...args)
+export function log(ctx, k, t, detail, extra, notify) {
+  const result = record(ctx.state.p, ctx.ports.uid, k, t, { detail, extra, notify })
   ctx.replacePlayer(result.player)
   return result.event
 }
 
-export function pay(ctx, ...args) {
-  ctx.replacePlayer(credit(ctx.state.p, ctx.ports.uid, ...args).player)
+export function pay(ctx, amount, reason, who, notify, extra) {
+  ctx.replacePlayer(credit(ctx.state.p, ctx.ports.uid, amount, { reason, who, notify, extra }).player)
 }
 
 export function discover(ctx, code, via) {

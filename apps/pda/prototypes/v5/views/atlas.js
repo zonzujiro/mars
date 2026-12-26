@@ -33,6 +33,84 @@ export const pinIcon = (name) =>
         ? extraPins[name]
         : 'M12 4v16M4 12h16'
   )
+function mapFeatures(ctx) {
+  return (
+    (ctx.layer & (1 << 7)
+      ? ''
+      : list(
+          ctx.p.mapData?.buildings || [],
+          (o) =>
+            '<i style="pointer-events:none;position:absolute;display:grid;place-items:center;font-style:normal;font-size:11px;overflow:hidden;background:#94774ab3;border:1px solid #ebc688;left:' +
+            o.x +
+            '%;top:' +
+            o.y +
+            '%;width:' +
+            o.w +
+            '%;height:' +
+            o.h +
+            '%;transform:translate(-50%,-50%) rotate(' +
+            o.angle +
+            'deg)">' +
+            esc(o.name) +
+            '</i>'
+        )) +
+    list(
+      ctx.p.mapData ? [] : ctx.p.personalPins || [],
+      (m, i) =>
+        '<div class="personalPin" style="left:' +
+        m.x +
+        '%;top:' +
+        m.y +
+        '%">' +
+        b('ownPin:' + i, pinIcon(m.name) + '<span>' + esc(m.name) + '</span>') +
+        '</div>'
+    ) +
+    list(
+      ctx.p.mapData
+        ? ctx.p.mapData.markers.map((m) => [m.name, m.x, m.y, Math.max(1, fieldLayers.indexOf(m.type))])
+        : points,
+      ([n, x, y, t], i) =>
+        (ctx.p.mapData ? ctx.layer & (1 << t) : ctx.layer && ctx.layer !== t)
+          ? ''
+          : '<div ' +
+            (Number.isInteger(ctx.p.mapData?.markers[i]?.pin)
+              ? 'class="personalPin" data-pin="' +
+                (ctx.p.mapData.markers[i].order ? '' : ctx.p.mapData.markers[i].pin) +
+                '" '
+              : '') +
+            'style="left:' +
+            x +
+            '%;top:' +
+            y +
+            '%">' +
+            b(
+              'point:' + i,
+              markerLabel(ctx, i, n, t),
+
+              [
+                ctx.marked === i ? 'marked' : '',
+                ctx.tactical && x < 20 ? 'westLabel' : '',
+                ctx.p.mapData?.markers[i]?.mission ? (x > 50 ? 'taskWest' : 'taskEast') : ''
+              ]
+                .join(' ')
+                .trim()
+            ) +
+            '</div>'
+    )
+  )
+}
+function markerLabel(ctx, i, n, t) {
+  return (
+    (ctx.p.mapData?.markers[i]?.order
+      ? icon('M5 22V3m0 1c6-5 8 5 15 0v10c-7 5-9-5-15 0')
+      : Number.isInteger(ctx.p.mapData?.markers[i]?.pin)
+        ? pinIcon(n)
+        : mapSymbol(ctx, n, Math.min(4, t))) +
+    '<span>' +
+    esc(ctx.p.mapData?.markers[i]?.label || n) +
+    '</span>'
+  )
+}
 export function atlas(ctx, embedded = false) {
   const control =
     ctx.tactical && embedded
@@ -84,74 +162,7 @@ export function atlas(ctx, embedded = false) {
     ctx.zoom * 100 +
     '%">' +
     '<i class="mapGrid"></i>' +
-    (ctx.layer & (1 << 7)
-      ? ''
-      : list(
-          ctx.p.mapData?.buildings || [],
-          (o) =>
-            '<i style="pointer-events:none;position:absolute;display:grid;place-items:center;font-style:normal;font-size:11px;overflow:hidden;background:#94774ab3;border:1px solid #ebc688;left:' +
-            o.x +
-            '%;top:' +
-            o.y +
-            '%;width:' +
-            o.w +
-            '%;height:' +
-            o.h +
-            '%;transform:translate(-50%,-50%) rotate(' +
-            o.angle +
-            'deg)">' +
-            esc(o.name) +
-            '</i>'
-        )) +
-    list(
-      ctx.p.mapData ? [] : ctx.p.personalPins || [],
-      (m, i) =>
-        '<div class="personalPin" style="left:' +
-        m.x +
-        '%;top:' +
-        m.y +
-        '%">' +
-        b('ownPin:' + i, pinIcon(m.name) + '<span>' + esc(m.name) + '</span>') +
-        '</div>'
-    ) +
-    list(
-      ctx.p.mapData
-        ? ctx.p.mapData.markers.map((m) => [m.name, m.x, m.y, Math.max(1, fieldLayers.indexOf(m.type))])
-        : points,
-      ([n, x, y, t], i) =>
-        (ctx.p.mapData ? ctx.layer & (1 << t) : ctx.layer && ctx.layer !== t)
-          ? ''
-          : '<div ' +
-            (Number.isInteger(ctx.p.mapData?.markers[i]?.pin)
-              ? 'class="personalPin" data-pin="' +
-                (ctx.p.mapData.markers[i].order ? '' : ctx.p.mapData.markers[i].pin) +
-                '" '
-              : '') +
-            'style="left:' +
-            x +
-            '%;top:' +
-            y +
-            '%">' +
-            b(
-              'point:' + i,
-              (ctx.p.mapData?.markers[i]?.order
-                ? icon('M5 22V3m0 1c6-5 8 5 15 0v10c-7 5-9-5-15 0')
-                : Number.isInteger(ctx.p.mapData?.markers[i]?.pin)
-                  ? pinIcon(n)
-                  : mapSymbol(ctx, n, Math.min(4, t))) +
-                '<span>' +
-                esc(ctx.p.mapData?.markers[i]?.label || n) +
-                '</span>',
-              [
-                ctx.marked === i ? 'marked' : '',
-                ctx.tactical && x < 20 ? 'westLabel' : '',
-                ctx.p.mapData?.markers[i]?.mission ? (x > 50 ? 'taskWest' : 'taskEast') : ''
-              ]
-                .join(' ')
-                .trim()
-            ) +
-            '</div>'
-    ) +
+    mapFeatures(ctx) +
     '</div></div><small class="legend">07　/　' +
     (ctx.p.mapData ? (ctx.layer ? 'Вибрані шари' : 'Усі') : layers[ctx.layer]) +
     (ctx.tactical || ctx.p.mapData ? '' : ' · без GPS') +

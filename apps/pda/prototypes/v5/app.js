@@ -46,29 +46,8 @@ function mount() {
   const $ = (q) => document.querySelector(q),
     screen = $('article'),
     modal = $('dialog')
-  const rotation = $('#rotatePreview')
-  rotation.onclick = async () => {
-    const body = document.body,
-      phone = $('#phone')
-    if (body.classList.contains('rotating')) return
-    const landscape = !body.classList.contains('previewLandscape')
-    const motion = !matchMedia('(prefers-reduced-motion:reduce)').matches
-    const turn = landscape ? 45 : -45
-    const upright = { transform: 'none', opacity: 1 }
-    const tilted = (angle) => ({ transform: 'rotate(' + angle + 'deg) scale(.8)', opacity: 0.35 })
-    body.classList.remove('lab', 'sim')
-    rotation.setAttribute('aria-pressed', String(landscape))
-    body.classList.add('rotating')
-    try {
-      if (motion) await phone.animate([upright, tilted(turn)], { duration: 180, easing: 'ease-in' }).finished
-      body.classList.toggle('previewLandscape', landscape)
-      resizePreview()
-      if (motion)
-        await phone.animate([tilted(-turn), upright], { duration: 240, easing: 'ease-out' }).finished
-    } finally {
-      body.classList.remove('rotating')
-    }
-  }
+
+  bindRotation({ $, resizePreview })
   const gps = locationCheck(screen, () => pilot?.snapshot?.mapData)
   const dock = (tactical) => (tactical ? ['Стан', 'Сканер', 'Модулі'] : ['Стан', 'Мапа', 'Сканер', 'Модулі']),
     teams = ['free', 'ghost', 'chem', 'bandit'],
@@ -101,72 +80,25 @@ function mount() {
   )
   const browser = bindBrowser({ $, screen, modal, pilot, read: store.read, dispatch })
   const { demoScanner, toast, dismiss, syncHistory } = browser
-  // The same-origin host owns the live overlay and must stay visible in fullscreen.
-  const display = window.frameElement?.ownerDocument ?? document
-  display.addEventListener(
-    'fullscreenchange',
-    () => {
-      $('[data-do="fullscreen"]')?.setAttribute('aria-pressed', String(!!display.fullscreenElement))
-    },
-    { signal: displaySignal() }
-  )
-  function displaySignal() {
-    const controller = new AbortController()
-    window.addEventListener('pagehide', () => controller.abort(), { once: true })
-    return controller.signal
-  }
-  function renderContext({
-    p,
-    role,
-    tactical,
-    back,
-    page,
-    marked,
-    layouts,
-    layer,
-    transfer,
-    relay,
-    paid,
-    received,
-    example
-  }) {
-    return {
-      terrain,
-      fullscreen: display.fullscreenEnabled ? !!display.fullscreenElement : undefined,
-      p,
-      role,
-      tactical,
-      back,
-      page,
-      marked,
-      layouts,
-      pilot,
-      teams,
-      demoScanner,
-      zoom: viewport.zoom,
-      layer,
-      flow,
-      transfer,
-      relay,
-      paid,
-      received,
-      example,
-      uid,
-      ledger: () => p.office || emptyOffice()
-    }
-  }
+
+  const { display } = watchFullscreen({ $ })
+
+  const { renderContext } = createRenderContext({
+    terrain,
+    display,
+    pilot,
+    teams,
+    demoScanner,
+    viewport,
+    flow,
+    uid
+  })
   const readModel = () => renderContext(store.read())
   const action = (cmd) => dispatch('action', cmd)
   viewport.bindPinChoices(modal, action)
-  if (pilot?.sector) window.frameElement.addEventListener('preview-tactical', () => action('tactical'))
-  if (pilot?.sector) window.frameElement.addEventListener('map-texture', (e) => e.detail(terrain()))
-  if (pilot?.sector)
-    window.frameElement.addEventListener('focus-pin', (e) => {
-      if (store.read().layer & (1 << 6)) action('layer:6')
-      go('Мапа')
-      viewport.center(e.detail.map((n) => n / 100))
-    })
+
   const go = (page) => dispatch('go', page)
+  bindSectorEvents({ pilot, action, terrain, store, go, viewport })
   const draw = () => dispatch('draw')
   const ports = Object.freeze({
     placeWarning: bindWarningRow(screen),
@@ -230,3 +162,99 @@ function mount() {
     navigator.serviceWorker.register('/sw.js').catch(() => toast('Офлайн-кеш недоступний'))
 }
 mount()
+
+function bindRotation({ $, resizePreview }) {
+  const rotation = $('#rotatePreview')
+  rotation.onclick = async () => {
+    const body = document.body,
+      phone = $('#phone')
+    if (body.classList.contains('rotating')) return
+    const landscape = !body.classList.contains('previewLandscape')
+    const motion = !matchMedia('(prefers-reduced-motion:reduce)').matches
+    const turn = landscape ? 45 : -45
+    const upright = { transform: 'none', opacity: 1 }
+    const tilted = (angle) => ({ transform: 'rotate(' + angle + 'deg) scale(.8)', opacity: 0.35 })
+    body.classList.remove('lab', 'sim')
+    rotation.setAttribute('aria-pressed', String(landscape))
+    body.classList.add('rotating')
+    try {
+      if (motion) await phone.animate([upright, tilted(turn)], { duration: 180, easing: 'ease-in' }).finished
+      body.classList.toggle('previewLandscape', landscape)
+      resizePreview()
+      if (motion)
+        await phone.animate([tilted(-turn), upright], { duration: 240, easing: 'ease-out' }).finished
+    } finally {
+      body.classList.remove('rotating')
+    }
+  }
+}
+function watchFullscreen({ $ }) {
+  // The same-origin host owns the live overlay and must stay visible in fullscreen.
+  const display = window.frameElement?.ownerDocument ?? document
+  display.addEventListener(
+    'fullscreenchange',
+    () => {
+      $('[data-do="fullscreen"]')?.setAttribute('aria-pressed', String(!!display.fullscreenElement))
+    },
+    { signal: displaySignal() }
+  )
+  function displaySignal() {
+    const controller = new AbortController()
+    window.addEventListener('pagehide', () => controller.abort(), { once: true })
+    return controller.signal
+  }
+  return { display }
+}
+function createRenderContext({ terrain, display, pilot, teams, demoScanner, viewport, flow, uid }) {
+  function renderContext({
+    p,
+    role,
+    tactical,
+    back,
+    page,
+    marked,
+    layouts,
+    layer,
+    transfer,
+    relay,
+    paid,
+    received,
+    example
+  }) {
+    return {
+      terrain,
+      fullscreen: display.fullscreenEnabled ? !!display.fullscreenElement : undefined,
+      p,
+      role,
+      tactical,
+      back,
+      page,
+      marked,
+      layouts,
+      pilot,
+      teams,
+      demoScanner,
+      zoom: viewport.zoom,
+      layer,
+      flow,
+      transfer,
+      relay,
+      paid,
+      received,
+      example,
+      uid,
+      ledger: () => p.office || emptyOffice()
+    }
+  }
+  return { renderContext }
+}
+function bindSectorEvents({ pilot, action, terrain, store, go, viewport }) {
+  if (pilot?.sector) window.frameElement.addEventListener('preview-tactical', () => action('tactical'))
+  if (pilot?.sector) window.frameElement.addEventListener('map-texture', (e) => e.detail(terrain()))
+  if (pilot?.sector)
+    window.frameElement.addEventListener('focus-pin', (e) => {
+      if (store.read().layer & (1 << 6)) action('layer:6')
+      go('Мапа')
+      viewport.center(e.detail.map((n) => n / 100))
+    })
+}
