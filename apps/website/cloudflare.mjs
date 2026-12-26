@@ -32,35 +32,38 @@ export function gateway(resolve = certificates, { ownerOnly = false } = {}) {
       headers.delete('oai-authenticated-user-id')
       const issuer = env.ACCESS_ISSUER
       const audience = env.ACCESS_AUD
-      const token =
-        headers.get('cf-access-jwt-assertion') ||
-        headers.get('cookie')?.match(/(?:^|;\s*)CF_Authorization=([^;]+)/)?.[1]
-      if (token && audience && /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer)) {
-        try {
-          const key = resolve(issuer)
-          const options = {
-            issuer,
-            audience,
-            algorithms: ['RS256'],
-            requiredClaims: ['exp', 'sub', 'email']
+      async function authenticate(headers, issuer, audience, owner) {
+        const token =
+          headers.get('cf-access-jwt-assertion') ||
+          headers.get('cookie')?.match(/(?:^|;\s*)CF_Authorization=([^;]+)/)?.[1]
+        if (token && audience && /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer)) {
+          try {
+            const key = resolve(issuer)
+            const options = {
+              issuer,
+              audience,
+              algorithms: ['RS256'],
+              requiredClaims: ['exp', 'sub', 'email']
+            }
+            const { payload } =
+              typeof key === 'function'
+                ? await jwtVerify(token, key, options)
+                : await jwtVerify(token, key, options)
+            if (
+              typeof payload.email === 'string' &&
+              typeof payload.sub === 'string' &&
+              payload.sub &&
+              payload.email.trim().toLowerCase() === owner.trim().toLowerCase()
+            ) {
+              headers.set('oai-authenticated-user-email', payload.email)
+              headers.set('oai-authenticated-user-id', payload.sub)
+            }
+          } catch {
+            // Invalid or expired sessions have public access only.
           }
-          const { payload } =
-            typeof key === 'function'
-              ? await jwtVerify(token, key, options)
-              : await jwtVerify(token, key, options)
-          if (
-            typeof payload.email === 'string' &&
-            typeof payload.sub === 'string' &&
-            payload.sub &&
-            payload.email.trim().toLowerCase() === env.MARS_EDITOR_EMAIL.trim().toLowerCase()
-          ) {
-            headers.set('oai-authenticated-user-email', payload.email)
-            headers.set('oai-authenticated-user-id', payload.sub)
-          }
-        } catch {
-          // Invalid or expired sessions have public access only.
         }
       }
+      await authenticate(headers, issuer, audience, env.MARS_EDITOR_EMAIL)
       if (ownerOnly && !headers.get('oai-authenticated-user-id')) {
         return new Response('Forbidden', { status: 403, headers: { 'Cache-Control': 'private, no-store' } })
       }
