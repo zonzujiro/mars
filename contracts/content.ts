@@ -37,6 +37,16 @@ export function validContent(c: Content) {
   const image = (v: unknown) =>
     v === undefined ||
     (typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(v))
+  function audio(value: unknown) {
+    if (value === undefined) return true
+    if (typeof value !== 'string' || !/^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(value)) return false
+    try {
+      atob(value.slice(value.indexOf(',') + 1))
+      return true
+    } catch {
+      return false
+    }
+  }
   const id = (v: unknown) => text(v) && /^[A-Z0-9-]{1,48}$/.test(String(v))
   const xy = (v: number) => Number.isFinite(v) && v >= 0 && v <= 100
   const collection = <T extends { id: string }>(rows: T[] | undefined, ok: (row: T) => boolean) =>
@@ -84,8 +94,7 @@ export function validContent(c: Content) {
         text(n.title) &&
         text(n.text) &&
         image(n.image) &&
-        (n.audio === undefined ||
-          (typeof n.audio === 'string' && /^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(n.audio))) &&
+        audio(n.audio) &&
         ['message', 'document', 'audio'].includes(n.type)
     ) &&
     (c.markers === undefined ||

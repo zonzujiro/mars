@@ -112,3 +112,13 @@ test('save validation protects order, contact and payment consumers', () => {
   ])
     assert.equal(validField({ ...state, ...delta }), false)
 })
+
+test('audio accepted for an archive can be decoded', () => {
+  const valid = (body) =>
+    validContent({
+      entries: [{ type: 'audio', audio: 'data:audio/mpeg;base64,' + body, id: 'A', title: 'a', text: 'a' }]
+    })
+  assert.equal(valid('YQ=='), true)
+  assert.equal(valid('Y'), false)
+  assert.equal(valid('YQ======'), false)
+})
