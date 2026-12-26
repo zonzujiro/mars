@@ -26,6 +26,36 @@ export function inspectModule(file, source) {
     }
     if (fn(node)) maxFunction = Math.max(maxFunction, source.slice(node.start, node.end).split('\n').length)
     const parent = parents.at(-1)
+    if (
+      client &&
+      node.type === 'NewExpression' &&
+      ['WebSocket', 'XMLHttpRequest', 'EventSource'].includes(name(node.callee))
+    )
+      throw Error('Network owner ' + file)
+    if (server && node.type === 'FunctionDeclaration' && node.id?.name === 'transaction') {
+      const [begin, attempt] = node.body.body
+      const exec = (s, sql) =>
+        name(s?.expression?.callee) === 'exec' &&
+        s.expression.callee.object?.name === 'db' &&
+        s.expression.arguments[0]?.value === sql
+      const [result, commit, done] = attempt?.block?.body ?? []
+      const [rollback, rethrow] = attempt?.handler?.body?.body ?? []
+      const binding = result?.declarations?.[0]
+      assert.ok(
+        !node.async &&
+          exec(begin, 'BEGIN IMMEDIATE') &&
+          attempt?.type === 'TryStatement' &&
+          binding?.init?.type === 'CallExpression' &&
+          binding.init.callee.name === node.params[0]?.name &&
+          exec(commit, 'COMMIT') &&
+          done?.type === 'ReturnStatement' &&
+          done.argument?.name === binding.id.name &&
+          exec(rollback, 'ROLLBACK') &&
+          rethrow?.type === 'ThrowStatement' &&
+          rethrow.argument?.name === attempt.handler.param?.name,
+        'Transaction lifecycle'
+      )
+    }
     if (client && node.type === 'MemberExpression' && name(node) === 'onLine')
       assert.ok(['games.tsx', 'ui/LabCapabilities.tsx'].includes(file), 'Online dependency ' + file)
     if (node.type === 'CallExpression') {
@@ -49,14 +79,17 @@ export function inspectModule(file, source) {
             (p) => p.type === 'CallExpression' && ['useEffect', 'useLayoutEffect'].includes(name(p.callee))
           )
           assert.ok(id && effect, 'Unowned interval ' + file)
+          assert.ok(!intervals.some((v) => v.id === id && v.effect === effect), 'Reused interval ' + file)
           intervals.push({ id, effect })
         }
         if (op === 'clearInterval') cleanup.push({ id: name(arg), parents })
       }
       if (server) {
-        const owner = parents.findLast((p) => p.type === 'FunctionDeclaration')?.id?.name
+        const enclosing = parents.findLast(fn)
+        const owner = enclosing?.id?.name
         const protectedWrite = parents.some(
-          (p) => p.type === 'CallExpression' && name(p.callee) === 'transaction'
+          (p) =>
+            p.type === 'CallExpression' && name(p.callee) === 'transaction' && p.arguments[0] === enclosing
         )
         if (op === 'transaction') {
           assert.ok(fn(arg) && !arg.async, 'Synchronous transaction required')
@@ -66,7 +99,8 @@ export function inspectModule(file, source) {
           assert.equal(owner, 'transaction', 'Transaction owner')
           sql.push(arg.value)
         }
-        if (op === 'save') assert.ok(protectedWrite || owner === 'manage', 'Unprotected save')
+        if (op === 'save')
+          assert.ok(protectedWrite || (owner === 'manage' && !enclosing.async), 'Unprotected save')
         if (op === 'manage') assert.ok(protectedWrite, 'Unprotected manage')
         if (op === 'run') assert.equal(owner, 'save', 'Database write owner')
       }
@@ -82,7 +116,12 @@ export function inspectModule(file, source) {
           c.id === id &&
           c.parents.includes(effect) &&
           c.parents.some(
-            (n, i) => n.type === 'ReturnStatement' && fn(n.argument) && c.parents[i + 1] === n.argument
+            (n, i) =>
+              n.type === 'ReturnStatement' &&
+              fn(n.argument) &&
+              c.parents[i + 1] === n.argument &&
+              c.parents.slice(0, i).findLast(fn) === effect.arguments[0] &&
+              c.parents.findLast(fn) === n.argument
           )
       ),
       'Missing interval cleanup ' + file + ' ' + id

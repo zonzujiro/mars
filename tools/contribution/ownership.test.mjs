@@ -7,6 +7,16 @@ test('offline and lifecycle mutations require owners and cleanup', () => {
   check('useEffect(()=>{const timer=setInterval(work,100);return ()=>clearInterval(timer)},[])')
   for (const [src, reason] of [
     ["globalThis['fetch']('/remote')", /Network owner/],
+    ["new WebSocket('wss://example.invalid')", /Network owner/],
+    ['new XMLHttpRequest()', /Network owner/],
+    [
+      'useEffect(()=>{let t=setInterval(work,100);t=setInterval(work,500);return ()=>clearInterval(t)},[])',
+      /Reused interval/
+    ],
+    [
+      'useEffect(()=>{let t=setInterval(work,100);function unused(){return ()=>clearInterval(t)}},[])',
+      /Missing interval/
+    ],
     ['if(navigator.onLine)start()', /Online dependency/],
     ['URL.createObjectURL(blob)', /Media owner/],
     [
@@ -29,6 +39,9 @@ test('SQLite sync, publication and management cannot lose transaction boundaries
   const good = readFileSync(file, 'utf8')
   inspectModule(file, good)
   for (const [from, to, reason] of [
+    ['const result = work()', 'const result = undefined', /Transaction lifecycle/],
+    ['const result = work()', "db.exec('COMMIT');const result=work()", /Transaction lifecycle/],
+    ['save(event, e)', 'queueMicrotask(()=>save(event,e))', /Unprotected save/],
     ['ROLLBACK', 'COMMIT', /Transaction lifecycle/],
     ['transaction(() =>', 'transaction(async () =>', /Synchronous transaction/],
     ['transaction(() => manage', 'outside(() => manage', /Unprotected manage/],
