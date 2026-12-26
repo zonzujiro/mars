@@ -65,20 +65,23 @@ export function tracked(s: FieldState, g: Info) {
   }
   return undefined
 }
+function recordNote(s: FieldState, g: Info, raw: string, id: string) {
+  const n = g.field?.entries?.find((n) => n.id === id)
+  if (!n) return ''
+  if (!s.notes.includes(raw)) {
+    s.notes = [...s.notes, raw]
+    s.copies = s.copies.filter((id) => id !== n.id)
+    s.acquired = { ...s.acquired, [n.id]: Date.now() }
+    log(s, 'Знахідка · ' + n.title)
+  }
+  return 'У журналі · ' + n.title
+}
 export function checkpoint(s: FieldState, g: Info, raw: string) {
   if (s.dead) return ''
   const [tag, event, kind, id, index, ...extra] = raw.split(':')
   if (tag !== 'MARS' || event !== g.id || !id || extra.length) return ''
   if (kind === 'NOTE' && index === undefined) {
-    const n = g.field?.entries?.find((n) => n.id === id)
-    if (!n) return ''
-    if (!s.notes.includes(raw)) {
-      s.notes = [...s.notes, raw]
-      s.copies = s.copies.filter((id) => id !== n.id)
-      s.acquired = { ...s.acquired, [n.id]: Date.now() }
-      log(s, 'Знахідка · ' + n.title)
-    }
-    return 'У журналі · ' + n.title
+    return recordNote(s, g, raw, id)
   }
   const m = g.field?.missions?.find((m) => m.id === id)
   if (!m) return ''
@@ -94,16 +97,19 @@ export function checkpoint(s: FieldState, g: Info, raw: string) {
     return 'Нове завдання · ' + m.title
   }
   if (kind === 'QSTEP') {
-    if (step === undefined) return 'Спочатку отримайте завдання'
-    if (index !== undefined && /^(0|[1-9]\d*)$/.test(index) && Number(index) < step)
-      return 'Етап уже виконано'
-    if (index !== String(step)) return 'Перевірте черговість етапів'
-    if (step >= m.steps.length - 1) return 'Здайте завдання торговцю'
-    s.steps = { ...s.steps, [id]: step + 1 }
-    if (!visible) return 'Зараховано етап іншої фракції'
-    s.tracked = id
-    log(s, m.title + ' · ' + m.steps[step])
-    return 'Виконано · ' + m.steps[step]
+    const advanceMission = () => {
+      if (step === undefined) return 'Спочатку отримайте завдання'
+      if (index !== undefined && /^(0|[1-9]\d*)$/.test(index) && Number(index) < step)
+        return 'Етап уже виконано'
+      if (index !== String(step)) return 'Перевірте черговість етапів'
+      if (step >= m.steps.length - 1) return 'Здайте завдання торговцю'
+      s.steps = { ...s.steps, [id]: step + 1 }
+      if (!visible) return 'Зараховано етап іншої фракції'
+      s.tracked = id
+      log(s, m.title + ' · ' + m.steps[step])
+      return 'Виконано · ' + m.steps[step]
+    }
+    return advanceMission()
   }
   return ''
 }

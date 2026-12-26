@@ -30,6 +30,36 @@ export function currentCommand(e, proof) {
   return true
 }
 
+function applyRosterEdits(e, b, rows, writer) {
+  const edits = []
+  for (const m of b.changes) {
+    if (
+      !m ||
+      typeof m.id !== 'string' ||
+      !/^[A-Za-z0-9-]{1,96}$/.test(m.id) ||
+      typeof m.key !== 'string' ||
+      (m.key && !/^[\w-]{43}$/.test(m.key))
+    )
+      throw Error('roster')
+    const edit = m.id + ':' + (m.changed || 'legacy')
+    edits.push(edit)
+    if (writer.rosterEdits?.includes(edit)) continue
+    const existing = rows.find((row) => row.id === m.id)
+    const enrolled = e.players.find((p) => p.player === m.id)
+    if (m.removed) {
+      if (existing) rows.splice(rows.indexOf(existing), 1)
+      continue
+    }
+    const row = existing ?? { id: m.id }
+    row.key = enrolled?.issuer ?? m.key
+    row.call = displayCall(m.call)
+    row.at = Number.isSafeInteger(m.at) ? m.at : Date.now()
+    if (m.rejoin && row.out) row.out = false
+    if (!existing) rows.push(row)
+  }
+  writer.rosterEdits = edits
+  writer.rosterRevision = b.data.revision
+}
 export function updateRoster(e, b, proof) {
   if (!currentCommand(e, proof) || (e.expires && e.expires < Date.now())) return
   const team = proof.grant.team
@@ -39,34 +69,7 @@ export function updateRoster(e, b, proof) {
   if (writer.data.revision !== b.data.revision || writer.data.team !== team) return
   // Retried packets cannot overwrite changes another commander has since published.
   if ((writer.rosterRevision ?? -1) < b.data.revision) {
-    const edits = []
-    for (const m of b.changes) {
-      if (
-        !m ||
-        typeof m.id !== 'string' ||
-        !/^[A-Za-z0-9-]{1,96}$/.test(m.id) ||
-        typeof m.key !== 'string' ||
-        (m.key && !/^[\w-]{43}$/.test(m.key))
-      )
-        throw Error('roster')
-      const edit = m.id + ':' + (m.changed || 'legacy')
-      edits.push(edit)
-      if (writer.rosterEdits?.includes(edit)) continue
-      const existing = rows.find((row) => row.id === m.id)
-      const enrolled = e.players.find((p) => p.player === m.id)
-      if (m.removed) {
-        if (existing) rows.splice(rows.indexOf(existing), 1)
-        continue
-      }
-      const row = existing ?? { id: m.id }
-      row.key = enrolled?.issuer ?? m.key
-      row.call = displayCall(m.call)
-      row.at = Number.isSafeInteger(m.at) ? m.at : Date.now()
-      if (m.rejoin && row.out) row.out = false
-      if (!existing) rows.push(row)
-    }
-    writer.rosterEdits = edits
-    writer.rosterRevision = b.data.revision
+    applyRosterEdits(e, b, rows, writer)
   }
   writer.commandTeam = team
   writer.commandProof = proof

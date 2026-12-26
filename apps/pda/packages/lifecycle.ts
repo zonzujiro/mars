@@ -200,18 +200,21 @@ const flush = () => {
 }
 if (typeof window !== 'undefined') window.addEventListener('online', flush)
 
-async function complete(id: string, run: Run, pack?: Package, inactive = false) {
+function archiveDocuments(id: string, run: Run, pack?: Package) {
   const documents = openedMaterials(run).map((item) => documentFor(item, pack))
   if (run.field) documents.push({ title: 'Підсумки гри', text: resultText(run.field) })
-  for (const [item, record] of [
-    ['radio', '@map'],
-    ['post', '@radio']
-  ] as const) {
-    if (pack && run.field?.copies?.includes(record) && !openedMaterials(run).includes(item)) {
-      const doc = documentFor(item, pack)
-      documents.push({ ...doc, text: 'Від гравця · ' + doc.text })
+  function appendSharedMaterials() {
+    for (const [item, record] of [
+      ['radio', '@map'],
+      ['post', '@radio']
+    ] as const) {
+      if (pack && run.field?.copies?.includes(record) && !openedMaterials(run).includes(item)) {
+        const doc = documentFor(item, pack)
+        documents.push({ ...doc, text: 'Від гравця · ' + doc.text })
+      }
     }
   }
+  appendSharedMaterials()
   for (const n of pack?.info.field?.entries ?? []) {
     const copy = run.field?.copies?.includes(n.id)
     if (!copy && !run.field?.notes.includes('MARS:' + id + ':NOTE:' + n.id)) continue
@@ -233,6 +236,10 @@ async function complete(id: string, run: Run, pack?: Package, inactive = false) 
       ...(n.image !== undefined ? { image: n.image } : {})
     })
   }
+  return documents
+}
+async function complete(id: string, run: Run, pack?: Package, inactive = false) {
+  const documents = archiveDocuments(id, run, pack)
   const pending: { url: string; raw: string; key: string[] }[] = []
   if (run.field && pack?.info.field?.service && !pack.info.field.training) {
     const f = run.field

@@ -11,25 +11,25 @@ import { score, stats, unlock } from './results.ts'
 import { receive } from './exchange.ts'
 import { keys, seal } from './operations.ts'
 
-export function checks(qr?: (text: string) => Promise<string>) {
-  const make = () => {
-    const s = initialField(crypto.randomUUID(), { avatar: '', photo: '', spec: '', origin: '', names: [] }, 0)
-    s.faction = 3
-    return s
-  }
-  const go = (s: FieldState, n: number, z: Zone = s.zone) => {
-    s.zone = z
-    advance(s, s.faction, n)
-  }
-  const round = (n: number) => +n.toFixed(2)
-  type Value = number | string | boolean
-  function check(
-    name: string,
-    expected: Value[],
-    run?: (s: FieldState, g: ReturnType<typeof fixture>) => Value[] | Promise<Value[]>
-  ) {
-    return { name, expected, run: run ? () => run(make(), fixture()) : undefined }
-  }
+const make = () => {
+  const s = initialField(crypto.randomUUID(), { avatar: '', photo: '', spec: '', origin: '', names: [] }, 0)
+  s.faction = 3
+  return s
+}
+const go = (s: FieldState, n: number, z: Zone = s.zone) => {
+  s.zone = z
+  advance(s, s.faction, n)
+}
+const round = (n: number) => +n.toFixed(2)
+type Value = number | string | boolean
+function check(
+  name: string,
+  expected: Value[],
+  run?: (s: FieldState, g: ReturnType<typeof fixture>) => Value[] | Promise<Value[]>
+) {
+  return { name, expected, run: run ? () => run(make(), fixture()) : undefined }
+}
+function survivalChecks() {
   return [
     check('Аптечки', [40, 70, 100, 0, 100], (s) => {
       s.hp = 10
@@ -134,7 +134,11 @@ export function checks(qr?: (text: string) => Promise<string>) {
       const a = s.hp
       go(s, 180, 'base3')
       return [a, round(s.hp)]
-    }),
+    })
+  ]
+}
+function recoveryChecks() {
+  return [
     check('Попередження', [false, true, 300], (s) => {
       s.schedule = [{ minute: 6, seconds: 600 }]
       go(s, 59)
@@ -199,7 +203,13 @@ export function checks(qr?: (text: string) => Promise<string>) {
       s.suit!.dur = 50
       await p.act(s, g, 'REPR')
       return [a, s.balance, s.suit!.dur]
-    }),
+    })
+  ]
+}
+export function checks(qr?: (text: string) => Promise<string>) {
+  return [
+    ...survivalChecks(),
+    ...recoveryChecks(),
     check('Підписана картка', [10, 10, 40, 40], async (s, g) => {
       const key = await keys()
       g.field!.authority = key.publicKey

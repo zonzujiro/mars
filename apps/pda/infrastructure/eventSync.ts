@@ -113,75 +113,7 @@ type Reply = {
   revision: number
   config?: { version: number; release: number; schedule: unknown; thresholds: unknown }
 }
-export async function applyReply(
-  s: FieldState,
-  g: Info,
-  p: Awaited<ReturnType<typeof packet>>,
-  reply: Reply
-) {
-  if (reply.revision > p.revision) throw Error('older device')
-  if (reply.map && !g.field?.training) {
-    const map = await verify(reply.map, g.id, 65536)
-    if (map?.kind === 'MAP' && map.release === g.field?.release) acceptMap(s, g, map)
-  }
-  const cfg = reply.config
-  if (
-    cfg &&
-    cfg.release === g.field?.release &&
-    Number.isSafeInteger(cfg.version) &&
-    cfg.version > s.configVersion &&
-    validSchedule(cfg.schedule) &&
-    validThresholds(cfg.thresholds)
-  ) {
-    applySchedule(s, cfg.schedule, cfg.thresholds, cfg.version)
-  }
-  const all = [...p.sent, ...p.claims, ...p.reject]
-  const retry = new Set(reply.retry.map((i) => all[i]))
-  const remaining = (queue: string[], batch: string[]) => [
-    ...queue.filter((x) => !batch.includes(x)),
-    ...batch.filter((x) => retry.has(x))
-  ]
-  s.outbox = remaining(s.outbox, p.sent)
-  s.claims = remaining(s.claims, p.claims)
-  s.rejectQueue = remaining(s.rejectQueue, p.reject)
-  for (const raw of reply.inbox) {
-    const b = await verify(raw, g.id)
-    if (!b || (b.to !== s.id && b.kind !== 'ORD')) continue
-    if (s.dead && deliveredCommands.includes(b.kind) && !s.used.includes(b.op)) continue
-    if (!s.used.includes(b.op) && !s.rejected.includes(b.op)) await receive(s, g, raw)
-    if (!s.used.includes(b.op)) {
-      s.rejected = [...new Set([...s.rejected, b.op])]
-      s.rejectQueue = [...new Set([...s.rejectQueue, raw])]
-    } else s.claims = [...new Set([...s.claims, raw])]
-  }
-  if (reply.roster?.team === s.faction && controls(s) && p.proof === (s.leader || s.deputy)) {
-    const before = s.rosterTeam === s.faction ? s.roster : []
-    const pending = before.filter(
-      (m) => (m.changed || !m.synced) && !p.changes.some((c) => c.id === m.id && c.changed === m.changed)
-    )
-    const rows = reply.roster.rows.map((row) => {
-      if (
-        typeof row.id !== 'string' ||
-        !validPlayer(row.id) ||
-        typeof row.key !== 'string' ||
-        (row.key && !/^[\w-]{43}$/.test(row.key))
-      )
-        throw Error('Invalid roster')
-      const old = before.find((m) => m.id === row.id && m.key === row.key)
-      return {
-        id: row.id,
-        key: row.key,
-        call: displayCall(row.call),
-        synced: true,
-        deputy: !!row.deputy,
-        out: !!row.out,
-        ...(old?.last !== undefined ? { last: old.last } : {}),
-        ...(Number.isSafeInteger(row.at) ? { at: row.at } : {})
-      }
-    })
-    s.rosterTeam = s.faction
-    s.roster = [...pending, ...rows.filter((row) => !pending.some((m) => m.id === row.id))]
-  }
+function updateDeliveryStatus(s: FieldState, reply: Reply) {
   s.refreshed = Date.now()
   const r = reply.ranking
   s.rankCache = [
@@ -221,6 +153,83 @@ export async function applyReply(
     )
   ].join('\n')
 }
+function mergeRoster(s: FieldState, p: Awaited<ReturnType<typeof packet>>, reply: Reply) {
+  if (reply.roster?.team === s.faction && controls(s) && p.proof === (s.leader || s.deputy)) {
+    const before = s.rosterTeam === s.faction ? s.roster : []
+    const pending = before.filter(
+      (m) => (m.changed || !m.synced) && !p.changes.some((c) => c.id === m.id && c.changed === m.changed)
+    )
+    const rows = reply.roster.rows.map((row) => {
+      if (
+        typeof row.id !== 'string' ||
+        !validPlayer(row.id) ||
+        typeof row.key !== 'string' ||
+        (row.key && !/^[\w-]{43}$/.test(row.key))
+      )
+        throw Error('Invalid roster')
+      const old = before.find((m) => m.id === row.id && m.key === row.key)
+      return {
+        id: row.id,
+        key: row.key,
+        call: displayCall(row.call),
+        synced: true,
+        deputy: !!row.deputy,
+        out: !!row.out,
+        ...(old?.last !== undefined ? { last: old.last } : {}),
+        ...(Number.isSafeInteger(row.at) ? { at: row.at } : {})
+      }
+    })
+    s.rosterTeam = s.faction
+    s.roster = [...pending, ...rows.filter((row) => !pending.some((m) => m.id === row.id))]
+  }
+}
+function applyConfiguration(s: FieldState, g: Info, reply: Reply) {
+  const cfg = reply.config
+  if (
+    cfg &&
+    cfg.release === g.field?.release &&
+    Number.isSafeInteger(cfg.version) &&
+    cfg.version > s.configVersion &&
+    validSchedule(cfg.schedule) &&
+    validThresholds(cfg.thresholds)
+  ) {
+    applySchedule(s, cfg.schedule, cfg.thresholds, cfg.version)
+  }
+}
+export async function applyReply(
+  s: FieldState,
+  g: Info,
+  p: Awaited<ReturnType<typeof packet>>,
+  reply: Reply
+) {
+  if (reply.revision > p.revision) throw Error('older device')
+  if (reply.map && !g.field?.training) {
+    const map = await verify(reply.map, g.id, 65536)
+    if (map?.kind === 'MAP' && map.release === g.field?.release) acceptMap(s, g, map)
+  }
+  applyConfiguration(s, g, reply)
+  const all = [...p.sent, ...p.claims, ...p.reject]
+  const retry = new Set(reply.retry.map((i) => all[i]))
+  const remaining = (queue: string[], batch: string[]) => [
+    ...queue.filter((x) => !batch.includes(x)),
+    ...batch.filter((x) => retry.has(x))
+  ]
+  s.outbox = remaining(s.outbox, p.sent)
+  s.claims = remaining(s.claims, p.claims)
+  s.rejectQueue = remaining(s.rejectQueue, p.reject)
+  for (const raw of reply.inbox) {
+    const b = await verify(raw, g.id)
+    if (!b || (b.to !== s.id && b.kind !== 'ORD')) continue
+    if (s.dead && deliveredCommands.includes(b.kind) && !s.used.includes(b.op)) continue
+    if (!s.used.includes(b.op) && !s.rejected.includes(b.op)) await receive(s, g, raw)
+    if (!s.used.includes(b.op)) {
+      s.rejected = [...new Set([...s.rejected, b.op])]
+      s.rejectQueue = [...new Set([...s.rejectQueue, raw])]
+    } else s.claims = [...new Set([...s.claims, raw])]
+  }
+  mergeRoster(s, p, reply)
+  updateDeliveryStatus(s, reply)
+}
 
 function rank(r: unknown): r is Row {
   return object(r) && numeric(r['rank']) && numeric(r['points']) && typeof r['call'] === 'string'
@@ -228,6 +237,25 @@ function rank(r: unknown): r is Row {
 function validReply(value: unknown, count: number): value is Reply {
   if (!object(value)) return false
   const { ranking, roster, map, status, retry, issues, inbox, revision, final, config } = value
+  const validRoster = () =>
+    roster === undefined ||
+    (object(roster) &&
+      numeric(roster['team']) &&
+      array(roster['rows']) &&
+      roster['rows'].every(
+        (m) =>
+          object(m) &&
+          typeof m['id'] === 'string' &&
+          typeof m['key'] === 'string' &&
+          typeof m['call'] === 'string' &&
+          ['out', 'deputy'].every((k) => m[k] === undefined || typeof m[k] === 'boolean')
+      ))
+  const validRanking = () =>
+    object(ranking) &&
+    numeric(ranking['total']) &&
+    (ranking['own'] === null || rank(ranking['own'])) &&
+    array(ranking['top']) &&
+    ranking['top'].every(rank)
   return (
     numeric(revision) &&
     Number.isSafeInteger(revision) &&
@@ -237,25 +265,10 @@ function validReply(value: unknown, count: number): value is Reply {
     strings(inbox) &&
     array(retry) &&
     retry.every((i) => numeric(i) && Number.isSafeInteger(i) && i >= 0 && i < count) &&
-    object(ranking) &&
-    numeric(ranking['total']) &&
-    (ranking['own'] === null || rank(ranking['own'])) &&
-    array(ranking['top']) &&
-    ranking['top'].every(rank) &&
+    validRanking() &&
     (map === undefined || typeof map === 'string') &&
     (config == null || (object(config) && numeric(config['version']) && numeric(config['release']))) &&
-    (roster === undefined ||
-      (object(roster) &&
-        numeric(roster['team']) &&
-        array(roster['rows']) &&
-        roster['rows'].every(
-          (m) =>
-            object(m) &&
-            typeof m['id'] === 'string' &&
-            typeof m['key'] === 'string' &&
-            typeof m['call'] === 'string' &&
-            ['out', 'deputy'].every((k) => m[k] === undefined || typeof m[k] === 'boolean')
-        ))) &&
+    validRoster() &&
     array(status) &&
     status.every(
       (s) =>

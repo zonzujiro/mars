@@ -25,14 +25,17 @@ export function documentCode(code: string, item: Evidence) {
   return 'MARS:DOC:1:' + code + ':' + (item === 'radio' ? 'A' : 'B')
 }
 
+function registerPass(code: string, id: string, call: string): Result<ScanEvent> {
+  const pass = new RegExp('^MARS-' + code + '-PASS-([1-4])$').exec(id)
+  if (!pass || !call.trim()) return { error: 'Потрібна перепустка ' + code + '.' }
+  return { event: 'registered', run: { ...empty, team: Number(pass[1]), call: call.trim() } }
+}
 export function interact(run: Run, game: Info | null, value: string, call = ''): Result<ScanEvent> {
   const code = game?.id ?? 'P1'
   const id = value.trim().toUpperCase()
   if (run.finished) return { error: 'Гру завершено' }
   if (!run.team) {
-    const pass = new RegExp('^MARS-' + code + '-PASS-([1-4])$').exec(id)
-    if (!pass || !call.trim()) return { error: 'Потрібна перепустка ' + code + '.' }
-    return { event: 'registered', run: { ...empty, team: Number(pass[1]), call: call.trim() } }
+    return registerPass(code, id, call)
   }
   if (id.startsWith('MARS:DOC:')) {
     if (id === documentCode(code, 'radio'))

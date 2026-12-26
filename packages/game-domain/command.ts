@@ -123,6 +123,19 @@ function orderPin(b: Envelope, by: string) {
     ...(b.item !== undefined ? { description: b.item } : {})
   }
 }
+function updateMembership(s: FieldState, b: Envelope, raw: string) {
+  if (s.leader || b.key !== s.publicKey || b.to !== s.id || b.stamp! <= s.deputyAt) return ''
+  s.deputyAt = b.stamp!
+  if (b.kind === 'KICK') {
+    s.faction = 3
+    s.deputy = ''
+    syncTradeAccess(s)
+    return 'Вас виключено з фракції · Вільні'
+  }
+  s.deputy = b.item === 'on' ? raw : ''
+  syncTradeAccess(s)
+  return s.deputy ? 'Ви заступник лідера' : 'Повноваження заступника знято'
+}
 export async function acceptCommand(s: FieldState, g: Info, b: Envelope, raw: string) {
   if (!validPayload(b) || b.team !== s.faction) return ''
   if (b.kind === 'MRK') {
@@ -130,17 +143,7 @@ export async function acceptCommand(s: FieldState, g: Info, b: Envelope, raw: st
     enroll(s, { id: b.from, call: displayCall(b.call), key: b.issuer })
   } else if (!(await commander(g, b, ['DEP', 'KICK'].includes(b.kind)))) return ''
   if (b.kind === 'DEP' || b.kind === 'KICK') {
-    if (s.leader || b.key !== s.publicKey || b.to !== s.id || b.stamp! <= s.deputyAt) return ''
-    s.deputyAt = b.stamp!
-    if (b.kind === 'KICK') {
-      s.faction = 3
-      s.deputy = ''
-      syncTradeAccess(s)
-      return 'Вас виключено з фракції · Вільні'
-    }
-    s.deputy = b.item === 'on' ? raw : ''
-    syncTradeAccess(s)
-    return s.deputy ? 'Ви заступник лідера' : 'Повноваження заступника знято'
+    return updateMembership(s, b, raw)
   }
   const by = party(b.from, b.call)
   if (b.kind === 'ORD') {

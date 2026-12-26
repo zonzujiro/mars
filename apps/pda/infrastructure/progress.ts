@@ -11,18 +11,16 @@ function decode(value: string | null): Run {
   if (value === null) return empty
   const raw = record(parse(value))
   const r = raw['version'] === 1 || raw['version'] === undefined ? raw : null
+  const invalidSession = (r: Record<string, unknown>, team: number) =>
+    r['field'] !== undefined
+      ? typeof r['session'] !== 'string' || !r['session'] || !Number.isInteger(team) || team < 1 || team > 7
+      : ![0, 1, 2, 3, 4].includes(team)
   if (
     !r ||
     !numeric(r['phase']) ||
     !numeric(r['team']) ||
     typeof r['call'] !== 'string' ||
-    (r['field'] !== undefined
-      ? typeof r['session'] !== 'string' ||
-        !r['session'] ||
-        !Number.isInteger(r['team']) ||
-        r['team'] < 1 ||
-        r['team'] > 7
-      : ![0, 1, 2, 3, 4].includes(r['team'])) ||
+    invalidSession(r, r['team']) ||
     ![0, 1, 2].includes(r['phase']) ||
     typeof r['finished'] !== 'boolean'
   )

@@ -24,6 +24,36 @@ export function inject(s: FieldState) {
   log(s, 'Вколото анабіотик')
   return true
 }
+function applyMedicine(s: FieldState, k: Medicine, purchased: boolean) {
+  const strength = 1 + medicineBonus(s) / 100
+  switch (k) {
+    case 'MED50':
+    case 'MED75':
+      s.hp = Math.min(
+        100,
+        s.hp + (k === 'MED50' ? balance.medicine.standard : balance.medicine.army) * strength
+      )
+      break
+    case 'ANTI':
+      s.rad = 0
+      break
+    case 'SCI':
+      s.hp = 100
+      break
+    case 'VODKA':
+      s.drinks++
+      s.vodkaUntil = Math.min(
+        s.time + balance.drink.maximumSeconds,
+        Math.max(s.time, s.vodkaUntil) + drinkDuration(s)
+      )
+      break
+    case 'ANABIO':
+      if (purchased) s.reserve++
+      else if (announced(s)) s.immune = true
+      else return false
+  }
+  return true
+}
 export function medicine(s: FieldState, k: Medicine, purchased = false) {
   const hp = s.hp,
     rad = s.rad
@@ -34,33 +64,7 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
     s.revival = 0
     s.rescues++
   } else {
-    const strength = 1 + medicineBonus(s) / 100
-    switch (k) {
-      case 'MED50':
-      case 'MED75':
-        s.hp = Math.min(
-          100,
-          s.hp + (k === 'MED50' ? balance.medicine.standard : balance.medicine.army) * strength
-        )
-        break
-      case 'ANTI':
-        s.rad = 0
-        break
-      case 'SCI':
-        s.hp = 100
-        break
-      case 'VODKA':
-        s.drinks++
-        s.vodkaUntil = Math.min(
-          s.time + balance.drink.maximumSeconds,
-          Math.max(s.time, s.vodkaUntil) + drinkDuration(s)
-        )
-        break
-      case 'ANABIO':
-        if (purchased) s.reserve++
-        else if (announced(s)) s.immune = true
-        else return false
-    }
+    if (!applyMedicine(s, k, purchased)) return false
   }
   if (k === 'SCI') {
     s.rad = 0
@@ -95,42 +99,7 @@ export function playerId(raw: string) {
     return null
   }
 }
-export function scan(s: FieldState, raw: string, g: Info, verifiedCard = false) {
-  const value = raw.trim()
-  const note = [g.mapCode, g.audioCode].indexOf(value)
-  if (!s.dead && note >= 0) {
-    const title = note ? g.audioTitle : g.mapTitle
-    if (s.notes.includes(value)) return 'У журналі · ' + title
-    const item = note ? '@radio' : '@map'
-    s.copies = s.copies.filter((k) => k !== item)
-    s.acquired = { ...s.acquired, [item]: Date.now() }
-    s.notes = [...s.notes, value]
-    log(s, title)
-    return 'Новий запис · ' + title
-  }
-  const player = playerId(value)
-  if (!s.dead && player)
-    return player.id === s.id
-      ? 'Це ваш ID'
-      : 'ID гравця · ' + player.id + ' · Для переказу відкрийте Гаманець'
-  const code = value.toUpperCase()
-  const [prefix, event, k, id, target, ...rest] = code.split(':')
-  const invalid = s.dead ? 'Потрібна армійська або наукова аптечка цієї гри.' : 'Невідомий код цієї гри.'
-  if (prefix !== 'MARS' || event !== g.id.toUpperCase() || !k || !id) return invalid
-  if (s.dead && k !== 'MED75' && k !== 'SCI') return invalid
-  if (['REPR', 'HAND'].includes(k)) return 'Цей код сканує торговець.'
-  if (k === 'SUM') return 'Цей код сканує організатор.'
-  if (['JOIN', 'ORG', 'SALE', 'RPR', 'PAY'].includes(k)) return 'Код для іншої операції · ' + k
-  if (rest.length) return invalid
-  if (
-    !(k === 'MED75' && target === undefined && g.field?.armyKits.includes(id)) &&
-    !g.field?.stock?.includes(code.split(':').slice(2).join(':'))
-  )
-    return invalid
-  if (target && target !== s.id.toUpperCase()) return 'Призначено іншому гравцю.'
-  if (s.used.includes(code)) return 'Цей код уже використано.'
-  if (g.field?.authority && !g.field.training && !verifiedCard)
-    return 'Потрібна підписана картка організатора.'
+function consumeStock(s: FieldState, k: string, id: string, code: string, invalid: string) {
   if (k === 'SUIT') {
     const kind = id.split('-')[0] as Suit
     const previous = s.suit && suits[s.suit.kind].name
@@ -154,4 +123,50 @@ export function scan(s: FieldState, raw: string, g: Info, verifiedCard = false) 
   if (!medicine(s, k as Medicine)) return s.dead ? invalid : 'Анабіотик діє лише під час оголошеного викиду.'
   s.used = [...s.used, code]
   return (s.history[0] ?? invalid).split(' · ').slice(1).join(' · ')
+}
+function scanInventory(s: FieldState, value: string, g: Info, verifiedCard: boolean) {
+  const code = value.toUpperCase()
+  const [prefix, event, k, id, target, ...rest] = code.split(':')
+  const invalid = s.dead ? 'Потрібна армійська або наукова аптечка цієї гри.' : 'Невідомий код цієї гри.'
+  if (prefix !== 'MARS' || event !== g.id.toUpperCase() || !k || !id) return invalid
+  const rejectUnsupported = () => {
+    if (s.dead && k !== 'MED75' && k !== 'SCI') return invalid
+    if (['REPR', 'HAND'].includes(k)) return 'Цей код сканує торговець.'
+    if (k === 'SUM') return 'Цей код сканує організатор.'
+    if (['JOIN', 'ORG', 'SALE', 'RPR', 'PAY'].includes(k)) return 'Код для іншої операції · ' + k
+    if (rest.length) return invalid
+    return undefined
+  }
+  const rejection = rejectUnsupported()
+  if (rejection) return rejection
+
+  const missingStock = () =>
+    !(k === 'MED75' && target === undefined && g.field?.armyKits.includes(id)) &&
+    !g.field?.stock?.includes(code.split(':').slice(2).join(':'))
+  if (missingStock()) return invalid
+  if (target && target !== s.id.toUpperCase()) return 'Призначено іншому гравцю.'
+  if (s.used.includes(code)) return 'Цей код уже використано.'
+  if (g.field?.authority && !g.field.training && !verifiedCard)
+    return 'Потрібна підписана картка організатора.'
+  return consumeStock(s, k, id, code, invalid)
+}
+export function scan(s: FieldState, raw: string, g: Info, verifiedCard = false) {
+  const value = raw.trim()
+  const note = [g.mapCode, g.audioCode].indexOf(value)
+  if (!s.dead && note >= 0) {
+    const title = note ? g.audioTitle : g.mapTitle
+    if (s.notes.includes(value)) return 'У журналі · ' + title
+    const item = note ? '@radio' : '@map'
+    s.copies = s.copies.filter((k) => k !== item)
+    s.acquired = { ...s.acquired, [item]: Date.now() }
+    s.notes = [...s.notes, value]
+    log(s, title)
+    return 'Новий запис · ' + title
+  }
+  const player = playerId(value)
+  if (!s.dead && player)
+    return player.id === s.id
+      ? 'Це ваш ID'
+      : 'ID гравця · ' + player.id + ' · Для переказу відкрийте Гаманець'
+  return scanInventory(s, value, g, verifiedCard)
 }

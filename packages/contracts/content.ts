@@ -54,14 +54,24 @@ export function validContent(c: Content) {
     (Array.isArray(rows) &&
       rows.every((r) => r && id(r.id) && ok(r)) &&
       new Set(rows.map((r) => r.id)).size === rows.length)
-  return (
+  const validRecipients = (m: Mission) =>
+    (m.team === undefined || [1, 2, 3, 4, 5, 6, 7].includes(m.team)) &&
+    (m.teams === undefined ||
+      (m.team === undefined &&
+        Array.isArray(m.teams) &&
+        m.teams.length > 0 &&
+        new Set(m.teams).size === m.teams.length &&
+        m.teams.every((t) => Number.isInteger(t) && t >= 1 && t <= 7)))
+  const validRelease = () =>
     (c.release === undefined || (Number.isSafeInteger(c.release) && c.release > 0)) &&
     (c.splitShops === undefined || typeof c.splitShops === 'boolean') &&
     (c.service === undefined ||
       (typeof c.service === 'string' &&
         /^https:\/\/[a-zA-Z0-9.-]+(:\d+)?$|^http:\/\/127\.0\.0\.1:\d+$/.test(c.service) &&
         Number.isSafeInteger(c.release) &&
-        c.release! > 0)) &&
+        c.release! > 0))
+  return (
+    validRelease() &&
     image(c.mapImage) &&
     image(c.audioImage) &&
     collection(
@@ -77,13 +87,7 @@ export function validContent(c: Content) {
         m.steps.length > 1 &&
         m.steps.every(text) &&
         (m.prop === undefined || m.prop === '' || text(m.prop)) &&
-        (m.team === undefined || [1, 2, 3, 4, 5, 6, 7].includes(m.team)) &&
-        (m.teams === undefined ||
-          (m.team === undefined &&
-            Array.isArray(m.teams) &&
-            m.teams.length > 0 &&
-            new Set(m.teams).size === m.teams.length &&
-            m.teams.every((t) => Number.isInteger(t) && t >= 1 && t <= 7))) &&
+        validRecipients(m) &&
         (m.points === undefined ||
           (Array.isArray(m.points) &&
             m.points.every((p) => Array.isArray(p) && p.length === 2 && Array.from(p).every(xy))))
