@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Detector } from '../domain/sensor.ts'
-import { repairRequest } from '../domain/trade.ts'
-import { signal } from '../domain/bearing.ts'
-import { validThresholds } from '../domain/emissions.ts'
-import { tracked } from '../domain/missions.ts'
+import { Detector } from '../packages/game-domain/sensor.ts'
+import { repairRequest } from '../packages/game-domain/trade.ts'
+import { signal } from '../packages/game-domain/bearing.ts'
+import { validThresholds } from '../packages/game-domain/emissions.ts'
+import { tracked } from '../packages/game-domain/missions.ts'
 
 test('a partial quotation never issues a repair operation', () => {
   const fields = ['MARS', 'TRAIN', 'REPR', 'b', 'STALK', '50', '0']
@@ -25,7 +25,7 @@ test('empty scans and missing mission progress have no target', () => {
   assert.equal(tracked({ faction: 1, tracked: 'gone', steps: {} }, { field: { missions: [] } }), undefined)
 })
 
-import { position, outgoing } from '../domain/command.ts'
+import { position, outgoing } from '../packages/game-domain/command.ts'
 test('coordinates require two actual values and allow both map edges', () => {
   for (const pos of [
     new Array(2),

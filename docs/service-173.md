@@ -1,6 +1,6 @@
 # Edition 2 organizer service
 
-The signed event package supplies the authority, release and service URL. The [local service guide](../server/README.md) covers enrollment and local development. Keep test players and keys synthetic. The training simulator and offline packages never publish.
+The signed event package supplies the authority, release and service URL. The [local service guide](../services/event-server/README.md) covers enrollment and local development. Keep test players and keys synthetic. The training simulator and offline packages never publish.
 
 ## Map and schedule
 
@@ -20,7 +20,7 @@ Each player can have ten pending organizer commands across role, healing, reviva
 
 ## Event results
 
-The event server stores synchronized player results in SQLite. With MARS_DB set, run node server/local.mjs results TRAIN on the operator machine. Keep the full event record private.
+The event server stores synchronized player results in SQLite. With MARS_DB set, run node services/event-server/local.mjs results TRAIN on the operator machine. Keep the full event record private.
 
 ## Regression checks
 

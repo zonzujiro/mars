@@ -7,7 +7,10 @@ test('two isolated browser contexts exchange a multi-buffer synthetic payload', 
   const result = await build({
     configFile: false,
     logLevel: 'error',
-    build: { write: false, lib: { entry: 'infrastructure/peer.ts', formats: ['iife'], name: 'Peer' } }
+    build: {
+      write: false,
+      lib: { entry: 'apps/pda/infrastructure/peer.ts', formats: ['iife'], name: 'Peer' }
+    }
   })
   const browser = await chromium.launch({ executablePath: process.env.CHROME })
   t.after(() => browser.close())

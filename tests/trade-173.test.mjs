@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialField, die } from '../domain/field.ts'
-import { keys, seal } from '../domain/operations.ts'
-import { issue, receive, receiveScan } from '../domain/exchange.ts'
-import { openProgress } from '../infrastructure/progress.ts'
-import { empty } from '../domain/pilot.ts'
-import { printCard } from '../domain/cards.ts'
+import { initialField, die } from '../packages/game-domain/field.ts'
+import { keys, seal } from '../packages/game-domain/operations.ts'
+import { issue, receive, receiveScan } from '../packages/game-domain/exchange.ts'
+import { openProgress } from '../apps/pda/infrastructure/progress.ts'
+import { empty } from '../packages/game-domain/pilot.ts'
+import { printCard } from '../packages/game-domain/cards.ts'
 
 const admin = await keys()
 const game = { id: 'TRADE', field: { authority: admin.publicKey, armyKits: [] } }
@@ -18,7 +18,8 @@ const actor = async (id) => {
   return { s, send: (o) => issue(s, game, o, key), scan: (code) => receiveScan(s, game, code) }
 }
 test('organizer shop settles a bill and approves a repair without a persistent role', async () => {
-  const host = await actor('O'), buyer = await actor('P')
+  const host = await actor('O'),
+    buyer = await actor('P')
   buyer.s.balance = 500
   const request = { kind: 'BILL', shop: 'T', item: 'Service', amount: 500 }
   await assert.rejects(host.send(request))
@@ -35,15 +36,28 @@ test('organizer shop settles a bill and approves a repair without a persistent r
   await assert.rejects(host.send(repair))
 })
 async function grant(p, item, team) {
-  const code = await seal({
-    kind: 'ROLE', item, team, stamp: p.s.rolesAt + 1, to: p.s.id, key: p.s.publicKey,
-    event: game.id, issuer: admin.publicKey, from: 'org', op: crypto.randomUUID()
-  }, admin.secret)
+  const code = await seal(
+    {
+      kind: 'ROLE',
+      item,
+      team,
+      stamp: p.s.rolesAt + 1,
+      to: p.s.id,
+      key: p.s.publicKey,
+      event: game.id,
+      issuer: admin.publicKey,
+      from: 'org',
+      op: crypto.randomUUID()
+    },
+    admin.secret
+  )
   await p.scan(code)
   return code
 }
 test('MSOP leadership enables merchant proof, but deputies and other factions need their own grant', async () => {
-  const leader = await actor('L'), buyer = await actor('B'), deputy = await actor('D')
+  const leader = await actor('L'),
+    buyer = await actor('B'),
+    deputy = await actor('D')
   const proof = await grant(leader, 'lead', 7)
   assert.equal(leader.s.trader, proof)
   const sale = { kind: 'SALE', shop: 'T', amount: 300, item: 'MED50', to: 'B' }
@@ -89,10 +103,10 @@ test('MSOP leadership enables merchant proof, but deputies and other factions ne
   assert.equal(leader.s.trader, '')
 })
 test('six distinct recent payees survive incoming payments, dead scans cannot credit PAY', async () => {
-  const a = await actor('A'), b = await actor('B')
+  const a = await actor('A'),
+    b = await actor('B')
   a.s.balance = b.s.balance = 500
-  for (const to of ['1', '2', '3', '4', '5', '6', '7', '4'])
-    await a.send({ kind: 'PAY', to, amount: 1 })
+  for (const to of ['1', '2', '3', '4', '5', '6', '7', '4']) await a.send({ kind: 'PAY', to, amount: 1 })
   await a.scan(await b.send({ kind: 'PAY', to: 'A', amount: 2 }))
   assert.deepEqual(a.s.contacts, ['4', '7', '6', '5', '3', '2'])
   const pay = await b.send({ kind: 'PAY', to: 'A', amount: 3 })
@@ -107,14 +121,16 @@ test('six distinct recent payees survive incoming payments, dead scans cannot cr
 })
 
 test('a complete large cart settles offline and personal requests stay out of the shop till', async () => {
-  const host = await actor('merchant'), buyer = await actor('buyer')
+  const host = await actor('merchant'),
+    buyer = await actor('buyer')
   buyer.s.balance = 5000
   const personal = await host.send({ kind: 'BILL', amount: 230, item: 'Оплата' })
   await grant(host, 'trader')
   await host.scan(await buyer.send({ kind: 'PAY', to: host.s.id, amount: 230, bill: personal }))
   assert.deepEqual([host.s.balance, host.s.till.total, host.s.sales.length], [230, 0, 0])
   const item = ['Звичайна аптечка', 'Армійська аптечка', 'Наукова аптечка', 'Антирад', 'Горілка', 'Доставка']
-    .map((name) => name + ' × 1').join(', ')
+    .map((name) => name + ' × 1')
+    .join(', ')
   assert.ok(item.length > 80)
   const request = { kind: 'BILL', shop: 'T', item, amount: 3300 }
   const bill = await host.send(request)

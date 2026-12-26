@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { openProgress } from '../infrastructure/progress.ts'
-import { initialField } from '../domain/field.ts'
-import { issue, receive, post } from '../domain/exchange.ts'
-import { keys } from '../domain/operations.ts'
-import { delivery, startOffset, seconds, scheduleMinute } from '../domain/identity.ts'
+import { openProgress } from '../apps/pda/infrastructure/progress.ts'
+import { initialField } from '../packages/game-domain/field.ts'
+import { issue, receive, post } from '../packages/game-domain/exchange.ts'
+import { keys } from '../packages/game-domain/operations.ts'
+import { delivery, startOffset, seconds, scheduleMinute } from '../packages/game-domain/identity.ts'
 const seed = Number(process.env.MARS_SEED ?? 173)
 assert.ok(Number.isSafeInteger(seed))
 test('seed ' + seed + ' conserves value through signed replay, reload and rejected delivery', async () => {

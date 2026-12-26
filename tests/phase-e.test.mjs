@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialField } from '../domain/field.ts'
-import { issue, post, receive } from '../domain/exchange.ts'
-import { scan } from '../domain/items.ts'
-import { keys } from '../domain/operations.ts'
+import { initialField } from '../packages/game-domain/field.ts'
+import { issue, post, receive } from '../packages/game-domain/exchange.ts'
+import { scan } from '../packages/game-domain/items.ts'
+import { keys } from '../packages/game-domain/operations.ts'
 import { content } from './content.js'
-import { sensorConfig } from '../domain/sensor.ts'
+import { sensorConfig } from '../packages/game-domain/sensor.ts'
 const g = {
     id: 'TRAIN',
     mapCode: 'MAP',
@@ -43,9 +43,9 @@ test('E06 rolling window at independent times', () => {
   assert.equal(sensorConfig(a, new Date(2026, 0, 1, 10))[1], 'E|')
   assert.equal(sensorConfig(a, new Date(2026, 0, 1, 11))[1], 'E|10800,600')
 })
-import { stories, checkpoint } from '../domain/missions.ts'
-import { validContent } from '../contracts/content.ts'
-import { advance, elapsed, validField } from '../domain/field.ts'
+import { stories, checkpoint } from '../packages/game-domain/missions.ts'
+import { validContent } from '../packages/contracts/content.ts'
+import { advance, elapsed, validField } from '../packages/game-domain/field.ts'
 test('E09 independent story assignments and legacy packages', () => {
   assert.deepEqual(
     [1, 2, 3, 4, 5, 6, 7].map((t) =>
@@ -118,10 +118,10 @@ test('E17 countdown follows original start and midnight', () => {
   advance(a, 3, 606)
   assert.equal(a.dead, '')
 })
-import { events, http } from '../server/events.mjs'
-import { seal } from '../domain/operations.ts'
+import { events, http } from '../services/event-server/events.mjs'
+import { seal } from '../packages/game-domain/operations.ts'
 import { once } from 'node:events'
-import { sendPacket } from '../infrastructure/eventSync.ts'
+import { sendPacket } from '../apps/pda/infrastructure/eventSync.ts'
 test('E21 signed publish, lost response, readback, conflict, release and permissions', async (t) => {
   const db = events(':memory:'),
     admin = await keys(),
@@ -156,7 +156,7 @@ test('E21 signed publish, lost response, readback, conflict, release and permiss
   await publish({ ...cfg, version: 2 })
   await assert.rejects(publish(cfg))
 })
-import { rehearse } from '../domain/rehearsal.ts'
+import { rehearse } from '../packages/game-domain/rehearsal.ts'
 test('E25 isolated rehearsal, rewards and reset', async () => {
   const a = fresh('a')
   a.publicKey = (await keys()).publicKey
@@ -190,7 +190,7 @@ test('E06 phone and wearable follow independent midnight rules', () => {
     assert.equal(sensorConfig(a, new Date(+before + 1000))[1], minute === 3 ? 'E|180,600' : 'E|')
   }
 })
-import { Wearable } from '../infrastructure/wearable.ts'
+import { Wearable } from '../apps/pda/infrastructure/wearable.ts'
 test('E06 failed wearable write reports failure, overlapping updates coalesce', async () => {
   const state = fresh('a'),
     messages = [],

@@ -28,5 +28,5 @@
     "noImplicitReturns": true,
     "noPropertyAccessFromIndexSignature": true
   },
-  "include": ["*.ts", "*.tsx", "contracts", "domain", "infrastructure", "packages", "ui"]
+  "include": ["*.ts", "*.tsx", "apps/pda", "packages", "services/event-server"]
 }

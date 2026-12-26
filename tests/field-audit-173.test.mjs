@@ -1,9 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, elapsed, initialField, die, sensorReading, needsWakeSignal } from '../domain/field.ts'
-import { trigger, announced } from '../domain/emissions.ts'
-import { medicine } from '../domain/items.ts'
-import { Detector } from '../domain/sensor.ts'
+import {
+  advance,
+  elapsed,
+  initialField,
+  die,
+  sensorReading,
+  needsWakeSignal
+} from '../packages/game-domain/field.ts'
+import { trigger, announced } from '../packages/game-domain/emissions.ts'
+import { medicine } from '../packages/game-domain/items.ts'
+import { Detector } from '../packages/game-domain/sensor.ts'
 
 const noon = +new Date(2026, 2, 1, 12)
 function field() {
@@ -27,7 +34,10 @@ test('ordinary and veteran warnings begin at their own thresholds', () => {
 })
 test('nearby schedules execute both events in time order despite overlapping warnings', () => {
   const s = field()
-  s.schedule = [{ minute: 723, seconds: 60 }, { minute: 721, seconds: 60 }]
+  s.schedule = [
+    { minute: 723, seconds: 60 },
+    { minute: 721, seconds: 60 }
+  ]
   s.zone = 'base5'
   advance(s, 3, 1)
   assert.deepEqual(s.done, [1])
@@ -61,8 +71,13 @@ test('shorter sleeps spanning an emission also request a fresh shelter reading',
   }
 })
 test('a confirmed pair of contact readings is lethal between clock ticks', () => {
-  const detector = new Detector(), s = field()
-  for (const [ms, signal] of [[0, -5], [10, -5], [20, -120]]) {
+  const detector = new Detector(),
+    s = field()
+  for (const [ms, signal] of [
+    [0, -5],
+    [10, -5],
+    [20, -120]
+  ]) {
     sensorReading(s, detector.receive('A|3|1|' + signal, noon + ms, s))
     if (ms === 0) assert.equal(s.dead, '')
   }
@@ -77,7 +92,10 @@ test('exact midnight settles survival, starts a 00:00 event and preserves the la
     s.schedule = [{ minute: 1439, seconds: 60 }]
     s.suit = { kind: 'SCI', dur: 100 }
     elapsed(s, 3, before + 1000, false, zone)
-    assert.deepEqual([s.time, s.survived, s.dead], [0, zone === 'clear' ? 0 : 1, zone === 'clear' ? 'Викид' : ''])
+    assert.deepEqual(
+      [s.time, s.survived, s.dead],
+      [0, zone === 'clear' ? 0 : 1, zone === 'clear' ? 'Викид' : '']
+    )
   }
   const s = field()
   elapsed(s, 3, before)

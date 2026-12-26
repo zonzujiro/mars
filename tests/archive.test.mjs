@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { openedMaterials } from '../domain/archive.ts'
-import { empty } from '../domain/pilot.ts'
+import { openedMaterials } from '../packages/game-domain/archive.ts'
+import { empty } from '../packages/game-domain/pilot.ts'
 
 test('only opened materials survive completion', () => {
   assert.deepEqual(openedMaterials({ ...empty, finished: true }), [])

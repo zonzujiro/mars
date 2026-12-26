@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { inspectModule } from './ownership.mjs'
 test('offline and lifecycle mutations require owners and cleanup', () => {
-  const check = (source) => inspectModule('ui/Probe.tsx', source)
+  const check = (source) => inspectModule('apps/pda/ui/Probe.tsx', source)
   check('useEffect(()=>{const timer=setInterval(work,100);return ()=>clearInterval(timer)},[])')
   for (const [src, reason] of [
     ["globalThis['fetch']('/remote')", /Network owner/],
@@ -26,7 +26,7 @@ test('offline and lifecycle mutations require owners and cleanup', () => {
     ['useEffect(()=>{const timer=setInterval(work,100);clearInterval(timer)},[])', /Missing interval/]
   ])
     assert.throws(() => check(src), reason)
-  const file = 'packages/files.ts'
+  const file = 'apps/pda/packages/files.ts'
   const good = readFileSync(file, 'utf8')
   inspectModule(file, good)
   assert.throws(
@@ -35,7 +35,7 @@ test('offline and lifecycle mutations require owners and cleanup', () => {
   )
 })
 test('SQLite sync, publication and management cannot lose transaction boundaries', () => {
-  const file = 'server/events.mjs'
+  const file = 'services/event-server/events.mjs'
   const good = readFileSync(file, 'utf8')
   inspectModule(file, good)
   for (const [from, to, reason] of [

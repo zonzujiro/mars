@@ -2,7 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs'
-import { canApply, delivery, scheduleMinute, seconds, startOffset } from '../../domain/identity.ts'
+import {
+  canApply,
+  delivery,
+  scheduleMinute,
+  seconds,
+  startOffset
+} from '../../packages/game-domain/identity.ts'
 test('delivery and schedule boundaries', () => {
   const s = { id: 'a', used: ['b'], rejected: ['c'] }
   for (const [from, op, state] of [
@@ -28,7 +34,7 @@ test('compiler distinguishes verified identities, units and complete delivery ta
   writeFileSync(
     file,
     [
-      "import {delivery,startOffset,scheduleMinute,seconds,canApply,type PlayerId,type OperationId,type Delivery} from '../../domain/identity.ts'",
+      "import {delivery,startOffset,scheduleMinute,seconds,canApply,type PlayerId,type OperationId,type Delivery} from '../../packages/game-domain/identity.ts'",
       'declare const p:PlayerId, o:OperationId, s:Parameters<typeof delivery>[0]',
       'delivery(s,p,o);startOffset(scheduleMinute(1),seconds(60),seconds(0));canApply satisfies Record<Delivery,boolean>',
       'delivery(s,o,p)',

@@ -17,7 +17,7 @@ test('field installation, competing registration, profile, reload and finish', a
   const browser = await chromium.launch()
   t.after(() => browser.close())
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
-  const { key, pack } = publisher(t, readFileSync('public/field/radio0.mp3'))
+  const { key, pack } = publisher(t, readFileSync('apps/pda/public/field/radio0.mp3'))
   const card = new PNG({ width: 144, height: 80 })
   for (let i = 0; i < card.data.length; i += 4) {
     const x = (i / 4) % card.width
@@ -28,7 +28,10 @@ test('field installation, competing registration, profile, reload and finish', a
   const file = pack({
     edition: 2,
     field: {
-      version: 1, training: true, armyKits: ['KIT-01'], stock: ['SUIT:SCI-A', 'MED50:A', 'ANTI:01'],
+      version: 1,
+      training: true,
+      armyKits: ['KIT-01'],
+      stock: ['SUIT:SCI-A', 'MED50:A', 'ANTI:01'],
       entries: [{ id: 'PHOTO', title: 'Clip', text: 'Test', type: 'audio', image }]
     }
   })
@@ -88,7 +91,7 @@ test('field installation, competing registration, profile, reload and finish', a
   await page.getByLabel('Позивний').fill('Вітер')
   const portraits = page.locator('.portraits img')
   assert.equal(await portraits.count(), 10)
-  await portraits.evaluateAll(images => Promise.all(images.map(image => image.decode())))
+  await portraits.evaluateAll((images) => Promise.all(images.map((image) => image.decode())))
   await button('Аватар 10')
   assert.equal(await page.locator('select[name=spec] option').count(), 16)
   await shot('registration')
@@ -115,7 +118,10 @@ test('field installation, competing registration, profile, reload and finish', a
   await hit('Підключити датчик')
   await f.getByText(/перевірте Bluetooth/).waitFor()
   await f.getByText('Прошивка датчика й маяків').click()
-  assert.equal(await f.getByRole('link', { name: /Прошивальник/ }).getAttribute('href'), 'https://vitojacksonold.github.io/kpk/flash/')
+  assert.equal(
+    await f.getByRole('link', { name: /Прошивальник/ }).getAttribute('href'),
+    'https://vitojacksonold.github.io/kpk/flash/'
+  )
   await shot('detector')
   // Exercise the real Capacitor Web Bluetooth transport against a synthetic GATT service.
   await page.evaluate(syntheticDetector)
@@ -136,7 +142,9 @@ test('field installation, competing registration, profile, reload and finish', a
   await sensitivity.press('Home')
   await page.waitForFunction(() => window.commands.includes('C|-107|-90|-77|-107|-95|-83|-100'))
   await sensitivity.press('End')
-  await page.waitForFunction(() => window.commands.filter(x => x === 'C|-89|-72|-59|-89|-77|-65|-82').length >= 2)
+  await page.waitForFunction(
+    () => window.commands.filter((x) => x === 'C|-89|-72|-59|-89|-77|-65|-82').length >= 2
+  )
   await shot('connected')
   await hit('Відключити')
   await page.waitForFunction(() => window.detectorStreams === 0)
@@ -153,7 +161,10 @@ test('field installation, competing registration, profile, reload and finish', a
   await f.locator('.dossierCard').waitFor()
   const firstId = (await state()).field.id
   assert.match(firstId, /^[A-Z2-9]{5}$/)
-  assert.equal(await page.locator('iframe[data-sector]').evaluate(el => JSON.parse(el.dataset.sector).id), firstId)
+  assert.equal(
+    await page.locator('iframe[data-sector]').evaluate((el) => JSON.parse(el.dataset.sector).id),
+    firstId
+  )
   await f.getByText('ID · ' + firstId, { exact: true }).waitFor()
   assert.equal(await f.locator('.dossierStats button').count(), 4)
   assert.equal(await f.locator('.dossierCard img').getAttribute('src'), '/field/bundle/farewell-chem.webp')
@@ -163,9 +174,9 @@ test('field installation, competing registration, profile, reload and finish', a
   assert.equal(await f.getByRole('button', { name: 'Аватар 10' }).getAttribute('aria-pressed'), 'true')
   await shot('dossier-edit')
   const photo = f.locator('input[type=file]')
-  await photo.setInputFiles('public/512.png')
+  await photo.setInputFiles('apps/pda/public/512.png')
   await hit('Прибрати фото')
-  await photo.setInputFiles('public/512.png')
+  await photo.setInputFiles('apps/pda/public/512.png')
   await f.getByRole('button', { name: 'Прибрати фото' }).waitFor()
   await f.getByLabel('Позивний').fill('Сокіл')
   await hit('Зберегти')
@@ -247,10 +258,10 @@ test('field installation, competing registration, profile, reload and finish', a
   await hit('+1:30')
   await f.getByText('Відродження', { exact: true }).waitFor()
   assert.equal(await f.locator('.recovery .cameraFeed').count(), 0)
-  await f.getByText('Сканувати команду організатора', {exact:true}).click()
+  await f.getByText('Сканувати команду організатора', { exact: true }).click()
   await f.locator('.recovery .cameraFeed').waitFor()
-  await f.getByText('Сканувати команду організатора', {exact:true}).click()
-  await f.locator('.recovery .cameraFeed').waitFor({state:'detached'})
+  await f.getByText('Сканувати команду організатора', { exact: true }).click()
+  await f.locator('.recovery .cameraFeed').waitFor({ state: 'detached' })
   await shot('revival')
   await zone.selectOption('clear')
   await hit('+15:00')
@@ -415,7 +426,7 @@ test('field installation, competing registration, profile, reload and finish', a
   await f.locator('nav [data-do="go:Сканер"]').click()
   await enter('MARS:T1:NOTE:PHOTO')
   const recording = f.locator('[data-view=journal] details[data-record][open]')
-  await recording.locator('img[alt=Clip]').evaluate(img => img.decode())
+  await recording.locator('img[alt=Clip]').evaluate((img) => img.decode())
   await recording.locator('.playback').waitFor()
   await shot('journal-photo')
   await hit('Модулі')
@@ -431,7 +442,7 @@ test('field installation, competing registration, profile, reload and finish', a
   await button('Особистий архів')
   await context.setOffline(true)
   await page.getByText('Clip', { exact: true }).click()
-  await page.locator('.caseReader img[alt=Clip]').evaluate(img => img.decode())
-  await page.locator('.caseReader audio').evaluate(audio => audio.play())
+  await page.locator('.caseReader img[alt=Clip]').evaluate((img) => img.decode())
+  await page.locator('.caseReader audio').evaluate((audio) => audio.play())
   await shot('archive-photo')
 })

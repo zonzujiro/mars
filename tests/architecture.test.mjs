@@ -6,7 +6,7 @@ import { parseSync } from 'vite'
 import { execFileSync } from 'node:child_process'
 import { inventory } from '../tools/contribution/lint.mjs'
 
-const field = 'prototypes/v5/'
+const field = 'apps/pda/prototypes/v5/'
 const graph = new Map()
 const generated = 'apps/website/dist/server/index.js'
 function resolveImport(file, specifier) {
@@ -56,7 +56,7 @@ function inspect(file, stack = [], read = readFileSync, targetGraph = graph) {
 function isTest(file) {
   return file === 'apps/website/test.mjs' || file.startsWith('tests/') || /\.test\.|\/test\.cjs$/.test(file)
 }
-inspect('src.tsx')
+inspect('apps/pda/src.tsx')
 inspect(field + 'app.js')
 // build.mjs embeds this entry into sw.js.
 inspect(field + 'offline.js')
@@ -73,8 +73,8 @@ console.log('Architecture inventory', all.length, 'files. Entry reachability', r
 
 test('pilot and standalone dependency graphs are acyclic and remain separate', () => {
   for (const file of [
-    'domain/pilot.ts',
-    'infrastructure/peer.ts',
+    'packages/game-domain/pilot.ts',
+    'apps/pda/infrastructure/peer.ts',
     field + 'commands.js',
     field + 'views/pages.js'
   ])
@@ -88,11 +88,11 @@ test('pilot and standalone dependency graphs are acyclic and remain separate', (
 test('rules and protocol code cannot import UI or access browser state', () => {
   for (const [file, { imports, names }] of graph) {
     const simulation = file.startsWith(field + 'simulation/') || file === field + 'session.js'
-    if (!simulation && !/^(domain|contracts)\//.test(file)) continue
+    if (!simulation && !/^packages\/(game-domain|contracts)\//.test(file)) continue
     for (const dep of imports) {
       const allowed = simulation
         ? dep.startsWith(field + 'simulation/') || dep === field + 'session.js'
-        : /^(domain|contracts)\//.test(dep) || dep === 'fflate'
+        : /^packages\/(game-domain|contracts)\//.test(dep) || dep === 'fflate'
       assert.ok(allowed, file + ' -> ' + dep)
     }
     for (const name of ['window', 'document', 'localStorage', 'sessionStorage', 'indexedDB', 'navigator'])
@@ -104,50 +104,58 @@ test('storage, commands, views and transport keep their dependency direction', (
     if (file.startsWith(field + 'commands/')) assert.ok(!names.has('localStorage'), file)
     if (file.startsWith(field + 'views/'))
       for (const dep of imports) assert.ok(!dep.startsWith(field + 'commands'), file + ' -> ' + dep)
-    if (file.startsWith('infrastructure/'))
-      for (const dep of imports) assert.ok(!/^(react|ui\/)|\.tsx$/.test(dep), file + ' -> ' + dep)
+    if (file.startsWith('apps/pda/infrastructure/'))
+      for (const dep of imports) assert.ok(!/^(react|apps\/pda\/ui\/)|\.tsx$/.test(dep), file + ' -> ' + dep)
   }
 })
 
 test('package offsets and media resources stay outside React', () => {
   for (const [file, { names }] of graph) {
-    if (file !== 'games.tsx') continue
+    if (file !== 'apps/pda/games.tsx') continue
     for (const name of ['DataView', 'createObjectURL', 'revokeObjectURL'])
       assert.ok(!names.has(name), file + ' uses ' + name)
   }
 })
 
 const adapterOwners = {
-  localStorage: ['ui/usePilot.ts', 'ui/useDetector.tsx', 'ui/OrganizerAccess.tsx', 'ui/LabCapabilities.tsx'],
-  sessionStorage: ['ui/Playground.tsx'],
+  localStorage: [
+    'apps/pda/ui/usePilot.ts',
+    'apps/pda/ui/useDetector.tsx',
+    'apps/pda/ui/OrganizerAccess.tsx',
+    'apps/pda/ui/LabCapabilities.tsx'
+  ],
+  sessionStorage: ['apps/pda/ui/Playground.tsx'],
   indexedDB: [],
-  fetch: ['ui/LabCapabilities.tsx']
+  fetch: ['apps/pda/ui/LabCapabilities.tsx']
 }
 function boundaries(file, { names, imports }) {
   if (isTest(file) || file.startsWith('tools/')) return
-  const rootUI = (name) => /^[^/]+\.tsx$/.test(name)
-  if (file.startsWith('server/'))
+  const rootUI = (name) => /^(?:apps\/pda\/)?[^/]+\.tsx$/.test(name)
+  if (file.startsWith('services/event-server/'))
     for (const name of ['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'indexedDB'])
       assert.ok(!names.has(name), file + ' uses ' + name)
   for (const dep of imports) {
-    if (file.startsWith('apps/website/') || file.startsWith('server/'))
+    if (file.startsWith('apps/website/') || file.startsWith('services/event-server/'))
       assert.ok(!rootUI(dep), file + ' imports client ' + dep)
     assert.ok(!isTest(dep) && !dep.startsWith('tests/'), file + ' imports test ' + dep)
     assert.ok(!dep.startsWith('../') && !dep.startsWith('/'), file + ' escapes repository ' + dep)
     if (file.startsWith('apps/website/'))
       assert.ok(
-        !/^(ui|domain|packages|infrastructure|server|prototypes)\//.test(dep),
+        !/^(apps\/pda|packages|services\/event-server)\//.test(dep),
         file + ' crosses into PDA ' + dep
       )
     else assert.ok(!dep.startsWith('apps/website/'), file + ' crosses into website ' + dep)
-    if (file.startsWith('server/'))
-      assert.ok(!/^(ui|packages|infrastructure|prototypes)\//.test(dep), file + ' imports client ' + dep)
-    if (rootUI(file) || /^(ui|domain|contracts|packages|infrastructure)\//.test(file))
-      assert.ok(!/^(tools|server|prototypes)\//.test(dep), file + ' imports private implementation ' + dep)
-    if (file.startsWith('packages/'))
-      assert.ok(!/^(react|ui\/)|\.tsx$/.test(dep), file + ' imports UI ' + dep)
+    if (file.startsWith('services/event-server/'))
+      assert.ok(!/^apps\/pda\//.test(dep), file + ' imports client ' + dep)
+    if (rootUI(file) || /^(apps\/pda\/(ui|packages|infrastructure)|packages)\//.test(file))
+      assert.ok(
+        !/^(tools|services|apps\/pda\/prototypes)\//.test(dep),
+        file + ' imports private implementation ' + dep
+      )
+    if (file.startsWith('apps/pda/packages/'))
+      assert.ok(!/^(react|apps\/pda\/ui\/)|\.tsx$/.test(dep), file + ' imports UI ' + dep)
   }
-  if (/^(domain|contracts)\//.test(file))
+  if (/^packages\/(game-domain|contracts)\//.test(file))
     for (const name of [
       'fetch',
       'XMLHttpRequest',
@@ -160,7 +168,7 @@ function boundaries(file, { names, imports }) {
       'document'
     ])
       assert.ok(!names.has(name), file + ' uses ' + name)
-  if (rootUI(file) || file.startsWith('ui/'))
+  if (rootUI(file) || file.startsWith('apps/pda/ui/'))
     for (const [name, owners] of Object.entries(adapterOwners))
       assert.ok(!names.has(name) || owners.includes(file), file + ' bypasses adapter ' + name)
 }
@@ -170,9 +178,9 @@ test('all source files respect application and runtime boundaries', () => {
     (file) =>
       !isTest(file) &&
       !reachable.has(file) &&
-      (/^(ui|domain|contracts|packages|infrastructure)\//.test(file) ||
-        /^[^/]+\.tsx?$/.test(file) ||
-        /^prototypes\/v5\/.*\.js$/.test(file))
+      (/^(apps\/pda\/(ui|packages|infrastructure)|packages)\//.test(file) ||
+        /^(?:apps\/pda\/)?[^/]+\.tsx?$/.test(file) ||
+        /^apps\/pda\/prototypes\/v5\/.*\.js$/.test(file))
   )
   assert.deepEqual(orphans, [], 'orphan production modules ' + orphans.join(', '))
 })
@@ -182,18 +190,22 @@ test('unreachable cycles, runtime imports and missing adapters are rejected', ()
     inspect(file, [], () => source, candidate)
     boundaries(file, candidate.get(file))
   }
-  assert.throws(() => probe('games.tsx', 'indexedDB.open()'), /bypasses adapter/)
-  assert.throws(() => probe('server/events.mjs', 'window.document'), /uses window/)
-  assert.throws(() => probe('domain/example.ts', "import './items.ts'"), /Import cycle/)
-  assert.throws(() => probe('domain/example.ts', "globalThis['fetch']('/')"), /uses fetch/)
-  assert.throws(() => probe('ui/new.tsx', "indexedDB.open('demo')"), /bypasses adapter/)
-  assert.throws(() => probe('ui/new.tsx', 'import(target)'), /Unresolved dynamic import/)
+  assert.throws(() => probe('apps/pda/games.tsx', 'indexedDB.open()'), /bypasses adapter/)
+  assert.throws(() => probe('services/event-server/events.mjs', 'window.document'), /uses window/)
+  assert.throws(() => probe('packages/game-domain/example.ts', "import './items.ts'"), /Import cycle/)
+  assert.throws(() => probe('packages/game-domain/example.ts', "globalThis['fetch']('/')"), /uses fetch/)
+  assert.throws(() => probe('apps/pda/ui/new.tsx', "indexedDB.open('demo')"), /bypasses adapter/)
+  assert.throws(() => probe('apps/pda/ui/new.tsx', 'import(target)'), /Unresolved dynamic import/)
   assert.throws(
-    () => boundaries('ui/new.tsx', { imports: new Set(['tests/content.js']), names: new Set() }),
+    () => boundaries('apps/pda/ui/new.tsx', { imports: new Set(['tests/content.js']), names: new Set() }),
     /imports test/
   )
   assert.throws(
-    () => boundaries('server/new.mjs', { imports: new Set(['ui/private.ts']), names: new Set() }),
+    () =>
+      boundaries('services/event-server/new.mjs', {
+        imports: new Set(['apps/pda/ui/private.ts']),
+        names: new Set()
+      }),
     /imports client/
   )
 })

@@ -1,0 +1,164 @@
+/* Device preferences affect decorative surfaces only. Preserve the faction
+   casing, health/dose colors, player ID, maps, evidence and equipment. */
+#phone .appearanceChoice {
+  justify-content: space-between;
+  gap: 0.6em;
+}
+#phone .appearanceChoice span {
+  text-align: end;
+  font-size: 0.91em;
+}
+#phone .themeChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+#phone .themeChoices button {
+  --scene-photo: none;
+  --scene-size: cover;
+  --scene-pos: center;
+  --scene-tint: #d7ae71;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 5px 5px 8px;
+  text-align: center;
+  min-height: 74px;
+  color: #f3ede3;
+  border: 1px solid #837e735e;
+  background: #191b1a;
+  line-height: 1.2;
+  font-size: 16px;
+}
+#phone .themeChoices i {
+  height: 42px;
+  background: var(--scene-photo) var(--scene-pos) / var(--scene-size) no-repeat;
+  background-color: color-mix(in srgb, var(--scene-tint) 43%, #191919);
+  background-blend-mode: luminosity;
+}
+#phone .themeChoices button[aria-pressed='true'] {
+  border-color: var(--scene-tint);
+  box-shadow: inset 0 0 0 1px var(--scene-tint);
+}
+#phone .themeChoices button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  height: 25px;
+  width: 25px;
+  background: var(--scene-tint)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5L19 7' fill='none' stroke='%23101413' stroke-width='2.5'/%3E%3C/svg%3E")
+    center/22px no-repeat;
+}
+#phone:not([data-theme='classic']):not(.plainDisplay)
+  :is(.passCard.digital, .profileLaunch, .couponCard, [data-tile='money']) {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(100deg, #0d1111ef 3%, #101413ba 43%, #0c131251),
+    var(--scene-photo) var(--scene-pos) / var(--scene-size) no-repeat !important;
+  background-color: color-mix(in srgb, var(--scene-tint) 50%, #161919) !important;
+  background-blend-mode: normal, luminosity;
+  box-shadow: inset 3px 0 var(--scene-tint);
+  color: #fff8ea;
+  text-shadow: 0 1px 3px #000;
+}
+#phone:not([data-theme='classic']):not(.plainDisplay)
+  :is(.passCard.digital, .profileLaunch, [data-tile='money'])
+  .art {
+  display: none;
+}
+#phone:not([data-theme='classic']):not(.plainDisplay) .couponCard {
+  padding: 22px 14px;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.tactical #phone:not([data-theme='classic']) .passCard.digital {
+  padding: 14px;
+}
+#phone:is([data-theme='artifact'], [data-theme='duga']):not(.plainDisplay)
+  :is(.couponCard, .passCard.digital)::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  right: 7%;
+  top: 50%;
+  width: 64px;
+  height: 74px;
+  transform: translateY(-50%);
+}
+#phone[data-theme='artifact']:not(.plainDisplay) :is(.couponCard, .passCard.digital)::after {
+  background: conic-gradient(from 10deg, #dffff5, #369c8f, #092e2b, #b4ffe2, #238b75, #c4fff0);
+  clip-path: polygon(47% 1%, 85% 25%, 78% 72%, 54% 99%, 24% 75%, 12% 28%);
+  opacity: 0.75;
+}
+#phone[data-theme='duga']:not(.plainDisplay) :is(.couponCard, .passCard.digital)::after {
+  width: 35%;
+  height: 70%;
+  background:
+    repeating-linear-gradient(0deg, #86d0e3ad 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(90deg, #b4edffd1 0 2px, transparent 2px 12px);
+  clip-path: polygon(0 22%, 100% 0, 100% 99%, 0 83%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #phone[data-theme='artifact']:not(.plainDisplay) :is(.couponCard, .passCard.digital)::after {
+    animation: artifactPulse 4s ease-in-out infinite alternate;
+  }
+  #phone[data-theme='duga']:not(.plainDisplay) :is(.couponCard, .passCard.digital)::after {
+    animation: dugaSweep 5s linear infinite;
+  }
+}
+@keyframes artifactPulse {
+  to {
+    transform: translateY(-55%) rotate(9deg);
+    filter: brightness(1.4);
+    opacity: 0.95;
+  }
+}
+@keyframes dugaSweep {
+  to {
+    background-position:
+      0 20px,
+      12px 0;
+  }
+}
+#phone.plainDisplay :is(.art, .themeChoices i, .status .face, .profileLaunch .face) {
+  display: none !important;
+}
+#phone.plainDisplay .themeChoices button {
+  min-height: 50px;
+  justify-content: center;
+}
+#phone.plainDisplay .themeChoices button[aria-pressed='true']::after {
+  position: static;
+  height: 18px;
+  width: 100%;
+  background-size: 18px;
+}
+#phone.plainDisplay
+  :is(
+    .status,
+    .tile,
+    .mission,
+    .hero,
+    .passCard,
+    .roleCard,
+    .achievement,
+    .profileLaunch,
+    .passport,
+    .couponCard,
+    article,
+    section,
+    nav
+  ) {
+  background-image: none !important;
+}
+#phone.plainDisplay :is(.status, .tile, .mission, .passCard, .profileLaunch, .hero, .passport) {
+  background-color: var(--tone, #222) !important;
+}

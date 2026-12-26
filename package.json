@@ -5,7 +5,7 @@
   "scripts": {
     "build:stage": "npm run build && node prepare.mjs --stage --offline",
     "build": "node field.mjs && node prepare.mjs && tsc --noEmit && vite build && node prepare.mjs --offline && node tools/contribution/budget.mjs",
-    "android": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
+    "android": "npm run build && cap sync android && cd apps/pda/android && ./gradlew assembleDebug",
     "dev": "node field.mjs && vite",
     "test": "npm run build && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/contribution/execution.mjs --test-reporter-destination=stderr tests/*.mjs",
     "check:safety": "node tools/contribution/run.mjs safety",
@@ -18,7 +18,7 @@
     "preview:training": "node tools/contribution/run.mjs preview",
     "doctor": "node tools/contribution/run.mjs doctor",
     "check:all": "node tools/contribution/run.mjs all",
-    "qa:critical": "node --experimental-test-coverage --test-coverage-include=domain/identity.ts --test-coverage-branches=100 --test-coverage-functions=100 --test tools/contribution/identity.test.mjs tests/invariants.test.mjs && npm run qa:rehearse",
+    "qa:critical": "node --experimental-test-coverage --test-coverage-include=packages/game-domain/identity.ts --test-coverage-branches=100 --test-coverage-functions=100 --test tools/contribution/identity.test.mjs tests/invariants.test.mjs && npm run qa:rehearse",
     "qa:rehearse": "node tools/contribution/rehearse.mjs",
     "qa:report": "node tools/contribution/run.mjs report",
     "check:compiler": "node tools/contribution/compiler.mjs",

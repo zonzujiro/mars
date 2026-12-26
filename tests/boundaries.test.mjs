@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { syncReply } from '../infrastructure/eventSync.ts'
-import { simulation } from '../contracts/input.ts'
-import { openProgress } from '../infrastructure/progress.ts'
-import { encodeLink, parseLink } from '../contracts/link.ts'
-import { keys, seal, verify } from '../domain/operations.ts'
+import { syncReply } from '../apps/pda/infrastructure/eventSync.ts'
+import { simulation } from '../packages/contracts/input.ts'
+import { openProgress } from '../apps/pda/infrastructure/progress.ts'
+import { encodeLink, parseLink } from '../packages/contracts/link.ts'
+import { keys, seal, verify } from '../packages/game-domain/operations.ts'
 const reply = {
   ranking: { total: 0, own: null, top: [] },
   status: [],
@@ -59,9 +59,9 @@ test('malformed link and operation fields cannot pass as valid messages', async 
   }
 })
 
-import { confirmFinal } from '../infrastructure/eventSync.ts'
-import { validContent } from '../contracts/content.ts'
-import { initialField, validField } from '../domain/field.ts'
+import { confirmFinal } from '../apps/pda/infrastructure/eventSync.ts'
+import { validContent } from '../packages/contracts/content.ts'
+import { initialField, validField } from '../packages/game-domain/field.ts'
 test('pending final survives malformed, mismatched and retry replies until acknowledged', async () => {
   const signer = await keys()
   const raw = await seal(

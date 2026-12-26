@@ -1,0 +1,181 @@
+.stage {
+  --tone: #c7d4de;
+}
+.stage.ghost {
+  --tone: #ffbe55;
+}
+.stage.chem {
+  --tone: #066a91;
+}
+.stage.free {
+  --tone: #ffca79;
+}
+.stage.bandit {
+  --tone: #ff956f;
+}
+
+/* Привид */
+.ghost .pda,
+.ghost .pda .dock {
+  background: #101419;
+}
+.ghost .ridge {
+  filter: grayscale(1);
+  color: #e8eff5;
+}
+.ghost .pda .panorama:before {
+  background: linear-gradient(90deg, #101419dc, transparent 78%), linear-gradient(transparent 48%, #101419);
+}
+.ghost .pda .panorama:after {
+  content: '';
+  position: absolute;
+  inset: 9% 12% 23% 65%;
+  background:
+    linear-gradient(currentColor, currentColor) center/1px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) center/100% 1px no-repeat;
+  color: #ffbd54;
+}
+.ghost .pda .panorama strong,
+.ghost .pda .inner h2 {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.ghost .pda .top,
+.ghost .pda .dock button {
+  font-family: Consolas, monospace;
+}
+.stage.ghost .pda button,
+.ghost .pda .step strong {
+  border-radius: 4px;
+}
+.ghost .pda .inner .step {
+  border-left: 4px solid var(--tone);
+  border-top: 0;
+  padding: 13px;
+  background: #1d242c;
+}
+.ghost .pda .step strong {
+  padding: 0;
+  background: none;
+}
+
+/* Х.І.М.І.К. */
+.stage.chem .pda,
+.stage.chem .pda .dock,
+.stage.chem .pda dialog {
+  background: #f7fbfd;
+  color: #102e43;
+}
+.chem .pda .top,
+.chem .pda .inner p,
+.chem .pda .inner small {
+  color: #37546b;
+}
+.chem .pda .top strong,
+.chem .pda time,
+.chem .pda .inner :is(h1, h2) {
+  color: #102e43;
+}
+.chem .panorama {
+  background: linear-gradient(110deg, #edf8fc, #c5edf4);
+}
+.chem .panorama:before {
+  background: none;
+}
+.chem .lab {
+  position: absolute;
+  right: -5%;
+  width: 51%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.land.chem .lab {
+  width: 80%;
+  top: 30%;
+}
+.chem .pda .panorama strong {
+  font-weight: 500;
+  letter-spacing: -1px;
+}
+.chem .pda .inner .step,
+.chem .pda .dock {
+  border-color: #c3dbe5;
+}
+.chem .pda :is(.step strong, .icon, .inset) {
+  background: #deeff6;
+  color: #085477;
+}
+.stage.chem .pda :is(button, input, textarea) {
+  background: #e6f0f5;
+  color: #143950;
+  border-color: #c2d9e4;
+  border-radius: 20px;
+}
+.stage.chem .pda button.on {
+  background: #d0ebf7;
+  color: #065779;
+}
+.stage.chem .pda button:is(.primary, [data-a='scan'], #resumePreview) {
+  color: white;
+  background: #066a91;
+}
+.chem .pda .warn {
+  color: #9e3318;
+}
+
+/* Вільні */
+.stage.free .pda,
+.stage.free .pda .dock {
+  background: #24211d;
+}
+.free .pda .top strong,
+.free .panorama strong {
+  font-family: Consolas, monospace;
+  letter-spacing: -1px;
+}
+.free .panorama:before {
+  background: linear-gradient(90deg, #221f19ee, transparent 76%), linear-gradient(transparent 55%, #24211d);
+}
+.free .pda .panorama small {
+  display: inline-block;
+  padding: 4px 10px;
+  background: #ebd9a5;
+  color: #272622;
+  transform: rotate(-3deg);
+  clip-path: polygon(0 0, 100% 0, 97% 30%, 100% 49%, 98% 100%, 0 100%, 3% 60%);
+}
+.free .pda .inner .step {
+  position: relative;
+  background: repeating-linear-gradient(0deg, #e9dfbd 0 23px, #c6c1a9 23px 24px);
+  color: #25251e;
+  padding: 16px 12px;
+  border: none;
+}
+.free .pda .step:before {
+  content: '';
+  position: absolute;
+  right: 10%;
+  top: -6px;
+  width: 56px;
+  height: 14px;
+  background: #b68743ce;
+  transform: rotate(5deg);
+}
+.free .pda .step small {
+  color: #494337;
+}
+.free .pda .dock button {
+  border-radius: 3px 12px 4px 7px;
+  background: #413a31;
+}
+.free .pda .dock button[data-a='journal'] {
+  border: 1px dashed #cdbe9d;
+  background: #303831;
+}
+.free .pda .dock button[data-a='journal'].on {
+  background: #443427;
+}
+.stage .pda button:active {
+  outline: 3px solid var(--tone);
+  outline-offset: 2px;
+}

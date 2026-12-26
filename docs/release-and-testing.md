@@ -12,16 +12,16 @@ Use the debug APK with application ID `ua.kyiv.mars.pilot`. The current configur
 
 The following sheet only applies to legacy P1 sessions. Fresh installations require the pass and markers for their installed package.
 
-| P1 test input | Expected result |
-| --- | --- |
-| `MARS-P1-PASS-1` | Привид |
-| `MARS-P1-PASS-2` | Х.І.М.І.К. |
-| `MARS-P1-PASS-3` | Вільні |
-| `MARS-P1-PASS-4` | Бандити |
-| `MARS-P1-POST` before the radio | Marker rejected, phase unchanged |
-| `MARS-P1-R07` | First record, objective changes to the post |
-| `MARS-P1-POST` after the radio | Second record, P1 completed |
-| Repeat either marker | No duplicate record or lost progress |
+| P1 test input                   | Expected result                             |
+| ------------------------------- | ------------------------------------------- |
+| `MARS-P1-PASS-1`                | Привид                                      |
+| `MARS-P1-PASS-2`                | Х.І.М.І.К.                                  |
+| `MARS-P1-PASS-3`                | Вільні                                      |
+| `MARS-P1-PASS-4`                | Бандити                                     |
+| `MARS-P1-POST` before the radio | Marker rejected, phase unchanged            |
+| `MARS-P1-R07`                   | First record, objective changes to the post |
+| `MARS-P1-POST` after the radio  | Second record, P1 completed                 |
+| Repeat either marker            | No duplicate record or lost progress        |
 
 Open **Симуляція**, change a simulated condition, then return with **До гри**. Check the game objective is unchanged. Exercise portrait and landscape, keyboard, camera refusal, a cold restart and the back button. For two-phone tests use a synthetic signed imported game and a network that permits peer traffic. Verify the receiver's title and blank callsign.
 
@@ -48,7 +48,7 @@ Install the JDK and Android SDK compatible with the checked-in Gradle project. W
 ```sh
 npx cap sync android
 (cd android && ./gradlew assembleDebug)
-apk=android/app/build/outputs/apk/debug/app-debug.apk
+apk=apps/pda/android/app/build/outputs/apk/debug/app-debug.apk
 unzip -tq "$apk"
 "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
 "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | head

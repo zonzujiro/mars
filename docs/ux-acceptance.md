@@ -12,22 +12,22 @@ Run these checks whenever a player surface, shared component or its styles chang
 
 ## Automated checks
 
-From the repository root, use Node 26.15.1, Playwright with Chromium, and a fresh build from the current source. See [v5 build instructions](../prototypes/v5/README.md) for the demo assets. Set CHROME when Chromium is installed outside Playwright's standard location and PREVIEW to a writable screenshot path prefix outside Git.
+From the repository root, use Node 26.15.1, Playwright with Chromium, and a fresh build from the current source. See [v5 build instructions](../apps/pda/prototypes/v5/README.md) for the demo assets. Set CHROME when Chromium is installed outside Playwright's standard location and PREVIEW to a writable screenshot path prefix outside Git.
 
-    node prototypes/v5/build.mjs /path/to/MARS-demo
-    node prototypes/v5/mobile.test.cjs /path/to/MARS-demo/v5-demo
-    node prototypes/v5/keyboard.test.cjs /path/to/MARS-demo/v5-demo
-    node prototypes/v5/instruments.test.cjs /path/to/MARS-demo/v5-demo
-    node prototypes/v5/chem-home.test.cjs /path/to/MARS-demo/v5-demo
-    node prototypes/v5/field-map.test.cjs /path/to/MARS-demo/v5-demo
-    node prototypes/v5/field-portrait.test.cjs /path/to/MARS-demo/v5-demo
-    node prototypes/v5/rotation.test.cjs /path/to/MARS-demo/v5-demo
+    node apps/pda/prototypes/v5/build.mjs /path/to/MARS-demo
+    node apps/pda/prototypes/v5/mobile.test.cjs /path/to/MARS-demo/v5-demo
+    node apps/pda/prototypes/v5/keyboard.test.cjs /path/to/MARS-demo/v5-demo
+    node apps/pda/prototypes/v5/instruments.test.cjs /path/to/MARS-demo/v5-demo
+    node apps/pda/prototypes/v5/chem-home.test.cjs /path/to/MARS-demo/v5-demo
+    node apps/pda/prototypes/v5/field-map.test.cjs /path/to/MARS-demo/v5-demo
+    node apps/pda/prototypes/v5/field-portrait.test.cjs /path/to/MARS-demo/v5-demo
+    node apps/pda/prototypes/v5/rotation.test.cjs /path/to/MARS-demo/v5-demo
 
 The second command also accepts the public HTTPS URL for deployment verification. The suite covers all four factions, narrow portrait phones, landscape and the desktop simulator. It checks open surfaces, viewport containment, hit targets, overflow, focus and navigation. Extend it when adding a surface type. The original regression is opening Аномалія from Персонаж and dimming the entire playground.
 
 Run test.cjs, roles.cjs, lifecycle.cjs, field.test.cjs and exchange.cjs in the same directory with the same argument for shared changes. Test offline reopening on HTTPS. If a prerequisite is unavailable, record the missing check and avoid claiming it passed.
 
-    node prototypes/v5/interaction.test.cjs /path/to/MARS-demo/v5-demo
+    node apps/pda/prototypes/v5/interaction.test.cjs /path/to/MARS-demo/v5-demo
 
 Compare the same layout before and during a warning and after a discovery. Check that the warning shifts the stack without changing widget sizes. Remove Journal, reopen it through Modules and check that returning restores the previous screen. Verify that saved legacy switch values cannot disable STALKER or add Обмін to the dock.
 
@@ -41,14 +41,13 @@ Compare the same layout before and during a warning and after a discovery. Check
 
 Repeat instruments.test.cjs with tactical as the argument after the demo path to check the saved tactical display.
 Run mobile.test.cjs with tactical after the path as well. Inspect forms, sheets, icons and action colors in each role.
-Run node prototypes/v5/tactical.test.cjs with the demo path to check all role screens and wallet sheet styling.
+Run node apps/pda/prototypes/v5/tactical.test.cjs with the demo path to check all role screens and wallet sheet styling.
 
-Run `node prototypes/v5/surfaces.test.cjs <built-v5-directory>` for both modes at 320, 390 and 430 px. Inspect widget backs, module actions and open sheets with PREVIEW set to a screenshot path prefix. Verify that active options remain legible and that compact widgets fit.
+Run `node apps/pda/prototypes/v5/surfaces.test.cjs <built-v5-directory>` for both modes at 320, 390 and 430 px. Inspect widget backs, module actions and open sheets with PREVIEW set to a screenshot path prefix. Verify that active options remain legible and that compact widgets fit.
 
+Run node apps/pda/prototypes/v5/flows.test.cjs <built-v5-directory> for commit and cancellation in both modes at three widths. Check equipment quantities, health, physical records, membership and session state. Run field.test.cjs for addressed expulsion across two PDAs. Inspect the open confirmation, including the drag handle and cancel hit areas. The simulator may inject an emission immediately. The game-master action must show the consequence before starting the timer.
 
-Run node prototypes/v5/flows.test.cjs <built-v5-directory> for commit and cancellation in both modes at three widths. Check equipment quantities, health, physical records, membership and session state. Run field.test.cjs for addressed expulsion across two PDAs. Inspect the open confirmation, including the drag handle and cancel hit areas. The simulator may inject an emission immediately. The game-master action must show the consequence before starting the timer.
-
-Run node prototypes/v5/legacy.test.cjs <built-v5-directory> for cancelled and completed holds, archive after reload, tactical fallback, mismatched activation, two-PDA QR return and sensor continuity. Run revival.test.cjs separately for ordinary deaths.
+Run node apps/pda/prototypes/v5/legacy.test.cjs <built-v5-directory> for cancelled and completed holds, archive after reload, tactical fallback, mismatched activation, two-PDA QR return and sensor continuity. Run revival.test.cjs separately for ordinary deaths.
 
 ## Integrated pilot
 
@@ -72,11 +71,11 @@ Run npm test with PREVIEW set. Review the Sector screenshots of equipment, conne
 
 ## Simulator regressions
 
-Run `node prototypes/v5/simulator.test.cjs /path/to/MARS-demo/v5-demo` with PREVIEW set. Verify one-tap return and pinned operation, time progression and pause, readouts after each action, bonus and QR sheets, bases and recovery at 320, 390 and 1366 pixels. In tests/pilot.test.mjs verify that the clock visible in the embedded simulator advances and radiation leaves the rehearsal controls accessible.
+Run `node apps/pda/prototypes/v5/simulator.test.cjs /path/to/MARS-demo/v5-demo` with PREVIEW set. Verify one-tap return and pinned operation, time progression and pause, readouts after each action, bonus and QR sheets, bases and recovery at 320, 390 and 1366 pixels. In tests/pilot.test.mjs verify that the clock visible in the embedded simulator advances and radiation leaves the rehearsal controls accessible.
 
 ## Playground scenarios
 
-Run `node prototypes/v5/scenes.test.cjs /path/to/MARS-demo/v5-demo`. Open the browser workshop, choose Демо-сценарії and check that closing the chooser returns to the workshop. Verify that all four demos can start independently and exit without modifying the saved player. The embedded simulator and offline app must contain no scenario launcher.
+Run `node apps/pda/prototypes/v5/scenes.test.cjs /path/to/MARS-demo/v5-demo`. Open the browser workshop, choose Демо-сценарії and check that closing the chooser returns to the workshop. Verify that all four demos can start independently and exit without modifying the saved player. The embedded simulator and offline app must contain no scenario launcher.
 
 ### Exchange and navigation
 
@@ -166,7 +165,7 @@ In `tests/command-ui.cjs`, check short orders, blank input, the sent-order map s
 
 Run `tests/scanner-173.test.mjs` with Node 26.15.1. Present the same synthetic reusable card through a canvas video for longer than ten seconds. Confirm a single redemption, a stopped stream, an explicit retry and a distinct second redemption. In `tests/sector.test.mjs`, retry and cancel an invalid rescue code, reopen, complete a rescue and expire a later rescue window with the scanner open. Only expanding the organizer disclosure can start another scan.
 
-Use Node 26.15.1. Run npm run build:stage, then node --test tests/*.test.mjs. Set PREVIEW to a local screenshot prefix and run tests/stage.cjs, tests/command-ui.cjs and tests/map-pins.cjs with Node. Include the standalone mobile checks above and prototypes/v5/appearance.test.cjs with a fresh demo. Review open dialogs, camera denial, stale credentials, publication retry and offline recovery. Check [detector behavior](sensor-173.md) on phones before making radio or background reliability claims.
+Use Node 26.15.1. Run npm run build:stage, then node --test tests/*.test.mjs. Set PREVIEW to a local screenshot prefix and run tests/stage.cjs, tests/command-ui.cjs and tests/map-pins.cjs with Node. Include the standalone mobile checks above and apps/pda/prototypes/v5/appearance.test.cjs with a fresh demo. Review open dialogs, camera denial, stale credentials, publication retry and offline recovery. Check [detector behavior](sensor-173.md) on phones before making radio or background reliability claims.
 
 Use tests/kpk-173.test.mjs for exposure at 90 and 91 seconds, missed emissions, midnight, six hours, lethal dose, rescue and repair tariffs. Check the preceding live state after leaving rehearsal. Verify the death screen offers both eligible kits and only organizer commands after the window. Confirm a second use fails and no duplicate reward arrives on reconnection. A device capability report is distinct from exercising that device.
 

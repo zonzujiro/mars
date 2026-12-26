@@ -79,12 +79,21 @@ const assert = require('node:assert/strict')
     assert.match(await flag.locator('svg path').getAttribute('d'), /^M5 22V3/)
     await snap('order-flag')
     await button('Керування фракцією', lab).click()
-    const { keys, seal } = await import('../domain/operations.ts')
+    const { keys, seal } = await import('../packages/game-domain/operations.ts')
     const key = await keys()
-    const report = await seal({
-      kind: 'MRK', event: 'V5-SIM', op: 'field-report', from: 'Member', issuer: key.publicKey,
-      call: 'Test', team: 1, marks: [['Лут', 24, 62, 'Пост']]
-    }, key.secret)
+    const report = await seal(
+      {
+        kind: 'MRK',
+        event: 'V5-SIM',
+        op: 'field-report',
+        from: 'Member',
+        issuer: key.publicKey,
+        call: 'Test',
+        team: 1,
+        marks: [['Лут', 24, 62, 'Пост']]
+      },
+      key.secret
+    )
     await tap('Сканувати ID')
     await phone.getByLabel('Код', { exact: true }).fill('invalid')
     await tap('Ввести')
@@ -94,13 +103,13 @@ const assert = require('node:assert/strict')
     await phone.getByLabel('Код', { exact: true }).fill(report)
     await tap('Ввести')
     await phone.getByText(/Додано міток: 1/).waitFor()
-    assert.equal((await state()).pins.find(p => p.source === 'Member').label, 'Пост')
+    assert.equal((await state()).pins.find((p) => p.source === 'Member').label, 'Пост')
     await snap('leader-report')
     await tap('Сканувати ID')
     await phone.getByLabel('Код', { exact: true }).fill(report)
     await tap('Ввести')
     await phone.getByText(/Код недійсний, чужий або вже використаний/).waitFor()
-    assert.equal((await state()).pins.filter(p => p.source === 'Member').length, 1)
+    assert.equal((await state()).pins.filter((p) => p.source === 'Member').length, 1)
     await tap('Сканувати ID')
     await phone.getByLabel('Код', { exact: true }).fill('MARS:ID:1:Member:' + key.publicKey + ':Test:1')
     await tap('Ввести')

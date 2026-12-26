@@ -1,0 +1,170 @@
+.art.print {
+  overflow: hidden;
+  pointer-events: none;
+}
+#phone :is(.target, .passCard, .gearview, .tile) > .print {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  opacity: 1;
+  z-index: -2;
+}
+#phone .target:before {
+  background: linear-gradient(transparent 24%, #080808ab 52%, #050606fa);
+}
+#phone .passCard:before {
+  background: linear-gradient(110deg, #080b10fa, #080b10bd 49%, #080b1038);
+}
+#phone .passCard.cash > .print {
+  filter: sepia(1);
+}
+#phone .gearview,
+.tile:has(.print) {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+}
+#phone .gearview > .print {
+  opacity: 0.32;
+}
+#phone .tile:has(.print) {
+  color: white;
+  text-shadow: 0 1px 4px black;
+  background: black;
+}
+#phone .tile > .print {
+  opacity: 0.44;
+}
+#phone .tile:has(.print) :is(strong, small) {
+  color: white;
+}
+.broadcast > .print {
+  display: block;
+  width: 100%;
+  height: clamp(78px, 18dvh, 170px);
+  margin-bottom: 14px;
+  border-radius: 10px;
+}
+#phone .meters .scale {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 10px 5px;
+  font: 500 15px var(--reading);
+  gap: 3px;
+  text-align: left;
+}
+.scale b {
+  font: bold clamp(24px, 9cqw, 38px)/1.1 var(--reading);
+}
+.scale i {
+  display: block;
+  height: 20px;
+  background: linear-gradient(
+    90deg,
+    var(--dial) var(--level),
+    color-mix(in srgb, currentColor 15%, transparent) 0
+  );
+}
+#phone.chem .meters {
+  background:
+    linear-gradient(#427c9812 1px, transparent 1px), linear-gradient(90deg, #427c9812 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+.chem .scale i {
+  mask: repeating-linear-gradient(90deg, black 0 4%, transparent 4% 5%);
+  height: 15px;
+}
+.chem .scale b {
+  font-family: monospace;
+}
+#phone.chem :is(.target, .gearview, .broadcast > .print) {
+  border-radius: 3px;
+  background-color: #10314a;
+}
+#phone.chem .gearview > .print {
+  opacity: 0.15;
+}
+.chem .armor {
+  filter: grayscale(1) brightness(1.7) contrast(1.1);
+  mix-blend-mode: normal;
+}
+#phone.free .meters .scale {
+  text-align: center;
+  font-family: Georgia, serif;
+}
+#phone.free .scale > svg:last-child {
+  position: static;
+  width: 100%;
+  order: -1;
+  margin-bottom: -7%;
+  color: inherit;
+}
+.free .scale b,
+#phone.free .target .objective strong {
+  font-family: Georgia, serif;
+}
+#phone.free :is(.target, .gearview, .broadcast > .print) {
+  border-radius: 2px;
+  box-shadow: 0 3px 7px #24160755;
+  transform: rotate(-1deg);
+}
+.free .armor {
+  filter: sepia(0.85);
+}
+#phone.bandit .meters .scale {
+  transform: skew(-8deg);
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.bandit .scale i {
+  mask: repeating-linear-gradient(90deg, black 0 8%, transparent 8% 10%);
+}
+.bandit .scale b,
+#phone.bandit .target .objective strong {
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+#phone.bandit :is(.target, .gearview, .broadcast > .print) {
+  border-radius: 0;
+  clip-path: polygon(0 4%, 23% 1%, 27% 3%, 62% 0, 75% 2%, 100% 0, 100% 97%, 60% 100%, 37% 98%, 0 100%);
+}
+.bandit .armor {
+  filter: grayscale(1) contrast(1.7);
+}
+#phone.ghost .target {
+  border-radius: 6px;
+}
+.ghost .target:after {
+  content: '';
+  position: absolute;
+  inset: 12px 12px auto;
+  height: 14px;
+  border: 2px solid var(--mark);
+  border-bottom: none;
+  mask: linear-gradient(90deg, black 16px, transparent 16px calc(100% - 16px), black 0);
+  pointer-events: none;
+}
+#phone.chem .rig .pageBody .target .direction {
+  background: #c2f4ff;
+  color: #073856;
+  border-radius: 5px;
+}
+#phone.free .rig .pageBody .target .direction {
+  background: #fbe6bc;
+  color: #6a230c;
+}
+#phone.bandit .rig .pageBody .target .direction {
+  background: #fc643e;
+  color: #210801;
+  border-radius: 3px;
+  transform: rotate(-5deg);
+}
+#phone #top .previewTag {
+  display: block;
+  font: 10px/1.1 monospace;
+  letter-spacing: 0.1em;
+}

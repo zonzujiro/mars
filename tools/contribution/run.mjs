@@ -22,7 +22,7 @@ function isolate() {
   for (const f of git('ls-files', '-co', '--exclude-standard', '-z').split('\0')) {
     if (!f || !existsSync(f)) continue
     // field.mjs bundles these public illustrations into the PDA.
-    if (f.startsWith('apps/') && !pdaArt(f)) continue
+    if (f.startsWith('apps/website/') && !pdaArt(f)) continue
     if (!lstatSync(f).isFile()) throw Error('Review unsupported path ' + f)
     cpSync(f, resolve(dir, f))
   }
@@ -74,11 +74,11 @@ async function mobile() {
   const previous = '.local/v4-public-standalone'
   mkdirSync(previous, { recursive: true })
   for (const f of ['index.html', 'boards.js', 'illustrations.js']) writeFileSync(previous + '/' + f, '')
-  cpSync('public/field', previous + '/media', { recursive: true })
+  cpSync('apps/pda/public/field', previous + '/media', { recursive: true })
   mkdirSync(demo, { recursive: true })
   for (const team of ['free', 'ghost', 'chem', 'bandit'])
-    cpSync('public/field/' + team + '.jpg', demo + '/' + team + '.jpg')
-  node('prototypes/v5/build.mjs', resolve('.local'))
+    cpSync('apps/pda/public/field/' + team + '.jpg', demo + '/' + team + '.jpg')
+  node('apps/pda/prototypes/v5/build.mjs', resolve('.local'))
   if (report.synthetic) node('tools/contribution/visual.mjs', demo)
   else console.log('Synthetic visual comparisons skipped for external art')
   mkdirSync('.local/screens', { recursive: true })
@@ -106,10 +106,10 @@ async function mobile() {
     'exchange'
   ]) {
     process.env.PREVIEW = resolve('.local/screens/' + name + '-')
-    node('prototypes/v5/' + name + '.cjs', demo)
+    node('apps/pda/prototypes/v5/' + name + '.cjs', demo)
     if (['mobile.test', 'instruments.test'].includes(name)) {
       process.env.PREVIEW = resolve('.local/screens/' + name + '-tactical-')
-      node('prototypes/v5/' + name + '.cjs', demo, 'tactical')
+      node('apps/pda/prototypes/v5/' + name + '.cjs', demo, 'tactical')
     }
   }
 }

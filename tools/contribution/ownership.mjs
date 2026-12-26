@@ -9,8 +9,8 @@ const fn = (node) =>
 export function inspectModule(file, source) {
   const { program, errors } = parseSync(file, source)
   assert.deepEqual(errors, [], file)
-  const client = /\.tsx?$/.test(file) && !file.startsWith('apps/')
-  const server = file === 'server/events.mjs'
+  const client = /\.tsx?$/.test(file) && !file.startsWith('apps/website/')
+  const server = file === 'services/event-server/events.mjs'
   const intervals = [],
     cleanup = [],
     sql = [],
@@ -57,19 +57,25 @@ export function inspectModule(file, source) {
       )
     }
     if (client && node.type === 'MemberExpression' && name(node) === 'onLine')
-      assert.ok(['games.tsx', 'ui/LabCapabilities.tsx'].includes(file), 'Online dependency ' + file)
+      assert.ok(
+        ['apps/pda/games.tsx', 'apps/pda/ui/LabCapabilities.tsx'].includes(file),
+        'Online dependency ' + file
+      )
     if (node.type === 'CallExpression') {
       const op = name(node.callee)
       const arg = node.arguments[0]
       if (client) {
         if (['fetch', 'sendBeacon'].includes(op))
           assert.ok(
-            ['infrastructure/eventSync.ts', 'packages/download.ts'].includes(file) ||
-              (file === 'ui/LabCapabilities.tsx' && name(arg) === 'audio'),
+            ['apps/pda/infrastructure/eventSync.ts', 'apps/pda/packages/download.ts'].includes(file) ||
+              (file === 'apps/pda/ui/LabCapabilities.tsx' && name(arg) === 'audio'),
             'Network owner ' + file
           )
         if (op === 'createObjectURL') {
-          assert.ok(['packages/files.ts', 'ui/Archive.tsx'].includes(file), 'Media owner ' + file)
+          assert.ok(
+            ['apps/pda/packages/files.ts', 'apps/pda/ui/Archive.tsx'].includes(file),
+            'Media owner ' + file
+          )
           urls.push(parent.id?.name ?? parent.key?.name)
         }
         if (op === 'revokeObjectURL') released.push(name(arg))
@@ -146,7 +152,7 @@ export function audit() {
       .split('\0')
       .filter((f) => existsSync(f))
   )
-  assert.ok(files.includes('server/events.mjs'))
+  assert.ok(files.includes('services/event-server/events.mjs'))
   const stats = files.map((file) => inspectModule(file, readFileSync(file, 'utf8')))
   return {
     files: files.length,

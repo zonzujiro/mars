@@ -1,21 +1,21 @@
 # Pilot data contracts and recovery
 
-See [architecture](../architecture.md) for ownership. The formats below describe the version supported by the current pilot. Keep real player data, private packs, organizer material and private keys out of examples, build output and Git.
+See [architecture](architecture/README.md) for ownership. The formats below describe the version supported by the current pilot. Keep real player data, private packs, organizer material and private keys out of examples, build output and Git.
 
 ## Storage inventory
 
-| Location | Contents | Writer and lifetime |
-| --- | --- | --- |
-| `mars.active-game` | Legacy selected ID | Migration only |
-| IndexedDB `mars.packages`, version 1, store `files` | Signed bytes by ID and array keys for active ID, profile, archives and pending cleanup | Sector lifecycle |
-| `mars.pilot.<lowercase-id>` | Investigation snapshot | One mounted host handle per selected game |
-| `mars.simulation.<ID>.<session>` | Field character and archive | Embedded field for this participation |
-| Same key with `.sandbox` | Separate rehearsal character and archive | Simulation mode |
-| `mars.demo.v5.1` | Standalone playground state | Standalone runtime on its own origin |
-| `mars.v5.layouts.1` and `mars.v5.tactical` | Dashboard layout and tactical mode | Device preferences shared across modes on the origin |
-| Cache Storage `mars-pilot-<hash>` | Public offline assets | Web service worker, replaced when a new worker activates |
+| Location                                            | Contents                                                                               | Writer and lifetime                                      |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `mars.active-game`                                  | Legacy selected ID                                                                     | Migration only                                           |
+| IndexedDB `mars.packages`, version 1, store `files` | Signed bytes by ID and array keys for active ID, profile, archives and pending cleanup | Sector lifecycle                                         |
+| `mars.pilot.<lowercase-id>`                         | Investigation snapshot                                                                 | One mounted host handle per selected game                |
+| `mars.simulation.<ID>.<session>`                    | Field character and archive                                                            | Embedded field for this participation                    |
+| Same key with `.sandbox`                            | Separate rehearsal character and archive                                               | Simulation mode                                          |
+| `mars.demo.v5.1`                                    | Standalone playground state                                                            | Standalone runtime on its own origin                     |
+| `mars.v5.layouts.1` and `mars.v5.tactical`          | Dashboard layout and tactical mode                                                     | Device preferences shared across modes on the origin     |
+| Cache Storage `mars-pilot-<hash>`                   | Public offline assets                                                                  | Web service worker, replaced when a new worker activates |
 
-A participant without a session identifier uses the legacy namespace. New registration uses a random UUID. The host computes simulation keys in `infrastructure/progress.ts` and supplies the selected key to the field. Scripted scenes suppress storage writes. None of these records automatically synchronize to another device or between a browser and an APK.
+A participant without a session identifier uses the legacy namespace. New registration uses a random UUID. The host computes simulation keys in `apps/pda/infrastructure/progress.ts` and supplies the selected key to the field. Scripted scenes suppress storage writes. None of these records automatically synchronize to another device or between a browser and an APK.
 
 ### Investigation example
 
@@ -37,15 +37,15 @@ A participant without a session identifier uses the legacy namespace. New regist
 
 This player visited the first marker and received a copy of the second material. They can read the second material, but still need to visit the second marker to reach phase 2.
 
-| Input | Preconditions | Durable result |
-| --- | --- | --- |
-| `MARS-<ID>-PASS-<1..4>` | No team, nonempty callsign | New participation with selected team |
-| First original marker | Registered and active | Phase advances to at least 1 |
-| Second original marker | First original already scanned | Phase 2 |
-| `MARS:DOC:1:<ID>:A` | Registered and active | First copy flag, no phase change |
-| `MARS:DOC:1:<ID>:B` | At least phase 1 | Second copy flag, no phase change |
-| Imported report | Phase 2, active, unreported, correct text and choice | Reported flag |
-| Confirm finish | Active participation | Copy opened materials and surviving profile, remove package and clear both simulation namespaces |
+| Input                   | Preconditions                                        | Durable result                                                                                   |
+| ----------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `MARS-<ID>-PASS-<1..4>` | No team, nonempty callsign                           | New participation with selected team                                                             |
+| First original marker   | Registered and active                                | Phase advances to at least 1                                                                     |
+| Second original marker  | First original already scanned                       | Phase 2                                                                                          |
+| `MARS:DOC:1:<ID>:A`     | Registered and active                                | First copy flag, no phase change                                                                 |
+| `MARS:DOC:1:<ID>:B`     | At least phase 1                                     | Second copy flag, no phase change                                                                |
+| Imported report         | Phase 2, active, unreported, correct text and choice | Reported flag                                                                                    |
+| Confirm finish          | Active participation                                 | Copy opened materials and surviving profile, remove package and clear both simulation namespaces |
 
 P1 uses first code `R07` and second code `POST`. Imported games define their own codes. The scanner trims and uppercases marker input. Report text is trimmed and compared to the configured answer. A shared copy never substitutes for original scan credit.
 
@@ -57,16 +57,16 @@ P1 uses first code `R07` and second code `POST`. Imported games define their own
 
 ## Signed game file
 
-The [package contract](../contracts/package.ts) owns the offsets. The [publisher](../pack.mjs) and [reader](../packages/files.ts) share this definition. These byte ranges use zero-based offsets and exclusive ends.
+The [package contract](../packages/contracts/package.ts) owns the offsets. The [publisher](../pack.mjs) and [reader](../apps/pda/packages/files.ts) share this definition. These byte ranges use zero-based offsets and exclusive ends.
 
-| Range | Meaning |
-| --- | --- |
-| `[0,64)` | ECDSA P-256 signature in fixed-width P1363 representation, SHA-256 over the remaining body |
-| `[64,70)` | ASCII magic `MARS01` |
-| `[70,74)` | Unsigned big-endian JSON header byte length N |
-| `[74,74+N)` | UTF-8 JSON manifest |
-| Next `mapBytes` | PNG map |
-| Remaining bytes | MP3 recording |
+| Range           | Meaning                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `[0,64)`        | ECDSA P-256 signature in fixed-width P1363 representation, SHA-256 over the remaining body |
+| `[64,70)`       | ASCII magic `MARS01`                                                                       |
+| `[70,74)`       | Unsigned big-endian JSON header byte length N                                              |
+| `[74,74+N)`     | UTF-8 JSON manifest                                                                        |
+| Next `mapBytes` | PNG map                                                                                    |
+| Remaining bytes | MP3 recording                                                                              |
 
 The current size ceiling is 64 MiB including the envelope. The header is limited to 65,536 bytes. ID is 2–12 uppercase ASCII letters or digits. P1 is reserved. Edition is 1. The three task descriptions cover initial, first visit and second visit. Codes must be distinct across the two markers and decoys. The contract checks answer and choice fields, byte bounds and media prefixes. Browser decoding is a separate integration concern.
 
@@ -90,7 +90,7 @@ An absent schedule runs simulated time at 10× by default. An array, including a
 
 ### Edition 2 · event participation and operations
 
-Signed packs can provide entries, missions, normalized markers and a map image with geographic bounds. The optional service requires authority and release. Use a unique event ID per game. Player ID, session, release, configuration version, progress revision and operation ID are independent. In an M5 envelope the signature covers the event, issuer, operation ID and effect. A role proof binds a trader or leader to their device key. A service SYNC envelope also contains the participation session, snapshot, issued codes and applied or refused receipts. Public ranking rows expose callsign, player ID, score and rank to participants. Photos, biography, raw locations, sensor frames and journal text stay on device. See [local service](../server/README.md).
+Signed packs can provide entries, missions, normalized markers and a map image with geographic bounds. The optional service requires authority and release. Use a unique event ID per game. Player ID, session, release, configuration version, progress revision and operation ID are independent. In an M5 envelope the signature covers the event, issuer, operation ID and effect. A role proof binds a trader or leader to their device key. A service SYNC envelope also contains the participation session, snapshot, issued codes and applied or refused receipts. Public ranking rows expose callsign, player ID, score and rank to participants. Photos, biography, raw locations, sensor frames and journal text stay on device. See [local service](../services/event-server/README.md).
 
 ### Phase E additions
 

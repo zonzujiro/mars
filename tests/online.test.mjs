@@ -1,7 +1,7 @@
-import { events, http } from '../server/events.mjs'
-import { keys } from '../domain/operations.ts'
-import { issue } from '../domain/exchange.ts'
-import { initialField } from '../domain/fieldState.ts'
+import { events, http } from '../services/event-server/events.mjs'
+import { keys } from '../packages/game-domain/operations.ts'
+import { issue } from '../packages/game-domain/exchange.ts'
+import { initialField } from '../packages/game-domain/fieldState.ts'
 import { once } from 'node:events'
 import { content } from './content.js'
 import test from 'node:test'
@@ -105,8 +105,12 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
 
   const lead = await a.state()
   const member = await b.state()
-  const command = await issue(initialField('organizer', {}, 0), { id: 'T1', field: { authority: admin.publicKey } },
-    { kind: 'ROLE', item: 'lead', team: 1, key: lead.publicKey, to: lead.id }, admin)
+  const command = await issue(
+    initialField('organizer', {}, 0),
+    { id: 'T1', field: { authority: admin.publicKey } },
+    { kind: 'ROLE', item: 'lead', team: 1, key: lead.publicKey, to: lead.id },
+    admin
+  )
   await a.scan(command)
   await a.f.getByText(/Скануйте ID кандидата/).waitFor()
   await a.p.context().setOffline(true)
@@ -134,7 +138,11 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
   const enrolled = await player('Олень')
   await enrolled.p.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.publicKey)
   const target = await enrolled.p.evaluate(() => JSON.parse(localStorage['mars.pilot.t1']))
-  db.manage('T1', 'enroll', { player: target.field.id, session: target.session, issuer: target.field.publicKey })
+  db.manage('T1', 'enroll', {
+    player: target.field.id,
+    session: target.session,
+    issuer: target.field.publicKey
+  })
   const manual = a.f.getByLabel('ID гравця або повний код')
   await manual.fill(target.field.id)
   await a.p.context().setOffline(true)
@@ -170,7 +178,9 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
   assert.equal((await a.state()).localSchedule, false)
   await a.hit('Вийти й видалити ключ')
   await a.f.locator('#pilotPanel input[type=file]').setInputFiles({
-    name: 'operator.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(admin))
+    name: 'operator.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(admin))
   })
   await a.f.getByText('Розклад · публікація').click()
   await a.f.getByText(/Опубліковано · Остання підтверджена редакція 1/).scrollIntoViewIfNeeded()

@@ -1,1 +1,6 @@
-{"appId":"ua.kyiv.mars.pilot","appName":"MARS Pilot","webDir":"dist","android":{"adjustMarginsForEdgeToEdge":"auto"}}
+{
+  "appId": "ua.kyiv.mars.pilot",
+  "appName": "MARS Pilot",
+  "webDir": "dist",
+  "android": { "path": "apps/pda/android", "adjustMarginsForEdgeToEdge": "auto" }
+}

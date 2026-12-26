@@ -12,7 +12,7 @@ const cases = [
   ['balance', 'army: 60', 'army: 55', 'survival', '05 signed inventory', '60 !== 65'],
   ['balance', 'rescue: 15', 'rescue: 20', 'phase-g', 'Organizer card', '20 !== 15'],
   [
-    'infrastructure/progress',
+    'apps/pda/infrastructure/progress',
     'current !== observed',
     'false',
     'invariants',
@@ -38,11 +38,11 @@ function suite(name, scenario) {
 }
 try {
   for (const d of [
-    'domain',
-    'contracts',
-    'infrastructure/progress.ts',
-    'ui/eventTime.ts',
-    'prototypes/v5/position.js',
+    'packages/game-domain',
+    'packages/contracts',
+    'apps/pda/infrastructure/progress.ts',
+    'apps/pda/ui/eventTime.ts',
+    'apps/pda/prototypes/v5/position.js',
     'tests',
     'package.json'
   ])
@@ -52,7 +52,7 @@ try {
     assert.equal(before.status, 0, before.log)
   }
   for (const [file, original, mutation, name, scenario, expected] of cases) {
-    const path = dir + (file.includes('/') ? '/' : '/domain/') + file + '.ts'
+    const path = dir + (file.includes('/') ? '/' : '/packages/game-domain/') + file + '.ts'
     const source = readFileSync(path, 'utf8')
     assert.equal(source.split(original).length, 2, 'Refresh mutation for ' + file)
     writeFileSync(path, source.replace(original, mutation))

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bindCamera } from '../prototypes/v5/camera.js'
+import { bindCamera } from '../apps/pda/prototypes/v5/camera.js'
 
 function setup() {
   const pending = [],

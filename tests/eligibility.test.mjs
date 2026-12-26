@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { submissionBlock, actionBlock } from '../prototypes/v5/simulation/eligibility.js'
+import { submissionBlock, actionBlock } from '../apps/pda/prototypes/v5/simulation/eligibility.js'
 
 test('registration remains available before play and archived stories allow re-entry', () => {
   const waiting = { started: false },
