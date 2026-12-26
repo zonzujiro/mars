@@ -17,7 +17,8 @@
     "deploy:stage": "npm run check:worker && wrangler deploy",
     "check:candidate": "npm test && wrangler deploy --dry-run --config wrangler.candidate.jsonc",
     "check:worker": "npm test && wrangler deploy --dry-run",
-    "writer": "esbuild format-editor.js --bundle --minify --outfile=writer.bundle.js"
+    "check:js": "npm run build && node ../../node_modules/typescript/bin/tsc -p tsconfig.worker.json && node check-writer.mjs",
+    "writer": "esbuild format-editor.js --tsconfig-raw={} --bundle --minify --outfile=writer.bundle.js"
   },
   "devDependencies": {
     "wrangler": "4.177.0"

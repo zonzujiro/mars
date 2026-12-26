@@ -216,6 +216,7 @@ async function main() {
       node('--test', 'tests/architecture.test.mjs')
       const selected = (job) => mode === 'all' || (mode === 'affected' && plan.jobs.includes(job))
       if (selected('worker')) {
+        npm('--prefix', 'apps/website', 'run', 'check:js')
         npm('--prefix', 'apps/website', 'run', 'check:worker')
         for (const config of ['www', 'candidate']) {
           node(
