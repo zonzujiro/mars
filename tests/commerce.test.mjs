@@ -405,7 +405,20 @@ test('two offline PDAs, signed role, transfer, quest, pins', async (t) => {
   await a.shot('award-toast')
   const types = a.f.getByLabel('Тип запису')
   assert.deepEqual(await types.locator('option').allTextContents(), ['Усі · 3', 'Документи · 1', 'Аудіо · 2'])
+  const journal = a.f.locator('details[data-record][open]')
+  await journal.evaluate((el) =>
+    el.ownerDocument.addEventListener(
+      'click',
+      () => {
+        el.ownerDocument.body.dataset.openCount = String(
+          el.ownerDocument.querySelectorAll('details[data-record][open]').length
+        )
+      },
+      { once: true }
+    )
+  )
   await a.hit('Наступний запис')
+  assert.equal(await a.f.locator('body').getAttribute('data-open-count'), '1')
   await a.f.locator('details[data-record][open] summary').filter({ hasText: 'Тест 2' }).waitFor()
   await a.hit('Попередній запис')
   await a.f.locator('details[data-record][open] summary').filter({ hasText: 'Тест 4' }).waitFor()
