@@ -37,15 +37,15 @@ export function fixture(): Info {
       armyKits: [],
       stock: [],
       entries: [{ id: 'N1', type: 'document', title: 'Тестовий запис', text: 'Сигнал отримано' }],
-      missions: [3, 4, 2].map((length, i) => ({
+      missions: [
+        { length: 3, title: 'Посилка', teams: [3, 7], reward: 1500 },
+        { length: 4, title: 'Заміри', teams: [2, 6], reward: 800 },
+        { length: 2, title: 'Борг', teams: [1, 4, 5], reward: 600 }
+      ].map(({ length, title, teams, reward }, i) => ({
         id: 'Q' + (i + 1),
-        title: ['Посилка', 'Заміри', 'Борг'][i],
-        teams: [
-          [3, 7],
-          [2, 6],
-          [1, 4, 5]
-        ][i],
-        reward: [1500, 800, 600][i],
+        title,
+        teams,
+        reward,
         prop: i === 1 ? 'Наукова аптечка ×1' : '',
         shop: i === 2 ? 'T1' : 'T2',
         steps: Array.from({ length }, (_, j) => (j === length - 1 ? 'Передайте торговцю' : 'Етап ' + (j + 1)))

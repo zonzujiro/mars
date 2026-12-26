@@ -39,7 +39,9 @@ export function LabChecks({ game, freeze }: { game: Game; freeze: (on: boolean) 
     show((previous) => Object.fromEntries(Object.entries(previous).filter(([k]) => !indices.includes(+k))))
     try {
       for (const i of indices) {
-        const result = await inspect(tests[i])
+        const probe = tests[i]
+        if (!probe) throw Error('Unknown diagnostic')
+        const result = await inspect(probe)
         if (token.current !== id) return
         show((prev) => ({ ...prev, [i]: result }))
         await new Promise((resolve) => setTimeout(resolve, 0))

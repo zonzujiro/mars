@@ -1,7 +1,12 @@
 import { asyncAction } from './ui/asyncAction'
 import { useEffect, useRef, useState } from 'react'
 import jsQR from 'jsqr'
-export function Scanner({ read, manual = true, result, onAgain }: {
+export function Scanner({
+  read,
+  manual = true,
+  result,
+  onAgain
+}: {
   read: (s: string) => void
   manual?: boolean
   result?: string
@@ -37,7 +42,7 @@ export function Scanner({ read, manual = true, result, onAgain }: {
       if (video.readyState >= 2 && video.videoWidth) {
         const width0 = video.videoWidth,
           height0 = video.videoHeight
-        const ratio = [0.85, 0, 0.55][frame++ % 3],
+        const ratio = [0.85, 0, 0.55][frame++ % 3] ?? 0,
           side = Math.min(width0, height0) * ratio
         const w = side || width0,
           h = side || height0,
@@ -48,7 +53,11 @@ export function Scanner({ read, manual = true, result, onAgain }: {
         const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height)
         const hit = jsQR(data, width, height, { inversionAttempts: 'dontInvert' })
         if (hit) {
-          try { navigator.vibrate?.(60) } catch { /* Haptics are optional. */ }
+          try {
+            navigator.vibrate?.(60)
+          } catch {
+            /* Haptics are optional. */
+          }
           if (single) {
             stop()
             pause(true)
@@ -99,11 +108,16 @@ export function Scanner({ read, manual = true, result, onAgain }: {
         {paused ? (
           <>
             <p role="alert">{result || 'Код зчитано'}</p>
-            <button type="button" onClick={() => {
-              onAgain?.()
-              setError('')
-              pause(false)
-            }}>Сканувати ще</button>
+            <button
+              type="button"
+              onClick={() => {
+                onAgain?.()
+                setError('')
+                pause(false)
+              }}
+            >
+              Сканувати ще
+            </button>
           </>
         ) : error ? (
           <>

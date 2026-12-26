@@ -38,7 +38,10 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
     switch (k) {
       case 'MED50':
       case 'MED75':
-        s.hp = Math.min(100, s.hp + (k === 'MED50' ? balance.medicine.standard : balance.medicine.army) * strength)
+        s.hp = Math.min(
+          100,
+          s.hp + (k === 'MED50' ? balance.medicine.standard : balance.medicine.army) * strength
+        )
         break
       case 'ANTI':
         s.rad = 0
@@ -77,10 +80,17 @@ export function medicine(s: FieldState, k: Medicine, purchased = false) {
   return true
 }
 export function playerId(raw: string) {
-  const match = /^MARS:ID:1:([a-zA-Z0-9-]{1,96})(?::([\w-]{43})(?::([^:]{0,240})(?::([1-7]))?)?)?$/.exec(raw.trim())
-  if (!match) return null
+  const match = /^MARS:ID:1:([a-zA-Z0-9-]{1,96})(?::([\w-]{43})(?::([^:]{0,240})(?::([1-7]))?)?)?$/.exec(
+    raw.trim()
+  )
+  if (!match?.[1]) return null
   try {
-    return { team:Number(match[4])||0,id: match[1], key: match[2] || '', call: displayCall(decodeURIComponent(match[3] || '')) }
+    return {
+      team: Number(match[4]) || 0,
+      id: match[1],
+      key: match[2] || '',
+      call: displayCall(decodeURIComponent(match[3] || ''))
+    }
   } catch {
     return null
   }
@@ -106,7 +116,7 @@ export function scan(s: FieldState, raw: string, g: Info, verifiedCard = false) 
   const code = value.toUpperCase()
   const [prefix, event, k, id, target, ...rest] = code.split(':')
   const invalid = s.dead ? 'Потрібна армійська або наукова аптечка цієї гри.' : 'Невідомий код цієї гри.'
-  if (prefix !== 'MARS' || event !== g.id.toUpperCase() || !id) return invalid
+  if (prefix !== 'MARS' || event !== g.id.toUpperCase() || !k || !id) return invalid
   if (s.dead && k !== 'MED75' && k !== 'SCI') return invalid
   if (['REPR', 'HAND'].includes(k)) return 'Цей код сканує торговець.'
   if (k === 'SUM') return 'Цей код сканує організатор.'
@@ -143,5 +153,5 @@ export function scan(s: FieldState, raw: string, g: Info, verifiedCard = false) 
   if (!Object.hasOwn(medicines, k)) return invalid
   if (!medicine(s, k as Medicine)) return s.dead ? invalid : 'Анабіотик діє лише під час оголошеного викиду.'
   s.used = [...s.used, code]
-  return s.history[0].split(' · ').slice(1).join(' · ')
+  return (s.history[0] ?? invalid).split(' · ').slice(1).join(' · ')
 }

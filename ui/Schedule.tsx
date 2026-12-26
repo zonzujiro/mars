@@ -112,6 +112,7 @@ export function Schedule({
                   value={hhmm(row.minute)}
                   onChange={(e) => {
                     const [h, m] = e.target.value.split(':').map(Number)
+                    if (h === undefined || m === undefined) return
                     set(rows.map((r, j) => (i === j ? { ...r, minute: h * 60 + m } : r)))
                   }}
                 />
@@ -202,8 +203,12 @@ export function Schedule({
                 Переглянути зміни
               </button>
               <p>
-                Версія гри {publication.release} · {state.localSchedule ? 'Лише на цьому КПК' :
-                  state.configVersion ? 'Опубліковано' : 'Публікацію не підтверджено'}
+                Версія гри {publication.release} ·{' '}
+                {state.localSchedule
+                  ? 'Лише на цьому КПК'
+                  : state.configVersion
+                    ? 'Опубліковано'
+                    : 'Публікацію не підтверджено'}
                 {state.configVersion > 0 && ' · Остання підтверджена редакція ' + state.configVersion}
               </p>
             </>

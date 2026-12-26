@@ -157,6 +157,7 @@ export async function verify(raw: string, event: string, max = 4000): Promise<En
   try {
     if (raw.length > max || !raw.startsWith(prefix)) return null
     const [, payload, signature, ...extra] = raw.split('.')
+    if (!payload || !signature) return null
     const bytes = decode(payload),
       b = JSON.parse(new TextDecoder().decode(bytes))
     if (

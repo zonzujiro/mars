@@ -43,7 +43,7 @@ const titles: Record<string, string> = {
 export function awardMessage(id: string) {
   return ['Досягнення', titles[id], effects[id]].filter(Boolean).join(' · ')
 }
-const sections = [
+const sections: [string, string][] = [
   ['Виживання', 'first wolf hair unkill'],
   ['Небезпеки', 'dance walker darwin glow liq tan made chem vet'],
   ['Допомога', 'medic sci cure bar breath'],
@@ -252,6 +252,7 @@ export function Achievements({
               <h2>{heading}</h2>
               {ids.split(' ').map((id) => {
                 const row = rows.find((r) => r.id === id)!
+                const granted = s.granted[id]
                 const got = s.perks.includes(id)
                 return (
                   <p key={id}>
@@ -265,7 +266,9 @@ export function Achievements({
                         <small>{effects[id] ?? 'Без бонусу'}</small>
                         <br />
                         {got
-                          ? 'Здобуто · ' + new Date(s.granted[id]).toLocaleString('uk-UA')
+                          ? granted === undefined
+                            ? 'Здобуто'
+                            : 'Здобуто · ' + new Date(granted).toLocaleString('uk-UA')
                           : Math.floor(row.value) + ' / ' + row.goal}
                       </>
                     )}

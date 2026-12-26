@@ -1,3 +1,4 @@
+import { validThresholds } from './emissions.ts'
 import { Detector } from './sensor.ts'
 import type { FieldState, Zone } from './field.ts'
 
@@ -6,6 +7,7 @@ export class SimulationSignal {
   frame = ''
   connected = true
   preset(s: FieldState, zone: Zone, now = Date.now()) {
+    if (!validThresholds(s.thresholds)) throw Error('Invalid detector thresholds')
     const [aw, am, an, rw, rm, rs, b] = s.thresholds
     const strengths: Partial<Record<Zone, number>> = {
       weak: (aw + am) / 2,

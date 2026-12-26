@@ -71,7 +71,7 @@ export function ShareMap({
     <>
       <h2>Обмін мітками</h2>
       {error && <p role="alert">{error}</p>}
-      {codes.length ? (
+      {codes[index] ? (
         <>
           <p>
             QR {index + 1} / {codes.length} · Зчитайте кожен код

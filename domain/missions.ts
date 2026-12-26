@@ -60,7 +60,8 @@ export function tracked(s: FieldState, g: Info) {
   const visible = stories(g, s.faction)
   for (const id of [s.tracked, ...Object.keys(s.steps)]) {
     const m = visible.find((m) => m.id === id)
-    if (m && s.steps[id] < m.steps.length) return m
+    const step = s.steps[id]
+    if (m && step !== undefined && step < m.steps.length) return m
   }
   return undefined
 }

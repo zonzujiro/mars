@@ -13,7 +13,7 @@ export function signal(samples: Sample[], now: number) {
     if (age < 3000) current.push(r)
     if (age >= 6000 && age < 11000) previous.push(r)
     if (heading !== undefined && Number.isFinite(heading))
-      bins[((Math.round(heading / 30) % 12) + 12) % 12].push(r)
+      bins[((Math.round(heading / 30) % 12) + 12) % 12]?.push(r)
   }
   const delta = current.length > 1 && previous.length > 1 ? mean(current) - mean(previous) : 0
   const trend = delta > 3 ? 'Сильніше' : delta < -3 ? 'Слабше' : 'Без змін'

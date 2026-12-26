@@ -30,7 +30,7 @@ export function useLaunch(screen?: Document) {
         if (style.visibility !== 'visible') continue
         if (el.tagName === 'IMG') pending.push((el as HTMLImageElement).decode())
         for (const match of style.backgroundImage.matchAll(/url\("([^"]+)"\)/g)) {
-          backgrounds.add(match[1])
+          if (match[1]) backgrounds.add(match[1])
         }
       }
       for (const src of backgrounds) {

@@ -116,7 +116,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
         if (shared && action === 'BILL' && peers.invoice) shared.read(peers.invoice.bill)
         return result
       },
-      !!shared && !!s.dead && !['REV', 'HEAL', 'ACH', 'PAY', 'ROLE'].includes(action.split(':')[0])
+      !!shared && !!s.dead && !['REV', 'HEAL', 'ACH', 'PAY', 'ROLE'].includes(action.split(':')[0] ?? '')
     )
   const controls = (
     <>
@@ -253,7 +253,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
         )}
         {markers?.length === 1 && (
           <p>
-            Орієнтовно · {markers[0].name} ({markers[0].x}%, {markers[0].y}%)
+            Орієнтовно · {markers[0]?.name} ({markers[0]?.x}%, {markers[0]?.y}%)
           </p>
         )}
         <div className="labGrid">
@@ -397,11 +397,12 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
             : op('Запис', 'NOTE:N1')}
           {op('ID гравця', 'ID')}
         </div>
-        {!shared && s.notes.length > 0 && <p>{g.field?.entries?.[0].text}</p>}
+        {!shared && s.notes.length > 0 && <p>{g.field?.entries?.[0]?.text}</p>}
         {g.field?.missions?.map((m) => (
           <section key={m.id}>
             <h2>
-              {m.title} · {game.field?.splitShops?m.shop:'Торговець'} · {s.steps[m.id] ?? '—'}/{m.steps.length}
+              {m.title} · {game.field?.splitShops ? m.shop : 'Торговець'} · {s.steps[m.id] ?? '—'}/
+              {m.steps.length}
             </h2>
             <div className="labGrid">
               {op('Отримати ' + m.id, 'QST:' + m.id)}
@@ -411,14 +412,21 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
           </section>
         ))}
         <div className="labGrid">
-          {game.field?.splitShops?<>{op('Нагорода T1', 'QRWD:T1')}{op('Нагорода T2','QRWD:T2')}</>:op('Видати нагороду','QRWD:T')}
+          {game.field?.splitShops ? (
+            <>
+              {op('Нагорода T1', 'QRWD:T1')}
+              {op('Нагорода T2', 'QRWD:T2')}
+            </>
+          ) : (
+            op('Видати нагороду', 'QRWD:T')
+          )}
         </div>
       </details>
       <details>
         <summary>Торгівля та перекази</summary>
-        {(game.field?.splitShops?['T1', 'T2']:['T']).map((shop) => (
+        {(game.field?.splitShops ? ['T1', 'T2'] : ['T']).map((shop) => (
           <section key={shop}>
-            <h2>{shop==='T'?'Торговець':shop}</h2>
+            <h2>{shop === 'T' ? 'Торговець' : shop}</h2>
             <div className="labGrid">
               {catalog(shop).map((x) => op(x.name + ' · ' + x.amount + ' ₴', 'SALE:' + x.item + ':' + shop))}
             </div>
@@ -465,13 +473,15 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
           ) : (
             <small>Для ролі лідера оберіть фракцію замість Вільних.</small>
           )}
-          {s.leader && s.faction === 7
-            ? <small>Лідер МСОП також має доступ до торгівлі.</small>
-            : s.trader
-            ? button('Зняти торговця', (d) => {
-                d.trader = ''
-              })
-            : op('Торговець', 'ROLE:trader')}
+          {s.leader && s.faction === 7 ? (
+            <small>Лідер МСОП також має доступ до торгівлі.</small>
+          ) : s.trader ? (
+            button('Зняти торговця', (d) => {
+              d.trader = ''
+            })
+          ) : (
+            op('Торговець', 'ROLE:trader')
+          )}
           {op('Зняти ролі', 'ROLE:plain')}
           {op('Вилікувати', 'HEAL')}
           {op('Відродити', 'REV')}

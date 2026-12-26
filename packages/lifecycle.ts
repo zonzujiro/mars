@@ -165,9 +165,12 @@ async function complete(id: string, run: Run, pack?: Package, inactive = false) 
       n.type !== 'audio'
         ? undefined
         : n.audio
-          ? new Blob([Uint8Array.from(atob(n.audio.split(',')[1]), (c) => c.charCodeAt(0))], {
-              type: 'audio/mpeg'
-            })
+          ? new Blob(
+              [Uint8Array.from(atob(n.audio.slice(n.audio.indexOf(',') + 1)), (c) => c.charCodeAt(0))],
+              {
+                type: 'audio/mpeg'
+              }
+            )
           : documentFor('post', pack).media
     documents.push({
       title: n.title,

@@ -15,8 +15,10 @@ export function validSchedule(data: unknown): data is EventTime[] {
     )
   )
 }
-export function validThresholds(values: unknown): values is number[] {
-  return Array.isArray(values) && values.length === 7 && values.every(Number.isSafeInteger)
+export function validThresholds(
+  values: unknown
+): values is [number, number, number, number, number, number, number] {
+  return Array.isArray(values) && values.length === 7 && Array.from(values).every(Number.isSafeInteger)
 }
 export function midnight(now: number) {
   const d = new Date(now)
@@ -51,7 +53,7 @@ export function applySchedule(s: FieldState, schedule: EventTime[], thresholds: 
   if (version !== undefined && (!Number.isSafeInteger(version) || version <= s.configVersion)) return false
   const done = new Set(s.done.map((i) => s.schedule?.[i]?.minute))
   if (!configure(s, schedule, thresholds)) return false
-  s.done = schedule.flatMap((row, i) => done.has(row.minute) ? [i] : [])
+  s.done = schedule.flatMap((row, i) => (done.has(row.minute) ? [i] : []))
   if (version !== undefined) s.configVersion = version
   s.localSchedule = version === undefined
   return true
