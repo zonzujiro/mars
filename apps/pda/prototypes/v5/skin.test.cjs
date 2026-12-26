@@ -118,42 +118,7 @@ const { chromium } = require('playwright'),
         await p.waitForTimeout(230)
         await capture('stalker-' + team)
         if (team === 'free') {
-          await p.reload()
-          await p.waitForSelector('body[data-look=stalker] .status')
-          await click('go:Журнал')
-          await capture('stalker-journal')
-          for (const [screen, name] of [
-            ['Мапа', 'map'],
-            ['Сканер', 'scanner'],
-            ['Модулі', 'modules'],
-            ['Персонаж', 'person'],
-            ['Гаманець', 'wallet'],
-            ['Спорядження', 'kit'],
-            ['Хронологія', 'history'],
-            ['Профіль', 'profile'],
-            ['Досягнення', 'medal'],
-            ['Завдання фракції', 'mission']
-          ]) {
-            if (!['Мапа', 'Сканер', 'Модулі'].includes(screen)) await click('go:Модулі')
-            await click('go:' + screen)
-            await p.waitForTimeout(150)
-            await capture('stalker-' + name)
-            if (name === 'map') {
-              await click('point:9', 'mark:9')
-              await p.waitForSelector('.land .marked')
-              if (process.env.PREVIEW)
-                await p.screenshot({ path: process.env.PREVIEW + width + '-tracked.png' })
-              await click('point:9', 'mark:9')
-              await p.waitForSelector('.land .marked', { state: 'detached' })
-            }
-          }
-          await click('go:Стан')
-          if (width === 390)
-            for (const role of [1, 2, 3, 0]) {
-              await lab('role:' + role)
-              await p.waitForTimeout(200)
-              await capture('stalker-desk' + role)
-            }
+          await checkFreeScreens({ p, click, capture, width, lab })
         }
         assert.deepEqual(await geometry(), first)
       }
@@ -165,3 +130,41 @@ const { chromium } = require('playwright'),
     await browser.close()
   }
 })()
+
+async function checkFreeScreens({ p, click, capture, width, lab }) {
+  await p.reload()
+  await p.waitForSelector('body[data-look=stalker] .status')
+  await click('go:Журнал')
+  await capture('stalker-journal')
+  for (const [screen, name] of [
+    ['Мапа', 'map'],
+    ['Сканер', 'scanner'],
+    ['Модулі', 'modules'],
+    ['Персонаж', 'person'],
+    ['Гаманець', 'wallet'],
+    ['Спорядження', 'kit'],
+    ['Хронологія', 'history'],
+    ['Профіль', 'profile'],
+    ['Досягнення', 'medal'],
+    ['Завдання фракції', 'mission']
+  ]) {
+    if (!['Мапа', 'Сканер', 'Модулі'].includes(screen)) await click('go:Модулі')
+    await click('go:' + screen)
+    await p.waitForTimeout(150)
+    await capture('stalker-' + name)
+    if (name === 'map') {
+      await click('point:9', 'mark:9')
+      await p.waitForSelector('.land .marked')
+      if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + width + '-tracked.png' })
+      await click('point:9', 'mark:9')
+      await p.waitForSelector('.land .marked', { state: 'detached' })
+    }
+  }
+  await click('go:Стан')
+  if (width === 390)
+    for (const role of [1, 2, 3, 0]) {
+      await lab('role:' + role)
+      await p.waitForTimeout(200)
+      await capture('stalker-desk' + role)
+    }
+}
