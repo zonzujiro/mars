@@ -202,8 +202,12 @@ export function Schedule({
                 Переглянути зміни
               </button>
               <p>
-                Версія гри {publication.release} · {state.localSchedule ? 'Лише на цьому КПК' :
-                  state.configVersion ? 'Опубліковано' : 'Публікацію не підтверджено'}
+                Версія гри {publication.release} ·{' '}
+                {state.localSchedule
+                  ? 'Лише на цьому КПК'
+                  : state.configVersion
+                    ? 'Опубліковано'
+                    : 'Публікацію не підтверджено'}
                 {state.configVersion > 0 && ' · Остання підтверджена редакція ' + state.configVersion}
               </p>
             </>

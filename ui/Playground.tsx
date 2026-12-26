@@ -208,7 +208,7 @@ function StageFrame({
             <button onClick={() => open('ranking')} disabled={!!state.dead}>
               Рейтинг
             </button>
-            {(state.leader||state.deputy) && (
+            {(state.leader || state.deputy) && (
               <button disabled={!!state.dead} onClick={() => open('leader')}>
                 Керування фракцією
               </button>

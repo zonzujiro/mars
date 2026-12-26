@@ -82,12 +82,12 @@ export function progress(s: FieldState, bio = '') {
   const values: [number, number, string][] = [
     [s.streak, 7200, 'Без загибелі · с'],
     [s.streak, 18000, 'Тривале виживання · с'],
-    [s.low && !s.dead ? (s.hp>=50?2:1) : 0, 2, 'Відновитися з менш ніж 5% до 50%'],
+    [s.low && !s.dead ? (s.hp >= 50 ? 2 : 1) : 0, 2, 'Відновитися з менш ніж 5% до 50%'],
     [s.deaths ? 0 : s.meds, 8, 'Аптечки без загибелі'],
     [s.dead ? 0 : s.mid, 120, 'Сильна аномалія · с'],
     [s.entries, 20, 'Входи в аномалію'],
     [+s.contactDeath, 1, 'Загибель впритул'],
-    [s.high && !s.dead ? (s.rad<30?2:1):0, 2, 'Знизити дозу з 95% до менш ніж 30%'],
+    [s.high && !s.dead ? (s.rad < 30 ? 2 : 1) : 0, 2, 'Знизити дозу з 95% до менш ніж 30%'],
     [s.exposure, 3600, 'У радіації · с'],
     [+s.doseDeath, 1, 'Смертельна доза'],
     [+(s.arrival < 15), 1, 'В укриття за менш ніж 15 с'],
@@ -109,7 +109,11 @@ export function progress(s: FieldState, bio = '') {
     [s.repairs, 3, 'Ремонти'],
     [s.revivals, 8, 'Відродження'],
     [s.home === s.revivals ? s.home : 0, 5, 'Лише рідна база'],
-    [[p.photo,p.spec,p.origin,bio.length>=100].filter(Boolean).length,4, 'Фото, фах, походження й легенда від 100 символів'],
+    [
+      [p.photo, p.spec, p.origin, bio.length >= 100].filter(Boolean).length,
+      4,
+      'Фото, фах, походження й легенда від 100 символів'
+    ],
     [+(s.arrival < 5), 1, 'Останні секунди'],
     [s.deaths, 25, 'Двадцять п’ять життів'],
     [+(s.earned >= 5000 && s.balance === 0), 1, 'Витратити все після 5000 ₴'],

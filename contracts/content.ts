@@ -35,7 +35,8 @@ export type Content = {
 export function validContent(c: Content) {
   const text = (v: unknown) => typeof v === 'string' && v.trim().length > 0
   const image = (v: unknown) =>
-    v === undefined || (typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(v))
+    v === undefined ||
+    (typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(v))
   const id = (v: unknown) => text(v) && /^[A-Z0-9-]{1,48}$/.test(String(v))
   const xy = (v: number) => Number.isFinite(v) && v >= 0 && v <= 100
   const collection = <T extends { id: string }>(rows: T[] | undefined, ok: (row: T) => boolean) =>
@@ -44,13 +45,14 @@ export function validContent(c: Content) {
       rows.every((r) => r && id(r.id) && ok(r)) &&
       new Set(rows.map((r) => r.id)).size === rows.length)
   return (
-    (c.splitShops === undefined || typeof c.splitShops === "boolean") &&
+    (c.splitShops === undefined || typeof c.splitShops === 'boolean') &&
     (c.service === undefined ||
       (typeof c.service === 'string' &&
         /^https:\/\/[a-zA-Z0-9.-]+(:\d+)?$|^http:\/\/127\.0\.0\.1:\d+$/.test(c.service) &&
         Number.isSafeInteger(c.release) &&
         c.release! > 0)) &&
-    image(c.mapImage) && image(c.audioImage) &&
+    image(c.mapImage) &&
+    image(c.audioImage) &&
     collection(
       c.missions,
       (m) =>
