@@ -1,6 +1,6 @@
 # Contribution checks
 
-Use Node 24. Run commands from the Git root. Follow [setup](../CONTRIBUTING.md). Fetch origin before selecting changes. Local defaults compare the working tree, including untracked files, against the common ancestor with origin/master. Set MARS_BASE to the target commit for a different base. Local hooks and GitHub Free checks are advisory against anyone with write access. Never grant a feature workflow release credentials. Keep publishing in the separate owner-controlled process.
+Use Node 26.15.1. Run commands from the Git root. Follow [setup](../CONTRIBUTING.md). Fetch origin before selecting changes. Local defaults compare the working tree, including untracked files, against the common ancestor with origin/master. Set MARS_BASE to the target commit for a different base. Local hooks and GitHub Free checks are advisory against anyone with write access. Never grant a feature workflow release credentials. Keep publishing in the separate owner-controlled process.
 
 | Scope | Ownership and verification |
 | --- | --- |

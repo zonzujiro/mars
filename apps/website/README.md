@@ -4,7 +4,7 @@ ChatGPT Sites version 47 (7b63fe3) is the import baseline. Its complete source h
 
 ## Independent releases
 
-Use Node 24. Keep the website and CRM together because the existing Worker serves both. The PDA, its pilot service and Android build stay at repository root. Each app installs from its own lockfile.
+Use Node 26.15.1. Keep the website and CRM together because the existing Worker serves both. The PDA, its pilot service and Android build stay at repository root. Each app installs from its own lockfile.
 
 | Working directory | Local verification | Release boundary |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Run `npm run check:candidate` from this directory. The separate `wrangler.candid
 
 ## Snapshot checks and recovery
 
-From this directory use Node 24 and Wrangler authenticated to the owner's account. Verify the account and binding names before any transfer. Keep the encrypted exports and private key outside Git. Check the archive's provenance independently. Only use a trusted export from the organizer or authorized transfer job.
+From this directory use Node 26.15.1 and Wrangler authenticated to the owner's account. Verify the account and binding names before any transfer. Keep the encrypted exports and private key outside Git. Check the archive's provenance independently. Only use a trusted export from the organizer or authorized transfer job.
 
 ```sh
 node migration/transfer.mjs verify CANDIDATE "$SNAPSHOT" "$KEY_FILE"

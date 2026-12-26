@@ -12,7 +12,7 @@ Run these checks whenever a player surface, shared component or its styles chang
 
 ## Automated checks
 
-From the repository root, use Node 24, Playwright with Chromium, and a fresh build from the current source. See [v5 build instructions](../prototypes/v5/README.md) for the demo assets. Set CHROME when Chromium is installed outside Playwright's standard location and PREVIEW to a writable screenshot path prefix outside Git.
+From the repository root, use Node 26.15.1, Playwright with Chromium, and a fresh build from the current source. See [v5 build instructions](../prototypes/v5/README.md) for the demo assets. Set CHROME when Chromium is installed outside Playwright's standard location and PREVIEW to a writable screenshot path prefix outside Git.
 
     node prototypes/v5/build.mjs /path/to/MARS-demo
     node prototypes/v5/mobile.test.cjs /path/to/MARS-demo/v5-demo
@@ -52,7 +52,7 @@ Run node prototypes/v5/legacy.test.cjs <built-v5-directory> for cancelled and co
 
 ## Integrated pilot
 
-Run `PREVIEW=.local/pilot- npm test` with Node 24, Playwright Chromium and the media described in the README. Inspect the home, simulation, map, rejected scan, finish confirmation, QR, modules and report captures. The service worker test uses a production build on localhost with Chromium offline emulation. The import test uses a disposable publisher, browser-only verification key substitution and synthetic inputs. Check camera permission recovery, Back, installed launch and transfer on physical devices separately.
+Run `PREVIEW=.local/pilot- npm test` with Node 26.15.1, Playwright Chromium and the media described in the README. Inspect the home, simulation, map, rejected scan, finish confirmation, QR, modules and report captures. The service worker test uses a production build on localhost with Chromium offline emulation. The import test uses a disposable publisher, browser-only verification key substitution and synthetic inputs. Check camera permission recovery, Back, installed launch and transfer on physical devices separately.
 
 ## Pilot entry regression
 
@@ -164,9 +164,9 @@ In `tests/command-ui.cjs`, check short orders, blank input, the sent-order map s
 
 ## KPK 1.73 regression pass
 
-Run `tests/scanner-173.test.mjs` with Node 24. Present the same synthetic reusable card through a canvas video for longer than ten seconds. Confirm a single redemption, a stopped stream, an explicit retry and a distinct second redemption. In `tests/sector.test.mjs`, retry and cancel an invalid rescue code, reopen, complete a rescue and expire a later rescue window with the scanner open. Only expanding the organizer disclosure can start another scan.
+Run `tests/scanner-173.test.mjs` with Node 26.15.1. Present the same synthetic reusable card through a canvas video for longer than ten seconds. Confirm a single redemption, a stopped stream, an explicit retry and a distinct second redemption. In `tests/sector.test.mjs`, retry and cancel an invalid rescue code, reopen, complete a rescue and expire a later rescue window with the scanner open. Only expanding the organizer disclosure can start another scan.
 
-Use Node 24. Run npm run build:stage, then node --test tests/*.test.mjs. Set PREVIEW to a local screenshot prefix and run tests/stage.cjs, tests/command-ui.cjs and tests/map-pins.cjs with Node. Include the standalone mobile checks above and prototypes/v5/appearance.test.cjs with a fresh demo. Review open dialogs, camera denial, stale credentials, publication retry and offline recovery. Check [detector behavior](sensor-173.md) on phones before making radio or background reliability claims.
+Use Node 26.15.1. Run npm run build:stage, then node --test tests/*.test.mjs. Set PREVIEW to a local screenshot prefix and run tests/stage.cjs, tests/command-ui.cjs and tests/map-pins.cjs with Node. Include the standalone mobile checks above and prototypes/v5/appearance.test.cjs with a fresh demo. Review open dialogs, camera denial, stale credentials, publication retry and offline recovery. Check [detector behavior](sensor-173.md) on phones before making radio or background reliability claims.
 
 Use tests/kpk-173.test.mjs for exposure at 90 and 91 seconds, missed emissions, midnight, six hours, lethal dose, rescue and repair tariffs. Check the preceding live state after leaving rehearsal. Verify the death screen offers both eligible kits and only organizer commands after the window. Confirm a second use fails and no duplicate reward arrives on reconnection. A device capability report is distinct from exercising that device.
 
