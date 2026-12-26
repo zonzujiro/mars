@@ -38,7 +38,7 @@ The [deployed KPK](https://vitojacksonold.github.io/kpk/) matched the pinned 1.3
 
 ## Reproduction and limits
 
-Run from the repository under Node 24 with installed dependencies, Chromium, JDK and Android SDK. Use an absolute demo directory containing the existing v4 public media. Keep screenshots and builds local. The [individual results](phase-f-checks.md) list the scoped tests. Run the KPK harness against a locally retained copy of the identified blob.
+Run from the repository under Node 26.15.1 with installed dependencies, Chromium, JDK and Android SDK. Use an absolute demo directory containing the existing v4 public media. Keep screenshots and builds local. The [individual results](phase-f-checks.md) list the scoped tests. Run the KPK harness against a locally retained copy of the identified blob.
 
 ```bash
 node tests/kpk-reference.cjs "$KPK_HTML"

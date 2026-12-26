@@ -37,7 +37,7 @@ The React host owns registration, installed games and the active investigation. 
 
 ## Build and verification
 
-Run `npm test` with Node 24 and Playwright Chromium after configuring the local art export described in the README. The build uses the shared v5 bundler, explicit visual modules and the allowlist in `field.mjs`. It writes the embedded runtime to ignored `public/field/`. The host service worker caches the compiled field files for offline play. The playground keeps its own separate build and service worker.
+Run `npm test` with Node 26.15.1 and Playwright Chromium after configuring the local art export described in the README. The build uses the shared v5 bundler, explicit visual modules and the allowlist in `field.mjs`. It writes the embedded runtime to ignored `public/field/`. The host service worker caches the compiled field files for offline play. The playground keeps its own separate build and service worker.
 
 The signed package still describes a two-stage investigation. Wallets, sensor readings, character lifecycle, tactical map content and role changes are simulated. They have no authority over package verification, scan credit or final reports. Migrating those mechanics to event-backed implementations will require their own contracts.
 

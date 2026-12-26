@@ -93,8 +93,9 @@ function setup(){
   node('node_modules/playwright/cli.js','install','chromium')
 }
 async function doctor(){
+  const version=readFileSync('.node-version','utf8').trim()
   const checks={
-    'Node 24':process.versions.node.startsWith('24.'),
+    [`Node ${version}`]:process.versions.node===version,
     'Git identity':()=>git('var','GIT_AUTHOR_IDENT'),
     'Hooks installed':()=>git('config','core.hooksPath')==='.githooks'&&['pre-push','pre-commit'].every(h=>existsSync('.githooks/'+h)&&(process.platform==='win32'||(statSync('.githooks/'+h).mode&0o111)!==0)),
     'Root dependencies':existsSync('node_modules/vite'),
