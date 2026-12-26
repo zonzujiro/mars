@@ -32,4 +32,4 @@ The development test server timed out during startup under concurrent load. Wait
 
 ### Reproduction
 
-Use Node 24 and the project's Chromium installation. Run `npm test` for both host modes and the command, protocol and architecture checks. For the standalone build use the asset preparation and browser checks in [UX acceptance](ux-acceptance.md). With the Android SDK and JDK available, run `npm run android`. These results describe local tests only.
+Use Node 26.15.1 and the project's Chromium installation. Run `npm test` for both host modes and the command, protocol and architecture checks. For the standalone build use the asset preparation and browser checks in [UX acceptance](ux-acceptance.md). With the Android SDK and JDK available, run `npm run android`. These results describe local tests only.

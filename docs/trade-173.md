@@ -8,4 +8,4 @@ An organizer with the current event key can enter Режим торговця fr
 
 Shop receipts show every product, quantity and line amount. If the complete bill and its signed payment would exceed the QR capacity, split the cart into smaller bills. A failed issue leaves the cart intact. Personal requests from Wallet stay outside sales and till totals, including requests paid after the recipient becomes a merchant.
 
-Run the Node 24 tests in trade-173.test.mjs, service-173.test.mjs, exchange.test.mjs, commerce.test.mjs and lab.test.mjs under tests. Use PREVIEW to inspect the till, organizer invoice, wallet review, settlement and reopened receipt. Repeat camera scanning and offline handoff on two real devices before field use.
+Run the Node 26.15.1 tests in trade-173.test.mjs, service-173.test.mjs, exchange.test.mjs, commerce.test.mjs and lab.test.mjs under tests. Use PREVIEW to inspect the till, organizer invoice, wallet review, settlement and reopened receipt. Repeat camera scanning and offline handoff on two real devices before field use.

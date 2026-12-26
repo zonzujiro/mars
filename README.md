@@ -44,7 +44,7 @@ Open the installed app once online before departure. Keep both devices awake and
 
 ## Build
 
-Use Node 24. For Android use JDK 21, Android SDK platform 35 and build tools 35. Set JAVA_HOME and ANDROID_HOME for your installation.
+Use Node 26.15.1. For Android use JDK 21, Android SDK platform 35 and build tools 35. Set JAVA_HOME and ANDROID_HOME for your installation.
 
 The field UI uses the public v5 art export. Set `MARS_ART` to a local v5-demo directory or place the [allowlisted media](field.mjs) under `.local/v5-art/`. Keep the export outside Git. Only the named artwork and sample recording are copied. The build compiles v5 directly from this checkout.
 

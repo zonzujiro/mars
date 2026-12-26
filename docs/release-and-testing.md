@@ -29,7 +29,7 @@ When reporting a problem include the build filename, device and Android version,
 
 ## Reproducible build
 
-Use Node 24, dependencies from the lockfile, Chromium for Playwright, and the local public art export expected by [field.mjs](../field.mjs). The export is intentionally excluded from Git. Set `MARS_ART` or supply `.local/v5-art/`. The public package verification key is sufficient to build and run. Never regenerate it during routine builds.
+Use Node 26.15.1, dependencies from the lockfile, Chromium for Playwright, and the local public art export expected by [field.mjs](../field.mjs). The export is intentionally excluded from Git. Set `MARS_ART` or supply `.local/v5-art/`. The public package verification key is sufficient to build and run. Never regenerate it during routine builds.
 
 ```sh
 git status --short --branch

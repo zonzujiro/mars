@@ -20,7 +20,7 @@ The two general health reductions apply to passive dose damage and non-contact a
 
 ## Regression checks
 
-After building the current instrument, run the following with Node 24.
+After building the current instrument, run the following with Node 26.15.1.
 
 ```sh
 node --test tests/journal-173.test.mjs tests/architecture.test.mjs tests/phase-f.test.mjs

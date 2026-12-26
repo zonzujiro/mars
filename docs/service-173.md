@@ -24,4 +24,4 @@ The event server stores synchronized player results in SQLite. With MARS_DB set,
 
 ## Regression checks
 
-Run `node --test tests/service-173.test.mjs tests/service.test.mjs tests/online.test.mjs` with Node 24. The browser test uses synthetic players and a loopback service. Set PREVIEW to a private output prefix to capture map confirmation and failure states.
+Run `node --test tests/service-173.test.mjs tests/service.test.mjs tests/online.test.mjs` with Node 26.15.1. The browser test uses synthetic players and a loopback service. Set PREVIEW to a private output prefix to capture map confirmation and failure states.
