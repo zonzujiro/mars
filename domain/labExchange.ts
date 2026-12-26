@@ -77,48 +77,52 @@ export class Peers {
       post(peer, 300, 'Тест')
       return send({ kind, amount: 300, to: item ? 'other' : s.id })
     }
-    if (kind === 'QST' || kind === 'QSTEP' || kind === 'NOTE')
-      return checkpoint(s, g, 'MARS:' + g.id + ':' + action)
+    if (['QST', 'QSTEP', 'NOTE'].includes(kind)) return checkpoint(s, g, 'MARS:' + g.id + ':' + action)
     if (kind === 'HAND' && item) {
       this.hand = await issue(s, g, { kind, item }, signer)
       return 'Передано торговцю · ' + item
     }
     if (kind === 'wrongRole') return send({ kind: 'SALE', shop: 'T1', amount: 300, item: 'MED50', to: s.id })
-    await receive(peer, g, await command(peer, 'ROLE', 'trader'))
-    if (kind === 'QRWD') {
-      const b = await verify(this.hand, g.id)
-      const mission = g.field.missions?.find(
-        (m) => m.id === b?.item && (m.shop === item || (!g.field?.splitShops && item === 'T'))
-      )
-      if (!item || !mission || b?.kind !== 'HAND' || b.from === peer.id) return 'Перевірте магазин і передачу'
-      return send({ kind, item: mission.id, shop: item, to: b.from })
+    const trade = async () => {
+      await receive(peer, g, await command(peer, 'ROLE', 'trader'))
+      const reward = async () => {
+        const b = await verify(this.hand, g.id)
+        const mission = g.field?.missions?.find(
+          (m) => m.id === b?.item && (m.shop === item || (!g.field?.splitShops && item === 'T'))
+        )
+        if (!item || !mission || b?.kind !== 'HAND' || b.from === peer.id)
+          return 'Перевірте магазин і передачу'
+        return send({ kind, item: mission.id, shop: item, to: b.from })
+      }
+      if (kind === 'QRWD') return reward()
+      if (kind === 'SALE' && item && shop) {
+        const offer = catalog(shop).find((x) => x.item === item)
+        if (offer) return send({ kind, item, shop, to: s.id, amount: offer.amount })
+      }
+      if (kind === 'myBill') {
+        const bill = await issue(s, g, { kind: 'BILL', amount: 600, item: 'Аптечка ×2', shop: 'T1' }, signer)
+        post(peer, 600, 'Тест')
+        return send({ kind: 'PAY', to: s.id, amount: 600, bill })
+      }
+      if (kind === 'BILL') {
+        const bill = await issue(peer, g, { kind, amount: 600, item: 'Аптечка ×2', shop: 'T1' }, key)
+        this.invoice = { peer, bill }
+        return 'Аптечка ×2 · 600 ₴ · підтвердіть оплату'
+      }
+      if (kind === 'settle' && this.invoice) {
+        const { peer, bill } = this.invoice
+        const payment = await issue(s, g, { kind: 'PAY', bill, to: peer.id, amount: 600 }, signer)
+        await receive(peer, g, payment)
+        return 'Каса торговця · ' + peer.till.total + ' ₴'
+      }
+      if (kind === 'REPR') {
+        const q = repair(s)
+        if (!q) return 'Потрібен пошкоджений костюм'
+        const request = repairRequest(['MARS', g.id, kind, s.id, q.kind, q.dur, q.discount].join(':'), g.id)
+        if (request) return send({ ...request, amount: item === 'cash' ? 0 : request.amount })
+      }
+      throw Error('Невідома дія')
     }
-    if (kind === 'SALE' && item && shop) {
-      const offer = catalog(shop).find((x) => x.item === item)
-      if (offer) return send({ kind, item, shop, to: s.id, amount: offer.amount })
-    }
-    if (kind === 'myBill') {
-      const bill = await issue(s, g, { kind: 'BILL', amount: 600, item: 'Аптечка ×2', shop: 'T1' }, signer)
-      post(peer, 600, 'Тест')
-      return send({ kind: 'PAY', to: s.id, amount: 600, bill })
-    }
-    if (kind === 'BILL') {
-      const bill = await issue(peer, g, { kind, amount: 600, item: 'Аптечка ×2', shop: 'T1' }, key)
-      this.invoice = { peer, bill }
-      return 'Аптечка ×2 · 600 ₴ · підтвердіть оплату'
-    }
-    if (kind === 'settle' && this.invoice) {
-      const { peer, bill } = this.invoice
-      const payment = await issue(s, g, { kind: 'PAY', bill, to: peer.id, amount: 600 }, signer)
-      await receive(peer, g, payment)
-      return 'Каса торговця · ' + peer.till.total + ' ₴'
-    }
-    if (kind === 'REPR') {
-      const q = repair(s)
-      if (!q) return 'Потрібен пошкоджений костюм'
-      const request = repairRequest(['MARS', g.id, kind, s.id, q.kind, q.dur, q.discount].join(':'), g.id)
-      if (request) return send({ ...request, amount: item === 'cash' ? 0 : request.amount })
-    }
-    throw Error('Невідома дія')
+    return trade()
   }
 }

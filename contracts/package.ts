@@ -56,72 +56,83 @@ export function decode(bytes: ArrayBuffer) {
   // Validate the full header below before returning any values to consumers.
   const info = candidate as Info
   const { id, edition, mapBytes, steps, choices, correct, decoys, mapCode, audioCode } = info
-  const strings = [
-    id,
-    info.title,
-    info.brief,
-    info.wrong,
-    info.mapTitle,
-    info.audioTitle,
-    info.mapText,
-    info.audioText,
-    info.hint,
-    info.question,
-    info.answer,
-    info.result
-  ]
-  if (
-    strings.some((v) => typeof v !== 'string' || !v.trim()) ||
-    (info.contentRevision !== undefined &&
-      (!Number.isSafeInteger(info.contentRevision) || info.contentRevision < 0)) ||
-    !/^([A-Z0-9]{2,12})$/.test(id) ||
-    id === 'P1' ||
-    ![1, 2].includes(edition) ||
-    (edition === 1 && info.field !== undefined)
-  )
-    fail()
-  if (edition === 2) {
-    const field = info.field
+  function checkHeader() {
+    const strings = [
+      id,
+      info.title,
+      info.brief,
+      info.wrong,
+      info.mapTitle,
+      info.audioTitle,
+      info.mapText,
+      info.audioText,
+      info.hint,
+      info.question,
+      info.answer,
+      info.result
+    ]
     if (
-      field?.version !== 1 ||
-      !validContent(field) ||
-      (field.service && (!field.authority || field.training)) ||
-      (field.authority !== undefined &&
-        (typeof field.authority !== 'string' || !/^[\w-]{43}$/.test(field.authority))) ||
-      (field.schedule !== undefined && !validSchedule(field.schedule)) ||
-      (field.thresholds !== undefined && !validThresholds(field.thresholds)) ||
-      typeof field.training !== 'boolean' ||
-      (field.stock !== undefined &&
-        (!Array.isArray(field.stock) ||
-          field.stock.some(
-            (v) =>
-              typeof v !== 'string' ||
-              !/^((MED50|MED75|SCI|ANTI|VODKA|ANABIO):|SUIT:(JACK|STALK|MIL|SCI|EXO)-)[A-Z0-9-]{1,48}(:[A-Z0-9-]{1,64})?$/.test(
-                v
-              )
-          ) ||
-          new Set(field.stock).size !== field.stock.length)) ||
-      !Array.isArray(field.armyKits) ||
-      field.armyKits.some((k) => typeof k !== 'string' || !/^[A-Z0-9-]{1,48}$/.test(k)) ||
-      new Set(field.armyKits).size !== field.armyKits.length
+      strings.some((v) => typeof v !== 'string' || !v.trim()) ||
+      (info.contentRevision !== undefined &&
+        (!Number.isSafeInteger(info.contentRevision) || info.contentRevision < 0)) ||
+      !/^([A-Z0-9]{2,12})$/.test(id) ||
+      id === 'P1' ||
+      ![1, 2].includes(edition) ||
+      (edition === 1 && info.field !== undefined)
     )
       fail()
   }
-  if (
-    ![steps, choices, decoys].every(Array.isArray) ||
-    steps.length !== 3 ||
-    choices.length < 2 ||
-    !Number.isInteger(correct) ||
-    !choices[correct] ||
-    [...steps, ...choices].some((v) => typeof v !== 'string' || !v.trim())
-  )
-    fail()
-  const codes = [mapCode, audioCode, ...decoys]
-  if (
-    new Set(codes).size !== codes.length ||
-    codes.some((v) => typeof v !== 'string' || !/^[A-Z0-9]+$/.test(v))
-  )
-    fail()
+  checkHeader()
+  function checkField() {
+    if (edition === 2) {
+      const field = info.field
+      const invalidStock = (field: NonNullable<Info['field']>) =>
+        (field.stock !== undefined &&
+          (!Array.isArray(field.stock) ||
+            field.stock.some(
+              (v) =>
+                typeof v !== 'string' ||
+                !/^((MED50|MED75|SCI|ANTI|VODKA|ANABIO):|SUIT:(JACK|STALK|MIL|SCI|EXO)-)[A-Z0-9-]{1,48}(:[A-Z0-9-]{1,64})?$/.test(
+                  v
+                )
+            ) ||
+            new Set(field.stock).size !== field.stock.length)) ||
+        !Array.isArray(field.armyKits) ||
+        field.armyKits.some((k) => typeof k !== 'string' || !/^[A-Z0-9-]{1,48}$/.test(k)) ||
+        new Set(field.armyKits).size !== field.armyKits.length
+      if (
+        field?.version !== 1 ||
+        !validContent(field) ||
+        (field.service && (!field.authority || field.training)) ||
+        (field.authority !== undefined &&
+          (typeof field.authority !== 'string' || !/^[\w-]{43}$/.test(field.authority))) ||
+        (field.schedule !== undefined && !validSchedule(field.schedule)) ||
+        (field.thresholds !== undefined && !validThresholds(field.thresholds)) ||
+        typeof field.training !== 'boolean' ||
+        invalidStock(field)
+      )
+        fail()
+    }
+  }
+  checkField()
+  function checkChallenge() {
+    if (
+      ![steps, choices, decoys].every(Array.isArray) ||
+      steps.length !== 3 ||
+      choices.length < 2 ||
+      !Number.isInteger(correct) ||
+      !choices[correct] ||
+      [...steps, ...choices].some((v) => typeof v !== 'string' || !v.trim())
+    )
+      fail()
+    const codes = [mapCode, audioCode, ...decoys]
+    if (
+      new Set(codes).size !== codes.length ||
+      codes.some((v) => typeof v !== 'string' || !/^[A-Z0-9]+$/.test(v))
+    )
+      fail()
+  }
+  checkChallenge()
   if (
     !Number.isSafeInteger(mapBytes) ||
     mapBytes < 8 ||

@@ -20,155 +20,25 @@ import { wear, protection } from './equipment.ts'
 import { medicine } from './items.ts'
 import { equipment, timing, supplies } from './fieldState.ts'
 const initialExtras = () => ({ ...equipment(), ...timing(), ...supplies() })
-export function validField(input: unknown): input is FieldState {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return false
-  const s = input as FieldState
-  if (
-    !s?.id ||
-    !Number.isSafeInteger(s.died) ||
-    (s.revivalStart != null && !Number.isSafeInteger(s.revivalStart)) ||
-    typeof s.id !== 'string' ||
-    s.version !== 1 ||
-    !zones.includes(s.zone) ||
-    typeof s.dead !== 'string' ||
-    typeof s.safe !== 'boolean'
+function invalidSettings(v: FieldState) {
+  return (
+    !Number.isSafeInteger(v.day) ||
+    ![1, 10, 60].includes(v.speed) ||
+    !Number.isInteger(v.offset) ||
+    v.offset < -35 ||
+    v.offset > -17 ||
+    (v.schedule !== null && !validSchedule(v.schedule)) ||
+    !validThresholds(v.thresholds) ||
+    (v.suit !== null &&
+      (!v.suit ||
+        !Object.hasOwn(suits, v.suit.kind) ||
+        !Number.isFinite(v.suit.dur) ||
+        v.suit.dur < 0 ||
+        v.suit.dur > 100))
   )
-    return false
-  const v = { ...initialExtras(), ...counters(), ...accounts(), ...s }
-  if (
-    ![v.steps, v.granted, v.accepted].every(
-      (o) => o && typeof o === 'object' && !Array.isArray(o) && Object.values(o).every(Number.isSafeInteger)
-    ) ||
-    ![
-      v.dispatchId,
-      v.rankCache,
-      v.delivery,
-      v.tracked,
-      v.publicKey,
-      v.lastCode,
-      v.leader,
-      v.trader,
-      v.suspendedTrader
-    ].every((x) => typeof x === 'string') ||
-    v.faction > 7 ||
-    ![v.revision, v.configVersion, v.refreshed, v.faction, v.given, v.repairs, v.rolesAt].every(
-      (n) => Number.isSafeInteger(n) && n >= 0
-    ) ||
-    ![v.roster, v.orders, v.sentOrders, v.sales].every(
-      (rows) => Array.isArray(rows) && rows.every((r) => r && typeof r === 'object')
-    ) ||
-    !v.roster.every(
-      (m) =>
-        typeof m.id === 'string' &&
-        typeof m.call === 'string' &&
-        typeof m.key === 'string' &&
-        (!m.last || typeof m.last === 'string')
-    ) ||
-    !object(v.contactNames) ||
-    !Object.values(v.contactNames).every((name) => typeof name === 'string') ||
-    ![...v.orders, ...v.sentOrders].every(
-      (o) =>
-        typeof o.text === 'string' &&
-        typeof o.id === 'string' &&
-        typeof o.by === 'string' &&
-        Number.isFinite(o.at) &&
-        (o.pos === undefined || position(o.pos)) &&
-        Number.isInteger(o.team) &&
-        o.team >= 1 &&
-        o.team <= 7 &&
-        (o.code === undefined || typeof o.code === 'string')
-    ) ||
-    !v.sales.every(
-      (sale) =>
-        typeof sale.buyer === 'string' &&
-        typeof sale.item === 'string' &&
-        Number.isSafeInteger(sale.amount) &&
-        Number.isFinite(sale.at)
-    ) ||
-    typeof v.deputy !== 'string' ||
-    !Number.isSafeInteger(v.deputyAt) ||
-    !Number.isSafeInteger(v.mapVersion) ||
-    !validFeatures(v.mapObjects) ||
-    (v.mapDraft !== null && !validFeatures(v.mapDraft)) ||
-    !v.cardTimes ||
-    typeof v.cardTimes !== 'object' ||
-    !Object.values(v.cardTimes).every(Number.isSafeInteger) ||
-    !Array.isArray(v.pins) ||
-    !v.pins.every(
-      (p) =>
-        p &&
-        typeof p.name === 'string' &&
-        typeof p.type === 'string' &&
-        position([p.x, p.y]) &&
-        (p.label === undefined || typeof p.label === 'string')
-    ) ||
-    !v.acquired ||
-    typeof v.acquired !== 'object' ||
-    Array.isArray(v.acquired) ||
-    !Object.values(v.acquired).every((t) => Number.isFinite(t) && t >= 0) ||
-    !Number.isSafeInteger(v.eventSequence) ||
-    (v.pendingEffects !== undefined &&
-      (!Array.isArray(v.pendingEffects) ||
-        !v.pendingEffects.every(
-          (e) =>
-            e &&
-            typeof e.source === 'string' &&
-            typeof e.cause === 'string' &&
-            [e.delta, e.minute, e.day].every(Number.isFinite)
-        ))) ||
-    !Array.isArray(v.activity) ||
-    !v.activity.every(
-      (e) =>
-        e &&
-        (e.day === undefined || Number.isSafeInteger(e.day)) &&
-        (e.delta === undefined || Number.isFinite(e.delta)) &&
-        (e.cause === undefined || typeof e.cause === 'string') &&
-        (e.vitals === undefined ||
-          (Array.isArray(e.vitals) && e.vitals.every((x) => x === 'hp' || x === 'dose'))) &&
-        Number.isFinite(e.time) &&
-        [e.id, e.source, e.line].every((x) => typeof x === 'string')
-    ) ||
-    !Array.isArray(v.contacts) ||
-    !v.contacts.every((id) => typeof id === 'string') ||
-    !v.priceLists ||
-    typeof v.priceLists !== 'object' ||
-    Array.isArray(v.priceLists) ||
-    !Object.entries(v.priceLists).every(
-      ([shop, rows]) =>
-        ['T', 'T1', 'T2'].includes(shop) &&
-        Array.isArray(rows) &&
-        rows.every(
-          (row) => row && typeof row.name === 'string' && Number.isSafeInteger(row.amount) && row.amount > 0
-        )
-    ) ||
-    !Array.isArray(v.bills) ||
-    !v.bills.every(
-      (b) =>
-        b &&
-        typeof b.op === 'string' &&
-        typeof b.code === 'string' &&
-        typeof b.item === 'string' &&
-        Number.isSafeInteger(b.amount) &&
-        b.amount > 0 &&
-        (b.payerCall === undefined || typeof b.payerCall === 'string') &&
-        (b.paidBy === undefined || typeof b.paidBy === 'string')
-    ) ||
-    !v.till ||
-    typeof v.till.day !== 'string' ||
-    !Number.isSafeInteger(v.till.total) ||
-    !Number.isSafeInteger(v.till.count) ||
-    !Array.isArray(v.ledger) ||
-    !Array.isArray(v.pendingPayments) ||
-    ![...v.ledger, ...v.pendingPayments].every(
-      (l) =>
-        l &&
-        (l.date === undefined || Number.isFinite(l.date)) &&
-        [l.op, l.status, l.peer].every((x) => x === undefined || typeof x === 'string') &&
-        (l.code === undefined || typeof l.code === 'string') &&
-        typeof l.label === 'string' &&
-        Number.isFinite(l.time) &&
-        Number.isSafeInteger(l.amount)
-    ) ||
+}
+function invalidCounters(v: FieldState) {
+  return (
     ![v.streak, v.mid, v.entries, v.exposure, v.home, v.arrival].every(
       (n) => Number.isSafeInteger(n) && n >= 0
     ) ||
@@ -203,20 +73,189 @@ export function validField(input: unknown): input is FieldState {
     ![v.removed, v.absorbed].every((n) => Number.isFinite(n) && n >= 0) ||
     ![v.outside, v.immune, v.wasSafe, v.chargeLast].every((b) => typeof b === 'boolean') ||
     !Array.isArray(v.done) ||
-    !v.done.every(Number.isSafeInteger) ||
-    !Number.isSafeInteger(v.day) ||
-    ![1, 10, 60].includes(v.speed) ||
-    !Number.isInteger(v.offset) ||
-    v.offset < -35 ||
-    v.offset > -17 ||
-    (v.schedule !== null && !validSchedule(v.schedule)) ||
-    !validThresholds(v.thresholds) ||
-    (v.suit !== null &&
-      (!v.suit ||
-        !Object.hasOwn(suits, v.suit.kind) ||
-        !Number.isFinite(v.suit.dur) ||
-        v.suit.dur < 0 ||
-        v.suit.dur > 100))
+    !v.done.every(Number.isSafeInteger)
+  )
+}
+function invalidAccounts(v: FieldState) {
+  return (
+    !v.till ||
+    typeof v.till.day !== 'string' ||
+    !Number.isSafeInteger(v.till.total) ||
+    !Number.isSafeInteger(v.till.count) ||
+    !Array.isArray(v.ledger) ||
+    !Array.isArray(v.pendingPayments) ||
+    ![...v.ledger, ...v.pendingPayments].every(
+      (l) =>
+        l &&
+        (l.date === undefined || Number.isFinite(l.date)) &&
+        [l.op, l.status, l.peer].every((x) => x === undefined || typeof x === 'string') &&
+        (l.code === undefined || typeof l.code === 'string') &&
+        typeof l.label === 'string' &&
+        Number.isFinite(l.time) &&
+        Number.isSafeInteger(l.amount)
+    )
+  )
+}
+function invalidCommerce(v: FieldState) {
+  return (
+    !Array.isArray(v.contacts) ||
+    !v.contacts.every((id) => typeof id === 'string') ||
+    !v.priceLists ||
+    typeof v.priceLists !== 'object' ||
+    Array.isArray(v.priceLists) ||
+    !Object.entries(v.priceLists).every(
+      ([shop, rows]) =>
+        ['T', 'T1', 'T2'].includes(shop) &&
+        Array.isArray(rows) &&
+        rows.every(
+          (row) => row && typeof row.name === 'string' && Number.isSafeInteger(row.amount) && row.amount > 0
+        )
+    ) ||
+    !Array.isArray(v.bills) ||
+    !v.bills.every(
+      (b) =>
+        b &&
+        typeof b.op === 'string' &&
+        typeof b.code === 'string' &&
+        typeof b.item === 'string' &&
+        Number.isSafeInteger(b.amount) &&
+        b.amount > 0 &&
+        (b.payerCall === undefined || typeof b.payerCall === 'string') &&
+        (b.paidBy === undefined || typeof b.paidBy === 'string')
+    )
+  )
+}
+function invalidActivity(v: FieldState) {
+  return (
+    !v.acquired ||
+    typeof v.acquired !== 'object' ||
+    Array.isArray(v.acquired) ||
+    !Object.values(v.acquired).every((t) => Number.isFinite(t) && t >= 0) ||
+    !Number.isSafeInteger(v.eventSequence) ||
+    (v.pendingEffects !== undefined &&
+      (!Array.isArray(v.pendingEffects) ||
+        !v.pendingEffects.every(
+          (e) =>
+            e &&
+            typeof e.source === 'string' &&
+            typeof e.cause === 'string' &&
+            [e.delta, e.minute, e.day].every(Number.isFinite)
+        ))) ||
+    !Array.isArray(v.activity) ||
+    !v.activity.every(
+      (e) =>
+        e &&
+        (e.day === undefined || Number.isSafeInteger(e.day)) &&
+        (e.delta === undefined || Number.isFinite(e.delta)) &&
+        (e.cause === undefined || typeof e.cause === 'string') &&
+        (e.vitals === undefined ||
+          (Array.isArray(e.vitals) && e.vitals.every((x) => x === 'hp' || x === 'dose'))) &&
+        Number.isFinite(e.time) &&
+        [e.id, e.source, e.line].every((x) => typeof x === 'string')
+    )
+  )
+}
+function invalidMap(v: FieldState) {
+  return (
+    typeof v.deputy !== 'string' ||
+    !Number.isSafeInteger(v.deputyAt) ||
+    !Number.isSafeInteger(v.mapVersion) ||
+    !validFeatures(v.mapObjects) ||
+    (v.mapDraft !== null && !validFeatures(v.mapDraft)) ||
+    !v.cardTimes ||
+    typeof v.cardTimes !== 'object' ||
+    !Object.values(v.cardTimes).every(Number.isSafeInteger) ||
+    !Array.isArray(v.pins) ||
+    !v.pins.every(
+      (p) =>
+        p &&
+        typeof p.name === 'string' &&
+        typeof p.type === 'string' &&
+        position([p.x, p.y]) &&
+        (p.label === undefined || typeof p.label === 'string')
+    )
+  )
+}
+function invalidRoster(v: FieldState) {
+  return (
+    ![v.roster, v.orders, v.sentOrders, v.sales].every(
+      (rows) => Array.isArray(rows) && rows.every((r) => r && typeof r === 'object')
+    ) ||
+    !v.roster.every(
+      (m) =>
+        typeof m.id === 'string' &&
+        typeof m.call === 'string' &&
+        typeof m.key === 'string' &&
+        (!m.last || typeof m.last === 'string')
+    ) ||
+    !object(v.contactNames) ||
+    !Object.values(v.contactNames).every((name) => typeof name === 'string') ||
+    ![...v.orders, ...v.sentOrders].every(
+      (o) =>
+        typeof o.text === 'string' &&
+        typeof o.id === 'string' &&
+        typeof o.by === 'string' &&
+        Number.isFinite(o.at) &&
+        (o.pos === undefined || position(o.pos)) &&
+        Number.isInteger(o.team) &&
+        o.team >= 1 &&
+        o.team <= 7 &&
+        (o.code === undefined || typeof o.code === 'string')
+    ) ||
+    !v.sales.every(
+      (sale) =>
+        typeof sale.buyer === 'string' &&
+        typeof sale.item === 'string' &&
+        Number.isSafeInteger(sale.amount) &&
+        Number.isFinite(sale.at)
+    )
+  )
+}
+function invalidMissionState(v: FieldState) {
+  return (
+    ![v.steps, v.granted, v.accepted].every(
+      (o) => o && typeof o === 'object' && !Array.isArray(o) && Object.values(o).every(Number.isSafeInteger)
+    ) ||
+    ![
+      v.dispatchId,
+      v.rankCache,
+      v.delivery,
+      v.tracked,
+      v.publicKey,
+      v.lastCode,
+      v.leader,
+      v.trader,
+      v.suspendedTrader
+    ].every((x) => typeof x === 'string') ||
+    v.faction > 7 ||
+    ![v.revision, v.configVersion, v.refreshed, v.faction, v.given, v.repairs, v.rolesAt].every(
+      (n) => Number.isSafeInteger(n) && n >= 0
+    )
+  )
+}
+export function validField(input: unknown): input is FieldState {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return false
+  const s = input as FieldState
+  const invalidFieldIdentity = (s: FieldState) =>
+    !s?.id ||
+    !Number.isSafeInteger(s.died) ||
+    (s.revivalStart != null && !Number.isSafeInteger(s.revivalStart)) ||
+    typeof s.id !== 'string' ||
+    s.version !== 1 ||
+    !zones.includes(s.zone) ||
+    typeof s.dead !== 'string' ||
+    typeof s.safe !== 'boolean'
+  if (invalidFieldIdentity(s)) return false
+  const v = { ...initialExtras(), ...counters(), ...accounts(), ...s }
+  if (
+    invalidMissionState(v) ||
+    invalidRoster(v) ||
+    invalidMap(v) ||
+    invalidActivity(v) ||
+    invalidCommerce(v) ||
+    invalidAccounts(v) ||
+    invalidCounters(v) ||
+    invalidSettings(v)
   )
     return false
   const p = s.profile
@@ -296,12 +335,39 @@ export function sensorReading(s: FieldState, zone: Zone) {
     die(s, 'Загибель в аномалії')
   }
 }
-function step(s: FieldState, team: number, wakeShelter: boolean, day: number) {
-  observe(s)
-  // A timed effect covers the interval that ends at its deadline.
-  const p = protection(s)
-  const drinking = s.vodkaUntil > s.time
-  s.time++
+function resolveDeath(s: FieldState, lethal: boolean, damage: number, exposed: boolean, harm: number) {
+  if (lethal) {
+    s.rad = 100
+    s.hp = Math.max(0, s.hp)
+    die(s, exposed ? 'Викид' : 'Смертельна доза радіації')
+  } else if (s.hp <= 0) {
+    s.hp = 0
+    die(
+      s,
+      damage
+        ? 'Загибель в аномалії'
+        : exposed
+          ? 'Викид'
+          : harm
+            ? 'Смертельна доза радіації'
+            : 'Здоров’я вичерпано'
+    )
+  }
+}
+function tickRevival(s: FieldState, home: boolean, team: number) {
+  reconcileRevival(s)
+  if (!s.revival && home && !remaining(s)) {
+    s.own = team !== 3 || s.zone === 'base3'
+    s.revivalStart = s.time
+    s.revival = s.time + balance.recovery.revivalSeconds
+    reconcileRevival(s)
+    log(s, 'Початок відродження')
+  } else if (s.revival && s.time >= s.revival) {
+    revive(s)
+  }
+  return
+}
+function advanceDay(s: FieldState, day: number) {
   if (day !== s.day) {
     // Sample effects on the interval before resetting local deadlines. An absent
     // effect uses zero, which must never look active just before midnight.
@@ -317,25 +383,33 @@ function step(s: FieldState, team: number, wakeShelter: boolean, day: number) {
     }
     for (const key of ['vodkaUntil', 'sciUntil'] as const) s[key] = Math.max(0, s[key] + shift)
   }
-  const home = eligible(team, s.zone)
-  cycle(s, wakeShelter)
-  if (s.dead) {
-    reconcileRevival(s)
-    if (!s.revival && home && !remaining(s)) {
-      s.own = team !== 3 || s.zone === 'base3'
-      s.revivalStart = s.time
-      s.revival = s.time + balance.recovery.revivalSeconds
-      reconcileRevival(s)
-      log(s, 'Початок відродження')
-    } else if (s.revival && s.time >= s.revival) {
-      revive(s)
-    }
-    return
+}
+function healAtBase(s: FieldState, home: boolean) {
+  if (home && s.hp < 100) {
+    const healed = Math.min(100 - s.hp, (balance.homeHealing / 60) * (1 + healingBonus(s) / 100))
+    vitalChange(s, 'hp', 'Лікування на базі', healed)
+    s.hp += healed
   }
+}
+function countExposure(s: FieldState) {
   s.alive++
   s.streak++
   s.mid = s.zone === 'mid' ? s.mid + 1 : 0
   if (s.zone.startsWith('rad') || s.zone === 'core') s.exposure++
+}
+function step(s: FieldState, team: number, wakeShelter: boolean, day: number) {
+  observe(s)
+  // A timed effect covers the interval that ends at its deadline.
+  const p = protection(s)
+  const drinking = s.vodkaUntil > s.time
+  s.time++
+  advanceDay(s, day)
+  const home = eligible(team, s.zone)
+  cycle(s, wakeShelter)
+  if (s.dead) {
+    return tickRevival(s, home, team)
+  }
+  countExposure(s)
   if (s.zone === 'contact') {
     sensorReading(s, s.zone)
     return
@@ -376,29 +450,10 @@ function step(s: FieldState, team: number, wakeShelter: boolean, day: number) {
   if (harm && s.suit?.dur === 0) wear(s, 0, 'Висока доза')
   vitalChange(s, 'hp', 'Висока доза', -harm)
   s.hp -= harm
-  if (home && s.hp < 100) {
-    const healed = Math.min(100 - s.hp, (balance.homeHealing / 60) * (1 + healingBonus(s) / 100))
-    vitalChange(s, 'hp', 'Лікування на базі', healed)
-    s.hp += healed
-  }
-  if (lethal) {
-    s.rad = 100
-    s.hp = Math.max(0, s.hp)
-    die(s, exposed ? 'Викид' : 'Смертельна доза радіації')
-  } else if (s.hp <= 0) {
-    s.hp = 0
-    die(
-      s,
-      damage
-        ? 'Загибель в аномалії'
-        : exposed
-          ? 'Викид'
-          : harm
-            ? 'Смертельна доза радіації'
-            : 'Здоров’я вичерпано'
-    )
-  }
+  healAtBase(s, home)
+  resolveDeath(s, lethal, damage, exposed, harm)
 }
+
 function tick(s: FieldState, team: number, wakeShelter = false, day = s.day) {
   const last = s.chargeLast && s.storm === 1
   step(s, team, wakeShelter, day)
@@ -421,6 +476,56 @@ export function needsWakeSignal(s: FieldState, now: number, connected: boolean) 
     return today || tomorrow
   })
 }
+function resumeField(s: FieldState, team: number, now: number, gap: number, reading: Zone | undefined) {
+  s.speed = 1
+  const previous = s.zone
+  const changed = gap > 90 && reading !== previous
+  const sheltered = reading === 'shelter' || reading?.startsWith('base')
+  const boundary = midnight(now)
+  let missedStart = s.storm >= s.duration
+  for (let i = 0; i < gap; i++) {
+    const day = s.day + (s.time + 1) * 1000 >= boundary ? boundary : s.day
+    s.zone = changed && i >= 60 ? 'clear' : previous
+    // A whole emission missed during sleep cannot earn an exposed survivor credit.
+    if (missedStart && s.storm === 1 && !s.dead && !s.safe && !s.immune && !sheltered) {
+      s.rad = 100
+      die(s, 'Викид')
+    }
+    tick(s, team, sheltered, day)
+    if (s.storm >= s.duration || (s.chargeLast && s.storm === s.duration - 1)) missedStart = true
+  }
+  s.zone = reading ?? (changed ? 'clear' : previous)
+  s.at = now
+  return
+}
+function rebaseDay(s: FieldState, local: number, day: number) {
+  // Live saves use local midnight as the epoch. Older relative clocks
+  // move to today's clock without replaying previously simulated hours.
+  const shift = s.day ? Math.floor((s.day - day) / 1000) : local - s.time
+  const delta = local - s.time - shift
+  for (const key of ['vodkaUntil', 'sciUntil'] as const) s[key] = s[key] ? Math.max(0, s[key] + shift) : 0
+  if (s.dead) {
+    s.died += shift
+    if (s.revival) {
+      reconcileRevival(s)
+      s.revivalStart! += shift
+      s.revival += shift
+      if (s.revival <= local) revive(s)
+    }
+  }
+  s.pendingEffects = []
+  s.day = day
+  s.time = local
+  s.done = []
+  // A new session or backwards clock adjustment does not replay elapsed time.
+  if (s.storm > 0 && s.storm > delta) s.storm -= delta
+  else {
+    s.storm = 0
+    s.safe = false
+    s.immune = false
+    s.outside = false
+  }
+}
 export function elapsed(s: FieldState, team: number, now: number, training = false, reading?: Zone) {
   if ((!training || s.schedule !== null) && s.day) {
     const gap = Math.floor((now - s.day) / 1000) - s.time
@@ -430,26 +535,7 @@ export function elapsed(s: FieldState, team: number, now: number, training = fal
       s.zone = reading ?? 'clear'
     }
     if (gap > 0 && gap <= 6 * 3600) {
-      s.speed = 1
-      const previous = s.zone
-      const changed = gap > 90 && reading !== previous
-      const sheltered = reading === 'shelter' || reading?.startsWith('base')
-      const boundary = midnight(now)
-      let missedStart = s.storm >= s.duration
-      for (let i = 0; i < gap; i++) {
-        const day = s.day + (s.time + 1) * 1000 >= boundary ? boundary : s.day
-        s.zone = changed && i >= 60 ? 'clear' : previous
-        // A whole emission missed during sleep cannot earn an exposed survivor credit.
-        if (missedStart && s.storm === 1 && !s.dead && !s.safe && !s.immune && !sheltered) {
-          s.rad = 100
-          die(s, 'Викид')
-        }
-        tick(s, team, sheltered, day)
-        if (s.storm >= s.duration || (s.chargeLast && s.storm === s.duration - 1)) missedStart = true
-      }
-      s.zone = reading ?? (changed ? 'clear' : previous)
-      s.at = now
-      return
+      return resumeField(s, team, now, gap, reading)
     }
   }
   if (!training || s.schedule !== null) {
@@ -457,32 +543,7 @@ export function elapsed(s: FieldState, team: number, now: number, training = fal
     const day = midnight(now),
       local = Math.floor((now - day) / 1000)
     if (day !== s.day) {
-      // Live saves use local midnight as the epoch. Older relative clocks
-      // move to today's clock without replaying previously simulated hours.
-      const shift = s.day ? Math.floor((s.day - day) / 1000) : local - s.time
-      const delta = local - s.time - shift
-      for (const key of ['vodkaUntil', 'sciUntil'] as const) s[key] = s[key] ? Math.max(0, s[key] + shift) : 0
-      if (s.dead) {
-        s.died += shift
-        if (s.revival) {
-          reconcileRevival(s)
-          s.revivalStart! += shift
-          s.revival += shift
-          if (s.revival <= local) revive(s)
-        }
-      }
-      s.pendingEffects = []
-      s.day = day
-      s.time = local
-      s.done = []
-      // A new session or backwards clock adjustment does not replay elapsed time.
-      if (s.storm > 0 && s.storm > delta) s.storm -= delta
-      else {
-        s.storm = 0
-        s.safe = false
-        s.immune = false
-        s.outside = false
-      }
+      rebaseDay(s, local, day)
     } else {
       const gap = local - s.time
       if (gap > 0 && gap <= 5) advance(s, team, gap)

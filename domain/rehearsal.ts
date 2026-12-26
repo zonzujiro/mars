@@ -9,31 +9,36 @@ import type { Info } from '../contracts/package.ts'
 // Only the installed training save is mutated. Counterparties are disposable.
 export async function rehearse(s: FieldState, g: Info, action: string) {
   if (!g.field?.training || g.field.service) throw Error('Тільки локальне тренування')
-  if (action === 'reset') {
-    const fresh = initialField(s.id, s.profile, Date.now())
-    Object.assign(s, fresh, { speed: 10, publicKey: s.publicKey, faction: s.faction, revision: s.revision })
-    return 'Тренування скинуто'
+  const localAction = () => {
+    if (action === 'reset') {
+      const fresh = initialField(s.id, s.profile, Date.now())
+      Object.assign(s, fresh, { speed: 10, publicKey: s.publicKey, faction: s.faction, revision: s.revision })
+      return 'Тренування скинуто'
+    }
+    if (action === 'ranking') {
+      const rank = 1 + [150, 350, 650].filter((p) => p > score(stats(s))).length
+      return 'Навчальний рейтинг · ' + rank + ' з 4 · суперники 650, 350, 150 балів'
+    }
+    if (action === 'rescue') return medicine(s, 'MED75') ? 'Реанімація · 15%' : 'Час реанімації минув'
+    if (s.dead) return 'Спочатку відродіться'
+    if (action === 'die') {
+      s.hp = 0
+      die(s, 'Убито в бою')
+      return s.dead
+    }
+    if (action === 'fund') {
+      post(s, 500, 'Тренування')
+      log(s, 'Тренування · +500 ₴')
+      return '+500 ₴'
+    }
+    if (action === 'find') {
+      const n = g.field?.entries?.find((n) => !s.notes.includes('MARS:' + g.id + ':NOTE:' + n.id))
+      return n ? checkpoint(s, g, 'MARS:' + g.id + ':NOTE:' + n.id) : 'Нових записів немає'
+    }
+    return undefined
   }
-  if (action === 'ranking') {
-    const rank = 1 + [150, 350, 650].filter((p) => p > score(stats(s))).length
-    return 'Навчальний рейтинг · ' + rank + ' з 4 · суперники 650, 350, 150 балів'
-  }
-  if (action === 'rescue') return medicine(s, 'MED75') ? 'Реанімація · 15%' : 'Час реанімації минув'
-  if (s.dead) return 'Спочатку відродіться'
-  if (action === 'die') {
-    s.hp = 0
-    die(s, 'Убито в бою')
-    return s.dead
-  }
-  if (action === 'fund') {
-    post(s, 500, 'Тренування')
-    log(s, 'Тренування · +500 ₴')
-    return '+500 ₴'
-  }
-  if (action === 'find') {
-    const n = g.field.entries?.find((n) => !s.notes.includes('MARS:' + g.id + ':NOTE:' + n.id))
-    return n ? checkpoint(s, g, 'MARS:' + g.id + ':NOTE:' + n.id) : 'Нових записів немає'
-  }
+  const result = localAction()
+  if (result !== undefined) return result
   const mission = g.field.missions?.find((m) => m.id === action)
   if (mission) {
     const step = s.steps[mission.id]

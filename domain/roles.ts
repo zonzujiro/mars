@@ -24,29 +24,32 @@ export function syncTradeAccess(s: FieldState) {
   }
   if (s.leader && s.faction === 7 && !s.trader) s.trader = s.leader
 }
+function updateRole(s: FieldState, b: Envelope, raw: string) {
+  if (b.item === 'plain') {
+    clearLeadership(s)
+    s.trader = ''
+  } else if (b.item === 'lead' && factions.includes(b.team!)) {
+    clearLeadership(s)
+    s.leader = raw
+    s.faction = b.team!
+  } else if (b.item === 'trader') s.trader = raw
+  else return ''
+  syncTradeAccess(s)
+  s.rolesAt = b.stamp!
+  if (s.suspendedTrader) return 'Торгівля недоступна заступнику лідера МСОП'
+  return (
+    'Роль оновлено · ' +
+    (b.item === 'lead'
+      ? 'Лідер · Модулі → Керування фракцією'
+      : b.item === 'trader'
+        ? 'Торговець · Модулі → Торгівля'
+        : 'Повноваження знято')
+  )
+}
 export function command(s: FieldState, b: Envelope, raw: string) {
   if (!b.to || !b.key || b.key !== s.publicKey) return ''
   if (b.kind === 'ROLE' && Number.isSafeInteger(b.stamp) && b.stamp! > s.rolesAt) {
-    if (b.item === 'plain') {
-      clearLeadership(s)
-      s.trader = ''
-    } else if (b.item === 'lead' && factions.includes(b.team!)) {
-      clearLeadership(s)
-      s.leader = raw
-      s.faction = b.team!
-    } else if (b.item === 'trader') s.trader = raw
-    else return ''
-    syncTradeAccess(s)
-    s.rolesAt = b.stamp!
-    if (s.suspendedTrader) return 'Торгівля недоступна заступнику лідера МСОП'
-    return (
-      'Роль оновлено · ' +
-      (b.item === 'lead'
-        ? 'Лідер · Модулі → Керування фракцією'
-        : b.item === 'trader'
-          ? 'Торговець · Модулі → Торгівля'
-          : 'Повноваження знято')
-    )
+    return updateRole(s, b, raw)
   }
   if ((b.kind === 'HEAL' && !s.dead) || (b.kind === 'REV' && s.dead)) {
     s.dead = ''
