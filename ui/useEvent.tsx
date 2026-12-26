@@ -2,7 +2,7 @@ import { useEffectEvent, useEffect, useRef, useState } from 'react'
 import type { Run } from '../domain/pilot'
 import type { Update } from '../domain/field'
 import type { Game } from '../packages/files'
-import { device, packet, sendPacket, applyReply } from '../infrastructure/eventSync'
+import { device, packet, sendPacket, applyReply, syncReply } from '../infrastructure/eventSync'
 import { Code } from '../transfer'
 export function useEvent(game: Game, r: Run, update: Update) {
   const [status, tell] = useState(''),
@@ -23,7 +23,7 @@ export function useEvent(game: Game, r: Run, update: Update) {
           d.publicKey = key.publicKey
         })
       const p = await packet(game, run),
-        reply = await sendPacket(p)
+        reply = syncReply(await sendPacket(p), p.sent.length + p.claims.length + p.reject.length)
       if (reply.revision > p.revision || reply.final) throw Error()
       update(
         (d) => applyReply(d, game, p, reply),
@@ -35,7 +35,9 @@ export function useEvent(game: Game, r: Run, update: Update) {
       busy.current = false
     }
   }
-  const synchronize = useEffectEvent(() => { void sync() })
+  const synchronize = useEffectEvent(() => {
+    void sync()
+  })
   const dead = !!s?.dead
   useEffect(() => {
     if (!enabled) return
@@ -43,7 +45,11 @@ export function useEvent(game: Game, r: Run, update: Update) {
       timer = setInterval(synchronize, dead ? 30000 : 120000)
     const retry = setInterval(() => {
       const f = latest.current.field
-      if (f && (f.outbox.length || f.claims.length || f.rejectQueue.length || f.roster.some((m) => m.changed))) synchronize()
+      if (
+        f &&
+        (f.outbox.length || f.claims.length || f.rejectQueue.length || f.roster.some((m) => m.changed))
+      )
+        synchronize()
     }, 60000)
     window.addEventListener('online', synchronize)
     return () => {

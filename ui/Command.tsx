@@ -229,7 +229,11 @@ export function Roster({
           .filter((o) => o.team === s.faction)
           .map((o) => (
             <div key={o.id}>
-              <button onClick={() => show(o.code!)}>{o.text} · QR</button>
+              {o.code ? (
+                <button onClick={() => show(o.code ?? '')}>{o.text} · QR</button>
+              ) : (
+                <span>{o.text}</span>
+              )}
               {o.pos && <button onClick={() => locate(o.pos!)}>Показати на мапі</button>}
             </div>
           ))}

@@ -1,3 +1,4 @@
+import { parse, object, numeric, array } from '../contracts/input.ts'
 export const validPlayer = (id: string) => /^[a-zA-Z0-9-]{1,96}$/.test(id)
 export function displayCall(value: unknown) {
   return typeof value === 'string' &&
@@ -159,7 +160,9 @@ export async function verify(raw: string, event: string, max = 4000): Promise<En
     const [, payload, signature, ...extra] = raw.split('.')
     if (!payload || !signature) return null
     const bytes = decode(payload),
-      b = JSON.parse(new TextDecoder().decode(bytes))
+      value = parse(new TextDecoder().decode(bytes))
+    if (!validEnvelope(value)) return null
+    const b = value
     if (
       extra.length ||
       b.event !== event ||
@@ -173,4 +176,31 @@ export async function verify(raw: string, event: string, max = 4000): Promise<En
   } catch {
     return null
   }
+}
+
+function validEnvelope(value: unknown): value is Envelope {
+  if (!object(value)) return false
+  const { event, op, from, kind, issuer, pos, marks, reusable } = value
+  return (
+    [event, op, from, kind, issuer].every((v) => typeof v === 'string') &&
+    ['to', 'item', 'shop', 'key', 'bill', 'call', 'proof'].every(
+      (k) => value[k] === undefined || typeof value[k] === 'string'
+    ) &&
+    ['amount', 'team', 'stamp', 'release', 'discount', 'dur'].every(
+      (k) => value[k] === undefined || numeric(value[k])
+    ) &&
+    (reusable === undefined || typeof reusable === 'boolean') &&
+    (pos === undefined || (array(pos) && pos.every(numeric))) &&
+    (marks === undefined ||
+      (array(marks) &&
+        marks.every(
+          (row) =>
+            array(row) &&
+            row.length === 4 &&
+            typeof row[0] === 'string' &&
+            numeric(row[1]) &&
+            numeric(row[2]) &&
+            typeof row[3] === 'string'
+        )))
+  )
 }

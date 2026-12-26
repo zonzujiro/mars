@@ -1,3 +1,12 @@
+import { object, strings } from '../contracts/input.ts'
+export function validProfile(f: unknown): f is import('./fieldState.ts').Profile {
+  return (
+    object(f) &&
+    strings(f['names']) &&
+    ['avatar', 'origin', 'photo', 'spec'].every((k) => typeof f[k] === 'string') &&
+    (f['weapon'] === undefined || typeof f['weapon'] === 'string')
+  )
+}
 import { balance, doseHarm, doseRate, drinkRate, healingBonus } from './balance.ts'
 import { unlock, observe } from './results.ts'
 import { counters, vitalChange } from './fieldState.ts'
@@ -11,7 +20,9 @@ import { wear, protection } from './equipment.ts'
 import { medicine } from './items.ts'
 import { equipment, timing, supplies } from './fieldState.ts'
 const initialExtras = () => ({ ...equipment(), ...timing(), ...supplies() })
-export function validField(s: FieldState) {
+export function validField(input: unknown): input is FieldState {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return false
+  const s = input as FieldState
   if (
     !s?.id ||
     !Number.isSafeInteger(s.died) ||
@@ -28,9 +39,17 @@ export function validField(s: FieldState) {
     ![v.steps, v.granted, v.accepted].every(
       (o) => o && typeof o === 'object' && !Array.isArray(o) && Object.values(o).every(Number.isSafeInteger)
     ) ||
-    ![v.dispatchId, v.rankCache, v.delivery, v.tracked, v.publicKey, v.lastCode, v.leader, v.trader, v.suspendedTrader].every(
-      (x) => typeof x === 'string'
-    ) ||
+    ![
+      v.dispatchId,
+      v.rankCache,
+      v.delivery,
+      v.tracked,
+      v.publicKey,
+      v.lastCode,
+      v.leader,
+      v.trader,
+      v.suspendedTrader
+    ].every((x) => typeof x === 'string') ||
     v.faction > 7 ||
     ![v.revision, v.configVersion, v.refreshed, v.faction, v.given, v.repairs, v.rolesAt].every(
       (n) => Number.isSafeInteger(n) && n >= 0
@@ -45,13 +64,19 @@ export function validField(s: FieldState) {
         typeof m.key === 'string' &&
         (!m.last || typeof m.last === 'string')
     ) ||
+    !object(v.contactNames) ||
+    !Object.values(v.contactNames).every((name) => typeof name === 'string') ||
     ![...v.orders, ...v.sentOrders].every(
       (o) =>
         typeof o.text === 'string' &&
         typeof o.id === 'string' &&
         typeof o.by === 'string' &&
         Number.isFinite(o.at) &&
-        (!o.pos || position(o.pos))
+        (o.pos === undefined || position(o.pos)) &&
+        Number.isInteger(o.team) &&
+        o.team >= 1 &&
+        o.team <= 7 &&
+        (o.code === undefined || typeof o.code === 'string')
     ) ||
     !v.sales.every(
       (sale) =>
@@ -125,6 +150,7 @@ export function validField(s: FieldState) {
         typeof b.item === 'string' &&
         Number.isSafeInteger(b.amount) &&
         b.amount > 0 &&
+        (b.payerCall === undefined || typeof b.payerCall === 'string') &&
         (b.paidBy === undefined || typeof b.paidBy === 'string')
     ) ||
     !v.till ||
@@ -195,9 +221,8 @@ export function validField(s: FieldState) {
     return false
   const p = s.profile
   return (
-    p &&
-    [p.spec, p.origin, p.photo, p.avatar].every((x) => typeof x === 'string') &&
-    [p.names, s.used, s.history].every((a) => Array.isArray(a) && a.every((x) => typeof x === 'string')) &&
+    validProfile(p) &&
+    [s.used, s.history].every((a) => Array.isArray(a) && a.every((x) => typeof x === 'string')) &&
     [s.hp, s.rad].every((n) => Number.isFinite(n) && n >= 0 && n <= 100) &&
     [s.at, s.time, s.revival, s.deaths, s.rescues, s.revivals, s.earned, s.balance, s.alive, s.storm].every(
       (n) => Number.isSafeInteger(n) && n >= 0
@@ -330,8 +355,12 @@ function step(s: FieldState, team: number, wakeShelter: boolean, day: number) {
     const stormDose = (balance.emission.dosePerMinute / 60) * (1 - p.emission / 100)
     vitalChange(s, 'dose', 'Викид', stormDose)
     s.rad += stormDose
-    wear(s, ((balance.suit.emissionWearBase / 60) * p.e) / 200, 'Викид',
-      ((balance.emission.dosePerMinute / 60) * p.e) / 100)
+    wear(
+      s,
+      ((balance.suit.emissionWearBase / 60) * p.e) / 200,
+      'Викид',
+      ((balance.emission.dosePerMinute / 60) * p.e) / 100
+    )
   }
   const lethal = s.rad >= 100 - 1e-9
   s.vodkaUntil = Math.min(s.vodkaUntil, s.time + balance.drink.maximumSeconds)
@@ -358,7 +387,16 @@ function step(s: FieldState, team: number, wakeShelter: boolean, day: number) {
     die(s, exposed ? 'Викид' : 'Смертельна доза радіації')
   } else if (s.hp <= 0) {
     s.hp = 0
-    die(s, damage ? 'Загибель в аномалії' : exposed ? 'Викид' : harm ? 'Смертельна доза радіації' : 'Здоров’я вичерпано')
+    die(
+      s,
+      damage
+        ? 'Загибель в аномалії'
+        : exposed
+          ? 'Викид'
+          : harm
+            ? 'Смертельна доза радіації'
+            : 'Здоров’я вичерпано'
+    )
   }
 }
 function tick(s: FieldState, team: number, wakeShelter = false, day = s.day) {

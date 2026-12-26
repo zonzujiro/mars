@@ -1,4 +1,5 @@
-import {validField} from '../domain/field.ts'
+import { record, parse, numeric, array } from '../contracts/input.ts'
+import { validField } from '../domain/field.ts'
 import { syncTradeAccess } from '../domain/roles.ts'
 import { empty, type Run } from '../domain/pilot.ts'
 
@@ -8,32 +9,46 @@ export function simulationKey(code: string, session: string | undefined, sandbox
 
 function decode(value: string | null): Run {
   if (value === null) return empty
-  const raw = JSON.parse(value)
-  const r = raw.version === 1 || raw.version === undefined ? raw : null
+  const raw = record(parse(value))
+  const r = raw['version'] === 1 || raw['version'] === undefined ? raw : null
   if (
     !r ||
-    typeof r.call !== 'string' ||
-    (r.field!==undefined ? (!validField(r.field)||typeof r.session!=='string'||!r.session||!Number.isInteger(r.team)||r.team<1||r.team>7) : ![0, 1, 2, 3, 4].includes(r.team)) ||
-    ![0, 1, 2].includes(r.phase) ||
-    typeof r.finished !== 'boolean'
+    !numeric(r['phase']) ||
+    !numeric(r['team']) ||
+    typeof r['call'] !== 'string' ||
+    (r['field'] !== undefined
+      ? typeof r['session'] !== 'string' ||
+        !r['session'] ||
+        !Number.isInteger(r['team']) ||
+        r['team'] < 1 ||
+        r['team'] > 7
+      : ![0, 1, 2, 3, 4].includes(r['team'])) ||
+    ![0, 1, 2].includes(r['phase']) ||
+    typeof r['finished'] !== 'boolean'
   )
     throw Error('Unsupported progress')
-  if (r.field) syncTradeAccess(r.field)
+  const field = r['field']
+  if (field !== undefined && !validField(field)) throw Error('Unsupported field')
+  if (field) syncTradeAccess(field)
   const flag = (value: unknown) => value === true
   return {
-    ...(r.field ? {field:r.field}:{}),
-    ...(typeof r.session === 'string' ? { session: r.session } : {}),
-    ...(typeof r.bio === 'string' ? {bio:r.bio} : {}),
-    ...(Number.isSafeInteger(r.generation)?{generation:r.generation}:{}),
-    ...(Array.isArray(r.past)?{past:r.past.filter((item:unknown)=>['brief','radio','post'].includes(String(item)))}:{}),
-    call: r.call,
-    team: r.team,
-    phase: r.phase,
-    finished: r.finished,
-    brief: flag(r.brief),
-    reported: flag(r.reported),
-    receivedFirst: flag(r.receivedFirst),
-    receivedSecond: flag(r.receivedSecond)
+    ...(field ? { field } : {}),
+    ...(typeof r['session'] === 'string' ? { session: r['session'] } : {}),
+    ...(typeof r['bio'] === 'string' ? { bio: r['bio'] } : {}),
+    ...(numeric(r['generation']) && Number.isSafeInteger(r['generation'])
+      ? { generation: r['generation'] }
+      : {}),
+    ...(array(r['past'])
+      ? { past: r['past'].filter((item) => item === 'brief' || item === 'radio' || item === 'post') }
+      : {}),
+    call: r['call'],
+    team: r['team'],
+    phase: r['phase'],
+    finished: r['finished'],
+    brief: flag(r['brief']),
+    reported: flag(r['reported']),
+    receivedFirst: flag(r['receivedFirst']),
+    receivedSecond: flag(r['receivedSecond'])
   }
 }
 

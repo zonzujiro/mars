@@ -1,3 +1,4 @@
+import { record, object, parse, numeric, strings, array } from '../contracts/input.ts'
 import { keys, verify, seal } from '../domain/operations.ts'
 import { receive, type Signer } from '../domain/exchange.ts'
 import { stats } from '../domain/results.ts'
@@ -13,7 +14,11 @@ export async function device(s: FieldState): Promise<Signer> {
   const id = 'mars.sign.' + s.id
   const store = s.id.startsWith('V5-SIM-') ? sessionStorage : localStorage
   const raw = store.getItem(id)
-  if (raw) return JSON.parse(raw)
+  if (raw) {
+    const { secret, publicKey } = record(parse(raw))
+    if (typeof secret !== 'string' || typeof publicKey !== 'string') throw Error('Invalid device key')
+    return { secret, publicKey }
+  }
   if (s.publicKey) throw Error('Missing device key')
   if (!generating.has(id))
     generating.set(
@@ -84,7 +89,7 @@ export async function packet(g: Info, r: Run, final = false) {
     revision: body.data.revision
   }
 }
-export async function sendPacket(p: { url: string; raw: string }) {
+export async function sendPacket(p: { url: string; raw: string }): Promise<unknown> {
   const res = await fetch(p.url, {
     method: 'POST',
     body: p.raw,
@@ -97,6 +102,7 @@ export async function sendPacket(p: { url: string; raw: string }) {
 }
 type Row = { rank: number; points: number; call: string }
 type Reply = {
+  final: boolean
   roster?: { team: number; rows: Member[] }
   map?: string
   ranking: { total: number; own: Row | null; top: Row[] }
@@ -214,4 +220,65 @@ export async function applyReply(
         (labels[v.status] ?? v.status)
     )
   ].join('\n')
+}
+
+function rank(r: unknown): r is Row {
+  return object(r) && numeric(r['rank']) && numeric(r['points']) && typeof r['call'] === 'string'
+}
+function validReply(value: unknown, count: number): value is Reply {
+  if (!object(value)) return false
+  const { ranking, roster, map, status, retry, issues, inbox, revision, final, config } = value
+  return (
+    numeric(revision) &&
+    Number.isSafeInteger(revision) &&
+    revision >= 0 &&
+    typeof final === 'boolean' &&
+    strings(issues) &&
+    strings(inbox) &&
+    array(retry) &&
+    retry.every((i) => numeric(i) && Number.isSafeInteger(i) && i >= 0 && i < count) &&
+    object(ranking) &&
+    numeric(ranking['total']) &&
+    (ranking['own'] === null || rank(ranking['own'])) &&
+    array(ranking['top']) &&
+    ranking['top'].every(rank) &&
+    (map === undefined || typeof map === 'string') &&
+    (config == null || (object(config) && numeric(config['version']) && numeric(config['release']))) &&
+    (roster === undefined ||
+      (object(roster) &&
+        numeric(roster['team']) &&
+        array(roster['rows']) &&
+        roster['rows'].every(
+          (m) =>
+            object(m) &&
+            typeof m['id'] === 'string' &&
+            typeof m['key'] === 'string' &&
+            typeof m['call'] === 'string' &&
+            ['out', 'deputy'].every((k) => m[k] === undefined || typeof m[k] === 'boolean')
+        ))) &&
+    array(status) &&
+    status.every(
+      (s) =>
+        object(s) &&
+        typeof s['id'] === 'string' &&
+        typeof s['kind'] === 'string' &&
+        typeof s['status'] === 'string' &&
+        (s['amount'] === undefined || numeric(s['amount'])) &&
+        (s['to'] === undefined || typeof s['to'] === 'string')
+    )
+  )
+}
+export function syncReply(value: unknown, count: number) {
+  if (!validReply(value, count)) throw Error('Invalid event reply')
+  return value
+}
+
+export async function confirmFinal(raw: string, event: string, send: () => Promise<unknown>) {
+  const signed = await verify(raw, event, 524288)
+  if (!signed || signed.kind !== 'SYNC') return false
+  const { data, sent, claims, reject } = record(signed)
+  if (!object(data) || data['final'] !== true || !strings(sent) || !strings(claims) || !strings(reject))
+    return false
+  const reply = syncReply(await send(), sent.length + claims.length + reject.length)
+  return reply.final && reply.revision === data['revision'] && reply.retry.length === 0
 }

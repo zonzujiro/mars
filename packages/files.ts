@@ -58,9 +58,15 @@ export function library<T>(fn: (store: IDBObjectStore) => IDBRequest<T>, write =
   })
 }
 export const load = async (id: string) => {
-  const p = await verify(await library((s) => s.get(id)))
+  const bytes: unknown = await library((s) => s.get(id))
+  if (!(bytes instanceof ArrayBuffer)) throw Error(invalid)
+  const p = await verify(bytes)
   if (p.info.id !== id) throw Error(invalid)
-  p.installation = await library((s) => s.get(['installation']))
+  const local: unknown = await library((s) => s.get(['installation']))
+  if (local !== undefined) {
+    if (typeof local !== 'string') throw Error(invalid)
+    p.installation = local
+  }
   return p
 }
 
@@ -74,7 +80,8 @@ export async function install(file: File, beforeWrite?: (id: string) => void, so
   if (file.size > maxBytes) throw Error(invalid)
   const pack = await verify(await file.arrayBuffer())
   const { id } = pack.info
-  const prior: ArrayBuffer | undefined = await library((s) => s.get(id))
+  const prior: unknown = await library((s) => s.get(id))
+  if (prior !== undefined && !(prior instanceof ArrayBuffer)) throw Error(invalid)
   if (prior && (await verify(prior).catch(() => null)) && !same(prior, pack.bytes, signatureBytes))
     throw Error(conflict)
   beforeWrite?.(id)

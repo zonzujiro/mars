@@ -1,3 +1,4 @@
+import { parse, record } from './input.ts'
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate'
 const prefix = 'MARS:LINK:1:'
 export const isLink = (value: string) => value.startsWith(prefix)
@@ -13,15 +14,16 @@ export function parseLink(value: string, type: LinkType, expectedNonce?: string)
     Uint8Array.from(atob(value.slice(prefix.length)), (c) => c.charCodeAt(0)),
     { out: new Uint8Array(16384) }
   )
-  const data = JSON.parse(strFromU8(decoded))
+  const { type: actual, sdp, nonce } = record(parse(strFromU8(decoded)))
   if (
-    data.type !== type ||
-    typeof data.sdp !== 'string' ||
-    !data.sdp.includes('m=application ') ||
-    /m=(audio|video) /.test(data.sdp) ||
-    !/^\w{32}$/.test(data.nonce)
+    actual !== type ||
+    typeof nonce !== 'string' ||
+    typeof sdp !== 'string' ||
+    !sdp.includes('m=application ') ||
+    /m=(audio|video) /.test(sdp) ||
+    !/^\w{32}$/.test(nonce)
   )
     throw Error()
-  if (expectedNonce !== undefined && data.nonce !== expectedNonce) throw Error('Wrong transfer')
-  return { type, sdp: data.sdp as string, nonce: data.nonce as string }
+  if (expectedNonce !== undefined && nonce !== expectedNonce) throw Error('Wrong transfer')
+  return { type, sdp, nonce }
 }

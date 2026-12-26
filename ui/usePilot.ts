@@ -1,3 +1,4 @@
+import { simulation } from '../contracts/input.ts'
 import { useEffectEvent, useState, useEffect } from 'react'
 import { saveProgress, type Identity } from '../packages/lifecycle'
 import type { Game } from '../packages/files'
@@ -34,7 +35,7 @@ export function usePilot({
   game: Game | null
   library: (offer?: string) => void
 }) {
-  const code = game?.id ?? 'P1'
+  const code = game?.['id'] ?? 'P1'
   const [progress] = useState(() => openProgress(code))
   const [run, setRun] = useState(progress.initial)
   const [answer, setAnswer] = useState('')
@@ -51,22 +52,30 @@ export function usePilot({
   function syncCharacter() {
     if (!run.team) return
     try {
-      const data = JSON.parse(localStorage.getItem(simulationKey(code, run.session, false)) ?? 'null')
-      if (!data?.p) return
-      const { p, archive = [] } = data
-      block(!!p.ended)
-      if (p.ended) {
+      const { p, history: archive } = simulation(
+        localStorage.getItem(simulationKey(code, run.session, false)) ?? 'null'
+      )
+      if (!p) return
+      block(!!p['ended'])
+      if (p['ended']) {
         show('home')
         return
       }
       if (archive.length > (run.generation ?? identity?.history?.length ?? 0)) {
         block(true)
         setAnswer('')
+        const { name, team, bio } = p
+        if (
+          typeof name !== 'string' ||
+          typeof team !== 'string' ||
+          (bio !== undefined && typeof bio !== 'string')
+        )
+          return
         const next = {
           ...empty,
-          call: p.name,
-          bio: p.bio,
-          team: skins.indexOf(p.team),
+          call: name,
+          bio: bio ?? '',
+          team: skins.indexOf(team),
           ...(run.session !== undefined ? { session: run.session } : {}),
           generation: archive.length,
           past: openedMaterials(run)
@@ -91,11 +100,12 @@ export function usePilot({
         return
       }
       try {
-        const current = JSON.parse(e.newValue)?.p
-        const previous = JSON.parse(e.oldValue ?? 'null')?.p
+        const current = simulation(e.newValue).p
+        const previous = e.oldValue ? simulation(e.oldValue).p : undefined
         // The embedded frame also fires storage events on this window.
         // Saving an activation draft for an already retired player must not tear down the camera.
-        if ((current?.ended && !previous?.ended) || current?.id !== previous?.id) location.reload()
+        if ((current?.['ended'] && !previous?.['ended']) || current?.['id'] !== previous?.['id'])
+          location.reload()
       } catch {
         /* A malformed external save cannot replace the current player. */
       }
