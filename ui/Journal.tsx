@@ -1,7 +1,7 @@
 import { Recording } from './Recording'
 import { eventTime } from './eventTime'
 import { tracked, stories, journalFeed, markHeard, markRead } from '../domain/missions'
-import { useState, useRef, useLayoutEffect } from 'react'
+import { useEffectEvent, useState, useRef, useLayoutEffect } from 'react'
 import { device } from '../infrastructure/eventSync'
 import { issue } from '../domain/exchange'
 import type { FieldState } from '../domain/field'
@@ -41,13 +41,13 @@ export function Journal({
     el.querySelector('summary')?.focus({ preventScroll: true })
     el.scrollIntoView({ block: 'nearest' })
   }
-  const selectedIndex = entries.findIndex((n) => n.id === selected)
+  const openSelected = useEffectEvent(() => open(entries.findIndex((n) => n.id === selected)))
   useLayoutEffect(() => {
     if (!selected) return
     // The instrument resets panel scroll on navigation, before the next frame.
-    const frame = requestAnimationFrame(() => open(selectedIndex))
+    const frame = requestAnimationFrame(openSelected)
     return () => cancelAnimationFrame(frame)
-  }, [selected, selectedIndex])
+  }, [selected])
   const heard = (id: string) => s.heard.includes(id)
   const faction = stories(game, team)
   const missions = faction.filter((m) => s.steps[m.id] !== undefined)
