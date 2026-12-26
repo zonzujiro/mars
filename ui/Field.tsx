@@ -103,7 +103,7 @@ export function Field({
     if (!panel || !run.field) return
     const added = run.field.unseen.filter((id) => !previousAwards.current.includes(id))
     previousAwards.current = run.field.unseen
-    if (!added.length || run.field.dead) return
+    if (!added[0] || run.field.dead) return
     const detail = awardMessage(added[0]) + (added.length > 1 ? ' · ще ' + (added.length - 1) : '')
     panel.ownerDocument.dispatchEvent(new CustomEvent('pilot-award', { detail }))
   }, [panel, run.field])

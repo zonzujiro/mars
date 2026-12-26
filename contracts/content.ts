@@ -105,7 +105,7 @@ export function validContent(c: Content) {
       (Array.isArray(c.bounds) &&
         c.bounds.length === 4 &&
         c.bounds.every(Number.isFinite) &&
-        c.bounds[0] < c.bounds[2] &&
-        c.bounds[1] < c.bounds[3]))
+        Number(c.bounds[0]) < Number(c.bounds[2]) &&
+        Number(c.bounds[1]) < Number(c.bounds[3])))
   )
 }

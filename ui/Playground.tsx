@@ -110,14 +110,14 @@ function StageFrame({
   const [landscape, rotate] = useState(false)
   const [pinned, pin] = useState(false)
   const viewport = useRef<HTMLDivElement>(null)
-  const [room, measure] = useState([390, 844])
+  const [room, measure] = useState<[number, number]>([390, 844])
   useEffect(() => {
-    const observer = new ResizeObserver(([e]) => measure([e.contentRect.width, e.contentRect.height]))
+    const observer = new ResizeObserver(([e]) => e && measure([e.contentRect.width, e.contentRect.height]))
     observer.observe(viewport.current!)
     return () => observer.disconnect()
   }, [])
   const w = width || 390
-  const h = ({ 320: 568, 375: 667, 390: 844, 430: 932 } as Record<number, number>)[w]
+  const h = ({ 320: 568, 375: 667, 390: 844, 430: 932 } as Record<number, number>)[w] ?? 844
   const [x, y] = landscape ? [h, w] : [w, h]
   const scale = Math.min(1, room[0] / x, room[1] / y)
   const style = width

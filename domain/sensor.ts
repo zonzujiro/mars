@@ -1,3 +1,4 @@
+import { validThresholds } from './emissions.ts'
 import type { FieldState, Zone } from './field.ts'
 type Settings = Pick<FieldState, 'offset' | 'thresholds' | 'schedule'>
 export function sensorConfig(s: Settings, d: Date) {
@@ -49,7 +50,14 @@ export class Detector {
     }
     // A beacon ID is opaque. Only base packets use the level for routing.
     const [type, level, , raw] = fields
-    if (!['A', 'R', 'B', 'S'].includes(type) || !raw.trim() || !Number.isFinite(Number(raw)))
+    if (
+      !type ||
+      !raw ||
+      !validThresholds(s.thresholds) ||
+      !['A', 'R', 'B', 'S'].includes(type) ||
+      !raw.trim() ||
+      !Number.isFinite(Number(raw))
+    )
       return this.clear()
     const r = Number(raw) - s.offset
     const [aw, am, an, rw, rm, rs, b] = s.thresholds

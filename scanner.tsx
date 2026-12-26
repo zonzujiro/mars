@@ -42,7 +42,7 @@ export function Scanner({
       if (video.readyState >= 2 && video.videoWidth) {
         const width0 = video.videoWidth,
           height0 = video.videoHeight
-        const ratio = [0.85, 0, 0.55][frame++ % 3],
+        const ratio = [0.85, 0, 0.55][frame++ % 3] ?? 0,
           side = Math.min(width0, height0) * ratio
         const w = side || width0,
           h = side || height0,

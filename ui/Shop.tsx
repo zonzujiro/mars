@@ -113,7 +113,13 @@ export function Shop({
           ['T1', 'T2'].map(
             (k) =>
               state.priceLists[k] && (
-                <button key={k} onClick={() => save(state.priceLists[k])}>
+                <button
+                  key={k}
+                  onClick={() => {
+                    const prior = state.priceLists[k]
+                    if (prior) save(prior)
+                  }}
+                >
                   Застосувати попередній прайс · {k}
                 </button>
               )

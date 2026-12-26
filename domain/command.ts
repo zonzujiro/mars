@@ -15,7 +15,7 @@ export function removeMember(s: FieldState, id: string, online: boolean) {
     ? s.roster.map((m) => (m.id === id ? dirty(s, { ...m, removed: true }) : m))
     : s.roster.filter((m) => m.id !== id)
 }
-export const position = (a: unknown): a is number[] =>
+export const position = (a: unknown): a is [number, number] =>
   Array.isArray(a) && a.length === 2 && a.every((n) => Number.isFinite(n) && n >= 0 && n <= 100)
 export const kinds = ['DEP', 'KICK', 'ORD', 'MRK', 'FMP']
 export const categories = ['Лут', 'Аномалія', 'Радіація', 'Мутант', 'Сховок', 'Небезпека', 'Ворог', 'Точка']
@@ -111,11 +111,12 @@ export function outgoing(s: FieldState, b: Envelope, code: string, call: string)
     ].slice(0, 5)
 }
 function orderPin(b: Envelope, by: string) {
+  if (!position(b.pos)) throw Error('Invalid order coordinates')
   return {
     name: 'Точка',
     type: 'Особисті',
-    x: b.pos![0],
-    y: b.pos![1],
+    x: b.pos[0],
+    y: b.pos[1],
     label: 'Наказ · ' + b.item!.slice(0, 15),
     order: b.op,
     by,

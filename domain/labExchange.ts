@@ -26,6 +26,7 @@ export class Peers {
     const signer = await this.signer
     s.publicKey = signer.publicKey
     const [kind, item, shop] = action.split(':')
+    if (!kind) throw Error('Невідома дія')
     const peer = initialField(crypto.randomUUID(), s.profile, Date.now()),
       key = await keys()
     peer.publicKey = key.publicKey
@@ -68,7 +69,7 @@ export class Peers {
     }
     if (['ROLE', 'HEAL', 'REV', 'ACH'].includes(kind))
       return accept(await command(s, kind, item, shop ? +shop : undefined))
-    if (kind === 'JOIN') {
+    if (kind === 'JOIN' && item) {
       await receive(peer, g, await command(peer, 'ROLE', 'lead', +item))
       return send({ kind, team: +item, to: shop ? 'other' : s.id })
     }
@@ -78,7 +79,7 @@ export class Peers {
     }
     if (kind === 'QST' || kind === 'QSTEP' || kind === 'NOTE')
       return checkpoint(s, g, 'MARS:' + g.id + ':' + action)
-    if (kind === 'HAND') {
+    if (kind === 'HAND' && item) {
       this.hand = await issue(s, g, { kind, item }, signer)
       return 'Передано торговцю · ' + item
     }
@@ -89,10 +90,10 @@ export class Peers {
       const mission = g.field.missions?.find(
         (m) => m.id === b?.item && (m.shop === item || (!g.field?.splitShops && item === 'T'))
       )
-      if (!mission || b?.kind !== 'HAND' || b.from === peer.id) return 'Перевірте магазин і передачу'
+      if (!item || !mission || b?.kind !== 'HAND' || b.from === peer.id) return 'Перевірте магазин і передачу'
       return send({ kind, item: mission.id, shop: item, to: b.from })
     }
-    if (kind === 'SALE') {
+    if (kind === 'SALE' && item && shop) {
       const offer = catalog(shop).find((x) => x.item === item)
       if (offer) return send({ kind, item, shop, to: s.id, amount: offer.amount })
     }

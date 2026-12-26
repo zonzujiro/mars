@@ -46,7 +46,9 @@ export function post(s: FieldState, amount: number, label: string) {
   if (amount > 0) s.earned += amount
   const evicted = s.ledger[19]
   if (evicted?.code && evicted.status !== 'Застосовано') s.pendingPayments = [evicted, ...s.pendingPayments]
-  s.ledger = [{ time: s.time, date: Date.now(), amount, label }, ...s.ledger].slice(0, 20)
+  const entry: FieldState['ledger'][number] = { time: s.time, date: Date.now(), amount, label }
+  s.ledger = [entry, ...s.ledger].slice(0, 20)
+  return entry
 }
 export async function authorized(g: Info, b: Envelope, role: string) {
   if (role === 'lead') return commander(g, b)
@@ -137,17 +139,17 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, r
     s.bills = [{ op: b.op, amount: o.amount!, item: o.item!, code }, ...s.bills]
   }
   if (o.kind === 'PAY') {
-    post(s, -o.amount!, 'Переказ · ' + (o.to ? party(o.to, recipientCall) : 'QR'))
-    s.ledger[0].code = code
-    s.ledger[0].op = b.op
-    s.ledger[0].status = o.to && g.field?.service ? 'У черзі' : 'QR · отримання невідоме'
-    if (o.to !== undefined) s.ledger[0].peer = o.to
+    const entry = post(s, -o.amount!, 'Переказ · ' + (o.to ? party(o.to, recipientCall) : 'QR'))
+    entry.code = code
+    entry.op = b.op
+    entry.status = o.to && g.field?.service ? 'У черзі' : 'QR · отримання невідоме'
+    if (o.to !== undefined) entry.peer = o.to
     if (o.to) contact(s, o.to, recipientCall)
     if (b.bill) {
       s.used = [...s.used, 'BILL:' + b.to + ':' + b.bill]
-      s.ledger[0].label = 'Рахунок · ' + b.item + ' · ' + party(b.to!, recipientCall)
+      entry.label = 'Рахунок · ' + b.item + ' · ' + party(b.to!, recipientCall)
     } else s.given += o.amount!
-    log(s, s.ledger[0].label + ' · −' + o.amount + ' ₴', 'PAY', b.op)
+    log(s, entry.label + ' · −' + o.amount + ' ₴', 'PAY', b.op)
   }
   s.lastCode = code
   if (
@@ -223,9 +225,9 @@ export async function receive(s: FieldState, g: Info, raw: string) {
     const invoice = s.bills.find((row) => row.op === b.bill)
     if (b.bill !== undefined && (!invoice || b.to !== s.id || b.amount !== invoice.amount))
       return 'Рахунок не знайдено або сума не збігається'
-    post(s, b.amount, 'Від ' + party(b.from, b.call) + (invoice ? ' · ' + invoice.item : ''))
-    s.ledger[0].peer = b.from
-    s.ledger[0].op = b.op
+    const entry = post(s, b.amount, 'Від ' + party(b.from, b.call) + (invoice ? ' · ' + invoice.item : ''))
+    entry.peer = b.from
+    entry.op = b.op
     // Receiving a payment must not displace a recent payee.
     s.contactNames = Object.fromEntries(
       [b.from, ...s.contacts.filter((id) => id !== b.from)].map((id) => [
@@ -240,7 +242,7 @@ export async function receive(s: FieldState, g: Info, raw: string) {
         s.bills = s.bills.map((row) =>
           row === invoice ? { ...row, paidBy: b.from, payerCall: displayCall(b.call) } : row
         )
-      else s.ledger[0].label += ' · Додаткова оплата'
+      else entry.label += ' · Додаткова оплата'
       // A shop bill can settle after the organizer signs out.
       if ((await verify(invoice.code, g.id))?.shop) {
         s.sales = [

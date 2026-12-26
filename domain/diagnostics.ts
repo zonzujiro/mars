@@ -62,6 +62,7 @@ export function checks(qr?: (text: string) => Promise<string>) {
       s.hp = 1
       stock(s, g, 'MED50:A')
       const before = JSON.stringify(s)
+      if (!s.used[0]) throw Error('Missing diagnostic code')
       scan(s, s.used[0], g)
       scan(s, 'MARS:' + g.id + ':MED50:FAKE', g)
       return [s.used.length, before === JSON.stringify(s)]
@@ -79,7 +80,9 @@ export function checks(qr?: (text: string) => Promise<string>) {
       ]
       return [
         boundaries.every((pair, i) => {
-          const threshold = s.thresholds[i] + s.offset
+          const base = s.thresholds[i]
+          if (base === undefined) return false
+          const threshold = base + s.offset
           const read = (v: number) => d.receive((i < 3 ? 'A' : i === 6 ? 'B' : 'R') + '|1|1|' + v, 0, s)
           const [lo, hi] = pair.split(' ')
           return (
@@ -238,7 +241,7 @@ export function checks(qr?: (text: string) => Promise<string>) {
       const p = new Peers()
       await p.act(s, g, 'QST:Q1')
       await p.act(s, g, 'QSTEP:Q1:1')
-      const a = s.steps['Q1']
+      const a = s.steps['Q1'] ?? -1
       for (const x of ['QSTEP:Q1:0', 'QSTEP:Q1:1', 'HAND:Q1', 'QRWD:T2', 'QRWD:T2']) await p.act(s, g, x)
       return [a, s.balance, s.completed.length]
     }),

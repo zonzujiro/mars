@@ -120,7 +120,11 @@ export function progress(s: FieldState, bio = '') {
     [s.drinks, 50, 'П’ятдесят напоїв'],
     [n, 5, 'Усі костюми']
   ]
-  return values.map(([value, goal, label], i) => ({ id: awards[i], label, value, goal }))
+  return values.map(([value, goal, label], i) => {
+    const id = awards[i]
+    if (!id) throw Error('Missing award definition')
+    return { id, label, value, goal }
+  })
 }
 export function unlock(s: FieldState, bio = '', now = Date.now()) {
   observe(s)

@@ -22,7 +22,7 @@ export const icons = {
   text: 'M4 2H15L20 7V22H4ZM8 11H16M8 15H16M8 19H13',
   photo: 'M3 3H21V21H3ZM3 17L9 10L14 15L17 12L21 16'
 }
-export function icon(path: string) {
+export function icon(path: string = '') {
   return (
     <svg
       aria-hidden="true"

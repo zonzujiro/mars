@@ -112,6 +112,7 @@ export function Schedule({
                   value={hhmm(row.minute)}
                   onChange={(e) => {
                     const [h, m] = e.target.value.split(':').map(Number)
+                    if (h === undefined || m === undefined) return
                     set(rows.map((r, j) => (i === j ? { ...r, minute: h * 60 + m } : r)))
                   }}
                 />

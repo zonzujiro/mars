@@ -50,15 +50,19 @@ export function repairRequest(raw: string, event: string) {
     prefix !== 'MARS' ||
     game !== event ||
     type !== 'REPR' ||
+    !to ||
+    !item ||
+    !dur ||
+    !discount ||
     !/^[a-zA-Z0-9-]{1,96}$/.test(to) ||
     !/^\d{1,2}$/.test(dur) ||
     !/^\d{1,2}$/.test(discount) ||
     extra.length > 1 ||
-    (extra.length === 1 && !extra[0].startsWith('name='))
+    (extra.length === 1 && !extra[0]?.startsWith('name='))
   )
     return
   let call = ''
-  if (extra.length) {
+  if (extra[0] !== undefined) {
     try {
       call = displayCall(decodeURIComponent(extra[0].slice(5)))
     } catch {

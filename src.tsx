@@ -36,7 +36,7 @@ function App(props: Parameters<typeof usePilot>[0]) {
     firstType,
     secondType
   } = pilot
-  const task = orders[team]
+  const task = orders[team] ?? 'Завдання'
   const received = (view === 'radio' && !phase) || (view === 'post' && phase < 2)
   const shareButton = !pilot.retired && (view === 'radio' || view === 'post') && !finished && (
     <>

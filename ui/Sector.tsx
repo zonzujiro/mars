@@ -380,7 +380,7 @@ export function LiveSector({
           }
         }
         const raw = value.trim()
-        const [, event, kind, item, index, ...extra] = raw.split(':')
+        const [, event, kind, item = '', index, ...extra] = raw.split(':')
         const step = s.steps[item]
         const prevOrders = s.orders.length
         const priorCopies = s.copies
@@ -388,12 +388,12 @@ export function LiveSector({
         reason = value.trim().startsWith(prefix)
           ? await receiveScan(s, game, value.trim())
           : (!dead && checkpoint(s, game, value.trim())) || scan(s, value, game)
-        if (!dead && s.orders.length > prevOrders) {
+        if (!dead && s.orders.length > prevOrders && s.orders[0]) {
           record = orderRecordId(s.orders[0].id)
           destination = 'quest'
         }
         if (!dead && s.copies.length > priorCopies.length) {
-          record = s.copies[s.copies.length - 1]
+          record = s.copies.at(-1) ?? ''
           destination = 'journal'
         }
         if (!dead && s.deputy === raw && raw) destination = 'leader'
@@ -412,9 +412,13 @@ export function LiveSector({
           }
           if (
             (kind === 'QST' && step === undefined && index === undefined && s.steps[item] !== undefined) ||
-            (kind === 'QSTEP' && s.steps[item] === step + 1)
+            (kind === 'QSTEP' && step !== undefined && s.steps[item] === step + 1)
           ) {
-            if (stories(game, s.faction).some((m) => m.id === item && s.steps[item] < m.steps.length)) {
+            if (
+              stories(game, s.faction).some(
+                (m) => m.id === item && (s.steps[item] ?? Infinity) < m.steps.length
+              )
+            ) {
               s.tracked = item
               destination = 'quest'
             }
@@ -541,6 +545,7 @@ export function LiveSector({
     }
     if (target.startsWith('dragPin:')) {
       const [, i, x, y] = target.split(':')
+      if (!i || !x || !y) return
       if ([+x, +y].every((n) => n >= 0 && n <= 100))
         update((d) => {
           d.pins = d.pins.map((p, j) => (j === +i && !p.order ? { ...p, x: +x, y: +y } : p))
@@ -555,9 +560,10 @@ export function LiveSector({
     pick(false)
     if (target.startsWith('pin:')) {
       const [, kind, x, y, edit] = target.split(':')
+      if (!kind || !x || (kind !== 'remove' && !y)) return
       update((d) => {
         if (kind === 'remove') d.pins = d.pins.filter((_, i) => i !== Number(x))
-        else if (categories.includes(kind) && [+x, +y].every((n) => n >= 0 && n <= 100)) {
+        else if (y && categories.includes(kind) && [+x, +y].every((n) => n >= 0 && n <= 100)) {
           const pin = {
             ...(edit === undefined ? {} : d.pins[+edit]),
             name: kind,
@@ -954,7 +960,7 @@ export function LiveSector({
         view,
         objective: (() => {
           const m = tracked(state, game)
-          return m ? m.title + ' · ' + m.steps[state.steps[m.id]] : game.title
+          return m ? m.title + ' · ' + m.steps[state.steps[m.id] ?? -1] : game.title
         })(),
         library,
         syncCharacter: () => {},
@@ -972,7 +978,7 @@ export function LiveSector({
         focus,
         mapData: (() => {
           const m = tracked(state, game),
-            p = m?.points?.[state.steps[m.id]]
+            p = m?.points?.[state.steps[m.id] ?? -1]
           return {
             picking,
             buildings: state.mapObjects.filter((f) => f.w),
@@ -990,7 +996,15 @@ export function LiveSector({
                     : m
               ),
               ...(m && p
-                ? [{ name: m.steps[state.steps[m.id]], mission: m.title, x: p[0], y: p[1], type: 'Завдання' }]
+                ? [
+                    {
+                      name: m.steps[state.steps[m.id] ?? -1],
+                      mission: m.title,
+                      x: p[0],
+                      y: p[1],
+                      type: 'Завдання'
+                    }
+                  ]
                 : []),
               ...state.mapObjects.filter((f) => !f.w).map((m) => ({ ...m, type: 'Спільні' })),
               ...state.pins.map((v, pin) => ({ ...v, pin }))

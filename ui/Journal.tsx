@@ -58,6 +58,8 @@ export function Journal({
       {tasks &&
         missions.map((m) => {
           const step = s.steps[m.id]
+          if (step === undefined) return null
+          const accepted = s.accepted[m.id]
           return (
             <details key={m.id} open={tracked(s, game)?.id === m.id}>
               <summary>
@@ -65,7 +67,7 @@ export function Journal({
               </summary>
               {m.issuer && <p>{m.issuer}</p>}
               {m.narrative && <p>{m.narrative}</p>}
-              {s.accepted[m.id] !== undefined && <small>Отримано · {eventTime(s.accepted[m.id])}</small>}
+              {accepted !== undefined && <small>Отримано · {eventTime(accepted)}</small>}
               {step === m.steps.length ? (
                 <p>
                   Виконано · {m.reward} ₴ · {m.prop}

@@ -116,7 +116,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
         if (shared && action === 'BILL' && peers.invoice) shared.read(peers.invoice.bill)
         return result
       },
-      !!shared && !!s.dead && !['REV', 'HEAL', 'ACH', 'PAY', 'ROLE'].includes(action.split(':')[0])
+      !!shared && !!s.dead && !['REV', 'HEAL', 'ACH', 'PAY', 'ROLE'].includes(action.split(':')[0] ?? '')
     )
   const controls = (
     <>
@@ -253,7 +253,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
         )}
         {markers?.length === 1 && (
           <p>
-            Орієнтовно · {markers[0].name} ({markers[0].x}%, {markers[0].y}%)
+            Орієнтовно · {markers[0]?.name} ({markers[0]?.x}%, {markers[0]?.y}%)
           </p>
         )}
         <div className="labGrid">
@@ -397,7 +397,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
             : op('Запис', 'NOTE:N1')}
           {op('ID гравця', 'ID')}
         </div>
-        {!shared && s.notes.length > 0 && <p>{g.field?.entries?.[0].text}</p>}
+        {!shared && s.notes.length > 0 && <p>{g.field?.entries?.[0]?.text}</p>}
         {g.field?.missions?.map((m) => (
           <section key={m.id}>
             <h2>

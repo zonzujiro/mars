@@ -50,10 +50,11 @@ export function Finder({ search }: { search: Search }) {
       document.removeEventListener('visibilitychange', stop)
     }
   }, [on, search])
-  const entries = [...list.current].filter(([, v]) => now - v[v.length - 1].at < 45000)
+  const entries = [...list.current].filter(([, v]) => now - (v.at(-1)?.at ?? -Infinity) < 45000)
   const rows =
     entries.find(([id]) => id === chosen)?.[1] ??
     (!chosen ? entries.find(([id]) => id === auto.current)?.[1] : undefined)
+  const latest = rows?.at(-1)
   const { bearing, trend, coverage } = signal(rows || [], now)
   const a = angle.current
   return (
@@ -74,18 +75,14 @@ export function Finder({ search }: { search: Search }) {
       {on && (
         <>
           <p>Вплив маячків призупинено. Повільно оберніться з датчиком на грудях.</p>
-          {!rows ? (
+          {!latest ? (
             <p>Очікуємо сигнал датчика…</p>
-          ) : now - rows[rows.length - 1].at >= 5000 ? (
+          ) : now - latest.at >= 5000 ? (
             <p>Сигнал втрачено</p>
           ) : (
             <p>
-              {rows[rows.length - 1].r >= -45
-                ? 'Дуже близько'
-                : rows[rows.length - 1].r >= -65
-                  ? 'Поруч'
-                  : 'Далеко'}{' '}
-              · {trend} · {coverage}/12 секторів
+              {latest.r >= -45 ? 'Дуже близько' : latest.r >= -65 ? 'Поруч' : 'Далеко'} · {trend} · {coverage}
+              /12 секторів
               {bearing !== undefined && a && now - a.at < 3000 ? (
                 <strong>
                   {' '}
@@ -101,7 +98,7 @@ export function Finder({ search }: { search: Search }) {
           )}
           {entries.map(([id, v]) => (
             <button key={id} aria-pressed={v === rows} onClick={() => choose(id)}>
-              {id} · {v[v.length - 1].r} дБм
+              {id} · {v.at(-1)?.r} дБм
             </button>
           ))}
         </>

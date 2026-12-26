@@ -15,8 +15,10 @@ export function validSchedule(data: unknown): data is EventTime[] {
     )
   )
 }
-export function validThresholds(values: unknown): values is number[] {
-  return Array.isArray(values) && values.length === 7 && values.every(Number.isSafeInteger)
+export function validThresholds(
+  values: unknown
+): values is [number, number, number, number, number, number, number] {
+  return Array.isArray(values) && values.length === 7 && Array.from(values).every(Number.isSafeInteger)
 }
 export function midnight(now: number) {
   const d = new Date(now)
