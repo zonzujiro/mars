@@ -45,6 +45,7 @@ export function validContent(c: Content) {
       rows.every((r) => r && id(r.id) && ok(r)) &&
       new Set(rows.map((r) => r.id)).size === rows.length)
   return (
+    (c.release === undefined || (Number.isSafeInteger(c.release) && c.release > 0)) &&
     (c.splitShops === undefined || typeof c.splitShops === 'boolean') &&
     (c.service === undefined ||
       (typeof c.service === 'string' &&
@@ -65,7 +66,7 @@ export function validContent(c: Content) {
         Array.isArray(m.steps) &&
         m.steps.length > 1 &&
         m.steps.every(text) &&
-        (!m.prop || text(m.prop)) &&
+        (m.prop === undefined || m.prop === '' || text(m.prop)) &&
         (m.team === undefined || [1, 2, 3, 4, 5, 6, 7].includes(m.team)) &&
         (m.teams === undefined ||
           (m.team === undefined &&
@@ -73,9 +74,9 @@ export function validContent(c: Content) {
             m.teams.length > 0 &&
             new Set(m.teams).size === m.teams.length &&
             m.teams.every((t) => Number.isInteger(t) && t >= 1 && t <= 7))) &&
-        (!m.points ||
+        (m.points === undefined ||
           (Array.isArray(m.points) &&
-            m.points.every((p) => Array.isArray(p) && p.length === 2 && p.every(xy))))
+            m.points.every((p) => Array.isArray(p) && p.length === 2 && Array.from(p).every(xy))))
     ) &&
     collection(
       c.entries,
@@ -83,10 +84,11 @@ export function validContent(c: Content) {
         text(n.title) &&
         text(n.text) &&
         image(n.image) &&
-        (n.audio === undefined || /^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(n.audio)) &&
+        (n.audio === undefined ||
+          (typeof n.audio === 'string' && /^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(n.audio))) &&
         ['message', 'document', 'audio'].includes(n.type)
     ) &&
-    (!c.markers ||
+    (c.markers === undefined ||
       (Array.isArray(c.markers) &&
         c.markers.every(
           (m) =>
@@ -101,7 +103,7 @@ export function validContent(c: Content) {
             xy(m.y)
         ))) &&
     (c.gridMetres === undefined || c.gridMetres === 50) &&
-    (!c.bounds ||
+    (c.bounds === undefined ||
       (Array.isArray(c.bounds) &&
         c.bounds.length === 4 &&
         c.bounds.every(Number.isFinite) &&

@@ -1,3 +1,5 @@
+import { validProfile } from '../domain/field.ts'
+import { confirmFinal } from '../infrastructure/eventSync.ts'
 import { record, simulation, object, array, strings } from '../contracts/input.ts'
 import { practiceId } from './practice'
 import { organizerSlot } from '../infrastructure/organizerKey'
@@ -31,11 +33,7 @@ function identity(value: unknown): value is Identity {
     typeof bio === 'string' &&
     (player === undefined || object(player)) &&
     (history === undefined || array(history)) &&
-    (f === undefined ||
-      (object(f) &&
-        strings(f['names']) &&
-        ['avatar', 'photo', 'origin', 'spec'].every((k) => typeof f[k] === 'string') &&
-        (f['weapon'] === undefined || typeof f['weapon'] === 'string')))
+    (f === undefined || validProfile(f))
   )
 }
 async function profile() {
@@ -191,8 +189,7 @@ async function retryResults() {
         key[0] !== 'pending'
       )
         continue
-      const reply = await sendPacket({ url, raw })
-      if (object(reply) && reply['final'] === true && array(reply['retry']) && !reply['retry'].length)
+      if (key[1] && (await confirmFinal(raw, key[1], () => sendPacket({ url, raw }))))
         await library((s) => s.delete(key), true)
     } catch {
       /* retry on reconnect or startup */

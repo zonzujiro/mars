@@ -58,3 +58,57 @@ test('malformed link and operation fields cannot pass as valid messages', async 
     assert.equal(await verify(await seal({ ...body, ...field }, signer.secret), 'T'), null)
   }
 })
+
+import { confirmFinal } from '../infrastructure/eventSync.ts'
+import { validContent } from '../contracts/content.ts'
+import { initialField, validField } from '../domain/field.ts'
+test('pending final survives malformed, mismatched and retry replies until acknowledged', async () => {
+  const signer = await keys()
+  const raw = await seal(
+    {
+      event: 'T',
+      from: 'player',
+      issuer: signer.publicKey,
+      kind: 'SYNC',
+      op: 'result',
+      data: { final: true, revision: 7 },
+      sent: ['pending'],
+      claims: [],
+      reject: []
+    },
+    signer.secret
+  )
+  const ack = { ...reply, revision: 7, final: true, retry: [] }
+  await assert.rejects(
+    confirmFinal(raw, 'T', async () => ({ final: true, retry: [] })),
+    /Invalid event reply/
+  )
+  for (const delta of [{ revision: 6 }, { retry: [0] }, { final: false }])
+    assert.equal(await confirmFinal(raw, 'T', async () => ({ ...ack, ...delta })), false)
+  assert.equal(await confirmFinal(raw, 'T', async () => ack), true)
+})
+test('invalid optional fields do not propagate to maps, archives or profiles', () => {
+  for (const content of [
+    { markers: false },
+    { bounds: false },
+    { release: 'wrong' },
+    { entries: [{ type: 'audio', audio: ['data:audio/mpeg;base64,YQ=='], id: 'A', title: 'a', text: 'a' }] }
+  ])
+    assert.equal(validContent(content), false)
+  const profile = { avatar: 'free', spec: '', photo: '', origin: '', names: [] }
+  assert.equal(validField(initialField('a', profile, 0)), true)
+  assert.equal(validField(initialField('a', { ...profile, weapon: 5 }, 0)), false)
+})
+
+test('save validation protects order, contact and payment consumers', () => {
+  const state = initialField('test', { avatar: 'free', spec: '', origin: '', photo: '', names: [] }, 0)
+  const order = { id: 'order', team: 1, text: 'test', by: 'me', at: 5 }
+  for (const delta of [
+    { sentOrders: [{ ...order, code: 123 }] },
+    { orders: [{ ...order, pos: false }] },
+    { orders: [{ ...order, team: 0 }] },
+    { contactNames: null },
+    { bills: [{ op: '1', amount: 5, code: 'code', item: 'a', payerCall: 4 }] }
+  ])
+    assert.equal(validField({ ...state, ...delta }), false)
+})

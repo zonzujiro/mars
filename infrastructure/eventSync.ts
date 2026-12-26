@@ -272,3 +272,13 @@ export function syncReply(value: unknown, count: number) {
   if (!validReply(value, count)) throw Error('Invalid event reply')
   return value
 }
+
+export async function confirmFinal(raw: string, event: string, send: () => Promise<unknown>) {
+  const signed = await verify(raw, event, 524288)
+  if (!signed || signed.kind !== 'SYNC') return false
+  const { data, sent, claims, reject } = record(signed)
+  if (!object(data) || data['final'] !== true || !strings(sent) || !strings(claims) || !strings(reject))
+    return false
+  const reply = syncReply(await send(), sent.length + claims.length + reject.length)
+  return reply.final && reply.revision === data['revision'] && reply.retry.length === 0
+}

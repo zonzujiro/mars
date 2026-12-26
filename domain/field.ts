@@ -1,3 +1,12 @@
+import { object, strings } from '../contracts/input.ts'
+export function validProfile(f: unknown): f is import('./fieldState.ts').Profile {
+  return (
+    object(f) &&
+    strings(f['names']) &&
+    ['avatar', 'origin', 'photo', 'spec'].every((k) => typeof f[k] === 'string') &&
+    (f['weapon'] === undefined || typeof f['weapon'] === 'string')
+  )
+}
 import { balance, doseHarm, doseRate, drinkRate, healingBonus } from './balance.ts'
 import { unlock, observe } from './results.ts'
 import { counters, vitalChange } from './fieldState.ts'
@@ -55,13 +64,19 @@ export function validField(input: unknown): input is FieldState {
         typeof m.key === 'string' &&
         (!m.last || typeof m.last === 'string')
     ) ||
+    !object(v.contactNames) ||
+    !Object.values(v.contactNames).every((name) => typeof name === 'string') ||
     ![...v.orders, ...v.sentOrders].every(
       (o) =>
         typeof o.text === 'string' &&
         typeof o.id === 'string' &&
         typeof o.by === 'string' &&
         Number.isFinite(o.at) &&
-        (!o.pos || position(o.pos))
+        (o.pos === undefined || position(o.pos)) &&
+        Number.isInteger(o.team) &&
+        o.team >= 1 &&
+        o.team <= 7 &&
+        (o.code === undefined || typeof o.code === 'string')
     ) ||
     !v.sales.every(
       (sale) =>
@@ -135,6 +150,7 @@ export function validField(input: unknown): input is FieldState {
         typeof b.item === 'string' &&
         Number.isSafeInteger(b.amount) &&
         b.amount > 0 &&
+        (b.payerCall === undefined || typeof b.payerCall === 'string') &&
         (b.paidBy === undefined || typeof b.paidBy === 'string')
     ) ||
     !v.till ||
@@ -205,9 +221,8 @@ export function validField(input: unknown): input is FieldState {
     return false
   const p = s.profile
   return (
-    p &&
-    [p.spec, p.origin, p.photo, p.avatar].every((x) => typeof x === 'string') &&
-    [p.names, s.used, s.history].every((a) => Array.isArray(a) && a.every((x) => typeof x === 'string')) &&
+    validProfile(p) &&
+    [s.used, s.history].every((a) => Array.isArray(a) && a.every((x) => typeof x === 'string')) &&
     [s.hp, s.rad].every((n) => Number.isFinite(n) && n >= 0 && n <= 100) &&
     [s.at, s.time, s.revival, s.deaths, s.rescues, s.revivals, s.earned, s.balance, s.alive, s.storm].every(
       (n) => Number.isSafeInteger(n) && n >= 0
