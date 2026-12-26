@@ -6,13 +6,17 @@ import site from './dist/server/index.js'
  * @typedef {{head:(key:string)=>Promise<{size:number}|null>,get:(key:string)=>Promise<unknown>,put:(key:string,value:unknown)=>Promise<unknown>}} Bucket
  * @typedef {{BUCKET:Bucket,ASSETS:{fetch:(request:Request)=>Promise<Response>},CRM_READY?:string,ACCESS_AUD?:string,ACCESS_ISSUER?:string,MARS_EDITOR_EMAIL?:string}} Bindings
  */
+/** @typedef {(issuer:string)=>CryptoKey|ReturnType<typeof createRemoteJWKSet>} Resolver */
+/** @type {Map<string,ReturnType<typeof createRemoteJWKSet>>} */
 const keys = new Map()
 function certificates(issuer) {
-  if (!keys.has(issuer)) keys.set(issuer, createRemoteJWKSet(new URL('/cdn-cgi/access/certs', issuer)))
-  return keys.get(issuer)
+  const key = keys.get(issuer) ?? createRemoteJWKSet(new URL('/cdn-cgi/access/certs', issuer))
+  keys.set(issuer, key)
+  return key
 }
 
 // Only the generated Sites handler sees the legacy identity headers.
+/** @param {Resolver} [resolve] */
 export function gateway(resolve = certificates, { ownerOnly = false } = {}) {
   return {
     /** @param {Request} request
@@ -33,12 +37,17 @@ export function gateway(resolve = certificates, { ownerOnly = false } = {}) {
         headers.get('cookie')?.match(/(?:^|;\s*)CF_Authorization=([^;]+)/)?.[1]
       if (token && audience && /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer)) {
         try {
-          const { payload } = await jwtVerify(token, resolve(issuer), {
+          const key = resolve(issuer)
+          const options = {
             issuer,
             audience,
             algorithms: ['RS256'],
             requiredClaims: ['exp', 'sub', 'email']
-          })
+          }
+          const { payload } =
+            typeof key === 'function'
+              ? await jwtVerify(token, key, options)
+              : await jwtVerify(token, key, options)
           if (
             typeof payload.email === 'string' &&
             typeof payload.sub === 'string' &&

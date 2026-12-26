@@ -2,7 +2,8 @@
 import { gateway } from './cloudflare.mjs'
 
 // Pre-cutover only. Even an authenticated session cannot edit the snapshot.
-export function candidate(resolve = undefined) {
+/** @param {import('./cloudflare.mjs').Resolver} [resolve] */
+export function candidate(resolve) {
   const app = gateway(resolve, { ownerOnly: true })
   return {
     /** @param {Request} request
