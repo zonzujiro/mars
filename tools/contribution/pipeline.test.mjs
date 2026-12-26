@@ -32,6 +32,22 @@ test('Pipeline uses a locked private package independent of app installs', () =>
   }
   for (const dir of ['tasks', 'worktrees', 'state', 'engine', 'runtime', 'node_modules'])
     assert.ok(prohibited('.pipeline/' + dir + '/record.md', ''))
+  const cleanup = read('profile.yaml').split('disposable_ignored_folders:')[1].split('scripts:')[0]
+  const paths = cleanup
+    .split('\n')
+    .map((line) => line.trim().replace(/^- /, ''))
+    .filter(Boolean)
+  assert.deepEqual(paths, [
+    'node_modules',
+    'apps/website/node_modules',
+    'apps/website/dist/client',
+    'apps/website/dist/server/index.js',
+    '.local/lint-summary.json',
+    '.local/typescript/pda.tsbuildinfo',
+    '.local/worker.tsbuildinfo',
+    '.local/training-*',
+    '.local/verification.json'
+  ])
   for (const [key, mode] of [
     ['quick_checks', 'affected'],
     ['full_checks', 'all']
@@ -70,6 +86,17 @@ if (process.platform === 'linux')
       if (version === pin) assert.deepEqual(result.stdout.trim().split('\n'), args)
       else assert.match(result.stderr, /setup first/)
     }
+    script(join(cwd, 'gh'), 'case "$1" in auth) exit 0 ;; api) echo true ;; *) exit 2 ;; esac')
+    script(join(cwd, 'claude'), 'exit 99')
+    script(join(cwd, 'npm'), 'exit 98')
+    mkdirSync(join(cwd, '.pipeline/state'))
+    const blocked = spawnSync('flock', ['.pipeline/state/worker.lock', './.pipeline/run', 'setup'], {
+      cwd,
+      env,
+      encoding: 'utf8'
+    })
+    assert.equal(blocked.status, 1)
+    assert.match(blocked.stderr, /Pipeline is running/)
     for (const file of ['.pipeline/run', '.pipeline/scripts/setup.sh', '.pipeline/scripts/check.sh'])
       execFileSync('bash', ['-n', file])
     assert.equal(spawnSync('bash', ['.pipeline/scripts/check.sh', 'deploy']).status, 2)

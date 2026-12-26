@@ -8,7 +8,7 @@
 
 Використовуй окремий клон у Linux або WSL. Потрібні Git з налаштованими ім’ям та адресою, fnm, Claude Code, GitHub CLI, util-linux (flock та script), право запису в MARS та доступ на читання до приватного пакета `@zonzujiro/pipeline`. Працюй без ключів публікації.
 
-1. Увійди у GitHub CLI через `gh auth login`.
+1. У корені клону виконай `fnm install 26.15.1` та `fnm use 26.15.1`. Увійди у GitHub CLI через `gh auth login`.
 2. Виконай `npm login --scope=@zonzujiro --auth-type=legacy --registry=https://npm.pkg.github.com`. Введи ім’я користувача GitHub і власний класичний токен із правом `read:packages` замість пароля. Не зберігай токен у репозиторії й не надсилай його агенту.
 3. У корені клону виконай `.pipeline/run setup`. Команда підготує Node.js 26.15.1, локальний Pipeline, Git hooks, залежності обох застосунків і Chromium. Не замінюй чужі Git hooks.
 4. Виконай `.pipeline/run login` зі своїм обліковим записом Claude, потім `.pipeline/run status`. Для перевірки застосунків використовуй `npm run doctor`.

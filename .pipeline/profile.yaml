@@ -15,6 +15,11 @@ cleanup:
   disposable_ignored_folders:
     - node_modules
     - apps/website/node_modules
+    - apps/website/dist/client
+    - apps/website/dist/server/index.js
+    - .local/lint-summary.json
+    - .local/typescript/pda.tsbuildinfo
+    - .local/worker.tsbuildinfo
     - .local/training-*
     - .local/verification.json
 scripts:
