@@ -78,7 +78,7 @@ test('pilot and standalone dependency graphs are acyclic and remain separate', (
     field + 'commands.js',
     field + 'views/pages.js'
   ])
-    assert.ok(graph.has(file), file)
+    assert.ok(reachable.has(file), file)
   for (const [file, { imports }] of graph)
     for (const dep of imports) {
       if (reachable.has(file) && graph.has(dep))
@@ -125,7 +125,13 @@ const adapterOwners = {
 }
 function boundaries(file, { names, imports }) {
   if (isTest(file) || file.startsWith('tools/')) return
+  const rootUI = (name) => /^[^/]+\.tsx$/.test(name)
+  if (file.startsWith('server/'))
+    for (const name of ['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'indexedDB'])
+      assert.ok(!names.has(name), file + ' uses ' + name)
   for (const dep of imports) {
+    if (file.startsWith('apps/website/') || file.startsWith('server/'))
+      assert.ok(!rootUI(dep), file + ' imports client ' + dep)
     assert.ok(!isTest(dep) && !dep.startsWith('tests/'), file + ' imports test ' + dep)
     assert.ok(!dep.startsWith('../') && !dep.startsWith('/'), file + ' escapes repository ' + dep)
     if (file.startsWith('apps/website/'))
@@ -136,7 +142,7 @@ function boundaries(file, { names, imports }) {
     else assert.ok(!dep.startsWith('apps/website/'), file + ' crosses into website ' + dep)
     if (file.startsWith('server/'))
       assert.ok(!/^(ui|packages|infrastructure|prototypes)\//.test(dep), file + ' imports client ' + dep)
-    if (/^(ui|domain|contracts|packages|infrastructure)\//.test(file))
+    if (rootUI(file) || /^(ui|domain|contracts|packages|infrastructure)\//.test(file))
       assert.ok(!/^(tools|server|prototypes)\//.test(dep), file + ' imports private implementation ' + dep)
     if (file.startsWith('packages/'))
       assert.ok(!/^(react|ui\/)|\.tsx$/.test(dep), file + ' imports UI ' + dep)
@@ -154,7 +160,7 @@ function boundaries(file, { names, imports }) {
       'document'
     ])
       assert.ok(!names.has(name), file + ' uses ' + name)
-  if (file.startsWith('ui/'))
+  if (rootUI(file) || file.startsWith('ui/'))
     for (const [name, owners] of Object.entries(adapterOwners))
       assert.ok(!names.has(name) || owners.includes(file), file + ' bypasses adapter ' + name)
 }
@@ -176,6 +182,8 @@ test('unreachable cycles, runtime imports and missing adapters are rejected', ()
     inspect(file, [], () => source, candidate)
     boundaries(file, candidate.get(file))
   }
+  assert.throws(() => probe('games.tsx', 'indexedDB.open()'), /bypasses adapter/)
+  assert.throws(() => probe('server/events.mjs', 'window.document'), /uses window/)
   assert.throws(() => probe('domain/example.ts', "import './items.ts'"), /Import cycle/)
   assert.throws(() => probe('domain/example.ts', "globalThis['fetch']('/')"), /uses fetch/)
   assert.throws(() => probe('ui/new.tsx', "indexedDB.open('demo')"), /bypasses adapter/)
