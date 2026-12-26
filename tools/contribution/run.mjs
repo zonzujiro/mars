@@ -72,6 +72,8 @@ async function mobile() {
   for (const team of ['free', 'ghost', 'chem', 'bandit'])
     cpSync('public/field/' + team + '.jpg', demo + '/' + team + '.jpg')
   node('prototypes/v5/build.mjs', resolve('.local'))
+  if (report.synthetic) node('tools/contribution/visual.mjs', demo)
+  else console.log('Synthetic visual comparisons skipped for external art')
   mkdirSync('.local/screens', { recursive: true })
   for (const name of [
     'appearance.test',

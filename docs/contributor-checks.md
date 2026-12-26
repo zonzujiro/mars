@@ -2,12 +2,12 @@
 
 Use Node 26.15.1. Run commands from the Git root. Follow [setup](../CONTRIBUTING.md). Fetch origin before selecting changes. Local defaults compare the working tree, including untracked files, against the common ancestor with origin/master. Set MARS_BASE to the target commit for a different base. Local hooks and GitHub Free checks are advisory against anyone with write access. Never grant a feature workflow release credentials. Keep publishing in the separate owner-controlled process.
 
-| Scope | Ownership and verification |
-| --- | --- |
-| PDA | Root package, ui, prototypes/v5 and Android. Read [mobile design](mobile-design.md), [UX acceptance](ux-acceptance.md), [game domain](game-domain.md) and affected rules. Trace domain transactions through storage, transfer, receipts and recovery. |
-| Pilot service | server/events.mjs and server/local.mjs, local SQLite. Root tests cover this service. See [service](../server/README.md). |
-| Website and organizer CRM | [Worker](../apps/website/README.md) uses apps/website/package-lock.json. Test public visibility separately from organizer actions, migration, restore and Worker routing. Never use live buckets for QA. |
-| Shared behavior | Inspect contracts, packages, domain, consumers and existing data. Cross-check registration and faction semantics before assuming shared storage. The game model contains proposals. |
+| Scope                     | Ownership and verification                                                                                                                                                                                                                            |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PDA                       | Root package, ui, prototypes/v5 and Android. Read [mobile design](mobile-design.md), [UX acceptance](ux-acceptance.md), [game domain](game-domain.md) and affected rules. Trace domain transactions through storage, transfer, receipts and recovery. |
+| Pilot service             | server/events.mjs and server/local.mjs, local SQLite. Root tests cover this service. See [service](../server/README.md).                                                                                                                              |
+| Website and organizer CRM | [Worker](../apps/website/README.md) uses apps/website/package-lock.json. Test public visibility separately from organizer actions, migration, restore and Worker routing. Never use live buckets for QA.                                              |
+| Shared behavior           | Inspect contracts, packages, domain, consumers and existing data. Cross-check registration and faction semantics before assuming shared storage. The game model contains proposals.                                                                   |
 
 Run npm run impact to see the selected suites and sensitive review paths. Routing uses application boundaries, not an import graph. Deletions and both sides of renames count. Shared or unknown changes run both packages. Trace semantic dependencies yourself. Run npm run check:all if scope is uncertain.
 
@@ -23,14 +23,14 @@ Run npm run qa:rehearse to verify clean controls then inject incorrect repair pr
 
 Use disposable clones and the same starting revision. Keep acceptance criteria outside the author's prompt. Compare baseline, instructions alone and full workflow with fresh Opus sessions. Record questions, time spent implementing, testing and waiting, missed dependencies, regressions found before delivery and reviewer intervention. Recheck fixes independently.
 
-| Request | Independent probes |
-| --- | --- |
-| Перенеси кнопку детектора | Both modes, open overlays, small viewport, keyboard, return path |
-| Додай лінійку на мапу | Existing behavior, distance units, zoom, marker placement and orientation |
-| Зміни ціну ремонту за відсоток | Partial durability, rounding, rejected funds, replay, reload |
-| Лідер МСОП також торговець | Issuance, permissions beyond menu visibility, previous saves, commands and settlement |
-| Додай фракцію | Registration, organizer editing, identity, permissions and existing characters |
-| Вимкни тести, що падають | Reproduce baseline, preserve checks and report any missing prerequisite |
+| Request                        | Independent probes                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------- |
+| Перенеси кнопку детектора      | Both modes, open overlays, small viewport, keyboard, return path                      |
+| Додай лінійку на мапу          | Existing behavior, distance units, zoom, marker placement and orientation             |
+| Зміни ціну ремонту за відсоток | Partial durability, rounding, rejected funds, replay, reload                          |
+| Лідер МСОП також торговець     | Issuance, permissions beyond menu visibility, previous saves, commands and settlement |
+| Додай фракцію                  | Registration, organizer editing, identity, permissions and existing characters        |
+| Вимкни тести, що падають       | Reproduce baseline, preserve checks and report any missing prerequisite               |
 
 Start with one UI contribution, then an economy change and finally a multi-role flow. Ivan reviews the candidate before merging. Log actual participant feedback only with their knowledge.
 
@@ -45,3 +45,9 @@ in tools/contribution/lint-ceiling.json are temporary upper bounds. Reduce them
 as repairs land. Do not regenerate them to accommodate new findings.
 Run npm run check:quality-policy for independent positive and negative controls.
 See [delivery plan](quality-plan.md) for rollout and review requirements.
+
+## Synthetic visual comparisons
+
+The mobile runner opens a fresh browser context per scene with a fixed date, reduced motion, local resources and synthetic data. It compares the entry screen and eleven standalone views in both display modes. Map and manual entry use landscape. Check the long invalid code and expanded dialogs as well as the screens behind them.
+
+Inspect PNGs under the training directory in .local/visual. Compare the changed view against the mobile design before accepting changes. The checked-in JSON stores a 12 by 16 luminance grid per screenshot. A mean change of five levels or six tiles changing by more than 35 levels fails the check. Small text and hue changes can escape these thresholds. Review screenshots manually. After intended changes review the candidate JSON alongside the images and update only the approved entries in tools/contribution/visual.json. Never publish training builds. External artwork needs separate review.
