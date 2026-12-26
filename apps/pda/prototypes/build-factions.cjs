@@ -13,7 +13,7 @@ const src = read('index.html')
   .replace('<link rel="stylesheet" href="terminal.css">', () => '<style>' + read('terminal.css') + '</style>')
   .replace('<script src="terminal.js"></script>', () => '<script>' + read('terminal.js') + '</script>')
   .replace(
-    'const boardData={}',
+    /const boardData\s*=\s*\{\}/,
     () =>
       'const boardData=' +
       JSON.stringify(

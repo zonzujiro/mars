@@ -17,7 +17,11 @@ const html = read('index.html')
     let js = read(file)
     if (file === 'ui.js')
       js =
-        'const boards=' + JSON.stringify(boards) + ';\n' + js.replace("../boards/'+t+'.png", "'+boards[t]+'")
+        'const boards=' +
+        JSON.stringify(boards) +
+        ';\n' +
+        js.replace(/\.\.\/boards\/'\s*\+\s*t\s*\+\s*'\.png/, "'+boards[t]+'")
     return '<script>' + js + '</script>'
   })
+if (html.includes('../boards/')) throw new Error('Standalone board image was not embedded')
 fs.writeFileSync(process.argv[2], html, { flag: process.argv.includes('--replace') ? 'w' : 'wx' })

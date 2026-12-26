@@ -87,7 +87,7 @@ self.addEventListener('fetch',e=>{
 } else if (process.argv.includes('--art')) {
   write(
     'apps/pda/ui/terminal.css',
-    read('apps/pda/prototypes/terminal.css', 'utf8').replace(/--plate:url\(boards\/\w+\.png\);/g, '')
+    read('apps/pda/prototypes/terminal.css', 'utf8').replace(/--plate:\s*url\(boards\/\w+\.png\);/g, '')
   )
   // Source windows in the prototype's 1536×1024 casing boards.
   const crops = [
