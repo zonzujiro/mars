@@ -27,14 +27,7 @@ export function validFeatures(list: unknown): list is Feature[] {
         f['name'].length <= 24 &&
         (f['description'] === undefined || typeof f['description'] === 'string') &&
         [f['x'], f['y'], f['w'], f['h'], f['angle']].every(Number.isFinite) &&
-        f['x'] >= 0 &&
-        f['x'] <= 100 &&
-        f['y'] >= 0 &&
-        f['y'] <= 100 &&
-        f['w'] >= 0 &&
-        f['w'] <= 100 &&
-        f['h'] >= 0 &&
-        f['h'] <= 100 &&
+        [f['x'], f['y'], f['w'], f['h']].every((value) => value >= 0 && value <= 100) &&
         f['angle'] >= 0 &&
         f['angle'] <= 360 &&
         ((f['w'] > 0 && f['h'] > 0) || (f['w'] === 0 && f['h'] === 0 && f['name'].trim().length > 0))
