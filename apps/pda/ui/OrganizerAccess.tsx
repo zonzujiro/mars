@@ -77,38 +77,7 @@ export function OrganizerAccess({ event, authority, signer, change }: Props) {
   }
 
   if (!authority) return <p>Для цієї гри не налаштовано ключ майстра.</p>
-  const entry = (
-    <>
-      <label>
-        {signer ? 'Новий пароль майстра' : 'Пароль майстра'}
-        <input
-          type={visible ? 'text' : 'password'}
-          autoComplete="off"
-          value={password}
-          disabled={busy}
-          onChange={(e) => set(e.target.value)}
-        />
-      </label>
-      {signer && (
-        <label>
-          Повторіть пароль
-          <input
-            type={visible ? 'text' : 'password'}
-            autoComplete="off"
-            value={repeat}
-            disabled={busy}
-            onChange={(e) => confirm(e.target.value)}
-          />
-        </label>
-      )}
-      <button aria-pressed={visible} onClick={() => show(!visible)}>
-        {visible ? 'Приховати пароль' : 'Показати пароль'}
-      </button>
-      <button disabled={busy || !password || (!!signer && !repeat)} onClick={asyncAction(() => access())}>
-        {signer ? 'Зберегти зашифрований ключ' : 'Увійти за паролем'}
-      </button>
-    </>
-  )
+  const entry = accessFields({ signer, visible, password, busy, set, repeat, confirm, show, access })
   return (
     <>
       {!signer ? (
@@ -174,6 +143,61 @@ export function OrganizerAccess({ event, authority, signer, change }: Props) {
       )}
       {busy && <p role="status">Перевіряємо ключ…</p>}
       {message && <p role="alert">{message}</p>}
+    </>
+  )
+}
+
+function accessFields({
+  signer,
+  visible,
+  password,
+  busy,
+  set,
+  repeat,
+  confirm,
+  show,
+  access
+}: {
+  signer: Signer | undefined
+  visible: boolean
+  password: string
+  busy: boolean
+  set: React.Dispatch<React.SetStateAction<string>>
+  repeat: string
+  confirm: React.Dispatch<React.SetStateAction<string>>
+  show: React.Dispatch<React.SetStateAction<boolean>>
+  access: (file?: File) => Promise<void>
+}) {
+  return (
+    <>
+      <label>
+        {signer ? 'Новий пароль майстра' : 'Пароль майстра'}
+        <input
+          type={visible ? 'text' : 'password'}
+          autoComplete="off"
+          value={password}
+          disabled={busy}
+          onChange={(e) => set(e.target.value)}
+        />
+      </label>
+      {signer && (
+        <label>
+          Повторіть пароль
+          <input
+            type={visible ? 'text' : 'password'}
+            autoComplete="off"
+            value={repeat}
+            disabled={busy}
+            onChange={(e) => confirm(e.target.value)}
+          />
+        </label>
+      )}
+      <button aria-pressed={visible} onClick={() => show(!visible)}>
+        {visible ? 'Приховати пароль' : 'Показати пароль'}
+      </button>
+      <button disabled={busy || !password || (!!signer && !repeat)} onClick={asyncAction(() => access())}>
+        {signer ? 'Зберегти зашифрований ключ' : 'Увійти за паролем'}
+      </button>
     </>
   )
 }

@@ -158,34 +158,7 @@ export function Training({
       {state.dead ? (
         <button onClick={() => run('rescue')}>Спробувати MED75</button>
       ) : (
-        <>
-          {Object.entries({
-            fund: '+500 ₴',
-            pay: 'Отримати переказ · 300 ₴',
-            find: 'Наступна знахідка',
-            trader: 'Роль торговця',
-            plain: 'Скинути ролі',
-            join: 'Запрошення до іншої фракції',
-            award: 'Досягнення · Ветеран',
-            die: 'Загинути'
-          }).map(([action, label]) => (
-            <button key={action} onClick={() => run(action)}>
-              {label}
-            </button>
-          ))}
-          {game.field.missions?.map((m) => (
-            <button key={m.id} onClick={() => run(m.id)}>
-              {m.title} ·{' '}
-              {state.steps[m.id] === undefined
-                ? 'Отримати'
-                : state.steps[m.id] === m.steps.length
-                  ? 'Виконано'
-                  : state.steps[m.id] === m.steps.length - 1
-                    ? 'Підтвердити у торговця'
-                    : 'Наступний етап'}
-            </button>
-          ))}
-        </>
+        trainingActions({ run, game, state })
       )}
       <button onClick={() => run('ranking')}>Навчальний рейтинг</button>
       <p role="status">{message}</p>
@@ -288,5 +261,46 @@ export function Recovery({
         <PlayerID call={call} state={s} update={update} />
       </details>
     </section>
+  )
+}
+
+function trainingActions({
+  run,
+  game,
+  state
+}: {
+  run: (action: string) => void
+  game: Info
+  state: import('../../../packages/game-domain/field').FieldState
+}) {
+  return (
+    <>
+      {Object.entries({
+        fund: '+500 ₴',
+        pay: 'Отримати переказ · 300 ₴',
+        find: 'Наступна знахідка',
+        trader: 'Роль торговця',
+        plain: 'Скинути ролі',
+        join: 'Запрошення до іншої фракції',
+        award: 'Досягнення · Ветеран',
+        die: 'Загинути'
+      }).map(([action, label]) => (
+        <button key={action} onClick={() => run(action)}>
+          {label}
+        </button>
+      ))}
+      {game.field?.missions?.map((m) => (
+        <button key={m.id} onClick={() => run(m.id)}>
+          {m.title} ·{' '}
+          {state.steps[m.id] === undefined
+            ? 'Отримати'
+            : state.steps[m.id] === m.steps.length
+              ? 'Виконано'
+              : state.steps[m.id] === m.steps.length - 1
+                ? 'Підтвердити у торговця'
+                : 'Наступний етап'}
+        </button>
+      ))}
+    </>
   )
 }

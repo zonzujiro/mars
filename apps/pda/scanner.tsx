@@ -104,38 +104,7 @@ export function Scanner({
   }, [attempt, paused, single])
   return (
     <>
-      <div className="cameraFeed">
-        {paused ? (
-          <>
-            <p role="alert">{result || 'Код зчитано'}</p>
-            <button
-              type="button"
-              onClick={() => {
-                onAgain?.()
-                setError('')
-                pause(false)
-              }}
-            >
-              Сканувати ще
-            </button>
-          </>
-        ) : error ? (
-          <>
-            <p>{error}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setError('')
-                retry((n) => n + 1)
-              }}
-            >
-              Повторити доступ
-            </button>
-          </>
-        ) : (
-          <video muted playsInline ref={v} />
-        )}
-      </div>
+      {cameraPanel({ paused, result, onAgain, setError, pause, error, retry, v })}
       {!paused && result && <p role="alert">{result}</p>}
       {light !== null && (
         <button
@@ -169,5 +138,60 @@ export function Scanner({
         </form>
       )}
     </>
+  )
+}
+
+function cameraPanel({
+  paused,
+  result,
+  onAgain,
+  setError,
+  pause,
+  error,
+  retry,
+  v
+}: {
+  paused: boolean
+  result: string | undefined
+  onAgain: (() => void) | undefined
+  setError: React.Dispatch<React.SetStateAction<string>>
+  pause: React.Dispatch<React.SetStateAction<boolean>>
+  error: string
+  retry: React.Dispatch<React.SetStateAction<number>>
+  v: React.RefObject<HTMLVideoElement | null>
+}) {
+  return (
+    <div className="cameraFeed">
+      {paused ? (
+        <>
+          <p role="alert">{result || 'Код зчитано'}</p>
+          <button
+            type="button"
+            onClick={() => {
+              onAgain?.()
+              setError('')
+              pause(false)
+            }}
+          >
+            Сканувати ще
+          </button>
+        </>
+      ) : error ? (
+        <>
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setError('')
+              retry((n) => n + 1)
+            }}
+          >
+            Повторити доступ
+          </button>
+        </>
+      ) : (
+        <video muted playsInline ref={v} />
+      )}
+    </div>
   )
 }

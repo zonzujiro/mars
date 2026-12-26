@@ -1,3 +1,4 @@
+import type { Update } from '../../../packages/game-domain/fieldState'
 import { useLaunch } from './startup'
 import { clearLeadership } from '../../../packages/game-domain/roles'
 import { useState, useEffect, useRef } from 'react'
@@ -146,99 +147,7 @@ function StageFrame({
         <button onClick={() => toggle('sim')}>Симулятор</button>
       </header>
       <div className="workbench">
-        <aside id="lab">
-          <small>М.А.Р.С.　 /　V5</small>
-          <h2>Майстерня КПК</h2>
-          <div className="sizes">
-            {[0, 320, 375, 390, 430].map((n) => (
-              <button
-                key={n}
-                aria-pressed={n === width}
-                onClick={() => {
-                  size(n)
-                  show('')
-                }}
-              >
-                {n || 'Авто'}
-              </button>
-            ))}
-          </div>
-          <button
-            className="rotate"
-            aria-pressed={landscape}
-            onClick={() => {
-              rotate(!landscape)
-              show('')
-            }}
-          >
-            Альбомний режим
-          </button>
-          <button
-            onClick={() => {
-              viewport.current?.querySelector('iframe')?.dispatchEvent(new Event('preview-tactical'))
-              show('')
-            }}
-          >
-            Тактичний режим
-          </button>
-          <h2>Фракція</h2>
-          <div className="labGrid">
-            {teams.slice(1).map((name, i) => (
-              <button
-                key={name}
-                disabled={!!state.dead}
-                aria-pressed={state.faction === i + 1}
-                onClick={() => {
-                  update((d) => {
-                    d.faction = i + 1
-                    clearLeadership(d)
-                  })
-                  open('home')
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-          <h2>Доступ</h2>
-          <div className="labGrid">
-            <button onClick={() => open('organizer')} disabled={!!state.dead}>
-              Майстер гри
-            </button>
-            <button onClick={() => open('ranking')} disabled={!!state.dead}>
-              Рейтинг
-            </button>
-            {(state.leader || state.deputy) && (
-              <button disabled={!!state.dead} onClick={() => open('leader')}>
-                Керування фракцією
-              </button>
-            )}
-            {state.trader && (
-              <button disabled={!!state.dead} onClick={() => open('merchant')}>
-                Торгівля
-              </button>
-            )}
-          </div>
-          <h2>Перевірити</h2>
-          <div className="labGrid">
-            {Object.entries({
-              quest: 'Завдання',
-              journal: 'Журнал',
-              wallet: 'Гаманець',
-              equipment: 'Спорядження',
-              awards: 'Досягнення',
-              timeline: 'Хронологія',
-              profile: 'Профіль',
-              scan: 'Сканер'
-            }).map(([key, label]) => (
-              <button disabled={!!state.dead} key={key} onClick={() => open(key)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <a href="/guide/">Покроковий огляд ›</a>
-          <p>Тестовий персонаж · {call}. Зміни діють лише в цій вкладці.</p>
-        </aside>
+        {labSidebar({ width, size, show, landscape, rotate, viewport, state, update, open, call })}
         <div ref={viewport} id="preview">
           <div id="phone" style={style} data-wide={landscape}>
             {phone}
@@ -269,5 +178,125 @@ function StageFrame({
         </aside>
       </div>
     </main>
+  )
+}
+
+function labSidebar({
+  width,
+  size,
+  show,
+  landscape,
+  rotate,
+  viewport,
+  state,
+  update,
+  open,
+  call
+}: {
+  width: number
+  size: React.Dispatch<React.SetStateAction<number>>
+  show: (p: string) => void
+  landscape: boolean
+  rotate: React.Dispatch<React.SetStateAction<boolean>>
+  viewport: React.RefObject<HTMLDivElement | null>
+  state: import('../../../packages/game-domain/field').FieldState
+  update: Update
+  open: (target: string) => void
+  call: string
+}) {
+  return (
+    <aside id="lab">
+      <small>М.А.Р.С.　 /　V5</small>
+      <h2>Майстерня КПК</h2>
+      <div className="sizes">
+        {[0, 320, 375, 390, 430].map((n) => (
+          <button
+            key={n}
+            aria-pressed={n === width}
+            onClick={() => {
+              size(n)
+              show('')
+            }}
+          >
+            {n || 'Авто'}
+          </button>
+        ))}
+      </div>
+      <button
+        className="rotate"
+        aria-pressed={landscape}
+        onClick={() => {
+          rotate(!landscape)
+          show('')
+        }}
+      >
+        Альбомний режим
+      </button>
+      <button
+        onClick={() => {
+          viewport.current?.querySelector('iframe')?.dispatchEvent(new Event('preview-tactical'))
+          show('')
+        }}
+      >
+        Тактичний режим
+      </button>
+      <h2>Фракція</h2>
+      <div className="labGrid">
+        {teams.slice(1).map((name, i) => (
+          <button
+            key={name}
+            disabled={!!state.dead}
+            aria-pressed={state.faction === i + 1}
+            onClick={() => {
+              update((d) => {
+                d.faction = i + 1
+                clearLeadership(d)
+              })
+              open('home')
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <h2>Доступ</h2>
+      <div className="labGrid">
+        <button onClick={() => open('organizer')} disabled={!!state.dead}>
+          Майстер гри
+        </button>
+        <button onClick={() => open('ranking')} disabled={!!state.dead}>
+          Рейтинг
+        </button>
+        {(state.leader || state.deputy) && (
+          <button disabled={!!state.dead} onClick={() => open('leader')}>
+            Керування фракцією
+          </button>
+        )}
+        {state.trader && (
+          <button disabled={!!state.dead} onClick={() => open('merchant')}>
+            Торгівля
+          </button>
+        )}
+      </div>
+      <h2>Перевірити</h2>
+      <div className="labGrid">
+        {Object.entries({
+          quest: 'Завдання',
+          journal: 'Журнал',
+          wallet: 'Гаманець',
+          equipment: 'Спорядження',
+          awards: 'Досягнення',
+          timeline: 'Хронологія',
+          profile: 'Профіль',
+          scan: 'Сканер'
+        }).map(([key, label]) => (
+          <button disabled={!!state.dead} key={key} onClick={() => open(key)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <a href="/guide/">Покроковий огляд ›</a>
+      <p>Тестовий персонаж · {call}. Зміни діють лише в цій вкладці.</p>
+    </aside>
   )
 }
