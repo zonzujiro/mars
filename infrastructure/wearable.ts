@@ -109,7 +109,7 @@ export class Wearable {
       if (id) await this.client.disconnect(id).catch(() => {})
     }
   }
-  private writing?: Promise<void>
+  private writing: Promise<void> | undefined
   private pending = false
   async sync() {
     if (!this.active) return

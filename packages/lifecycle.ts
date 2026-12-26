@@ -54,7 +54,7 @@ function documentFor(item: Material, pack?: Package): DocumentEntry {
     }
   return {
     title: info.audioTitle,
-    image: info.field?.audioImage,
+    ...(info.field?.audioImage !== undefined ? { image: info.field.audioImage } : {}),
     text: info.audioText,
     hint: info.hint,
     media: new Blob([bytes.slice(audioStart)], { type: 'audio/mpeg' })
@@ -149,10 +149,13 @@ if (typeof window !== 'undefined') window.addEventListener('online', flush)
 async function complete(id: string, run: Run, pack?: Package, inactive = false) {
   const documents = openedMaterials(run).map((item) => documentFor(item, pack))
   if (run.field) documents.push({ title: 'Підсумки гри', text: resultText(run.field) })
-  for (const [item,record] of [['radio','@map'],['post','@radio']] as const) {
-    if(pack && run.field?.copies?.includes(record) && !openedMaterials(run).includes(item)){
-      const doc=documentFor(item,pack)
-      documents.push({...doc,text:'Від гравця · '+doc.text})
+  for (const [item, record] of [
+    ['radio', '@map'],
+    ['post', '@radio']
+  ] as const) {
+    if (pack && run.field?.copies?.includes(record) && !openedMaterials(run).includes(item)) {
+      const doc = documentFor(item, pack)
+      documents.push({ ...doc, text: 'Від гравця · ' + doc.text })
     }
   }
   for (const n of pack?.info.field?.entries ?? []) {
@@ -166,7 +169,12 @@ async function complete(id: string, run: Run, pack?: Package, inactive = false) 
               type: 'audio/mpeg'
             })
           : documentFor('post', pack).media
-    documents.push({ title: n.title, text: (copy ? "Від гравця · " : "")+n.text, media, image: n.image })
+    documents.push({
+      title: n.title,
+      text: (copy ? 'Від гравця · ' : '') + n.text,
+      ...(media ? { media } : {}),
+      ...(n.image !== undefined ? { image: n.image } : {})
+    })
   }
   const pending: { url: string; raw: string; key: string[] }[] = []
   if (run.field && pack?.info.field?.service && !pack.info.field.training) {
@@ -292,10 +300,14 @@ export const restore = () =>
 export const acquire = (file: File, source?: string) =>
   guard(async () => {
     if (await active()) throw Error(occupied)
-    const pack = await install(file, (id) => {
-      const saved = openProgress(id)
-      if (saved.unavailable || saved.initial.team) throw Error('save')
-    }, source ? updateSource(source) : undefined)
+    const pack = await install(
+      file,
+      (id) => {
+        const saved = openProgress(id)
+        if (saved.unavailable || saved.initial.team) throw Error('save')
+      },
+      source ? updateSource(source) : undefined
+    )
     return { pack, identity: await profile() }
   })
 
@@ -304,8 +316,14 @@ const origin = () => library<Origin | undefined>((s) => s.get(['updates']))
 
 export async function refreshContent(id: string, installation: string, revision: number) {
   const entry = await origin()
-  if (!entry || entry.id !== id || entry.installation !== installation ||
-    !entry.source || updateSource(entry.source) !== entry.source) return
+  if (
+    !entry ||
+    entry.id !== id ||
+    entry.installation !== installation ||
+    !entry.source ||
+    updateSource(entry.source) !== entry.source
+  )
+    return
   // No network or package signature verification inside the sector write lock.
   const alreadyUpdated = entry.revision > revision
   const file = alreadyUpdated ? undefined : await download(entry.source, entry.signature)
@@ -315,16 +333,26 @@ export async function refreshContent(id: string, installation: string, revision:
   const candidate = file ? await verify(await file.arrayBuffer()) : current
   if (candidate !== current && !compatibleUpdate(current.info, candidate.info)) return
   return guard(async () => {
-    if (await active() !== id) return
+    if ((await active()) !== id) return
     const fresh = await origin()
-    if (fresh?.installation !== installation || fresh.id !== id || fresh.source !== entry.source ||
-      (await library((s) => s.get(['installation']))) !== installation) return
+    if (
+      fresh?.installation !== installation ||
+      fresh.id !== id ||
+      fresh.source !== entry.source ||
+      (await library((s) => s.get(['installation']))) !== installation
+    )
+      return
     if (fresh.revision !== entry.revision) return
     if (candidate !== current) {
       await library((s) => {
-        s.put({
-          ...entry, revision: candidate.info.contentRevision, signature: candidate.bytes.slice(0, signatureBytes)
-        }, ['updates'])
+        s.put(
+          {
+            ...entry,
+            revision: candidate.info.contentRevision,
+            signature: candidate.bytes.slice(0, signatureBytes)
+          },
+          ['updates']
+        )
         return s.put(candidate.bytes, id)
       }, true)
     }

@@ -15,7 +15,7 @@ export function MapEditor({
   s: FieldState
   game: Game
   update: Update
-  signer?: Signer
+  signer?: Signer | undefined
 }) {
   const [sel, select] = useState(-1),
     [err, warn] = useState(''),
@@ -170,9 +170,15 @@ export function MapEditor({
                 onBlur={(e) => edit({ name: e.target.value.trim() || (item.w ? '' : 'Мітка') })}
               />
             </label>
-            {!item.w && <label>Опис мітки
-              <textarea defaultValue={item.description ?? ''} onBlur={(e) => edit({ description: e.target.value.trim() })} />
-            </label>}
+            {!item.w && (
+              <label>
+                Опис мітки
+                <textarea
+                  defaultValue={item.description ?? ''}
+                  onBlur={(e) => edit({ description: e.target.value.trim() })}
+                />
+              </label>
+            )}
             {item.w > 0 &&
               (['w', 'h', 'angle'] as const).map((k, i) => (
                 <label key={k}>

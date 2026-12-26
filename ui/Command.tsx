@@ -107,7 +107,7 @@ export function Roster({
   share
 }: {
   online: boolean
-  syncStatus?: string
+  syncStatus?: string | undefined
   s: FieldState
   send: (o: Operation) => void
   update: Update
@@ -127,7 +127,15 @@ export function Roster({
         <summary>Склад фракції · {members.filter((m) => !m.out).length}</summary>
         {online && (
           <>
-            <button onClick={() => update((d) => { d.dispatchId = crypto.randomUUID() })}>Синхронізувати</button>
+            <button
+              onClick={() =>
+                update((d) => {
+                  d.dispatchId = crypto.randomUUID()
+                })
+              }
+            >
+              Синхронізувати
+            </button>
             <p role="status">
               {syncStatus || 'Очікуємо зв’язку'}
               {!!s.refreshed && ' · ' + new Date(s.refreshed).toLocaleTimeString('uk-UA')}
@@ -206,7 +214,14 @@ export function Roster({
         )}
         <button
           disabled={!draft.text.trim()}
-          onClick={() => send({ kind: 'ORD', team: s.faction, item: draft.text.trim(), pos: draft.pos })}
+          onClick={() =>
+            send({
+              kind: 'ORD',
+              team: s.faction,
+              item: draft.text.trim(),
+              ...(draft.pos ? { pos: draft.pos } : {})
+            })
+          }
         >
           Створити QR наказу
         </button>

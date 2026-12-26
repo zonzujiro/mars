@@ -54,7 +54,12 @@ export async function rehearse(s: FieldState, g: Info, action: string) {
     return receive(
       target,
       g,
-      await issue(admin, g, { kind: 'ROLE', item, team, to: target.id, key: target.publicKey }, authority)
+      await issue(
+        admin,
+        g,
+        { kind: 'ROLE', item, ...(team !== undefined ? { team } : {}), to: target.id, key: target.publicKey },
+        authority
+      )
     )
   }
   if (action === 'trader' || action === 'plain') return grant(s, action)

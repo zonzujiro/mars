@@ -14,7 +14,7 @@ export function Shop({
   cart,
   setCart
 }: {
-  master?: () => boolean
+  master?: (() => boolean) | undefined
   cart: Cart
   setCart: React.Dispatch<React.SetStateAction<Cart>>
   shop: string
@@ -93,9 +93,7 @@ export function Shop({
                 kind: 'BILL',
                 shop,
                 amount: total,
-                item: cart
-                  .map((g) => g.name + ' × ' + g.count + ' · ' + g.amount * g.count + ' ₴')
-                  .join(', ')
+                item: cart.map((g) => g.name + ' × ' + g.count + ' · ' + g.amount * g.count + ' ₴').join(', ')
               })
             }
           >

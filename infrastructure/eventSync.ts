@@ -34,10 +34,21 @@ export async function packet(g: Info, r: Run, final = false) {
     claims = s.claims.slice(0, 25),
     reject = s.rejectQueue.slice(0, 25)
   const proof = s.leader || s.deputy
-  const changes = proof && s.rosterTeam === s.faction
-    ? s.roster.filter((m) => m.changed || !m.synced).slice(0, 100)
-      .map(({ id, call, key, changed, removed, at, rejoin }) => ({ id, call, key, changed, removed, at, rejoin }))
-    : []
+  const changes =
+    proof && s.rosterTeam === s.faction
+      ? s.roster
+          .filter((m) => m.changed || !m.synced)
+          .slice(0, 100)
+          .map(({ id, call, key, changed, removed, at, rejoin }) => ({
+            id,
+            call,
+            key,
+            changed,
+            removed,
+            at,
+            rejoin
+          }))
+      : []
   const body = {
     ...(proof ? { proof, changes } : {}),
     kind: 'SYNC',
@@ -139,17 +150,27 @@ export async function applyReply(
   }
   if (reply.roster?.team === s.faction && controls(s) && p.proof === (s.leader || s.deputy)) {
     const before = s.rosterTeam === s.faction ? s.roster : []
-    const pending = before.filter((m) =>
-      (m.changed || !m.synced) && !p.changes.some((c) => c.id === m.id && c.changed === m.changed)
+    const pending = before.filter(
+      (m) => (m.changed || !m.synced) && !p.changes.some((c) => c.id === m.id && c.changed === m.changed)
     )
     const rows = reply.roster.rows.map((row) => {
-      if (typeof row.id !== 'string' || !validPlayer(row.id) || typeof row.key !== 'string' ||
-        (row.key && !/^[\w-]{43}$/.test(row.key))) throw Error('Invalid roster')
+      if (
+        typeof row.id !== 'string' ||
+        !validPlayer(row.id) ||
+        typeof row.key !== 'string' ||
+        (row.key && !/^[\w-]{43}$/.test(row.key))
+      )
+        throw Error('Invalid roster')
       const old = before.find((m) => m.id === row.id && m.key === row.key)
       return {
-        id: row.id, key: row.key, call: displayCall(row.call), synced: true,
-        deputy: !!row.deputy, out: !!row.out, last: old?.last,
-        at: Number.isSafeInteger(row.at) ? row.at : undefined
+        id: row.id,
+        key: row.key,
+        call: displayCall(row.call),
+        synced: true,
+        deputy: !!row.deputy,
+        out: !!row.out,
+        ...(old?.last !== undefined ? { last: old.last } : {}),
+        ...(Number.isSafeInteger(row.at) ? { at: row.at } : {})
       }
     })
     s.rosterTeam = s.faction

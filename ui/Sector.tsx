@@ -71,7 +71,7 @@ export type Preview = {
 
 type Props = {
   game: Game
-  identity?: Identity
+  identity?: Identity | undefined
   library: () => void
   offline: string
   complete: (r: Run) => Promise<void>
@@ -229,17 +229,18 @@ export function LiveSector({
         if (restored) field.zone = restored
         if (!reading && needsWakeSignal(field, now, connected.current)) {
           const sample = latestSignal.current
-          reading = sample && sample.at > field.at && now - sample.at <= 6000
-            ? sample.zone
-            : await new Promise<Reading>((resolve) => {
-                const finish = (zone: Reading) => {
-                  clearTimeout(timer)
-                  pendingSignal.current = null
-                  resolve(zone)
-                }
-                const timer = setTimeout(() => finish('clear'), 6000)
-                pendingSignal.current = finish
-              })
+          reading =
+            sample && sample.at > field.at && now - sample.at <= 6000
+              ? sample.zone
+              : await new Promise<Reading>((resolve) => {
+                  const finish = (zone: Reading) => {
+                    clearTimeout(timer)
+                    pendingSignal.current = null
+                    resolve(zone)
+                  }
+                  const timer = setTimeout(() => finish('clear'), 6000)
+                  pendingSignal.current = finish
+                })
         }
         elapsed(field, prev.team, now, rehearsal && !connected.current, reading)
         if (restored) field.zone = reading ?? 'clear'
@@ -267,11 +268,14 @@ export function LiveSector({
     if (state) return
     const id = identity?.player?.['id']
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-    const shortId = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => alphabet[b & 31]).join('')
-    const f = initialField(typeof id === 'string' && id ? id : shortId(),
-      identity?.fieldProfile ?? { avatar: 'free', photo: '', names: [], origin: '', spec: '' }, Date.now())
-    if (game.field?.schedule)
-      configure(f, game.field.schedule, game.field.thresholds ?? defaultThresholds)
+    const shortId = () =>
+      Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => alphabet[b & 31]).join('')
+    const f = initialField(
+      typeof id === 'string' && id ? id : shortId(),
+      identity?.fieldProfile ?? { avatar: 'free', photo: '', names: [], origin: '', spec: '' },
+      Date.now()
+    )
+    if (game.field?.schedule) configure(f, game.field.schedule, game.field.thresholds ?? defaultThresholds)
     else if (game.field?.thresholds) f.thresholds = game.field.thresholds
     return f
   })
@@ -495,7 +499,14 @@ export function LiveSector({
           <h1>{game.title}</h1>
           <small>{game.field?.training ? 'Тренування · ' : ''}Матеріали завантажено</small>
           {game.id !== practiceId && (
-            <RegistrationSensor action={<><small role="status">{detector.message}</small>{detector.action}</>} />
+            <RegistrationSensor
+              action={
+                <>
+                  <small role="status">{detector.message}</small>
+                  {detector.action}
+                </>
+              }
+            />
           )}
           {error && <p role="alert">{error}</p>}
           <PlayerForm
@@ -561,7 +572,9 @@ export function LiveSector({
       return
     }
     if (target === 'inject') {
-      update((s) => { inject(s) })
+      update((s) => {
+        inject(s)
+      })
       return
     }
     if (target === 'library') return library()
@@ -596,7 +609,15 @@ export function LiveSector({
     <>
       {refresh}
       {game.id === practiceId && <button onClick={library}>Вийти з тренування</button>}
-      <Recovery call={run.call} update={update} state={state} team={run.team} read={read} notice={notice} resetScan={resetScan} />
+      <Recovery
+        call={run.call}
+        update={update}
+        state={state}
+        team={run.team}
+        read={read}
+        notice={notice}
+        resetScan={resetScan}
+      />
       {training}
       <details>
         <summary>Зв’язок з датчиком</summary>
@@ -702,11 +723,23 @@ export function LiveSector({
           {state.storm > state.duration
             ? 'Викид через ' + clock(state.storm - state.duration)
             : 'Викид · ' + clock(state.storm)}{' '}
-          · {state.immune ? 'Анабіотик діє' : state.zone === 'shelter' || state.zone.startsWith('base') ? 'Ви захищені' : 'Знайдіть укриття'}
+          ·{' '}
+          {state.immune
+            ? 'Анабіотик діє'
+            : state.zone === 'shelter' || state.zone.startsWith('base')
+              ? 'Ви захищені'
+              : 'Знайдіть укриття'}
         </p>
       )}
       {state.reserve > 0 && (
-        <button disabled={!announced(state) || state.immune} onClick={() => update((s) => { inject(s) })}>
+        <button
+          disabled={!announced(state) || state.immune}
+          onClick={() =>
+            update((s) => {
+              inject(s)
+            })
+          }
+        >
           Вколоти анабіотик · {state.reserve}
         </button>
       )}
@@ -716,7 +749,9 @@ export function LiveSector({
   ) : page === 'myQR' ? (
     <>
       <h1>Мій QR</h1>
-      <p>{run.call} · {teams[run.team]} · ID {state.id}</p>
+      <p>
+        {run.call} · {teams[run.team]} · ID {state.id}
+      </p>
       <PlayerID call={run.call} state={state} update={update} codeOnly />
     </>
   ) : page === 'profile' ? (
@@ -726,8 +761,14 @@ export function LiveSector({
         <div>
           <h1>{run.call}</h1>
           {!!profile.names.length && <small>«{profile.names.at(-1)}»</small>}
-          <strong>{icon(emblems[run.team])} {teams[run.team]}</strong>
-          <small>{[state.leader && 'Лідер', state.deputy && 'Заступник', state.trader && 'Торговець'].filter(Boolean).join(' · ') || 'Гравець'}</small>
+          <strong>
+            {icon(emblems[run.team])} {teams[run.team]}
+          </strong>
+          <small>
+            {[state.leader && 'Лідер', state.deputy && 'Заступник', state.trader && 'Торговець']
+              .filter(Boolean)
+              .join(' · ') || 'Гравець'}
+          </small>
           <small>ID · {state.id}</small>
         </div>
       </div>
@@ -736,7 +777,9 @@ export function LiveSector({
         <button onClick={() => route('awards')}>Досягнення · {state.perks.length}</button>
         <button onClick={() => route('journal')}>Записи · {state.notes.length}</button>
         <button onClick={() => route('ranking')}>Рейтинг · {score(stats(state))}</button>
-        <small>Час у Зоні · {Math.floor(state.alive / 3600)} год {Math.floor(state.alive / 60) % 60} хв</small>
+        <small>
+          Час у Зоні · {Math.floor(state.alive / 3600)} год {Math.floor(state.alive / 60) % 60} хв
+        </small>
         <small>Загибелі · {state.deaths}</small>
       </div>
       <button onClick={() => route('scan')}>Сканувати QR</button>
@@ -744,7 +787,13 @@ export function LiveSector({
       {state.trader && <button onClick={() => route('merchant')}>Торгівля</button>}
       {profile.spec && <p>{profile.spec}</p>}
       {profile.origin && <p>{profile.origin}</p>}
-      <p>Відродження · {zones.filter(z => eligible(run.team, z)).map(z => zoneLabels[z]).join(' / ')}</p>
+      <p>
+        Відродження ·{' '}
+        {zones
+          .filter((z) => eligible(run.team, z))
+          .map((z) => zoneLabels[z])
+          .join(' / ')}
+      </p>
       {!!profile.names.length && (
         <details>
           <summary>Попередні позивні</summary>
@@ -824,9 +873,9 @@ export function LiveSector({
         <p>Особистий результат · гра без сервера</p>
       )}
       <small>
-        За кожну повну годину життя +{points.hour}, завдання +{points.quest}, пережитий викид +{points.survived},
-        досягнення +{points.award}, знахідку +{points.note}. Звичайна загибель −{points.death}, загибель під
-        викидом −{points.stormDeath}.
+        За кожну повну годину життя +{points.hour}, завдання +{points.quest}, пережитий викид +
+        {points.survived}, досягнення +{points.award}, знахідку +{points.note}. Звичайна загибель −
+        {points.death}, загибель під викидом −{points.stormDeath}.
       </small>
     </>
   ) : page === 'journal' ? (

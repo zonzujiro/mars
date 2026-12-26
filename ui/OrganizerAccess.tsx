@@ -11,7 +11,7 @@ import {
 type Props = {
   event: string
   authority: string
-  signer?: Signer
+  signer?: Signer | undefined
   change: (pair?: Signer) => void
 }
 

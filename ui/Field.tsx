@@ -25,12 +25,15 @@ function usePhoneCharge() {
     const sync = () => {
       if (source && source.level >= 0 && source.level <= 1) setCharge(Math.round(source.level * 100))
     }
-    void battery.getBattery().then((value) => {
-      if (closed) return
-      source = value
-      sync()
-      source.addEventListener('levelchange', sync)
-    }).catch(() => {}) // A browser can deny battery access. Omit the reading.
+    void battery
+      .getBattery()
+      .then((value) => {
+        if (closed) return
+        source = value
+        sync()
+        source.addEventListener('levelchange', sync)
+      })
+      .catch(() => {}) // A browser can deny battery access. Omit the reading.
     return () => {
       closed = true
       source?.removeEventListener('levelchange', sync)
@@ -60,7 +63,7 @@ export function Field({
   > & {
     view: string
     sectorRoute?: (route: string) => void
-    focus?: number[]
+    focus?: number[] | undefined
     mapData?: unknown
     training?: boolean
     service?: boolean
@@ -98,7 +101,7 @@ export function Field({
   const previousAwards = useRef(run.field?.unseen ?? [])
   useLayoutEffect(() => {
     if (!panel || !run.field) return
-    const added = run.field.unseen.filter(id => !previousAwards.current.includes(id))
+    const added = run.field.unseen.filter((id) => !previousAwards.current.includes(id))
     previousAwards.current = run.field.unseen
     if (!added.length || run.field.dead) return
     const detail = awardMessage(added[0]) + (added.length > 1 ? ' · ще ' + (added.length - 1) : '')
@@ -167,7 +170,10 @@ export function Field({
                 drinkLeft: Math.max(0, run.field.vodkaUntil - run.field.time),
                 scienceLeft: Math.max(0, run.field.sciUntil - run.field.time),
                 homeBase: eligible(run.team, run.field.zone),
-                revivalBases: zones.filter(z => eligible(run.team, z)).map(z => zoneLabels[z]).join(' / '),
+                revivalBases: zones
+                  .filter((z) => eligible(run.team, z))
+                  .map((z) => zoneLabels[z])
+                  .join(' / '),
                 fieldDose: doseRate(run.field.zone),
                 emissionRate: balance.emission.dosePerMinute,
                 fieldHarm: +doseHarm(run.field).toFixed(2),

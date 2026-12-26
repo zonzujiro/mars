@@ -4,9 +4,16 @@ import { Capacitor } from '@capacitor/core'
 import { teams, type Profile } from '../domain/field'
 
 const portraits: Record<string, string> = {
-  free: 'free-1', ghost: 'ghost-1', chemist: 'chemist-1', bandit: 'bandit-1',
-  scout: 'bundle/farewell-ghost', ranger: 'free-2', guard: 'ghost-2',
-  explorer: 'chemist-2', drifter: 'bandit-2', analyst: 'bundle/farewell-chem'
+  free: 'free-1',
+  ghost: 'ghost-1',
+  chemist: 'chemist-1',
+  bandit: 'bandit-1',
+  scout: 'bundle/farewell-ghost',
+  ranger: 'free-2',
+  guard: 'ghost-2',
+  explorer: 'chemist-2',
+  drifter: 'bandit-2',
+  analyst: 'bundle/farewell-chem'
 }
 export function portrait(p: Profile) {
   const asset = Object.hasOwn(portraits, p.avatar) ? portraits[p.avatar] : portraits['free']
@@ -15,26 +22,52 @@ export function portrait(p: Profile) {
 
 export function RegistrationSensor({ action }: { action: React.ReactNode }) {
   const [copied, set] = useState<'ok' | 'manual'>()
-  if (Capacitor.isNativePlatform() || !!(navigator as Navigator & { bluetooth?: {requestDevice?: unknown} }).bluetooth?.requestDevice)
-    return <details className="sensorHelp"><summary>Підключити датчик</summary>{action}</details>
+  if (
+    Capacitor.isNativePlatform() ||
+    !!(navigator as Navigator & { bluetooth?: { requestDevice?: unknown } }).bluetooth?.requestDevice
+  )
+    return (
+      <details className="sensorHelp">
+        <summary>Підключити датчик</summary>
+        {action}
+      </details>
+    )
   // Only share the public entry point. A URL may carry an invitation.
   const url = location.origin + location.pathname
   return (
     <details className="sensorHelp">
       <summary>Bluetooth недоступний у цьому браузері</summary>
       <small>Можна грати без датчика. В іншому браузері потрібно знову завантажити пакет гри.</small>
-      <a href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noreferrer">Bluefy для iPhone</a>
-      <a href="https://play.google.com/store/apps/details?id=com.android.chrome" target="_blank" rel="noreferrer">Chrome для Android</a>
-      <button type="button" onClick={asyncAction(async () => {
-        try {
-          await navigator.clipboard.writeText(url)
-          set('ok')
-        } catch {
-          set('manual')
-        }
-      })}>Скопіювати посилання на КПК</button>
+      <a href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noreferrer">
+        Bluefy для iPhone
+      </a>
+      <a
+        href="https://play.google.com/store/apps/details?id=com.android.chrome"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Chrome для Android
+      </a>
+      <button
+        type="button"
+        onClick={asyncAction(async () => {
+          try {
+            await navigator.clipboard.writeText(url)
+            set('ok')
+          } catch {
+            set('manual')
+          }
+        })}
+      >
+        Скопіювати посилання на КПК
+      </button>
       {copied === 'ok' && <small role="status">Посилання скопійовано</small>}
-      {copied === 'manual' && <label>Скопіюйте вручну<input readOnly value={url} onFocus={e => e.target.select()} /></label>}
+      {copied === 'manual' && (
+        <label>
+          Скопіюйте вручну
+          <input readOnly value={url} onFocus={(e) => e.target.select()} />
+        </label>
+      )}
     </details>
   )
 }
@@ -64,7 +97,7 @@ export function PlayerForm({
 }: {
   call: string
   bio: string
-  profile?: Profile
+  profile?: Profile | undefined
   editing: boolean
   save: (call: string, bio: string, team: number, p: Profile) => void
 }) {
