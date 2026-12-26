@@ -72,18 +72,17 @@ Show the payee, reason and amount before explicit payment approval. Dismissal le
 
 In the Stalker demo, Привид and Бандити share the graphite housing. Вільні use a worn blue Х.І.М.І.К. housing with handwritten tape covering the manufacturer name. Keep the hexagon and sensor exposed. Use the current saved callsign, including after editing or switching factions. The label is decorative and never changes the player identity.
 
-| Purpose | Interaction |
-| --- | --- |
-| Brief feedback | Local inline status or short announcement with no blocking dialog |
-| Inspect a wallet operation, damage, equipment or a map marker | Inline disclosure or bottom sheet, with context visible behind it |
-| Confirm a payment or consequential action | Scoped sheet with explicit cost or consequence and a reachable cancel action. Dismissal never commits |
-| Read a document, edit a profile, use the camera | Full-height device screen with a clear Back action |
-| Death, revival or session completion | Dedicated state with the next permitted action |
+| Purpose                                                       | Interaction                                                                                           |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Brief feedback                                                | Local inline status or short announcement with no blocking dialog                                     |
+| Inspect a wallet operation, damage, equipment or a map marker | Inline disclosure or bottom sheet, with context visible behind it                                     |
+| Confirm a payment or consequential action                     | Scoped sheet with explicit cost or consequence and a reachable cancel action. Dismissal never commits |
+| Read a document, edit a profile, use the camera               | Full-height device screen with a clear Back action                                                    |
+| Death, revival or session completion                          | Dedicated state with the next permitted action                                                        |
 
 Avoid page-centered popups. Short sheets fit content. Longer sheets scroll internally. Support drag to expand or dismiss and equivalent tap actions. Keep dismissal available when content scrolls. Do not require a gesture, sound, color, network connection or hover as the only cue.
 
 Use platform Back to dismiss the current layer before leaving the current screen. Restore scroll and focus on return. Preserve form input during incidental redraws. Keep camera streams scoped to the active task. Respect safe areas, soft keyboards, reduced motion, visible focus and touch targets of at least 44 by 44 CSS pixels for primary actions. Simplify the choice without stripping useful context. Keep the map edge to edge with floating layers and zoom. Show journal evidence directly in stacked cards with photos, playable audio or text excerpts. Module shortcuts should convey live state or identity. Opening a wallet operation slides up a compact draggable receipt with the wallet still visible. Keep hover effects optional and pointer-specific.
-
 
 Chronology cards show the action and its recorded effect before opening details. Show faction transitions with both names, transaction reasons and recorded health changes. Preserve event-time values and distinguish demo actions.
 Keep a single primary card on character and quest screens. Use the saved portrait with vitals, and a faction illustration with the active objective. Progress shows completed steps and the current step only. Local tabs must support both taps and horizontal swipes. All roles share one phone frame.
@@ -295,3 +294,7 @@ The v5 instrument owns navigation in both normal and tactical modes. Keep the sc
 ### Asynchronous controls and timers
 
 Start device actions in the initiating gesture. Keep expected failures in the relevant screen and surface unexpected rejections. Timers use the latest state without restarting on every render. Commit field changes only after asynchronous work finishes. Disconnect sensors on teardown, preserving an active connection during registration.
+
+## Wallet keyboard navigation
+
+Enter opens the selected sheet. Tab and Shift+Tab cycle inside it, including the single close button on expanded QR codes. Escape closes only the top sheet, preserves the balance, and restores focus to its opener when still present.

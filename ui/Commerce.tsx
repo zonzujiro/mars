@@ -1057,6 +1057,23 @@ function WalletSheet({
     <dialog
       aria-label={full ? 'QR-код повноважень' : 'Операція гаманця'}
       onKeyDown={(event) => {
+        if (event.key === 'Tab' && !event.defaultPrevented) {
+          const controls = Array.from(
+            event.currentTarget.querySelectorAll<HTMLElement>(
+              'button,input,select,textarea,a[href],[tabindex]'
+            )
+          ).filter(
+            (el) => el.tabIndex >= 0 && !el.matches(':disabled,[inert] *') && el.getClientRects().length
+          )
+          const first = controls[0],
+            last = controls.at(-1)
+          if (first && last && event.target === (event.shiftKey ? first : last)) {
+            event.preventDefault()
+            event.stopPropagation()
+            const next = event.shiftKey ? last : first
+            next.focus()
+          }
+        }
         if (event.key === 'Escape' && !event.defaultPrevented) {
           event.stopPropagation()
           event.preventDefault()
