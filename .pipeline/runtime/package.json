@@ -1,0 +1,30 @@
+{
+  "name": "pipeline",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": "26.12.1"
+  },
+  "scripts": {
+    "pipeline": "node src/cli.ts",
+    "prepare": "pnpm build",
+    "build": "vite build web",
+    "test": "pnpm build && node --test --test-concurrency=4 test/*.test.ts",
+    "e2e": "pnpm build && node test/e2e/run.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.3"
+  }
+}

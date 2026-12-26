@@ -12,7 +12,7 @@ export const pdaArt=f=>/^apps\/website\/public\/assets\/(free|ghost|chemist|band
 export function impact(files){
   const jobs=new Set(['guard']), review=[]
   for(const f of files){
-    if(/test|spec|snapshot|baseline|^(\.github|\.githooks|tools\/|\.agents|\.claude)|AGENTS\.md|CLAUDE\.md|package.*json|wrangler|migration|deploy|contracts\/|permission|auth/i.test(f)) review.push(f)
+    if(/test|spec|snapshot|baseline|^(\.pipeline\/|\.github|\.githooks|tools\/|\.agents|\.claude)|AGENTS\.md|CLAUDE\.md|package.*json|wrangler|migration|deploy|contracts\/|permission|auth/i.test(f)) review.push(f)
     if(/^(docs\/.*|README|CONTRIBUTING)\.md$/.test(f)) continue
     if(!pdaArt(f)&&f.startsWith('apps/website/')) jobs.add('worker')
     else if(/^(ui|prototypes|android|public)\//.test(f)||/^[^/]+\.(tsx|css)$/.test(f)) jobs.add('pda')
@@ -26,6 +26,7 @@ export function impact(files){
   return {jobs:[...jobs],review,files}
 }
 export function prohibited(f,body){
+  if(/^\.pipeline\/(tasks|worktrees|state|engine)\//.test(f)) return true
   if(/(^|\/)(\.dev\.vars(?:\..*)?|\.env(?:\..*)?|\.local|\.wrangler|\.codex-attachments|node_modules|dist|private|exports?|organizer-data|player-data|coverage|playwright-report|test-results|public\/field)(\/|$)|\.(mars|p12|pfx|pem|key|keystore|jks|sqlite3?|db|apk|aab|sql|dump|har|zip)(-[a-z]+)?$|(?:crm[-_]?export|players?|registration|organizer|participants?|unlock[-_]?keys?)[^/]*\.(csv|tsv|txt|jsonl?|xlsx?)$/i.test(f)) return true
   return /-----BEGIN (?:[A-Z0-9 ]*PRIVATE KEY)-----|github_pat_[\w]{60,}|gh[pousr]_[A-Za-z0-9]{36,}|AKIA[0-9A-Z]{16}/.test(body)
     || (/"kty"\s*:/.test(body)&&/"(?:d|k)"\s*:/.test(body))

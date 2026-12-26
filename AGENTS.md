@@ -10,6 +10,12 @@ Before changing or reviewing player-facing UI, read [mobile design](docs/mobile-
 
 Review each changed flow in context, including transient and failure states. For v5, run the mobile regression checks and affected gameplay tests described in the acceptance document. Inspect actual screenshots with overlays open. Report observed failures and distinguish emulator checks, simulations and physical-device evidence. Do not claim UX acceptance from viewport size or successful clicks alone.
 
+## Feature delivery
+
+Route every new feature through Pipeline from the main MARS checkout. Follow CONTRIBUTING.md. Use the authorized GitHub issue, or draft it and obtain permission before posting. Use the bundled .pipeline/run launcher. Check status, start the issue once and monitor with wait. If blocked, report the blocker and preserve the task. Never approve on the owner's behalf.
+
+Inside a Pipeline assignment follow only the assigned stage in the supplied worktree. Do not start a nested task, switch branches, or deliver manually. Build implements, Check independently reviews, and Pipeline handles delivery only after explicit owner approval. Use the supplied check commands so Pipeline records evidence. Keep deployment separate.
+
 ## Shared repository workflow
 
 For setup use CONTRIBUTING.md. For implementation, QA and independent review follow the matching shared skill under .agents/skills/mars-feature, mars-qa or mars-review (SKILL.md), even when the contributor only describes the outcome. See docs/contributor-checks.md for application boundaries. Use a fresh branch from fast-forwarded origin/master for independent changes. Keep corrections on the existing branch. Preserve unrelated work.

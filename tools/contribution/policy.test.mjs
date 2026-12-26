@@ -69,3 +69,28 @@ test('real clone, index, hook installation, history and disposable remote',t=>{
   exec('tag','-a','unsafe-tag','-m','fixture')
   assert.throws(()=>exec('push','origin','refs/tags/unsafe-tag'),/blocked/)
 })
+test('Pipeline configuration gets shared review and local runtime stays private',()=>{
+  for(const path of ['.pipeline/profile.yaml','.pipeline/run','.pipeline/scripts/setup.sh']){
+    assert.deepEqual(impact([path]).review,[path])
+    assert.deepEqual(impact([path]).jobs,['guard','pda','worker'])
+    assert.equal(prohibited(path,''),false)
+  }
+  for(const dir of ['tasks','worktrees','state','engine'])
+    assert.ok(prohibited('.pipeline/'+dir+'/record.md',''))
+})
+test('one-clone Pipeline launcher and pinned check entry points',()=>{
+  const engine='.pipeline/runtime/'
+  const pkg=JSON.parse(readFileSync(engine+'package.json','utf8'))
+  assert.equal(readFileSync(engine+'.node-version','utf8').trim(),pkg.engines.node)
+  assert.match(pkg.packageManager,/^pnpm@\d+\.\d+\.\d+$/)
+  for(const file of ['src/cli.ts','src/worker.ts','web/index.html','pnpm-lock.yaml','briefs/agree.md'])
+    assert.ok(readFileSync(engine+file).length)
+  const profile=readFileSync('.pipeline/profile.yaml','utf8')
+  for(const [key,mode] of [['quick_checks','affected'],['full_checks','all']])
+    assert.ok(profile.includes(key+': bash .pipeline/scripts/check.sh check:'+mode))
+  if(process.platform==='linux'){
+    for(const file of ['.pipeline/run','.pipeline/scripts/setup.sh','.pipeline/scripts/check.sh'])
+      execFileSync('bash',['-n',file])
+    assert.throws(()=>execFileSync('bash',['.pipeline/scripts/check.sh','deploy']))
+  }
+})
