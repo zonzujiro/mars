@@ -28,9 +28,17 @@ export function validField(s: FieldState) {
     ![v.steps, v.granted, v.accepted].every(
       (o) => o && typeof o === 'object' && !Array.isArray(o) && Object.values(o).every(Number.isSafeInteger)
     ) ||
-    ![v.dispatchId, v.rankCache, v.delivery, v.tracked, v.publicKey, v.lastCode, v.leader, v.trader, v.suspendedTrader].every(
-      (x) => typeof x === 'string'
-    ) ||
+    ![
+      v.dispatchId,
+      v.rankCache,
+      v.delivery,
+      v.tracked,
+      v.publicKey,
+      v.lastCode,
+      v.leader,
+      v.trader,
+      v.suspendedTrader
+    ].every((x) => typeof x === 'string') ||
     v.faction > 7 ||
     ![v.revision, v.configVersion, v.refreshed, v.faction, v.given, v.repairs, v.rolesAt].every(
       (n) => Number.isSafeInteger(n) && n >= 0
@@ -330,8 +338,12 @@ function step(s: FieldState, team: number, wakeShelter: boolean, day: number) {
     const stormDose = (balance.emission.dosePerMinute / 60) * (1 - p.emission / 100)
     vitalChange(s, 'dose', 'Викид', stormDose)
     s.rad += stormDose
-    wear(s, ((balance.suit.emissionWearBase / 60) * p.e) / 200, 'Викид',
-      ((balance.emission.dosePerMinute / 60) * p.e) / 100)
+    wear(
+      s,
+      ((balance.suit.emissionWearBase / 60) * p.e) / 200,
+      'Викид',
+      ((balance.emission.dosePerMinute / 60) * p.e) / 100
+    )
   }
   const lethal = s.rad >= 100 - 1e-9
   s.vodkaUntil = Math.min(s.vodkaUntil, s.time + balance.drink.maximumSeconds)
@@ -358,7 +370,16 @@ function step(s: FieldState, team: number, wakeShelter: boolean, day: number) {
     die(s, exposed ? 'Викид' : 'Смертельна доза радіації')
   } else if (s.hp <= 0) {
     s.hp = 0
-    die(s, damage ? 'Загибель в аномалії' : exposed ? 'Викид' : harm ? 'Смертельна доза радіації' : 'Здоров’я вичерпано')
+    die(
+      s,
+      damage
+        ? 'Загибель в аномалії'
+        : exposed
+          ? 'Викид'
+          : harm
+            ? 'Смертельна доза радіації'
+            : 'Здоров’я вичерпано'
+    )
   }
 }
 function tick(s: FieldState, team: number, wakeShelter = false, day = s.day) {

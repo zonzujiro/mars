@@ -35,7 +35,9 @@ export function useEvent(game: Game, r: Run, update: Update) {
       busy.current = false
     }
   }
-  const synchronize = useEffectEvent(() => { void sync() })
+  const synchronize = useEffectEvent(() => {
+    void sync()
+  })
   const dead = !!s?.dead
   useEffect(() => {
     if (!enabled) return
@@ -43,7 +45,11 @@ export function useEvent(game: Game, r: Run, update: Update) {
       timer = setInterval(synchronize, dead ? 30000 : 120000)
     const retry = setInterval(() => {
       const f = latest.current.field
-      if (f && (f.outbox.length || f.claims.length || f.rejectQueue.length || f.roster.some((m) => m.changed))) synchronize()
+      if (
+        f &&
+        (f.outbox.length || f.claims.length || f.rejectQueue.length || f.roster.some((m) => m.changed))
+      )
+        synchronize()
     }, 60000)
     window.addEventListener('online', synchronize)
     return () => {

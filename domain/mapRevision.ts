@@ -1,7 +1,15 @@
 import { seal, type Signer, type Envelope } from './operations.ts'
 import type { FieldState } from './fieldState.ts'
 import type { Info } from '../contracts/package.ts'
-export type Feature = { x: number; y: number; w: number; h: number; angle: number; name: string; description?: string }
+export type Feature = {
+  x: number
+  y: number
+  w: number
+  h: number
+  angle: number
+  name: string
+  description?: string
+}
 export function validFeatures(list: unknown): list is Feature[] {
   return (
     Array.isArray(list) &&
@@ -34,7 +42,9 @@ export async function signMap(s: FieldState, g: Info, key: Signer, remote = fals
     throw Error('Перевірте ключ та об’єкти мапи')
   const stamp = Math.max(Date.now(), s.mapVersion + 1)
   const op = crypto.randomUUID()
-  const item = JSON.stringify(list.map((f) => [f.x, f.y, f.w, f.h, f.angle, f.name, ...(f.description ? [f.description] : [])]))
+  const item = JSON.stringify(
+    list.map((f) => [f.x, f.y, f.w, f.h, f.angle, f.name, ...(f.description ? [f.description] : [])])
+  )
   const code = await seal(
     {
       kind: 'MAP',
@@ -62,7 +72,7 @@ export async function publishMap(s: FieldState, g: Info, key: Signer) {
 export function mapFeatures(b: Envelope) {
   try {
     const rows = JSON.parse(b.item!)
-    if (!Array.isArray(rows) || !rows.every((r) => Array.isArray(r) && [6,7].includes(r.length))) return null
+    if (!Array.isArray(rows) || !rows.every((r) => Array.isArray(r) && [6, 7].includes(r.length))) return null
     const list = rows.map(([x, y, w, h, angle, name, description]: unknown[]) => ({
       x,
       y,

@@ -1,4 +1,4 @@
-import {validField} from '../domain/field.ts'
+import { validField } from '../domain/field.ts'
 import { syncTradeAccess } from '../domain/roles.ts'
 import { empty, type Run } from '../domain/pilot.ts'
 
@@ -13,7 +13,14 @@ function decode(value: string | null): Run {
   if (
     !r ||
     typeof r.call !== 'string' ||
-    (r.field!==undefined ? (!validField(r.field)||typeof r.session!=='string'||!r.session||!Number.isInteger(r.team)||r.team<1||r.team>7) : ![0, 1, 2, 3, 4].includes(r.team)) ||
+    (r.field !== undefined
+      ? !validField(r.field) ||
+        typeof r.session !== 'string' ||
+        !r.session ||
+        !Number.isInteger(r.team) ||
+        r.team < 1 ||
+        r.team > 7
+      : ![0, 1, 2, 3, 4].includes(r.team)) ||
     ![0, 1, 2].includes(r.phase) ||
     typeof r.finished !== 'boolean'
   )
@@ -21,11 +28,13 @@ function decode(value: string | null): Run {
   if (r.field) syncTradeAccess(r.field)
   const flag = (value: unknown) => value === true
   return {
-    ...(r.field ? {field:r.field}:{}),
+    ...(r.field ? { field: r.field } : {}),
     ...(typeof r.session === 'string' ? { session: r.session } : {}),
-    ...(typeof r.bio === 'string' ? {bio:r.bio} : {}),
-    ...(Number.isSafeInteger(r.generation)?{generation:r.generation}:{}),
-    ...(Array.isArray(r.past)?{past:r.past.filter((item:unknown)=>['brief','radio','post'].includes(String(item)))}:{}),
+    ...(typeof r.bio === 'string' ? { bio: r.bio } : {}),
+    ...(Number.isSafeInteger(r.generation) ? { generation: r.generation } : {}),
+    ...(Array.isArray(r.past)
+      ? { past: r.past.filter((item: unknown) => ['brief', 'radio', 'post'].includes(String(item))) }
+      : {}),
     call: r.call,
     team: r.team,
     phase: r.phase,

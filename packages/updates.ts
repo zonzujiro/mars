@@ -5,7 +5,16 @@ import type { Info } from '../contracts/package.ts'
 // new discovery to a participation already in progress.
 function rules(info: Info) {
   const {
-    contentRevision, title, brief, mapTitle, audioTitle, mapText, audioText, mapBytes, field, ...fixed
+    contentRevision,
+    title,
+    brief,
+    mapTitle,
+    audioTitle,
+    mapText,
+    audioText,
+    mapBytes,
+    field,
+    ...fixed
   } = info
   if (!field) return fixed
   const { entries, mapImage, audioImage, ...rest } = field
@@ -23,12 +32,20 @@ function rules(info: Info) {
 function canonical(value: unknown): string {
   return JSON.stringify(value, (_, item) =>
     item && typeof item === 'object' && !Array.isArray(item)
-      ? Object.fromEntries(Object.keys(item).sort().map((key) => [key, item[key]]))
+      ? Object.fromEntries(
+          Object.keys(item)
+            .sort()
+            .map((key) => [key, item[key]])
+        )
       : item
   )
 }
 
 export function compatibleUpdate(current: Info, next: Info) {
-  return current.contentRevision !== undefined && next.contentRevision !== undefined &&
-    next.contentRevision > current.contentRevision && canonical(rules(current)) === canonical(rules(next))
+  return (
+    current.contentRevision !== undefined &&
+    next.contentRevision !== undefined &&
+    next.contentRevision > current.contentRevision &&
+    canonical(rules(current)) === canonical(rules(next))
+  )
 }
