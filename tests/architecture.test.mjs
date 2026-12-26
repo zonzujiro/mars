@@ -123,12 +123,7 @@ const adapterOwners = {
   indexedDB: [],
   fetch: ['ui/LabCapabilities.tsx']
 }
-function boundaries(file, { names, imports }) {
-  if (isTest(file) || file.startsWith('tools/')) return
-  const rootUI = (name) => /^[^/]+\.tsx$/.test(name)
-  if (file.startsWith('server/'))
-    for (const name of ['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'indexedDB'])
-      assert.ok(!names.has(name), file + ' uses ' + name)
+function checkImports(file, imports, rootUI) {
   for (const dep of imports) {
     if (file.startsWith('apps/website/') || file.startsWith('server/'))
       assert.ok(!rootUI(dep), file + ' imports client ' + dep)
@@ -147,6 +142,14 @@ function boundaries(file, { names, imports }) {
     if (file.startsWith('packages/'))
       assert.ok(!/^(react|ui\/)|\.tsx$/.test(dep), file + ' imports UI ' + dep)
   }
+}
+function boundaries(file, { names, imports }) {
+  if (isTest(file) || file.startsWith('tools/')) return
+  const rootUI = (name) => /^[^/]+\.tsx$/.test(name)
+  if (file.startsWith('server/'))
+    for (const name of ['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'indexedDB'])
+      assert.ok(!names.has(name), file + ' uses ' + name)
+  checkImports(file, imports, rootUI)
   if (/^(domain|contracts)\//.test(file))
     for (const name of [
       'fetch',

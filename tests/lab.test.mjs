@@ -118,7 +118,10 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
       await settings.waitFor()
       await hit('Вийти й видалити ключ')
       assert.equal(await f.getByLabel('Пароль майстра').count(), 0)
-      assert.equal(await p.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('mars.organizer.'))), false)
+      assert.equal(
+        await p.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('mars.organizer.'))),
+        false
+      )
       await upload(root)
     }
     await settings.click()
@@ -153,111 +156,7 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
     await hit('Відкрити симулятор')
     await click('Пауза')
   }
-  await f.getByRole('button', { name: 'Модулі', exact: true }).waitFor()
-  await p.evaluate(() => {
-    const run = JSON.parse(localStorage['mars.pilot.t1'])
-    Object.assign(run.field, {
-      balance: 875,
-      steps: { Q3: 1 },
-      pendingPayments: [{ amount: -125, time: 1, label: 'Test', code: 'fixture-pay' }],
-      outbox: ['fixture-pay']
-    })
-    localStorage['mars.pilot.t1'] = JSON.stringify(run)
-  })
-  await p.reload()
-  await open()
-  const live = await state()
-  assert.equal(live.balance, 875)
-  await p
-    .getByText(/3000 ₴/)
-    .first()
-    .waitFor()
-  if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'lab.png' })
-  await expand('Можливості КПК')
-  await p.context().setOffline(true)
-  await click('Перевірити КПК')
-  await p.getByText(/Мапу та аудіо прочитано/).waitFor()
-  await p.getByText(/Без мережі/).waitFor()
-  await p.context().setOffline(false)
-  await p.evaluate(() => {
-    navigator.mediaDevices.getUserMedia = async () => {
-      throw new DOMException('blocked', 'NotAllowedError')
-    }
-  })
-  await click('Відкрити й закрити камеру')
-  await p.getByText('Доступ заборонено', { exact: true }).waitFor()
-  await expand('Торгівля')
-  await click('Переказ +300 ₴')
-  await p
-    .getByText(/3300 ₴/)
-    .first()
-    .waitFor()
-  await expand('Перевірки гри')
-  for (let i = 0; i < 2; i++) {
-    await click('Запустити всі 27')
-    await p.getByText('Можливості КПК · 6/6').waitFor()
-    await p.getByText('Сховище · Запис і читання доступні').waitFor()
-    if (process.env.PREVIEW && !i) {
-      await p.getByText('Сховище · Запис і читання доступні').scrollIntoViewIfNeeded()
-      await p.screenshot({ path: process.env.PREVIEW + 'phone.png' })
-    }
-    await p.getByText('Повторити · 27', { exact: true }).waitFor({ state: 'attached' })
-    assert.deepEqual(
-      await p
-        .locator('section p')
-        .filter({ hasText: /Помилка|Недоступно/ })
-        .allTextContents(),
-      []
-    )
-    await p.getByText(/27\/27/).waitFor()
-  }
-  await click('Скинути')
-  await click('Скасувати')
-  await p
-    .getByText(/3300 ₴/)
-    .first()
-    .waitFor()
-  await expand('Стан гравця')
-  await click('Загибель')
-  await p
-    .getByText(/Убито в бою/)
-    .first()
-    .waitFor()
-  assert.deepEqual(await state(), live)
-  await p.setViewportSize({ width: 320, height: 568 })
-  await click('Скинути')
-  await p.getByText('Скинути гравця', { exact: true }).scrollIntoViewIfNeeded()
-  if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'reset.png' })
-  await click('Скинути гравця')
-  await p
-    .getByText(/3000 ₴/)
-    .first()
-    .waitFor()
-  await click('Загибель')
-  await p.setViewportSize({ width: 740, height: 360 })
-  if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'lab-dead.png' })
-  await click('Вийти й повернутися до гри')
-  await p.setViewportSize({ width: 390, height: 844 })
-  await open()
-  await p.evaluate(() => localStorage.removeItem('mars.pilot.t1'))
-  await click('Вийти й повернутися до гри')
-  await click('Відновити відсутнє збереження')
-  await open()
-  await p.reload()
-  await f.getByRole('button', { name: 'Модулі', exact: true }).waitFor()
-  assert.equal((await state()).id, live.id)
-  const restored = await state()
-  assert.equal(restored.balance, 875)
-  for (const key of ['outbox', 'steps', 'pendingPayments']) assert.deepEqual(restored[key], live[key])
-  assert.equal((await state()).deaths, 0)
-  const slot = organizerSlot('T1', root.publicKey)
-  await p.evaluate(k => localStorage.setItem(k, 'synthetic'), slot)
-  await hit('Модулі')
-  await f.locator('article [data-do="go:Журнал"]').click()
-  await hit('Завершити гру')
-  await hit('Підтвердити завершення')
-  await p.locator('[data-view=gate]').waitFor()
-  assert.equal(await p.evaluate(k => localStorage.getItem(k), slot), null)
+  await verifyIsolatedLab({ f, p, open, state, expand, click, root, hit })
 })
 test('Checks distinguish mismatch and missing renderer', async () => {
   const all = checks()
@@ -373,3 +272,111 @@ test('F20 merchant, cash repair, insufficient funds, invoice replay and all ques
   }
   assert.equal(s.balance, 2900)
 })
+
+async function verifyIsolatedLab({ f, p, open, state, expand, click, root, hit }) {
+  await f.getByRole('button', { name: 'Модулі', exact: true }).waitFor()
+  await p.evaluate(() => {
+    const run = JSON.parse(localStorage['mars.pilot.t1'])
+    Object.assign(run.field, {
+      balance: 875,
+      steps: { Q3: 1 },
+      pendingPayments: [{ amount: -125, time: 1, label: 'Test', code: 'fixture-pay' }],
+      outbox: ['fixture-pay']
+    })
+    localStorage['mars.pilot.t1'] = JSON.stringify(run)
+  })
+  await p.reload()
+  await open()
+  const live = await state()
+  assert.equal(live.balance, 875)
+  await p
+    .getByText(/3000 ₴/)
+    .first()
+    .waitFor()
+  if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'lab.png' })
+  await expand('Можливості КПК')
+  await p.context().setOffline(true)
+  await click('Перевірити КПК')
+  await p.getByText(/Мапу та аудіо прочитано/).waitFor()
+  await p.getByText(/Без мережі/).waitFor()
+  await p.context().setOffline(false)
+  await p.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException('blocked', 'NotAllowedError')
+    }
+  })
+  await click('Відкрити й закрити камеру')
+  await p.getByText('Доступ заборонено', { exact: true }).waitFor()
+  await expand('Торгівля')
+  await click('Переказ +300 ₴')
+  await p
+    .getByText(/3300 ₴/)
+    .first()
+    .waitFor()
+  await expand('Перевірки гри')
+  for (let i = 0; i < 2; i++) {
+    await click('Запустити всі 27')
+    await p.getByText('Можливості КПК · 6/6').waitFor()
+    await p.getByText('Сховище · Запис і читання доступні').waitFor()
+    if (process.env.PREVIEW && !i) {
+      await p.getByText('Сховище · Запис і читання доступні').scrollIntoViewIfNeeded()
+      await p.screenshot({ path: process.env.PREVIEW + 'phone.png' })
+    }
+    await p.getByText('Повторити · 27', { exact: true }).waitFor({ state: 'attached' })
+    assert.deepEqual(
+      await p
+        .locator('section p')
+        .filter({ hasText: /Помилка|Недоступно/ })
+        .allTextContents(),
+      []
+    )
+    await p.getByText(/27\/27/).waitFor()
+  }
+  await click('Скинути')
+  await click('Скасувати')
+  await p
+    .getByText(/3300 ₴/)
+    .first()
+    .waitFor()
+  await expand('Стан гравця')
+  await click('Загибель')
+  await p
+    .getByText(/Убито в бою/)
+    .first()
+    .waitFor()
+  assert.deepEqual(await state(), live)
+  await p.setViewportSize({ width: 320, height: 568 })
+  await click('Скинути')
+  await p.getByText('Скинути гравця', { exact: true }).scrollIntoViewIfNeeded()
+  if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'reset.png' })
+  await click('Скинути гравця')
+  await p
+    .getByText(/3000 ₴/)
+    .first()
+    .waitFor()
+  await click('Загибель')
+  await p.setViewportSize({ width: 740, height: 360 })
+  if (process.env.PREVIEW) await p.screenshot({ path: process.env.PREVIEW + 'lab-dead.png' })
+  await click('Вийти й повернутися до гри')
+  await p.setViewportSize({ width: 390, height: 844 })
+  await open()
+  await p.evaluate(() => localStorage.removeItem('mars.pilot.t1'))
+  await click('Вийти й повернутися до гри')
+  await click('Відновити відсутнє збереження')
+  await open()
+  await p.reload()
+  await f.getByRole('button', { name: 'Модулі', exact: true }).waitFor()
+  assert.equal((await state()).id, live.id)
+  const restored = await state()
+  assert.equal(restored.balance, 875)
+  for (const key of ['outbox', 'steps', 'pendingPayments']) assert.deepEqual(restored[key], live[key])
+  assert.equal((await state()).deaths, 0)
+  const slot = organizerSlot('T1', root.publicKey)
+  await p.evaluate((k) => localStorage.setItem(k, 'synthetic'), slot)
+  await hit('Модулі')
+  await f.locator('article [data-do="go:Журнал"]').click()
+  await hit('Завершити гру')
+  await hit('Підтвердити завершення')
+  await p.locator('[data-view=gate]').waitFor()
+  assert.equal(await p.evaluate((k) => localStorage.getItem(k), slot), null)
+}
