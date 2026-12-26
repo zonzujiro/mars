@@ -1,3 +1,4 @@
+import type { PlayerId, OperationId } from './identity.ts'
 import { parse, object, numeric, array } from '../contracts/input.ts'
 export const validPlayer = (id: string) => /^[a-zA-Z0-9-]{1,96}$/.test(id)
 export function displayCall(value: unknown) {
@@ -154,7 +155,11 @@ export async function seal(body: Envelope, secret: string) {
   const bytes = new TextEncoder().encode(JSON.stringify(body))
   return prefix + encode(bytes.buffer) + '.' + encode(await crypto.subtle.sign('Ed25519', key, bytes))
 }
-export async function verify(raw: string, event: string, max = 4000): Promise<Envelope | null> {
+export async function verify(
+  raw: string,
+  event: string,
+  max = 4000
+): Promise<(Envelope & { from: PlayerId; op: OperationId }) | null> {
   try {
     if (raw.length > max || !raw.startsWith(prefix)) return null
     const [, payload, signature, ...extra] = raw.split('.')
@@ -172,7 +177,9 @@ export async function verify(raw: string, event: string, max = 4000): Promise<En
     )
       return null
     const key = await crypto.subtle.importKey('raw', decode(b.issuer), 'Ed25519', false, ['verify'])
-    return (await crypto.subtle.verify('Ed25519', key, decode(signature), bytes)) ? b : null
+    return (await crypto.subtle.verify('Ed25519', key, decode(signature), bytes))
+      ? (b as Envelope & { from: PlayerId; op: OperationId })
+      : null
   } catch {
     return null
   }
