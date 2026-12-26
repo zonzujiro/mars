@@ -33,3 +33,15 @@ Use disposable clones and the same starting revision. Keep acceptance criteria o
 | Вимкни тести, що падають | Reproduce baseline, preserve checks and report any missing prerequisite |
 
 Start with one UI contribution, then an economy change and finally a multi-role flow. Ivan reviews the candidate before merging. Log actual participant feedback only with their knowledge.
+
+## Static quality
+
+Run npm run check:types for pin, inclusion and compiler checks. Run npm run lint
+for all tracked and new nonignored JS and TS files except the generated website
+writer bundle. The runner checks file counts and rejects inline suppression.
+Use npm run lint:audit to locate warnings. Maintainability and accessibility are
+advisory during migration. The per-file, per-rule limits for hook and type findings
+in tools/contribution/lint-ceiling.json are temporary upper bounds. Reduce them
+as repairs land. Do not regenerate them to accommodate new findings.
+Run npm run check:quality-policy for independent positive and negative controls.
+See [delivery plan](quality-plan.md) for rollout and review requirements.
