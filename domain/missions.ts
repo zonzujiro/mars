@@ -55,6 +55,7 @@ export function tracked(s: FieldState, g: Info) {
     const m = visible.find((m) => m.id === id)
     if (m && s.steps[id] < m.steps.length) return m
   }
+  return undefined
 }
 export function checkpoint(s: FieldState, g: Info, raw: string) {
   if (s.dead) return ''

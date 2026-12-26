@@ -46,7 +46,7 @@ export function Tasks({pilot,task,art}:Props & {task:React.ReactNode,art:React.R
 }
 
 export function Quest({pilot,art,questFiles}:Props & {art:React.ReactNode,questFiles:React.ReactNode}){
-  const {title,label,game,run,finished,phase}=pilot
+  const {title,label}=pilot
   return <>
     <div className="orders">{art}<h1>{title}</h1><small>{label} · Сектор 07</small>
       <div className="objective">{pilot.objective}</div>

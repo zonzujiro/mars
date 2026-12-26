@@ -286,6 +286,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
               if (!Number.isFinite(left)) return 'Немає активного відліку'
               signal.tick(d)
               advance(d, d.faction, left)
+              return undefined
             })}
           {button('Оголосити', (d) => trigger(d, 600, balance.warning.seconds + warningBonus(d)), !!s.storm)}
           {button(
