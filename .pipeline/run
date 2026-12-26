@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+engine=${PIPELINE_ENGINE:-"$PWD/../pipeline"}
+if [[ ! -f "$engine/src/cli.ts" || ! -f "$engine/web/dist/index.html" ]]; then
+  echo "Set PIPELINE_ENGINE to a built Pipeline checkout. See CONTRIBUTING.md." >&2
+  exit 1
+fi
+node_bin=$(fnm exec --using="$(cat "$engine/.node-version")" node -p process.execPath)
+export PATH="${node_bin%/*}:$PATH"
+exec "$node_bin" "$engine/src/cli.ts" "$@"

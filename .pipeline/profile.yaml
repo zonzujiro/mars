@@ -1,0 +1,23 @@
+main_branch: master
+parallel_tasks: 1
+setup_minutes: 15
+sources:
+  workflow: docs/contributor-checks.md
+  architecture: architecture.md
+  gameplay: docs/game-domain.md
+  design: docs/mobile-design.md
+  acceptance: docs/ux-acceptance.md
+  website: apps/website/README.md
+prototype: >-
+  Use the real screen and synthetic data. Show transient, empty and error states.
+  For PDA changes inspect overlays in both orientations and identify placeholder art.
+cleanup:
+  disposable_ignored_folders:
+    - node_modules
+    - apps/website/node_modules
+    - .local/training-*
+    - .local/verification.json
+scripts:
+  setup_worktree: .pipeline/scripts/setup.sh
+  quick_checks: fnm exec --using=24 npm run check:affected
+  full_checks: fnm exec --using=24 npm run check:all

@@ -69,3 +69,12 @@ test('real clone, index, hook installation, history and disposable remote',t=>{
   exec('tag','-a','unsafe-tag','-m','fixture')
   assert.throws(()=>exec('push','origin','refs/tags/unsafe-tag'),/blocked/)
 })
+test('Pipeline configuration gets shared review and local runtime stays private',()=>{
+  for(const path of ['.pipeline/profile.yaml','.pipeline/run','.pipeline/scripts/setup.sh']){
+    assert.deepEqual(impact([path]).review,[path])
+    assert.deepEqual(impact([path]).jobs,['guard','pda','worker'])
+    assert.equal(prohibited(path,''),false)
+  }
+  for(const dir of ['tasks','worktrees','state','engine'])
+    assert.ok(prohibited('.pipeline/'+dir+'/record.md',''))
+})
