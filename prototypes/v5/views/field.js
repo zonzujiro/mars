@@ -9,9 +9,11 @@ function doseWarning(p) {
 }
 export function radiationRate(ctx) {
   if (ctx.p.fieldZone) {
-    const r=ctx.p.resistance
-    const rate=ctx.p.fieldDose*(1-r.radiation/100)+(ctx.p.active&&!protectedZone(ctx)?ctx.p.emissionRate*(1-r.emission/100):0)
-    return rate?'+'+Number(rate.toFixed(2))+'% / хв':'Без приросту'
+    const r = ctx.p.resistance
+    const rate =
+      ctx.p.fieldDose * (1 - r.radiation / 100) +
+      (ctx.p.active && !protectedZone(ctx) ? ctx.p.emissionRate * (1 - r.emission / 100) : 0)
+    return rate ? '+' + Number(rate.toFixed(2)) + '% / хв' : 'Без приросту'
   }
   return ctx.p.offline
     ? 'Немає зв’язку'
@@ -67,7 +69,8 @@ export function deathView(ctx) {
   )
 }
 export function hazard(ctx) {
-  return ctx.p.fieldZone?.startsWith('base') || base(ctx) ||
+  return ctx.p.fieldZone?.startsWith('base') ||
+    base(ctx) ||
     ctx.p.zone === 'Укриття' ||
     (ctx.p.zone === 'Монстр поруч' && (ctx.p.offline || (!ctx.p.sensor && !ctx.demoScanner())))
     ? ''
@@ -92,6 +95,36 @@ export function signal(ctx) {
   if (doseWarning(ctx.p)) rows.push(doseWarning(ctx.p))
   return rows.join(' · ')
 }
+function emissionWarning(ctx) {
+  const when = (ctx.p.active ? 'Викид' : 'До викиду') + ' · ' + left(ctx.p.active || ctx.p.storm)
+  const instruction = ctx.p.immune
+    ? 'Анабіотик діє'
+    : protectedZone(ctx)
+      ? ctx.p.active && !ctx.p.fieldZone
+        ? 'Залишайтеся в укритті'
+        : 'Ви захищені'
+      : ctx.p.sensorRules
+        ? 'Прямуйте в укриття'
+        : 'Прямуйте на базу'
+  const extra = [
+    ctx.p.active && ctx.p.emissionDose ? 'Від викиду +' + ctx.p.emissionDose + '%' : '',
+    hazard(ctx),
+    doseWarning(ctx.p)
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const dose =
+    ctx.p.reserve > 0 && !ctx.p.immune && !ctx.p.dead
+      ? b('pilot:inject', 'Вколоти анабіотик · ' + ctx.p.reserve, 'row')
+      : ''
+  return (
+    b(
+      'situation',
+      '<strong>' + when + '</strong><span>' + instruction + ' ›</span>' + (extra ? tag(esc(extra)) : ''),
+      'warn live'
+    ) + dose
+  )
+}
 export function alertsView(ctx) {
   if (!signal(ctx)) return ''
   if (
@@ -101,27 +134,7 @@ export function alertsView(ctx) {
     !ctx.p.wound &&
     battery(ctx) > 10
   ) {
-    const when = (ctx.p.active ? 'Викид' : 'До викиду') + ' · ' + left(ctx.p.active || ctx.p.storm)
-    const instruction = ctx.p.immune
-      ? 'Анабіотик діє'
-      : protectedZone(ctx)
-        ? ctx.p.active && !ctx.p.fieldZone ? 'Залишайтеся в укритті' : 'Ви захищені'
-        : ctx.p.sensorRules ? 'Прямуйте в укриття' : 'Прямуйте на базу'
-    const extra = [
-      ctx.p.active && ctx.p.emissionDose ? 'Від викиду +' + ctx.p.emissionDose + '%' : '',
-      hazard(ctx),
-      doseWarning(ctx.p)
-    ]
-      .filter(Boolean)
-      .join(' · ')
-    const dose = ctx.p.reserve > 0 && !ctx.p.immune && !ctx.p.dead
-      ? b('pilot:inject', 'Вколоти анабіотик · ' + ctx.p.reserve, 'row')
-      : ''
-    return b(
-      'situation',
-      '<strong>' + when + '</strong><span>' + instruction + ' ›</span>' + (extra ? tag(esc(extra)) : ''),
-      'warn live'
-    ) + dose
+    return emissionWarning(ctx)
   }
   const guidance =
     ctx.page === 'Стан' &&
@@ -136,7 +149,8 @@ export function alertsView(ctx) {
       icon('M12 3L2 21H22L12 3ZM12 9V14M12 17V18') +
         '<span>Радіація</span><span>' +
         radiationRate(ctx) +
-        '</span><strong>Вийдіть із зони радіації</strong>' + (ctx.p.fieldHarm ? tag(doseWarning(ctx.p)) : ''),
+        '</span><strong>Вийдіть із зони радіації</strong>' +
+        (ctx.p.fieldHarm ? tag(doseWarning(ctx.p)) : ''),
       'warn live fieldRadiation'
     )
   }

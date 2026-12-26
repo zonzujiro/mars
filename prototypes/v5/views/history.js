@@ -48,7 +48,7 @@ export function centerBody(ctx) {
     '<div class="noticeCenter">' +
     title('Сповіщення') +
     (ctx.p.newAwards ? b('pilot:awards', 'Нові досягнення · ' + ctx.p.newAwards, 'row') : '') +
-    (ctx.p.recent?.length ? fieldRows(ctx.p.recent.slice(0,3)) : '') +
+    (ctx.p.recent?.length ? fieldRows(ctx.p.recent.slice(0, 3)) : '') +
     (list(
       entries,
       (e) =>
@@ -128,43 +128,52 @@ export function moment(ctx, e, count = 1, first = e) {
     art = '',
     kind = type[e.k]
   if (e.k === 'team' && e.t === teamName(ctx, e.team)) {
-    const [route, reason, by] = detail.split(' · ')
-    const [from, to] = route.split(' → ')
-    if (to) {
-      heading =
-        from === to
-          ? 'Фракція без змін'
-          : reason === 'Виключення'
-            ? 'Вас виключено з фракції'
-            : reason === 'Вихід'
-              ? 'Ви залишили фракцію'
-              : reason === 'Запрошення'
-                ? 'Ви прийняли запрошення'
-                : 'Ви змінили фракцію'
-      body = from === to ? to : by ? route + ' · ' + by : route
-      kind = reason === 'Демо' ? 'Фракція · демо' : 'Фракція'
-    } else {
-      heading = detail.startsWith('Реєстрація')
-        ? 'Ви почали гру у фракції «' + e.t + '»'
-        : 'Ваша фракція · ' + e.t
+    function describeTeamChange() {
+      const [route, reason, by] = detail.split(' · ')
+      const [from, to] = route.split(' → ')
+      if (to) {
+        heading =
+          from === to
+            ? 'Фракція без змін'
+            : reason === 'Виключення'
+              ? 'Вас виключено з фракції'
+              : reason === 'Вихід'
+                ? 'Ви залишили фракцію'
+                : reason === 'Запрошення'
+                  ? 'Ви прийняли запрошення'
+                  : 'Ви змінили фракцію'
+        body = from === to ? to : by ? route + ' · ' + by : route
+        kind = reason === 'Демо' ? 'Фракція · демо' : 'Фракція'
+      } else {
+        heading = detail.startsWith('Реєстрація')
+          ? 'Ви почали гру у фракції «' + e.t + '»'
+          : 'Ваша фракція · ' + e.t
+      }
+      art = picture(ctx, 0, e.team)
     }
-    art = picture(ctx, 0, e.team)
+    describeTeamChange()
   } else if (e.k === 'cash') {
     heading = (e.amount >= 0 ? 'Зараховано ' : 'Списано ') + money(Math.abs(e.amount))
     body = [e.t, detail].filter(Boolean).join(' · ')
   } else if (e.k === 'hp' && e.before != null) {
-    heading = 'Аномалія · ' + (first.before ?? e.before) + '% → ' + e.after + '%'
-    body = grouped ? 'Ударів: ' + count + ' · ' + clock(first.time) + ' – ' + clock(e.time) : detail
+    function describeDamage() {
+      heading = 'Аномалія · ' + (first.before ?? e.before) + '% → ' + e.after + '%'
+      body = grouped ? 'Ударів: ' + count + ' · ' + clock(first.time) + ' – ' + clock(e.time) : detail
+    }
+    describeDamage()
   } else if (e.k === 'doc') {
-    heading =
-      (e.sample
-        ? ''
-        : e.original === false
-          ? 'Отримано копію: '
-          : e.via?.startsWith('Придбано')
-            ? 'Придбано: '
-            : 'Знайдено: ') + e.t
-    if (e.img) art = '<img src="./chronicle-' + e.img + '.jpeg" alt="">'
+    function describeDocument() {
+      heading =
+        (e.sample
+          ? ''
+          : e.original === false
+            ? 'Отримано копію: '
+            : e.via?.startsWith('Придбано')
+              ? 'Придбано: '
+              : 'Знайдено: ') + e.t
+      if (e.img) art = '<img src="./chronicle-' + e.img + '.jpeg" alt="">'
+    }
+    describeDocument()
     if (e.clip) kind = 'Аудіозапис'
   } else if (e.k === 'goal') heading = 'Завдання · ' + e.t
   else if (e.k === 'award') heading = 'Здобуто «' + e.t + '»'
@@ -189,6 +198,18 @@ export function moment(ctx, e, count = 1, first = e) {
     '</span>'
   )
 }
+function sameMoment(e, prev) {
+  return (
+    (e.batch && e.batch === prev?.batch) ||
+    (e.k === 'hp' &&
+      prev?.k === 'hp' &&
+      prev.t === e.t &&
+      prev.team === e.team &&
+      prev.time >= e.time &&
+      prev.time - e.time <= 180 &&
+      (prev.before == null ? e.after == null : prev.before === e.after))
+  )
+}
 export function chronology(ctx, events = ctx.p.log.filter((...args) => visibleEvent(ctx, ...args))) {
   const groups = []
   const payments = new Set(events.filter((e) => e.k === 'cash' && e.batch).map((e) => e.batch))
@@ -205,17 +226,7 @@ export function chronology(ctx, events = ctx.p.log.filter((...args) => visibleEv
       continue
     const g = groups.at(-1),
       prev = g?.at(-1)
-    if (
-      (e.batch && e.batch === prev?.batch) ||
-      (e.k === 'hp' &&
-        prev?.k === 'hp' &&
-        prev.t === e.t &&
-        prev.team === e.team &&
-        prev.time >= e.time &&
-        prev.time - e.time <= 180 &&
-        (prev.before == null ? e.after == null : prev.before === e.after))
-    )
-      g.push(e)
+    if (sameMoment(e, prev)) g.push(e)
     else groups.push([e])
   }
   if (!groups.length) return tag('Ще немає записів')
@@ -293,9 +304,19 @@ export const exposureHistory = (ctx) =>
 export const impacts = (ctx) =>
   ctx.p.log.filter((...args) => visibleEvent(ctx, ...args)).filter(personalImpact)
 function fieldRows(rows) {
-  return '<span class="fieldEvents">' + (list(rows, line =>
-    '<span><time>' + esc(line.split(' · ')[0]) + '</time><span>' +
-    esc(line.split(' · ').slice(1).join(' · ')) + '</span></span>') || 'Поки немає записів') + '</span>'
+  return (
+    '<span class="fieldEvents">' +
+    (list(
+      rows,
+      (line) =>
+        '<span><time>' +
+        esc(line.split(' · ')[0]) +
+        '</time><span>' +
+        esc(line.split(' · ').slice(1).join(' · ')) +
+        '</span></span>'
+    ) || 'Поки немає записів') +
+    '</span>'
+  )
 }
 export function recentEvents(ctx, size) {
   if (ctx.p.recent) return fieldRows(ctx.p.recent.slice(0, size))

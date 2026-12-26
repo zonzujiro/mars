@@ -30,7 +30,7 @@ export function fresh(uid, name = 'Сокіл', team = 'free') {
 export function retire(player, archive, owner, uid) {
   if (player.id !== owner || player.dead || player.ended || player.closed || !player.started) return null
   const { name, id, team, photo, bio, clock: time } = player
-  const { player: ended } = record(player, uid, 'hp', 'Сюжетна смерть', 'Історію завершено')
+  const { player: ended } = record(player, uid, 'hp', 'Сюжетна смерть', { detail: 'Історію завершено' })
   return {
     player: { ...ended, ended: true },
     archive: [{ name, id, team, photo, bio, time, log: ended.log.slice() }, ...archive]
@@ -70,5 +70,5 @@ export function activate(old, uid, teamName) {
     next.last = { hp: next.hp, rad: next.rad }
     next.offlineLog = 0
   }
-  return record(next, uid, 'team', teamName, 'Активація нового персонажа').player
+  return record(next, uid, 'team', teamName, { detail: 'Активація нового персонажа' }).player
 }

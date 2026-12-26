@@ -21,25 +21,37 @@ export function action(ctx, cmd) {
   const pins = ctx.state.p.personalPins || []
   if (cmd.startsWith('ownPin:')) {
     const i = Number(cmd.split(':')[1])
-    return ctx.ports.browser.actionSheet(title(pins[i].name) +
-      pins.map((pin,j)=>j!==i && pin.x===pins[i].x && pin.y===pins[i].y ?
-        b('ownPin:'+j,'Особисті · '+pin.name,'row') : '').join('') +
-      b('editPin:'+i,'Змінити тип','row') + b('movePin:'+i,'Перенести в центр мапи','row') +
-      b('pilot:pin:remove:'+i,'Видалити позначку','danger'))
+    return ctx.ports.browser.actionSheet(
+      title(pins[i].name) +
+        pins
+          .map((pin, j) =>
+            j !== i && pin.x === pins[i].x && pin.y === pins[i].y
+              ? b('ownPin:' + j, 'Особисті · ' + pin.name, 'row')
+              : ''
+          )
+          .join('') +
+        b('editPin:' + i, 'Змінити тип', 'row') +
+        b('movePin:' + i, 'Перенести в центр мапи', 'row') +
+        b('pilot:pin:remove:' + i, 'Видалити позначку', 'danger')
+    )
   }
   if (cmd.startsWith('pilot:pin:')) {
-    const [,,name,x,y,index] = cmd.split(':')
+    const [, , name, x, y, index] = cmd.split(':')
     if (name !== 'remove' && ctx.state.p.mapData)
-      ctx.patch({layer:ctx.state.layer & ~(1 << fieldLayers.indexOf('Особисті'))})
+      ctx.patch({ layer: ctx.state.layer & ~(1 << fieldLayers.indexOf('Особисті')) })
     if (!ctx.state.p.mapData) {
       ctx.ports.browser.close()
       const next = [...pins]
-      if (name === 'remove') next.splice(+x,1)
-      else if (Object.hasOwn(pinPaths,name)) next[index === undefined ? pins.length : +index] = {name,x:+x,y:+y}
-      ctx.replacePlayer({...ctx.state.p,personalPins:next})
+      if (name === 'remove') next.splice(+x, 1)
+      else if (Object.hasOwn(pinPaths, name))
+        next[index === undefined ? pins.length : +index] = { name, x: +x, y: +y }
+      ctx.replacePlayer({ ...ctx.state.p, personalPins: next })
       return draw(ctx)
     }
   }
+  return pilotCommand(ctx, cmd, pins)
+}
+function pilotCommand(ctx, cmd, pins) {
   if (ctx.ports.pilot && cmd.startsWith('pilot:')) {
     ctx.ports.browser.close()
     const route = cmd.slice(6)
@@ -55,27 +67,68 @@ export function action(ctx, cmd) {
     return
   }
   queueMicrotask(ctx.ports.browser.syncHistory)
-  if(['gridMap','compassMap','measureMap','northMap','undoMeasure','addMeasure','adjustCompass','setNorth'].includes(cmd)){
+  if (
+    [
+      'gridMap',
+      'compassMap',
+      'measureMap',
+      'northMap',
+      'undoMeasure',
+      'addMeasure',
+      'adjustCompass',
+      'setNorth'
+    ].includes(cmd)
+  ) {
     ctx.ports.browser.close()
-    return ctx.ports.viewport.configure(cmd,ctx.state.p.mapData)
+    return ctx.ports.viewport.configure(cmd, ctx.state.p.mapData)
   }
-  if(cmd==='pickOrder')return action(ctx,'pilot:pickOrder:'+ctx.ports.viewport.aim(ctx.ports.screen.querySelector('.viewport')).map(n=>n*100).join(':'))
-  if(cmd==='newPin'||/^pinAt:[\d.]+:[\d.]+$/.test(cmd)||/^(editPin|movePin):\d+$/.test(cmd)){
-    const index=cmd.startsWith('pinAt:')?NaN:Number(cmd.split(':')[1])
-    const old=ctx.state.p.mapData ? ctx.state.p.mapData.markers.find(m=>m.pin===index) : pins[index]
-    const v=ctx.ports.screen.querySelector('.viewport')
-    const pos=cmd.startsWith('pinAt:') ? cmd.slice(6) : old && cmd.startsWith('editPin:') ? old.x+':'+old.y : ctx.ports.viewport.aim(v).map(n=>(n*100).toFixed(3)).join(':')
-    if(old && cmd.startsWith('movePin:'))return action(ctx,'pilot:pin:'+old.name+':'+pos+':'+index)
+  if (cmd === 'pickOrder')
+    return action(
+      ctx,
+      'pilot:pickOrder:' +
+        ctx.ports.viewport
+          .aim(ctx.ports.screen.querySelector('.viewport'))
+          .map((n) => n * 100)
+          .join(':')
+    )
+  return mapCommand(ctx, cmd, pins)
+}
+function mapCommand(ctx, cmd, pins) {
+  if (cmd === 'newPin' || /^pinAt:[\d.]+:[\d.]+$/.test(cmd) || /^(editPin|movePin):\d+$/.test(cmd)) {
+    const index = cmd.startsWith('pinAt:') ? NaN : Number(cmd.split(':')[1])
+    const old = ctx.state.p.mapData ? ctx.state.p.mapData.markers.find((m) => m.pin === index) : pins[index]
+    const v = ctx.ports.screen.querySelector('.viewport')
+    const pos = cmd.startsWith('pinAt:')
+      ? cmd.slice(6)
+      : old && cmd.startsWith('editPin:')
+        ? old.x + ':' + old.y
+        : ctx.ports.viewport
+            .aim(v)
+            .map((n) => (n * 100).toFixed(3))
+            .join(':')
+    if (old && cmd.startsWith('movePin:'))
+      return action(ctx, 'pilot:pin:' + old.name + ':' + pos + ':' + index)
     const choices = ctx.state.p.mapData ? { ...pinPaths, ...extraPins } : pinPaths
-    return ctx.ports.browser.actionSheet('<div class="pinChoices">'+Object.keys(choices).map(n=>
-      b('pilot:pin:'+n+':'+pos+(old?':'+index:''),pinIcon(n)+n,'row')).join('')+'</div>')
+    return ctx.ports.browser.actionSheet(
+      '<div class="pinChoices">' +
+        Object.keys(choices)
+          .map((n) => b('pilot:pin:' + n + ':' + pos + (old ? ':' + index : ''), pinIcon(n) + n, 'row'))
+          .join('') +
+        '</div>'
+    )
   }
-  if(ctx.state.p.mapData&&cmd==='centerMap'){
+  if (ctx.state.p.mapData && cmd === 'centerMap') {
     ctx.ports.browser.close()
-    const position=ctx.ports.gps.position
-    if(!position)return ctx.ports.browser.actionSheet(tag('Позиція невідома · потрібен точний GPS або зона датчика на мапі'))
+    const position = ctx.ports.gps.position
+    if (!position)
+      return ctx.ports.browser.actionSheet(
+        tag('Позиція невідома · потрібен точний GPS або зона датчика на мапі')
+      )
     return ctx.ports.viewport.center(position)
   }
+  return displayCommand(ctx, cmd)
+}
+function displayCommand(ctx, cmd) {
   if (cmd === 'expand') {
     ctx.ports.modal.classList.toggle('expanded')
     return
@@ -90,7 +143,8 @@ export function action(ctx, cmd) {
     ctx.patch({ appearance: next })
     ctx.ports.browser.close()
     draw(ctx)
-    if (!ctx.ports.storage.saveAppearance(next)) ctx.ports.browser.toast('Оформлення діє лише до перезавантаження')
+    if (!ctx.ports.storage.saveAppearance(next))
+      ctx.ports.browser.toast('Оформлення діє лише до перезавантаження')
     return
   }
   if (
@@ -103,6 +157,9 @@ export function action(ctx, cmd) {
     group = ctx.ports.modal.querySelector('input[name=group]:checked')?.value,
     serial = ctx.ports.browser.field('serial'),
     amount = ctx.ports.browser.readAmount('amount')
+  return simulatorCommand(ctx, a, k, { group, memberName, identity, serial, amount })
+}
+function simulatorCommand(ctx, a, k, fields) {
   if (a === 'tactical') {
     ctx.patch({ tactical: !ctx.state.tactical })
     ctx.ports.storage.saveTactical(ctx.state.tactical)
@@ -127,9 +184,36 @@ export function action(ctx, cmd) {
     return
   }
   document.body.classList.remove('lab')
-  const quickFixture = a === 'fixture' && ['10','300','600','dose25','dose50','next'].includes(k)
-  if (!document.body.classList.contains('simPinned') || !quickFixture && !['run','tick','half','jump','rad','hit','safe','storm','shelter','heal','reward','expelled','wound','heavy','touch','monster','battery','connect','base'].includes(a))
+  const quickFixture = a === 'fixture' && ['10', '300', '600', 'dose25', 'dose50', 'next'].includes(k)
+  if (
+    !document.body.classList.contains('simPinned') ||
+    (!quickFixture &&
+      ![
+        'run',
+        'tick',
+        'half',
+        'jump',
+        'rad',
+        'hit',
+        'safe',
+        'storm',
+        'shelter',
+        'heal',
+        'reward',
+        'expelled',
+        'wound',
+        'heavy',
+        'touch',
+        'monster',
+        'battery',
+        'connect',
+        'base'
+      ].includes(a))
+  )
     document.body.classList.remove('sim')
+  return scenarioCommand(ctx, a, k, fields)
+}
+function scenarioCommand(ctx, a, k, fields) {
   if (a === 'scanScene') return scanScene(ctx)
   if (a === 'relay' && ctx.ports.flow === 'trade') {
     ctx.patch({ relay: !ctx.state.relay })
@@ -165,6 +249,9 @@ export function action(ctx, cmd) {
 
   if (a === 'sellerScan' && ctx.state.paid)
     return swapPhone(ctx, ctx.state.seller, 'Сканер', qrValue(ctx.model(), ctx.state.sceneReceipt))
+  return sheetCommand(ctx, a, k, fields)
+}
+function sheetCommand(ctx, a, k, fields) {
   if (a === 'close') {
     const finish = () => {
       ctx.ports.browser.close()
@@ -203,6 +290,11 @@ export function action(ctx, cmd) {
       'Запит · ' + ctx.state.p.draft.name,
       tag('Покажіть код майстру гри.')
     )
+
+  return playerCommand(ctx, a, k, fields)
+}
+function playerCommand(ctx, a, k, fields) {
+  const { group } = fields
   const blocked = submissionBlock(ctx.state.p, a)
   if (blocked === 'ended') return ctx.ports.browser.toast('Історію завершено')
   if (blocked === 'waiting') return ctx.ports.browser.toast('Спочатку почніть гру')
@@ -217,6 +309,10 @@ export function action(ctx, cmd) {
     if (ctx.state.p.seen.includes(ctx.state.pending.id)) return ctx.ports.browser.toast('Уже сплачено')
     if (ctx.state.p.cash < ctx.state.pending.sum) return ctx.ports.browser.toast('Недостатньо коштів')
   }
+  return runPlayerAction(ctx, a, k, fields)
+}
+function runPlayerAction(ctx, a, k, fields) {
+  const { group, memberName, identity, serial, amount } = fields
   if (a === 'attach' && (!serial || ledger(ctx).devices.some((d) => d.active && d.serial === serial)))
     return ctx.ports.browser.toast('Номер відсутній або зайнятий')
   if (a !== 'quote' && a !== 'addMember' && a !== 'enroll') ctx.ports.browser.close()

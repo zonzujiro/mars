@@ -23,5 +23,5 @@ export function useItem(player, uid, index) {
     player.offline && code !== 'SUIT'
       ? 'Використано без зв’язку з датчиком'
       : label + ' ' + itemValue({ p: player }, code) + '% → ' + itemValue({ p: next }, code) + '%'
-  return record(next, uid, 'kit', goods[code], detail).player
+  return record(next, uid, 'kit', goods[code], { detail: detail }).player
 }
