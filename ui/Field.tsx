@@ -63,7 +63,7 @@ export function Field({
   > & {
     view: string
     sectorRoute?: (route: string) => void
-    focus?: number[]
+    focus?: number[] | undefined
     mapData?: unknown
     training?: boolean
     service?: boolean

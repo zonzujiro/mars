@@ -29,7 +29,7 @@ export function usePilot({
   offline
 }: {
   offline: string
-  identity?: Identity
+  identity?: Identity | undefined
   complete: (run: Run) => Promise<void>
   game: Game | null
   library: (offer?: string) => void
@@ -67,7 +67,7 @@ export function usePilot({
           call: p.name,
           bio: p.bio,
           team: skins.indexOf(p.team),
-          session: run.session,
+          ...(run.session !== undefined ? { session: run.session } : {}),
           generation: archive.length,
           past: openedMaterials(run)
         }

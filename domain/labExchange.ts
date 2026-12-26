@@ -31,7 +31,18 @@ export class Peers {
     peer.publicKey = key.publicKey
     const root = initialField('operator', s.profile, Date.now())
     const command = async (target: FieldState, kind: string, item?: string, team?: number) =>
-      issue(root, g, { kind, item, team, to: target.id, key: target.publicKey }, await this.authority)
+      issue(
+        root,
+        g,
+        {
+          kind,
+          ...(item !== undefined ? { item } : {}),
+          ...(team !== undefined ? { team } : {}),
+          to: target.id,
+          key: target.publicKey
+        },
+        await this.authority
+      )
     const accept = async (raw: string) => {
       this.lastKind = kind
       this.last = raw

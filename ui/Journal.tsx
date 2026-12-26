@@ -93,7 +93,12 @@ export function Journal({
                         let value = ''
                         update(
                           async (d) => {
-                            value = await issue(d, game, { kind: 'HAND', call, item: m.id }, await device(d))
+                            value = await issue(
+                              d,
+                              game,
+                              { kind: 'HAND', ...(call !== undefined ? { call } : {}), item: m.id },
+                              await device(d)
+                            )
                           },
                           () => show(m.id + '|' + value)
                         )

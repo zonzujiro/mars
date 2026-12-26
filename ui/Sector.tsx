@@ -71,7 +71,7 @@ export type Preview = {
 
 type Props = {
   game: Game
-  identity?: Identity
+  identity?: Identity | undefined
   library: () => void
   offline: string
   complete: (r: Run) => Promise<void>

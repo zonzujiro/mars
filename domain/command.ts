@@ -32,7 +32,7 @@ export function enroll(s: FieldState, m: Member, join = false) {
       call: m.call || old?.call || '',
       out: false,
       removed: false,
-      rejoin: join || old?.rejoin,
+      ...(join || old?.rejoin !== undefined ? { rejoin: join || old?.rejoin === true } : {}),
       at: old?.at ?? Date.now()
     }),
     ...list.filter((x) => x !== old)
@@ -98,7 +98,15 @@ export function outgoing(s: FieldState, b: Envelope, code: string, call: string)
   if (b.kind === 'ORD' && b.pos) s.pins = [...s.pins, orderPin(b, s.id)]
   if (b.kind === 'ORD')
     s.sentOrders = [
-      { id: b.op, team: b.team!, text: b.item!, pos: b.pos, by: s.id, at: Date.now(), code },
+      {
+        id: b.op,
+        team: b.team!,
+        text: b.item!,
+        ...(b.pos ? { pos: b.pos } : {}),
+        by: s.id,
+        at: Date.now(),
+        code
+      },
       ...s.sentOrders
     ].slice(0, 5)
 }
@@ -111,7 +119,7 @@ function orderPin(b: Envelope, by: string) {
     label: 'Наказ · ' + b.item!.slice(0, 15),
     order: b.op,
     by,
-    description: b.item
+    ...(b.item !== undefined ? { description: b.item } : {})
   }
 }
 export async function acceptCommand(s: FieldState, g: Info, b: Envelope, raw: string) {
@@ -135,7 +143,10 @@ export async function acceptCommand(s: FieldState, g: Info, b: Envelope, raw: st
   }
   const by = party(b.from, b.call)
   if (b.kind === 'ORD') {
-    s.orders = [{ id: b.op, team: s.faction, text: b.item!, by, at: Date.now(), pos: b.pos }, ...s.orders]
+    s.orders = [
+      { id: b.op, team: s.faction, text: b.item!, by, at: Date.now(), ...(b.pos ? { pos: b.pos } : {}) },
+      ...s.orders
+    ]
     if (b.pos) s.pins = [...s.pins, orderPin(b, by)]
     return 'Наказ · ' + b.item
   }

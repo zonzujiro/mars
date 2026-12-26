@@ -97,7 +97,7 @@ export function PlayerForm({
 }: {
   call: string
   bio: string
-  profile?: Profile
+  profile?: Profile | undefined
   editing: boolean
   save: (call: string, bio: string, team: number, p: Profile) => void
 }) {

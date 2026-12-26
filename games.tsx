@@ -22,7 +22,7 @@ import { openProgress } from './infrastructure/progress'
 import { download } from './packages/download'
 import type { Run } from './domain/pilot'
 
-type Current = { game: Game | null; identity?: Identity }
+type Current = { game: Game | null; identity?: Identity | undefined }
 export function Library({
   children
 }: {

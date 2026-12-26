@@ -23,7 +23,12 @@ export function Code({ value }: { value: string }) {
   return image ? <img className="transferCode" alt="QR для передачі" src={image} /> : <p>Підготовка QR…</p>
 }
 
-type Props = { send?: ArrayBuffer; offer?: string; receive: (file: File) => void; close: () => void }
+type Props = {
+  send?: ArrayBuffer | undefined
+  offer?: string
+  receive: (file: File) => void
+  close: () => void
+}
 export function Transfer({ send, offer, receive, close }: Props) {
   const [qr, display] = useState('')
   const [scan, camera] = useState(!send && !offer)
@@ -34,8 +39,8 @@ export function Transfer({ send, offer, receive, close }: Props) {
   const [fatal, setFatal] = useState(false)
   useEffect(() => {
     const connection = connectTransfer({
-      send,
-      offer,
+      ...(send ? { send } : {}),
+      ...(offer !== undefined ? { offer } : {}),
       receive: deliver,
       code(value) {
         display(value)

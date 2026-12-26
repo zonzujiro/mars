@@ -14,7 +14,7 @@ export function Shop({
   cart,
   setCart
 }: {
-  master?: () => boolean
+  master?: (() => boolean) | undefined
   cart: Cart
   setCart: React.Dispatch<React.SetStateAction<Cart>>
   shop: string

@@ -11,7 +11,7 @@ export function records(g: Info): (Entry & { code: string })[] {
       title: g.audioTitle,
       text: g.audioText,
       type: 'audio',
-      image: g.field?.audioImage
+      ...(g.field?.audioImage !== undefined ? { image: g.field.audioImage } : {})
     },
     ...(g.field?.entries ?? []).map((n) => ({ ...n, code: 'MARS:' + g.id + ':NOTE:' + n.id }))
   ]

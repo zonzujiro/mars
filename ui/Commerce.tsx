@@ -43,8 +43,8 @@ export function Commerce({
   enterLab,
   bill
 }: {
-  search?: Search
-  syncStatus?: string
+  search?: Search | undefined
+  syncStatus?: string | undefined
   pay: (id: string, call: string) => void
   place: () => void
   locate: (pos: number[]) => void
@@ -52,7 +52,7 @@ export function Commerce({
   draft: { text: string; pos?: number[] }
   write: (d: { text: string; pos?: number[] }) => void
   activation: string
-  bill?: { code: string; item: string; amount: number }
+  bill?: { code: string; item: string; amount: number } | undefined
   enterLab: (authorized: () => boolean) => void
   call: string
   recipientCall: string
@@ -192,7 +192,7 @@ export function Commerce({
           from: s.id,
           to: target,
           event: game.id,
-          release: game.field.release,
+          ...(game.field.release !== undefined ? { release: game.field.release } : {}),
           issuer: organizer.publicKey,
           stamp: Date.now()
         },
@@ -623,7 +623,9 @@ export function Commerce({
                       target === s.id ||
                       (!!target && !/^[a-zA-Z0-9-]{1,96}$/.test(target))
                     }
-                    onClick={() => send({ kind: 'PAY', amount: Number(amount), to: target || undefined })}
+                    onClick={() =>
+                      send({ kind: 'PAY', amount: Number(amount), ...(target ? { to: target } : {}) })
+                    }
                   >
                     Списати й показати QR
                   </button>
@@ -700,7 +702,7 @@ export function Commerce({
           {page === 'leader' && controls(s) && (
             <button
               disabled={!validPlayer(target) || target === s.id}
-              onClick={() => send({ kind: 'JOIN', key: key || undefined, to: target, team: s.faction })}
+              onClick={() => send({ kind: 'JOIN', ...(key ? { key } : {}), to: target, team: s.faction })}
             >
               Прийняти до фракції · {teams[s.faction]}
             </button>

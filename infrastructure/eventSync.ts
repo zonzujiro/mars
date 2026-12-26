@@ -169,8 +169,8 @@ export async function applyReply(
         synced: true,
         deputy: !!row.deputy,
         out: !!row.out,
-        last: old?.last,
-        at: Number.isSafeInteger(row.at) ? row.at : undefined
+        ...(old?.last !== undefined ? { last: old.last } : {}),
+        ...(Number.isSafeInteger(row.at) ? { at: row.at } : {})
       }
     })
     s.rosterTeam = s.faction

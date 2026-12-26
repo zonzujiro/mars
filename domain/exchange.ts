@@ -106,7 +106,8 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, r
       if (!request || request.from !== o.to || request.amount !== o.amount)
         throw Error('Рахунок недійсний або вже сплачений')
       b.bill = request.op
-      b.item = request.item
+      if (request.item !== undefined) b.item = request.item
+      else delete b.item
     }
     if (
       !validAmount(o.amount) ||
@@ -140,7 +141,7 @@ export async function issue(s: FieldState, g: Info, o: Operation, key: Signer, r
     s.ledger[0].code = code
     s.ledger[0].op = b.op
     s.ledger[0].status = o.to && g.field?.service ? 'У черзі' : 'QR · отримання невідоме'
-    s.ledger[0].peer = o.to
+    if (o.to !== undefined) s.ledger[0].peer = o.to
     if (o.to) contact(s, o.to, recipientCall)
     if (b.bill) {
       s.used = [...s.used, 'BILL:' + b.to + ':' + b.bill]

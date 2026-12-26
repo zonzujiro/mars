@@ -15,7 +15,7 @@ export function MapEditor({
   s: FieldState
   game: Game
   update: Update
-  signer?: Signer
+  signer?: Signer | undefined
 }) {
   const [sel, select] = useState(-1),
     [err, warn] = useState(''),

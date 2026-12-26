@@ -33,7 +33,7 @@ export function Finder({ search }: { search: Search }) {
         key,
         [
           ...rows.filter((x) => at - x.at <= 45000),
-          { at, r: +power, heading: a && at - a.at < 3000 ? a.v : undefined }
+          { at, r: +power, ...(a && at - a.at < 3000 ? { heading: a.v } : {}) }
         ].slice(-600)
       )
     })

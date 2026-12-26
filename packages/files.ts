@@ -6,7 +6,7 @@ export function media({ bytes, info, mapStart, audioStart, installation }: Packa
   const file = new Blob([bytes])
   return {
     ...info,
-    installation,
+    ...(installation !== undefined ? { installation } : {}),
     map: URL.createObjectURL(file.slice(mapStart, audioStart, 'image/png')),
     audio: URL.createObjectURL(file.slice(audioStart, undefined, 'audio/mpeg'))
   }

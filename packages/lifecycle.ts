@@ -54,7 +54,7 @@ function documentFor(item: Material, pack?: Package): DocumentEntry {
     }
   return {
     title: info.audioTitle,
-    image: info.field?.audioImage,
+    ...(info.field?.audioImage !== undefined ? { image: info.field.audioImage } : {}),
     text: info.audioText,
     hint: info.hint,
     media: new Blob([bytes.slice(audioStart)], { type: 'audio/mpeg' })
@@ -169,7 +169,12 @@ async function complete(id: string, run: Run, pack?: Package, inactive = false) 
               type: 'audio/mpeg'
             })
           : documentFor('post', pack).media
-    documents.push({ title: n.title, text: (copy ? 'Від гравця · ' : '') + n.text, media, image: n.image })
+    documents.push({
+      title: n.title,
+      text: (copy ? 'Від гравця · ' : '') + n.text,
+      ...(media ? { media } : {}),
+      ...(n.image !== undefined ? { image: n.image } : {})
+    })
   }
   const pending: { url: string; raw: string; key: string[] }[] = []
   if (run.field && pack?.info.field?.service && !pack.info.field.training) {
