@@ -11,7 +11,9 @@ import { wear, protection } from './equipment.ts'
 import { medicine } from './items.ts'
 import { equipment, timing, supplies } from './fieldState.ts'
 const initialExtras = () => ({ ...equipment(), ...timing(), ...supplies() })
-export function validField(s: FieldState) {
+export function validField(input: unknown): input is FieldState {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return false
+  const s = input as FieldState
   if (
     !s?.id ||
     !Number.isSafeInteger(s.died) ||

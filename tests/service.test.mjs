@@ -4,7 +4,7 @@ import { events, http, standings } from '../server/events.mjs'
 import { keys } from '../domain/operations.ts'
 import { issue, receive } from '../domain/exchange.ts'
 import { initialField, defaultThresholds } from '../domain/fieldState.ts'
-import { applyReply, packet, sendPacket } from '../infrastructure/eventSync.ts'
+import { applyReply, packet, sendPacket, syncReply } from '../infrastructure/eventSync.ts'
 import { once } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -58,7 +58,7 @@ test('15 event isolation, config, signed sync, both delivery orders, outages, fi
   const send = async (r, final = false) => {
     r.field.revision++
     const p = await packet(g, r, final)
-    const response = await sendPacket(p)
+    const response = syncReply(await sendPacket(p), p.sent.length + p.claims.length + p.reject.length)
     assert.equal(response.issues.length, 0, JSON.stringify(response.issues))
     await applyReply(r.field, g, p, response)
     return response

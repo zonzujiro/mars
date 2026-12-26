@@ -136,34 +136,31 @@ export function LiveSector({
     const saved = storage.initial.field
       ? {
           ...storage.initial,
-          field: Object.assign(
-            {},
-            supplies(),
-            equipment(),
-            timing(),
-            accounts(),
-            counters(),
-            storage.initial.field,
-            {
-              speed: rehearsal && !storage.initial.field.schedule ? (storage.initial.field.speed ?? 10) : 1,
-              heard: records(game)
-                .filter(
-                  (n) =>
-                    n.type === 'audio' &&
-                    storage.initial.field?.notes?.includes(n.code) &&
-                    storage.initial.field.heard?.includes(n.id)
-                )
-                .map((n) => n.id),
-              faction: storage.initial.field.faction || storage.initial.team,
-              completed:
-                storage.initial.field.completed ??
-                game.field?.missions
-                  ?.filter((m) => storage.initial.field?.steps?.[m.id] === m.steps.length)
-                  .map((m) => m.id) ??
-                [],
-              zone: 'clear' as const
-            }
-          )
+          field: {
+            ...supplies(),
+            ...equipment(),
+            ...timing(),
+            ...accounts(),
+            ...counters(),
+            ...storage.initial.field,
+            speed: rehearsal && !storage.initial.field.schedule ? (storage.initial.field.speed ?? 10) : 1,
+            heard: records(game)
+              .filter(
+                (n) =>
+                  n.type === 'audio' &&
+                  storage.initial.field?.notes?.includes(n.code) &&
+                  storage.initial.field.heard?.includes(n.id)
+              )
+              .map((n) => n.id),
+            faction: storage.initial.field.faction || storage.initial.team,
+            completed:
+              storage.initial.field.completed ??
+              game.field?.missions
+                ?.filter((m) => storage.initial.field?.steps?.[m.id] === m.steps.length)
+                .map((m) => m.id) ??
+              [],
+            zone: 'clear' as const
+          }
         }
       : storage.initial
     if (saved.field) seedPractice(game, saved.field)

@@ -1,3 +1,4 @@
+import { parse, object } from './input.ts'
 import { validContent, type Content } from './content.ts'
 import { validSchedule, validThresholds, type EventTime } from '../domain/emissions.ts'
 export type Info = {
@@ -50,7 +51,10 @@ export function decode(bytes: ArrayBuffer) {
   if (text.decode(new Uint8Array(bytes, signatureBytes, magic.length)) !== magic) fail()
   const length = new DataView(bytes).getUint32(lengthOffset)
   if (length > 65536 || length + headerOffset >= bytes.byteLength) fail()
-  const info: Info = JSON.parse(text.decode(new Uint8Array(bytes, headerOffset, length)))
+  const candidate = parse(text.decode(new Uint8Array(bytes, headerOffset, length)))
+  if (!object(candidate)) throw Error(invalid)
+  // Validate the full header below before returning any values to consumers.
+  const info = candidate as Info
   const { id, edition, mapBytes, steps, choices, correct, decoys, mapCode, audioCode } = info
   const strings = [
     id,

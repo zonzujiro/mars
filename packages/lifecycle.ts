@@ -1,3 +1,4 @@
+import { record, simulation, object, array, strings } from '../contracts/input.ts'
 import { practiceId } from './practice'
 import { organizerSlot } from '../infrastructure/organizerKey'
 import { packet, sendPacket } from '../infrastructure/eventSync'
@@ -22,9 +23,46 @@ export type Identity = {
 const legacy = 'mars.active-game'
 const guard = <T>(task: () => Promise<T>) => navigator.locks.request('mars.sector', task)
 export const occupied = 'Активна гра вже є. Спочатку завершіть її.'
-const profile = () => library<Identity | undefined>((s) => s.get(['profile']))
-export const archive = () =>
-  library<Entry[]>((s) => s.getAll(IDBKeyRange.bound(['archive'], ['archive', []])))
+function identity(value: unknown): value is Identity {
+  if (!object(value)) return false
+  const { call, bio, player, history, fieldProfile: f } = value
+  return (
+    typeof call === 'string' &&
+    typeof bio === 'string' &&
+    (player === undefined || object(player)) &&
+    (history === undefined || array(history)) &&
+    (f === undefined ||
+      (object(f) &&
+        strings(f['names']) &&
+        ['avatar', 'photo', 'origin', 'spec'].every((k) => typeof f[k] === 'string') &&
+        (f['weapon'] === undefined || typeof f['weapon'] === 'string')))
+  )
+}
+async function profile() {
+  const value: unknown = await library((s) => s.get(['profile']))
+  if (value !== undefined && !identity(value)) throw Error('Invalid profile')
+  return value
+}
+function entry(value: unknown): value is Entry {
+  return (
+    object(value) &&
+    typeof value['game'] === 'string' &&
+    array(value['documents']) &&
+    value['documents'].every(
+      (d) =>
+        object(d) &&
+        typeof d['title'] === 'string' &&
+        typeof d['text'] === 'string' &&
+        (d['media'] === undefined || d['media'] instanceof Blob) &&
+        ['hint', 'image'].every((k) => d[k] === undefined || typeof d[k] === 'string')
+    )
+  )
+}
+export async function archive() {
+  const rows: unknown = await library((s) => s.getAll(IDBKeyRange.bound(['archive'], ['archive', []])))
+  if (!array(rows) || !rows.every(entry)) throw Error('Invalid archive')
+  return rows
+}
 
 function documentFor(item: Material, pack?: Package): DocumentEntry {
   if (!pack) {
@@ -73,15 +111,15 @@ async function survivor(id: string, run: Run): Promise<Identity> {
   if (run.field) return { ...fallback, player: { id: run.field.id }, fieldProfile: run.field.profile }
   if (!raw) return fallback
   try {
-    const { p, archive: history = [] } = JSON.parse(raw)
+    const { p, history } = simulation(raw)
     if (
       !p ||
-      typeof p.name !== 'string' ||
-      typeof p.team !== 'string' ||
-      ![p.items, p.log, p.widgets, p.seen, p.alerts, history].every(Array.isArray)
+      typeof p['name'] !== 'string' ||
+      typeof p['team'] !== 'string' ||
+      ![p['items'], p['log'], p['widgets'], p['seen'], p['alerts'], history].every(Array.isArray)
     )
       throw Error('profile')
-    if (p.ended) return { call: '', bio: '', history }
+    if (p['ended']) return { call: '', bio: '', history }
     // Carry the character, never the event's codes, objectives or rehearsal.
     const player = Object.fromEntries(
       [
@@ -105,7 +143,7 @@ async function survivor(id: string, run: Run): Promise<Identity> {
         .filter((k) => k in p)
         .map((k) => [k, p[k]])
     )
-    return { call: p.name, bio: p.bio ?? '', player, history }
+    return { call: p['name'], bio: typeof p['bio'] === 'string' ? p['bio'] : '', player, history }
   } catch {
     await library((s) => s.put(raw, ['unreadable', id, run.session ?? 'legacy']), true)
     return fallback
@@ -114,10 +152,17 @@ async function survivor(id: string, run: Run): Promise<Identity> {
 
 // A durable receipt makes interruption between the two storage engines recoverable.
 async function cleanup() {
-  const receipt = await library((s) => s.get(['cleanup']))
-  if (!receipt) return
-  const { id, session } = receipt
-  if (receipt.authority) localStorage.removeItem(organizerSlot(id, receipt.authority))
+  const receipt: unknown = await library((s) => s.get(['cleanup']))
+  if (receipt === undefined) return
+  const { id, session, authority } = record(receipt)
+  if (
+    typeof id !== 'string' ||
+    !id ||
+    (session !== undefined && typeof session !== 'string') ||
+    (authority !== undefined && typeof authority !== 'string')
+  )
+    throw Error('Invalid cleanup receipt')
+  if (authority) localStorage.removeItem(organizerSlot(id, authority))
   localStorage.removeItem('mars.pilot.' + id.toLowerCase())
   for (const sandbox of [true, false]) localStorage.removeItem(simulationKey(id, session, sandbox))
   if (localStorage.getItem(legacy) === id) localStorage.removeItem(legacy)
@@ -125,18 +170,30 @@ async function cleanup() {
 }
 async function active(): Promise<string | undefined> {
   await cleanup()
-  const selected = await library((s) => s.get(['active']))
-  if (selected !== undefined) return selected || undefined
+  const selected: unknown = await library((s) => s.get(['active']))
+  if (selected !== undefined) {
+    if (typeof selected !== 'string') throw Error('Invalid selection')
+    return selected || undefined
+  }
   return localStorage.getItem(legacy) || (openProgress('P1').initial.team ? 'P1' : undefined)
 }
 async function retryResults() {
-  const waiting = await library<{ url: string; raw: string; key: string[] }[]>((s) =>
-    s.getAll(IDBKeyRange.bound(['pending'], ['pending', []]))
-  )
+  const waiting: unknown = await library((s) => s.getAll(IDBKeyRange.bound(['pending'], ['pending', []])))
+  if (!array(waiting)) throw Error('Invalid pending queue')
   for (const p of waiting)
     try {
-      const reply = await sendPacket(p)
-      if (reply.final && !reply.retry.length) await library((s) => s.delete(p.key), true)
+      const { url, raw, key } = record(p)
+      if (
+        typeof url !== 'string' ||
+        typeof raw !== 'string' ||
+        !strings(key) ||
+        key.length !== 4 ||
+        key[0] !== 'pending'
+      )
+        continue
+      const reply = await sendPacket({ url, raw })
+      if (object(reply) && reply['final'] === true && array(reply['retry']) && !reply['retry'].length)
+        await library((s) => s.delete(key), true)
     } catch {
       /* retry on reconnect or startup */
     }
@@ -229,11 +286,11 @@ export const saveProgress = (id: string, run: Run, write: () => boolean, install
       if (raw) {
         let state
         try {
-          state = JSON.parse(raw)
+          state = simulation(raw)
         } catch {
           /* unreadable field records use the fallback */
         }
-        if (state?.p?.ended || (state?.archive?.length ?? 0) > (run.generation ?? 0)) return false
+        if (state?.p?.['ended'] || (state?.history.length ?? 0) > (run.generation ?? 0)) return false
       }
     }
     return write()
@@ -315,7 +372,21 @@ export const acquire = (file: File, source?: string) =>
   })
 
 type Origin = { id: string; installation: string; source: string; revision: number; signature: ArrayBuffer }
-const origin = () => library<Origin | undefined>((s) => s.get(['updates']))
+async function origin(): Promise<Origin | undefined> {
+  const value: unknown = await library((s) => s.get(['updates']))
+  if (value === undefined) return
+  const { id, installation, source, revision, signature } = record(value)
+  if (
+    typeof id !== 'string' ||
+    typeof installation !== 'string' ||
+    typeof source !== 'string' ||
+    typeof revision !== 'number' ||
+    !Number.isSafeInteger(revision) ||
+    !(signature instanceof ArrayBuffer)
+  )
+    throw Error('Invalid update record')
+  return { id, installation, source, revision, signature }
+}
 
 export async function refreshContent(id: string, installation: string, revision: number) {
   const entry = await origin()

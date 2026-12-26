@@ -1,17 +1,21 @@
+import { object, array, numeric } from '../contracts/input.ts'
 import { balance, warningBonus } from './balance.ts'
 import type { EventTime, FieldState } from './fieldState.ts'
 export { timing, defaultThresholds, type EventTime } from './fieldState.ts'
 export function validSchedule(data: unknown): data is EventTime[] {
   return (
-    Array.isArray(data) &&
+    array(data) &&
     data.every(
       (m) =>
-        Number.isInteger(m?.minute) &&
-        m.minute >= 0 &&
-        m.minute < 1440 &&
-        Number.isSafeInteger(m.seconds) &&
-        m.seconds >= 60 &&
-        m.seconds % 60 === 0
+        object(m) &&
+        numeric(m['minute']) &&
+        numeric(m['seconds']) &&
+        Number.isInteger(m['minute']) &&
+        m['minute'] >= 0 &&
+        m['minute'] < 1440 &&
+        Number.isSafeInteger(m['seconds']) &&
+        m['seconds'] >= 60 &&
+        m['seconds'] % 60 === 0
     )
   )
 }

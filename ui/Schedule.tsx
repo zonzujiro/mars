@@ -216,7 +216,7 @@ export function Schedule({
           {draft && draft === candidate && publication && (
             <>
               <p>
-                Редакція {JSON.parse(draft).version} ·{' '}
+                Редакція {state.configVersion + 1} ·{' '}
                 {rows.map((r) => hhmm(r.minute) + ' · ' + r.seconds / 60 + ' хв').join(', ') || 'Без викидів'}{' '}
                 · Пороги {levels.join(', ')}
               </p>
@@ -242,9 +242,9 @@ export function Schedule({
                     const cfg = await sendPacket({ url: service + '/' + event + '/publish', raw })
                     if (JSON.stringify(cfg) !== draft) throw Error()
                     update((s) => {
-                      applySchedule(s, cfg.schedule, cfg.thresholds, cfg.version)
+                      applySchedule(s, rows, levels, state.configVersion + 1)
                     })
-                    base(cfg.version)
+                    base(state.configVersion + 1)
                     preview('')
                     say('Сервер підтвердив розклад. Отримання КПК та датчиками ще не підтверджено.')
                   } catch {

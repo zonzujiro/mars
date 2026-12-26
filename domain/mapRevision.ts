@@ -1,3 +1,4 @@
+import { object, array, numeric, parse } from '../contracts/input.ts'
 import { seal, type Signer, type Envelope } from './operations.ts'
 import type { FieldState } from './fieldState.ts'
 import type { Info } from '../contracts/package.ts'
@@ -12,26 +13,31 @@ export type Feature = {
 }
 export function validFeatures(list: unknown): list is Feature[] {
   return (
-    Array.isArray(list) &&
+    array(list) &&
     list.length <= 100 &&
     list.every(
       (f) =>
-        f &&
-        typeof f.name === 'string' &&
-        f.name.length <= 24 &&
-        (f.description === undefined || typeof f.description === 'string') &&
-        [f.x, f.y, f.w, f.h, f.angle].every(Number.isFinite) &&
-        f.x >= 0 &&
-        f.x <= 100 &&
-        f.y >= 0 &&
-        f.y <= 100 &&
-        f.w >= 0 &&
-        f.w <= 100 &&
-        f.h >= 0 &&
-        f.h <= 100 &&
-        f.angle >= 0 &&
-        f.angle <= 360 &&
-        ((f.w > 0 && f.h > 0) || (f.w === 0 && f.h === 0 && f.name.trim().length > 0))
+        object(f) &&
+        numeric(f['x']) &&
+        numeric(f['y']) &&
+        numeric(f['w']) &&
+        numeric(f['h']) &&
+        numeric(f['angle']) &&
+        typeof f['name'] === 'string' &&
+        f['name'].length <= 24 &&
+        (f['description'] === undefined || typeof f['description'] === 'string') &&
+        [f['x'], f['y'], f['w'], f['h'], f['angle']].every(Number.isFinite) &&
+        f['x'] >= 0 &&
+        f['x'] <= 100 &&
+        f['y'] >= 0 &&
+        f['y'] <= 100 &&
+        f['w'] >= 0 &&
+        f['w'] <= 100 &&
+        f['h'] >= 0 &&
+        f['h'] <= 100 &&
+        f['angle'] >= 0 &&
+        f['angle'] <= 360 &&
+        ((f['w'] > 0 && f['h'] > 0) || (f['w'] === 0 && f['h'] === 0 && f['name'].trim().length > 0))
     )
   )
 }
@@ -43,7 +49,15 @@ export async function signMap(s: FieldState, g: Info, key: Signer, remote = fals
   const stamp = Math.max(Date.now(), s.mapVersion + 1)
   const op = crypto.randomUUID()
   const item = JSON.stringify(
-    list.map((f) => [f.x, f.y, f.w, f.h, f.angle, f.name, ...(f.description ? [f.description] : [])])
+    list.map((f) => [
+      f['x'],
+      f['y'],
+      f['w'],
+      f['h'],
+      f['angle'],
+      f['name'],
+      ...(f['description'] ? [f['description']] : [])
+    ])
   )
   const code = await seal(
     {
@@ -71,8 +85,8 @@ export async function publishMap(s: FieldState, g: Info, key: Signer) {
 }
 export function mapFeatures(b: Envelope) {
   try {
-    const rows = JSON.parse(b.item!)
-    if (!Array.isArray(rows) || !rows.every((r) => Array.isArray(r) && [6, 7].includes(r.length))) return null
+    const rows = parse(b.item!)
+    if (!array(rows) || !rows.every((r): r is unknown[] => array(r) && [6, 7].includes(r.length))) return null
     const list = rows.map(([x, y, w, h, angle, name, description]: unknown[]) => ({
       x,
       y,

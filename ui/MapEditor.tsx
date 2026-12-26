@@ -1,3 +1,4 @@
+import { record } from '../contracts/input.ts'
 import { asyncAction } from './asyncAction'
 import { useState } from 'react'
 import { publishMap, signMap, type Feature } from '../domain/mapRevision'
@@ -278,7 +279,7 @@ export function MapEditor({
                       url: game.field!.service + '/' + game.id + '/publish',
                       raw: code
                     })
-                    if (reply.stamp !== stamp || reply.op !== op) throw Error()
+                    if (record(reply)['stamp'] !== stamp || record(reply)['op'] !== op) throw Error()
                     tell('Сервер підтвердив мапу. КПК отримають її під час синхронізації.')
                     review('')
                     update((d) => {

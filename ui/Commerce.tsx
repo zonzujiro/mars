@@ -1,3 +1,4 @@
+import { record } from '../contracts/input.ts'
 import { asyncAction } from './asyncAction'
 import { OrganizerAccess } from './OrganizerAccess'
 import { MapEditor } from './MapEditor'
@@ -198,10 +199,16 @@ export function Commerce({
         },
         organizer.secret
       )
-      const row = await sendPacket({ url: game.field.service + '/' + game.id + '/lookup', raw })
+      const row = record(await sendPacket({ url: game.field.service + '/' + game.id + '/lookup', raw }))
       if (version !== scanId.current || !authorized.current) return
-      if (row?.op !== op || row.id !== target || !/^[\w-]{43}$/.test(row.key)) throw Error()
-      recipients.current.set(target, { key: row.key, call: displayCall(row.call) })
+      if (
+        row['op'] !== op ||
+        row['id'] !== target ||
+        typeof row['key'] !== 'string' ||
+        !/^[\w-]{43}$/.test(row['key'])
+      )
+        throw Error()
+      recipients.current.set(target, { key: row['key'], call: displayCall(row['call']) })
       addressOrganizer(target)
       tell('Гравця підтверджено · ' + target)
     } catch {

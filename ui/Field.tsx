@@ -110,14 +110,18 @@ export function Field({
   useLayoutEffect(() => {
     const el = frame.current!
     function navigate(event: Event) {
-      const route = (event as CustomEvent).detail
+      const route = (event as CustomEvent<unknown>).detail
+      if (typeof route !== 'string') return
       if (pilot.sectorRoute) return pilot.sectorRoute(route)
       if (route === 'library') return pilot.library()
       if (route === 'simulation' || route === 'home') {
         if (simulation !== (route === 'simulation')) setPanel(null)
         setSimulation(route === 'simulation')
         go('home')
-      } else if (routes.includes(route)) go(route)
+      } else {
+        const page = routes.find((name) => name === route)
+        if (page) go(page)
+      }
     }
     el.addEventListener('pilot-route', navigate)
     el.addEventListener('pilot-character', pilot.syncCharacter)

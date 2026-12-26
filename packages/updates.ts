@@ -1,3 +1,4 @@
+import { object } from '../contracts/input.ts'
 import type { Info } from '../contracts/package.ts'
 
 // Compare all signed fields, including future fields, except the presentation
@@ -30,8 +31,8 @@ function rules(info: Info) {
 }
 
 function canonical(value: unknown): string {
-  return JSON.stringify(value, (_, item) =>
-    item && typeof item === 'object' && !Array.isArray(item)
+  return JSON.stringify(value, (_, item: unknown) =>
+    object(item)
       ? Object.fromEntries(
           Object.keys(item)
             .sort()
