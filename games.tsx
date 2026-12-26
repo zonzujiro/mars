@@ -1,3 +1,5 @@
+import { asyncAction } from './ui/asyncAction'
+import { useEffectEvent } from 'react'
 import { practiceGame, practiceId } from './packages/practice'
 import { Instrument } from './ui/Instrument'
 import { Archive } from './ui/Archive'
@@ -57,8 +59,9 @@ export function Library({
         show('retry')
       })
   }, [])
+  const currentGame = useEffectEvent(() => current?.game)
   useEffect(() => {
-    const game = current?.game
+    const game = currentGame()
     const installation = game?.installation
     if (!game || !installation || game.contentRevision === undefined) return
     let stopped = false, running = false
@@ -84,11 +87,12 @@ export function Library({
     const timer = setInterval(() => {
       if (!document.hidden) void check()
     }, 300000)
-    window.addEventListener('online', check)
+    const online = () => { void check() }
+    window.addEventListener('online', online)
     return () => {
       stopped = true
       clearInterval(timer)
-      window.removeEventListener('online', check)
+      window.removeEventListener('online', online)
     }
   }, [current?.game?.installation])
   async function receive(source: File | string) {
@@ -160,12 +164,12 @@ export function Library({
       ) : view === 'archive' ? (
         <Archive back={back} />
       ) : view === 'transfer' ? (
-        <Transfer send={sending} receive={receive} close={back} />
+        <Transfer send={sending} receive={asyncAction(receive)} close={back} />
       ) : view === 'scan' ? (
         <>
           <h1>QR організатора</h1>
           <p>Зчитайте QR або введіть HTTPS-посилання на пакет .mars.</p>
-          <Scanner read={receive} />
+          <Scanner read={asyncAction(receive)} />
           <details>
             <summary>Як відкрити гру офлайн?</summary>
             <p>На iPhone відкрийте КПК у Safari, натисніть «Поширити» й додайте на початковий екран. На Android відкрийте меню Chrome й установіть застосунок або скористайтеся APK організатора.</p>
@@ -180,14 +184,14 @@ export function Library({
           <button onClick={back}>Назад</button>
           <button
             className="danger"
-            onClick={async () => {
+            onClick={asyncAction(async () => {
               try {
                 await discard(current.game!.id,current.game!.installation)
                 enter(null)
               } catch {
                 fail('Перевірте стан гри та перезавантажте КПК.')
               }
-            }}
+            })}
           >
             Підтвердити видалення
           </button>
@@ -203,7 +207,7 @@ export function Library({
           {current.game && (
             <button
               className="primary"
-              onClick={async () => {
+              onClick={asyncAction(async () => {
                 try {
                   const selected=await load(current.game!.id)
                   if(selected.installation!==current.game!.installation)throw Error('stale')
@@ -212,7 +216,7 @@ export function Library({
                 } catch {
                   fail(invalid)
                 }
-              }}
+              })}
             >
               Передати
             </button>
@@ -243,7 +247,7 @@ export function Library({
               onChange={(e) => {
                 const f = e.target.files?.[0]
                 e.target.value = ''
-                if (f) receive(f)
+                if (f) void receive(f)
               }}
             />
             <button

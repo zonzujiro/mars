@@ -1,3 +1,4 @@
+import { useEffectEvent } from 'react'
 import { balance, warningBonus, zoneKey } from '../domain/balance'
 import { post } from '../domain/exchange'
 import { LabChecks } from './LabChecks'
@@ -81,16 +82,15 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
       busy.current = false
     }
   }
+  const advanceClock = useEffectEvent(() => {
+    void run((d) => {
+      signal.tick(d)
+      advance(d, d.faction, d.speed)
+    })
+  })
   useEffect(() => {
     if (checking || paused || confirm) return
-    const id = setInterval(
-      () =>
-        run((d) => {
-          signal.tick(d)
-          advance(d, d.faction, d.speed)
-        }),
-      1000
-    )
+    const id = setInterval(advanceClock, 1000)
     return () => clearInterval(id)
   }, [signal, paused, confirm, checking])
   const button = (label: string, action: Action, disabled = false) => (
@@ -98,7 +98,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
       key={label}
       disabled={disabled || checking || confirm}
       onClick={() => {
-        run(action, label)
+        void run(action, label)
         shared?.reveal()
       }}
     >
@@ -238,7 +238,7 @@ export function LabControls({ game, source, exit, shared }: Props & { shared?: S
                 max="0"
                 value={Number(signal.frame.split('|')[3])}
                 onChange={(e) =>
-                  run((d) => {
+                  void run((d) => {
                     signal.frame = signal.frame.split('|').slice(0, 3).join('|') + '|' + e.target.value
                     signal.tick(d)
                   })

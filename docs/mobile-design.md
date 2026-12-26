@@ -291,3 +291,7 @@ The v5 instrument owns navigation in both normal and tactical modes. Keep the sc
 - [Detector](sensor-173.md), [organizer access](organizer-173.md) and [event service](service-173.md) retain offline QR operation. Commands and map publication report delivery separately from local changes.
 - [Package refresh](updates-173.md) respects the active release. Operator credentials and unreleased content stay outside the repository.
 - In landscape, reserve a row below the status bar for the active hazard. Cards scroll below it. In tactical mode the row occupies only the card column so the map and navigation stay usable. Return the warning to the card stack in portrait.
+
+### Asynchronous controls and timers
+
+Start device actions in the initiating gesture. Keep expected failures in the relevant screen and surface unexpected rejections. Timers use the latest state without restarting on every render. Commit field changes only after asynchronous work finishes. Disconnect sensors on teardown, preserving an active connection during registration.

@@ -1,3 +1,4 @@
+import { asyncAction } from './asyncAction'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Signer } from '../domain/operations'
 import {
@@ -103,7 +104,7 @@ export function OrganizerAccess({ event, authority, signer, change }: Props) {
       <button aria-pressed={visible} onClick={() => show(!visible)}>
         {visible ? 'Приховати пароль' : 'Показати пароль'}
       </button>
-      <button disabled={busy || !password || (!!signer && !repeat)} onClick={() => access()}>
+      <button disabled={busy || !password || (!!signer && !repeat)} onClick={asyncAction(() => access())}>
         {signer ? 'Зберегти зашифрований ключ' : 'Увійти за паролем'}
       </button>
     </>

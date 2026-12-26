@@ -1,3 +1,4 @@
+import { asyncAction } from './asyncAction'
 import { useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { teams, type Profile } from '../domain/field'
@@ -24,14 +25,14 @@ export function RegistrationSensor({ action }: { action: React.ReactNode }) {
       <small>Можна грати без датчика. В іншому браузері потрібно знову завантажити пакет гри.</small>
       <a href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noreferrer">Bluefy для iPhone</a>
       <a href="https://play.google.com/store/apps/details?id=com.android.chrome" target="_blank" rel="noreferrer">Chrome для Android</a>
-      <button type="button" onClick={async () => {
+      <button type="button" onClick={asyncAction(async () => {
         try {
           await navigator.clipboard.writeText(url)
           set('ok')
         } catch {
           set('manual')
         }
-      }}>Скопіювати посилання на КПК</button>
+      })}>Скопіювати посилання на КПК</button>
       {copied === 'ok' && <small role="status">Посилання скопійовано</small>}
       {copied === 'manual' && <label>Скопіюйте вручну<input readOnly value={url} onFocus={e => e.target.select()} /></label>}
     </details>

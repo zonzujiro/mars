@@ -95,7 +95,7 @@ export function Training({
             value=""
             onChange={(e) => {
               const k = e.target.value as Suit
-              update((s) => equip(s, k))
+              update((s) => { equip(s, k) })
             }}
           >
             <option disabled value="">

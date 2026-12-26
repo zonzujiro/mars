@@ -1,3 +1,4 @@
+import { asyncAction } from './asyncAction'
 import { seal } from '../domain/operations'
 import type { Signer } from '../domain/exchange'
 import { sendPacket } from '../infrastructure/eventSync'
@@ -217,7 +218,7 @@ export function Schedule({
               <button
                 type="button"
                 disabled={pending}
-                onClick={async () => {
+                onClick={asyncAction(async () => {
                   const { event, service, key } = publication
                   busy(true)
                   say('Очікуємо підтвердження…')
@@ -248,7 +249,7 @@ export function Schedule({
                   } finally {
                     busy(false)
                   }
-                }}
+                })}
               >
                 Підтвердити публікацію
               </button>

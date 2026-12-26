@@ -1,3 +1,4 @@
+import { asyncAction } from './asyncAction'
 import { useState, useRef } from 'react'
 import type { Info } from '../contracts/package'
 import type { Signer } from '../domain/exchange'
@@ -66,7 +67,7 @@ export function PrintCards({ game, signer }: { game: Info; signer: Signer }) {
       </small>
       <button
         disabled={!serial.trim()}
-        onClick={async () => {
+        onClick={asyncAction(async () => {
           clear()
           const id = generation.current
           try {
@@ -75,7 +76,7 @@ export function PrintCards({ game, signer }: { game: Info; signer: Signer }) {
           } catch (e) {
             if (id === generation.current) warn((e as Error).message)
           }
-        }}
+        })}
       >
         Створити підписану картку
       </button>

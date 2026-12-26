@@ -1,3 +1,4 @@
+import { asyncAction } from './asyncAction'
 import { OrganizerAccess } from './OrganizerAccess'
 import { MapEditor } from './MapEditor'
 import { Finder, type Search } from './Finder'
@@ -106,9 +107,10 @@ export function Commerce({
   }, [s.bills, cartBill])
   const scanId = useRef(0)
   useLayoutEffect(() => {
-    scanId.current++
+    const invalidate = () => { scanId.current++ }
+    invalidate()
     return () => {
-      scanId.current++
+      invalidate()
     }
   }, [reading, shop, s.trader, s.leader])
   async function merchantScan(raw: string) {
@@ -234,7 +236,7 @@ export function Commerce({
           {page === 'organizer' && target && (
             <>
               {organizer && game.field?.service && validPlayer(target) && target !== s.id && (
-                <button onClick={findRecipient}>{key ? 'Оновити за ID' : 'Знайти за ID'}</button>
+                <button onClick={asyncAction(findRecipient, () => tell('Не вдалося виконати дію. Повторіть спробу.'))}>{key ? 'Оновити за ID' : 'Знайти за ID'}</button>
               )}
               {!key && <small>Без мережі відскануйте ID або вставте повний код із ключем КПК.</small>}
             </>
@@ -245,7 +247,7 @@ export function Commerce({
           )}
           {reading === 'id' && (
             <Scanner
-              read={async (v) => {
+              read={asyncAction(async (v: string) => {
                 const version = ++scanId.current
                 const player = playerId(v)
                 if (!player && page === 'leader') {
@@ -308,7 +310,7 @@ export function Commerce({
                   setKey('')
                   tell('Потрібен ID іншого гравця')
                 }
-              }}
+              }, () => tell('Не вдалося виконати дію. Повторіть спробу.'))}
             />
           )}
         </>
@@ -455,14 +457,14 @@ export function Commerce({
           {!shown?.paidBy && <Code value={code} />}
           {roleLabel && (
             <button
-              onClick={async () => {
+              onClick={asyncAction(async () => {
                 try {
                   await navigator.clipboard.writeText(code)
                   tell('Код скопійовано')
                 } catch {
                   tell('Не вдалося скопіювати. Покажіть QR гравцю.')
                 }
-              }}
+              }, () => tell('Не вдалося виконати дію. Повторіть спробу.'))}
             >
               Копіювати код
             </button>
@@ -802,7 +804,7 @@ export function Commerce({
               >
                 Сканувати QR покупця
               </button>
-              {reading === 'payment' && <Scanner read={merchantScan} />}
+              {reading === 'payment' && <Scanner read={asyncAction(merchantScan, () => tell('Не вдалося виконати дію. Повторіть спробу.'))} />}
               <button
                 onClick={() => {
                   prepare(undefined)
@@ -812,7 +814,7 @@ export function Commerce({
               >
                 Здача завдання
               </button>
-              {reading === 'hand' && <Scanner read={merchantScan} />}
+              {reading === 'hand' && <Scanner read={asyncAction(merchantScan, () => tell('Не вдалося виконати дію. Повторіть спробу.'))} />}
               {hand && hand.shop === shop && (
                 <button onClick={() => send(hand)}>Підтвердити винагороду</button>
               )}
@@ -843,7 +845,7 @@ export function Commerce({
               >
                 Ремонт
               </button>
-              {reading === 'repair' && <Scanner read={merchantScan} />}
+              {reading === 'repair' && <Scanner read={asyncAction(merchantScan, () => tell('Не вдалося виконати дію. Повторіть спробу.'))} />}
               {request && (
                 <>
                   <p>

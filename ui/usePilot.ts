@@ -1,4 +1,4 @@
-import {useState,useEffect} from 'react'
+import {useEffectEvent,useState,useEffect} from 'react'
 import {saveProgress,type Identity} from '../packages/lifecycle'
 import type {Game} from '../packages/files'
 import {interact,submitReport,type Evidence,type Run} from '../domain/pilot'
@@ -36,7 +36,8 @@ export function usePilot({game,library,identity,complete,offline}:{offline:strin
       }
     }catch{/* The field reports invalid saves and preserves the original bytes. */}
   }
-  useEffect(syncCharacter,[run.session])
+  const syncSession = useEffectEvent(syncCharacter)
+  useEffect(() => syncSession(),[run.session])
   useEffect(()=>{
     if(!run.team)return
     function changed(e:StorageEvent){
@@ -69,7 +70,7 @@ export function usePilot({game,library,identity,complete,offline}:{offline:strin
     if('error' in result)return message(result.error)
     const {event}=result
     returnTo(event==='receivedFirst'||event==='receivedSecond'?'journal':'quest')
-    save(event==='registered'?{...result.run,generation:identity?.history?.length??0,bio:bio.trim(),session:crypto.randomUUID()}:result.run,({registered:'home',foundFirst:'radio',foundSecond:'post',receivedFirst:'radio',receivedSecond:'post'} as const)[event])
+    void save(event==='registered'?{...result.run,generation:identity?.history?.length??0,bio:bio.trim(),session:crypto.randomUUID()}:result.run,({registered:'home',foundFirst:'radio',foundSecond:'post',receivedFirst:'radio',receivedSecond:'post'} as const)[event])
   }
   const view=!team&&page!=='scan'?'register':page
   const label=(game?run.reported:phase===2)?'✓ Виконано':finished?'Не завершено':'Активне'
@@ -83,7 +84,7 @@ export function usePilot({game,library,identity,complete,offline}:{offline:strin
   const open=(dest:Page)=>{
     returnTo(page)
     if(retired&&dest==='brief'&&!run.brief)return
-    if(dest==='brief'&&!run.brief)save({...run,brief:true},dest)
+    if(dest==='brief'&&!run.brief)void save({...run,brief:true},dest)
     else go(dest)
   }
   async function reset(){
@@ -94,7 +95,7 @@ export function usePilot({game,library,identity,complete,offline}:{offline:strin
     if(!game)return
     const result=submitReport(run,game,answer,i)
     if('error' in result)return message(result.error)
-    save(result.run,'quest')
+    void save(result.run,'quest')
   }
   return {syncCharacter,retired,bio,setBio,identity,objective,game,library,code,run,answer,setAnswer,call,setCall,page,back,notice,offline,team,phase,finished,
     sharing,share,go,read,view,label,title,intro,radio,photo,firstType,secondType,open,reset,reportChoice}

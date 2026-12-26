@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffectEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { BleClient } from '@capacitor-community/bluetooth-le'
 import { Wearable } from '../infrastructure/wearable'
 import { sensorReading, zoneLabels, type FieldState } from '../domain/field'
@@ -32,10 +32,12 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
   )
   const enabled = !!(s || setup) && allowDevice
   const registered = !!s
-  useEffect(() => {
+  const isRegistered = useEffectEvent(() => !!s)
+  const autoConnect = useEffectEvent(() => {
     if (registered && enabled && !device.active && !device.id && !status.message.startsWith('Пошук'))
       void device.connect(true)
-  }, [registered, enabled, device])
+  })
+  useEffect(() => autoConnect(), [registered, enabled, device])
   useEffect(() => {
     if (!enabled) return
     const refresh = () => {
@@ -49,7 +51,7 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
     const timer = setInterval(() => {
       if (!device.active || listener.current) return
       const zone = device.detector.expire(Date.now())
-      if (ref.current !== setup && zone !== ref.current?.zone)
+      if (isRegistered() && zone !== ref.current?.zone)
         latest.current((d) => {
           d.zone = zone
         })
@@ -63,12 +65,12 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
   }, [enabled, device])
   useEffect(() => {
     if (status.connected && registered)
-      update((d) => {
+      latest.current((d) => {
         d.speed = 1
         d.zone = device.detector.expire(Date.now())
       })
-  }, [status.connected, registered])
-  useEffect(() => {
+  }, [status.connected, registered, device])
+  const refreshSignal = useEffectEvent(() => {
     if (!device.active) return
     const detector = device.detector
     if (!listener.current && s && detector.packet && detector.last !== null) {
@@ -80,9 +82,13 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
           d.zone = zone
         })
     }
-    const timer = setTimeout(() => device.sync(), 600)
+  })
+  useEffect(() => {
+    if (!device.active) return
+    refreshSignal()
+    const timer = setTimeout(() => { void device.sync() }, 600)
     return () => clearTimeout(timer)
-  }, [s?.offset, s?.schedule, s?.thresholds])
+  }, [device, s?.offset, s?.schedule, s?.thresholds])
   const search = useCallback(
     (fn?: (packet: string) => void) => {
       listener.current = fn
@@ -96,9 +102,9 @@ export function useDetector(s: FieldState | undefined, update: Update, allowDevi
   const signal = status.connected && packet.length === 4
   const danger = !!s && ['weak', 'mid', 'contact', 'rad1', 'rad2', 'rad3', 'core'].includes(s.zone)
   const action = status.connected || status.message.startsWith('Пошук') || status.message.startsWith('Немає') ? (
-    <button type="button" onClick={() => device.close()}>Відключити</button>
+    <button type="button" onClick={() => void device.close()}>Відключити</button>
   ) : (
-    <button type="button" onClick={() => device.connect()}>Підключити датчик</button>
+    <button type="button" onClick={() => void device.connect()}>Підключити датчик</button>
   )
   const panel = !allowDevice ? (
     <p>Тренування без пакета працює без датчика. Для підключення відкрийте пакет гри.</p>

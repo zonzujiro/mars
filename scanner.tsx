@@ -1,3 +1,4 @@
+import { asyncAction } from './ui/asyncAction'
 import { useEffect, useRef, useState } from 'react'
 import jsQR from 'jsqr'
 export function Scanner({ read, manual = true, result, onAgain }: {
@@ -86,7 +87,7 @@ export function Scanner({ read, manual = true, result, onAgain }: {
       }
     }
     document.addEventListener('visibilitychange', hide)
-    start()
+    void start()
     return () => {
       stop()
       document.removeEventListener('visibilitychange', hide)
@@ -126,7 +127,7 @@ export function Scanner({ read, manual = true, result, onAgain }: {
         <button
           type="button"
           aria-pressed={light}
-          onClick={async () => {
+          onClick={asyncAction(async () => {
             const track = (v.current?.srcObject as MediaStream | null)?.getVideoTracks()[0]
             if (!track) return
             try {
@@ -135,7 +136,7 @@ export function Scanner({ read, manual = true, result, onAgain }: {
             } catch {
               torch(null)
             }
-          }}
+          })}
         >
           {light ? 'Вимкнути ліхтарик' : 'Ліхтарик'}
         </button>

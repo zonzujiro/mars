@@ -41,12 +41,13 @@ export function Journal({
     el.querySelector('summary')?.focus({ preventScroll: true })
     el.scrollIntoView({ block: 'nearest' })
   }
+  const selectedIndex = entries.findIndex((n) => n.id === selected)
   useLayoutEffect(() => {
     if (!selected) return
     // The instrument resets panel scroll on navigation, before the next frame.
-    const frame = requestAnimationFrame(() => open(entries.findIndex((n) => n.id === selected)))
+    const frame = requestAnimationFrame(() => open(selectedIndex))
     return () => cancelAnimationFrame(frame)
-  }, [selected])
+  }, [selected, selectedIndex])
   const heard = (id: string) => s.heard.includes(id)
   const faction = stories(game, team)
   const missions = faction.filter((m) => s.steps[m.id] !== undefined)
