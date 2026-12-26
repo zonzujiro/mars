@@ -16,7 +16,7 @@ export function removeMember(s: FieldState, id: string, online: boolean) {
     : s.roster.filter((m) => m.id !== id)
 }
 export const position = (a: unknown): a is [number, number] =>
-  Array.isArray(a) && a.length === 2 && a.every((n) => Number.isFinite(n) && n >= 0 && n <= 100)
+  Array.isArray(a) && a.length === 2 && Array.from(a).every((n) => Number.isFinite(n) && n >= 0 && n <= 100)
 export const kinds = ['DEP', 'KICK', 'ORD', 'MRK', 'FMP']
 export const categories = ['Лут', 'Аномалія', 'Радіація', 'Мутант', 'Сховок', 'Небезпека', 'Ворог', 'Точка']
 export function enroll(s: FieldState, m: Member, join = false) {

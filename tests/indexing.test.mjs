@@ -24,3 +24,21 @@ test('empty scans and missing mission progress have no target', () => {
   assert.equal(signal([], 0).coverage, 0)
   assert.equal(tracked({ faction: 1, tracked: 'gone', steps: {} }, { field: { missions: [] } }), undefined)
 })
+
+import { position, outgoing } from '../domain/command.ts'
+test('coordinates require two actual values and allow both map edges', () => {
+  for (const pos of [
+    new Array(2),
+    Object.assign(Array(2), { 1: 0 }),
+    [0],
+    [0, undefined],
+    [101, 0],
+    [-1, 0]
+  ]) {
+    assert.equal(position(pos), false)
+    const s = { id: 'test', pins: [], sentOrders: [] }
+    assert.throws(() => outgoing(s, { kind: 'ORD', item: 'test', pos }, '', ''), /coordinates/)
+    assert.deepEqual(s.pins, [])
+  }
+  assert.equal(position([0, 100]), true)
+})
