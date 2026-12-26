@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { parseSync } from 'vite'
 import { gzipSync } from 'node:zlib'
 import { pathToFileURL } from 'node:url'
@@ -96,8 +96,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       .map((f) => ['/' + f, readFileSync('dist/' + f)])
   )
   const paths = JSON.parse(readFileSync('dist/sw.js', 'utf8').match(/^const paths=(.+)$/m)[1])
-  console.log(
-    'Offline budget',
-    JSON.stringify(verify(files, paths, process.env.MARS_ART === '.local/check-art'))
-  )
+  const result = verify(files, paths, process.env.MARS_ART === '.local/check-art')
+  mkdirSync('.local', { recursive: true })
+  writeFileSync('.local/budget.json', JSON.stringify(result))
+  console.log('Offline budget', JSON.stringify(result))
 }
