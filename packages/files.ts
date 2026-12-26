@@ -4,8 +4,10 @@ export type Package = ReturnType<typeof decode> & { bytes: ArrayBuffer; installa
 export type Game = Info & { map: string; audio: string; installation?: string }
 export function media({ bytes, info, mapStart, audioStart, installation }: Package): Game {
   const file = new Blob([bytes])
+  const metadata = { ...info }
+  Reflect.deleteProperty(metadata, 'installation')
   return {
-    ...info,
+    ...metadata,
     ...(installation !== undefined ? { installation } : {}),
     map: URL.createObjectURL(file.slice(mapStart, audioStart, 'image/png')),
     audio: URL.createObjectURL(file.slice(audioStart, undefined, 'audio/mpeg'))

@@ -20,3 +20,27 @@ test('audio record omits missing image but preserves an explicit value', () => {
   assert.equal(Object.hasOwn(radio({}), 'image'), false)
   assert.equal(radio({ audioImage: 'synthetic' }).image, 'synthetic')
 })
+
+test('only local installation metadata identifies a game', async () => {
+  const { build } = await import('vite')
+  const result = await build({
+    configFile: false,
+    logLevel: 'error',
+    build: { write: false, lib: { entry: 'packages/files.ts', formats: ['es'] } }
+  })
+  const code = (Array.isArray(result) ? result[0] : result).output[0].code
+  const { media, releaseMedia } = await import(
+    'data:text/javascript;base64,' + Buffer.from(code).toString('base64')
+  )
+  const pack = { info: { installation: 'foreign' }, bytes: new ArrayBuffer(4), mapStart: 0, audioStart: 1 }
+  const legacy = media(pack),
+    current = media({ ...pack, installation: 'local' })
+  try {
+    assert.equal(Object.hasOwn(legacy, 'installation'), false)
+    assert.equal(current.installation, 'local')
+    assert.equal(pack.info.installation, 'foreign')
+  } finally {
+    releaseMedia(legacy)
+    releaseMedia(current)
+  }
+})
