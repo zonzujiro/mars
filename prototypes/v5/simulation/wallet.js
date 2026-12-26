@@ -3,8 +3,13 @@ import { record, credit, emptyOffice } from './events.js'
 export function settleInvoice(player, uid, name, id) {
   const bill = player.bills?.find((b) => b.id === id)
   if (!bill) return player
-  const { player: next, event } = credit(player, uid, bill.sum, bill.reason, 'Від · ' + name, true, {
-    invoiceId: id
+  const { player: next, event } = credit(player, uid, bill.sum, {
+    reason: bill.reason,
+    who: 'Від · ' + name,
+    notify: true,
+    extra: {
+      invoiceId: id
+    }
   })
   const result = { ...next, bills: player.bills.filter((b) => b.id !== id) }
   if (bill.key !== 'PAY') {
@@ -19,7 +24,12 @@ export function purchase(player, uid, bill, content) {
   if (player.cash < bill.sum) return { error: 'Недостатньо коштів' }
   const { id, sum, key, reason, name, from } = bill
   const receipt = { kind: 'receipt', id, sum, to: from }
-  const payment = credit(player, uid, -sum, reason, 'Кому · ' + name, false, { receipt, batch: id })
+  const payment = credit(player, uid, -sum, {
+    reason: reason,
+    who: 'Кому · ' + name,
+    notify: false,
+    extra: { receipt, batch: id }
+  })
   const bought = ['MED', 'RAD', 'SUIT'].includes(key)
   const next = {
     ...payment.player,
@@ -28,8 +38,14 @@ export function purchase(player, uid, bill, content) {
   }
   const secret =
     key === 'SECRET' && content
-      ? record(next, uid, 'doc', reason, content, { via: 'Придбано · ' + name, batch: id, unread: false })
+      ? record(next, uid, 'doc', reason, {
+          detail: content,
+          extra: { via: 'Придбано · ' + name, batch: id, unread: false }
+        })
       : null
-  const scan = record(secret?.player ?? next, uid, 'scan', 'Рахунок · ' + reason, name, { batch: id })
+  const scan = record(secret?.player ?? next, uid, 'scan', 'Рахунок · ' + reason, {
+    detail: name,
+    extra: { batch: id }
+  })
   return { player: scan.player, receipt, secretDoc: secret?.event }
 }

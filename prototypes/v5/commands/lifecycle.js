@@ -11,7 +11,11 @@ import { selectLayout } from './layout.js'
 export function onDie(ctx) {
   return ctx.ports.browser.confirmSheet(
     'Підтвердити загибель?',
-    tag(ctx.ports.pilot?.sector?'На реанімацію є 90 секунд. Прогрес збережеться.':'Прогрес і речі збережуться.'),
+    tag(
+      ctx.ports.pilot?.sector
+        ? 'На реанімацію є 90 секунд. Прогрес збережеться.'
+        : 'Прогрес і речі збережуться.'
+    ),
     'dead',
     'Мене вбили',
     true
@@ -19,7 +23,7 @@ export function onDie(ctx) {
 }
 
 export function onDead(ctx) {
-  if(ctx.ports.pilot?.sector)return ctx.ports.pilot.open('death')
+  if (ctx.ports.pilot?.sector) return ctx.ports.pilot.open('death')
   applyHealth(ctx, 'die')
   return draw(ctx)
 }
@@ -50,15 +54,14 @@ export function onOld(ctx, { k }) {
 }
 
 export function onBonus(ctx) {
-  return moneySheet(
-    ctx,
-    'Бонус майстра',
-    'bonus',
-    ctx.state.p.bonus,
-    tag('За досягнення «Дослідник»'),
-    'bonusSave',
-    'Зберегти'
-  )
+  return moneySheet(ctx, {
+    heading: 'Бонус майстра',
+    id: 'bonus',
+    value: ctx.state.p.bonus,
+    fields: tag('За досягнення «Дослідник»'),
+    action: 'bonusSave',
+    label: 'Зберегти'
+  })
 }
 
 export function onReset(ctx) {

@@ -48,6 +48,33 @@ export function samples(ctx) {
   )
 }
 
+function isSale(kind, x) {
+  return (
+    kind === 'sale' &&
+    (!x.secret || typeof x.secret === 'string') &&
+    typeof x.key === 'string' &&
+    typeof x.reason === 'string' &&
+    typeof x.name === 'string' &&
+    typeof x.from === 'string' &&
+    typeof x.id === 'string' &&
+    Number.isInteger(x.sum) &&
+    x.sum > 0 &&
+    x.sum <= 99999 &&
+    (x.key === 'PAY' || Object.hasOwn(goods, x.key))
+  )
+}
+function isReentry(ctx, kind, x) {
+  return (
+    kind === 'reentry' &&
+    x.game === eventId(ctx.model()) &&
+    ctx.state.role === 3 &&
+    typeof x.callsign === 'string' &&
+    x.callsign.trim() &&
+    x.callsign.length <= 26 &&
+    typeof x.to === 'string' &&
+    /^[a-z0-9-]{1,40}$/i.test(x.to)
+  )
+}
 export function receive(ctx, raw) {
   ctx.ports.$('.scanError')?.remove()
   if (!ctx.ports.flow && !ctx.ports.browser.demoScanner() && examples.includes(raw))
@@ -74,7 +101,7 @@ export function receive(ctx, raw) {
   } catch {
     return scanError(ctx, 'Невідомий QR')
   }
-  const { kind, code, team } = x
+  const { kind } = x
   if (raw.startsWith('M5:') && x.game !== eventId(ctx.model()))
     return scanError(ctx, 'Інша гра або старий QR')
   if (x.from === ctx.state.p.id) return scanError(ctx, 'Це ваш QR')
@@ -88,16 +115,10 @@ export function receive(ctx, raw) {
       return scanError(ctx, 'Потрібен код активації цього персонажа')
     return activateCharacter(ctx)
   }
-  if (
-    kind === 'reentry' &&
-    x.game === eventId(ctx.model()) &&
-    ctx.state.role === 3 &&
-    typeof x.callsign === 'string' &&
-    x.callsign.trim() &&
-    x.callsign.length <= 26 &&
-    typeof x.to === 'string' &&
-    /^[a-z0-9-]{1,40}$/i.test(x.to)
-  ) {
+  return acceptScan(ctx, raw, x, kind)
+}
+function acceptScan(ctx, raw, x, kind) {
+  if (isReentry(ctx, kind, x)) {
     ctx.patch({ packet: x })
     return ctx.ports.browser.confirmSheet(
       'Активувати персонажа?',
@@ -108,22 +129,31 @@ export function receive(ctx, raw) {
   }
   if (kind === 'activation') return scanError(ctx, 'Персонаж уже активний')
   if (specialQR(ctx, x)) return
+  return scanItem(ctx, raw, x)
+}
+function scanJournal(ctx, x) {
+  const sample = sampleDocuments().find((row) => row.time === x.sampleId)
+  if (
+    !sample &&
+    !(typeof x.title === 'string' && x.title.trim() && typeof x.text === 'string' && x.text.trim())
+  )
+    return scanError(ctx, 'Невідомий запис')
+  const extra = sample ? { img: sample.img, clip: sample.clip, sampleId: sample.time } : {}
+  const e = log(ctx, 'doc', sample?.t ?? x.title, sample?.detail ?? x.text, {
+    ...extra,
+    via: 'Копія · ' + x.name,
+    original: false
+  })
+  return showScan(ctx, e)
+}
+const validPacketId = (v) => typeof v === 'string' && /^[a-z0-9-]{1,40}$/i.test(v)
+function scanItem(ctx, raw, x) {
   let e
+  const { kind, code, team } = x
   if (['field', 'doc'].includes(kind) && typeof code === 'string' && Object.hasOwn(docs, code))
     e = discover(ctx, code, kind === 'doc' ? 'Копія · ' + (x.name || 'Тінь') : 'Полігон')
   else if (kind === 'journal' && typeof x.name === 'string') {
-    const sample = sampleDocuments().find((row) => row.time === x.sampleId)
-    if (
-      !sample &&
-      !(typeof x.title === 'string' && x.title.trim() && typeof x.text === 'string' && x.text.trim())
-    )
-      return scanError(ctx, 'Невідомий запис')
-    const extra = sample ? { img: sample.img, clip: sample.clip, sampleId: sample.time } : {}
-    e = log(ctx, 'doc', sample?.t ?? x.title, sample?.detail ?? x.text, {
-      ...extra,
-      via: 'Копія · ' + x.name,
-      original: false
-    })
+    return scanJournal(ctx, x)
   } else if (kind === 'field' && ['MED', 'RAD'].includes(code)) {
     ctx.patch({ packet: { code, id: 'sample-' + code } })
     return ctx.ports.browser.detailSheet(
@@ -135,12 +165,21 @@ export function receive(ctx, raw) {
   } else if (raw === 'HQ' && kind === 'hq' && team === ctx.state.p.team && step(ctx.model()) === 2) {
     e = log(ctx, 'scan', 'Звіт прийнято', teamName(ctx.model(), team))
     advance(ctx)
-  } else if (
+  } else return scanTrade(ctx, raw, x)
+  return showScan(ctx, e)
+}
+function isFactionChange(ctx, raw, kind, team) {
+  return (
     raw === 'JOIN' &&
     ['join', 'expel'].includes(kind) &&
     ctx.ports.teams.includes(team) &&
     (kind === 'join' || team === ctx.state.p.team)
-  ) {
+  )
+}
+function scanTrade(ctx, raw, x) {
+  const { kind, team } = x
+  let e
+  if (isFactionChange(ctx, raw, kind, team)) {
     const target = kind === 'join' ? team : 'free'
     if (kind === 'join') return factionReview(ctx, target, 'join:' + target)
     return ctx.ports.browser.confirmSheet(
@@ -149,19 +188,7 @@ export function receive(ctx, raw) {
       'join:' + target,
       'Підтвердити'
     )
-  } else if (
-    kind === 'sale' &&
-    (!x.secret || typeof x.secret === 'string') &&
-    typeof x.key === 'string' &&
-    typeof x.reason === 'string' &&
-    typeof x.name === 'string' &&
-    typeof x.from === 'string' &&
-    typeof x.id === 'string' &&
-    Number.isInteger(x.sum) &&
-    x.sum > 0 &&
-    x.sum <= 99999 &&
-    (x.key === 'PAY' || Object.hasOwn(goods, x.key))
-  ) {
+  } else if (isSale(kind, x)) {
     if (ctx.state.p.seen.includes(x.id)) return scanError(ctx, 'Уже сплачено')
     ctx.patch({ pending: x })
     return moneyReview(
@@ -200,6 +227,9 @@ export function receive(ctx, raw) {
     )
   else if (kind === 'field') e = log(ctx, 'scan', 'Невідома знахідка', raw.slice(0, 250))
   else return scanError(ctx, 'Цей QR зараз не підходить')
+  return showScan(ctx, e)
+}
+function showScan(ctx, e) {
   draw(ctx)
   ctx.ports.browser.detailSheet(
     details(ctx.model(), e) +
@@ -217,10 +247,10 @@ export function receive(ctx, raw) {
 export function specialQR(ctx, x) {
   const { kind, team, from, to, id } = x
   if (!['proof', 'pass', 'remove', 'approval', 'id'].includes(kind)) return false
-  const valid = (v) => typeof v === 'string' && /^[a-z0-9-]{1,40}$/i.test(v)
+
   if (
-    !valid(from) ||
-    !valid(id) ||
+    !validPacketId(from) ||
+    !validPacketId(id) ||
     x.game !== eventId(ctx.model()) ||
     typeof x.name !== 'string' ||
     x.name.length > 32 ||
@@ -231,6 +261,9 @@ export function specialQR(ctx, x) {
     return true
   }
   ctx.patch({ packet: x })
+  return applySpecialQR(ctx, x, x)
+}
+function applySpecialQR(ctx, x, { kind, team, from, to, id }) {
   if (kind === 'id') {
     registration(ctx, { name: x.name, id: from, team })
     return true
@@ -247,7 +280,7 @@ export function specialQR(ctx, x) {
     scanError(ctx, 'Інша фракція')
     return true
   }
-  if (kind === 'proof' && ctx.state.role === 1 && x.code === 'LAB' && valid(x.ref)) {
+  if (kind === 'proof' && ctx.state.role === 1 && x.code === 'LAB' && validPacketId(x.ref)) {
     ctx.ports.browser.confirmSheet(
       docs.LAB[0],
       tag('Звіт · ' + esc(x.name)) + '<p>' + docs.LAB[1] + '</p>',

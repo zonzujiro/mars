@@ -23,14 +23,7 @@ import { factions, icon, symbols } from '../visuals.js'
 export function tile(
   ctx,
   k,
-  text,
-  label,
-  content,
-  image,
-  wide = false,
-  large = false,
-  rearLabel = label,
-  rear = ''
+  { text, label, content, image, wide = false, large = false, rearLabel = label, rear = '' }
 ) {
   const flip = !large && twoFaces(ctx, k),
     turned = flip && ctx.back[k]
@@ -82,13 +75,189 @@ export function pointChart(ctx, point) {
     '</span>'
   )
 }
-export const sensorLabel = (ctx) => ctx.p.fieldZone ? (ctx.p.sensor?"Датчик · підключено":"Без датчика") :
-  ctx.p.offline
-    ? 'Датчик · офлайн'
-    : ctx.p.sensor || ctx.demoScanner()
-      ? 'Датчик · ' + battery(ctx) + '%'
+export const sensorLabel = (ctx) =>
+  ctx.p.fieldZone
+    ? ctx.p.sensor
+      ? 'Датчик · підключено'
       : 'Без датчика'
-const suitCaption = p => p.gearName + (p.gearDurability == null ? '' : ' · ' + p.gearDurability + '%')
+    : ctx.p.offline
+      ? 'Датчик · офлайн'
+      : ctx.p.sensor || ctx.demoScanner()
+        ? 'Датчик · ' + battery(ctx) + '%'
+        : 'Без датчика'
+const suitCaption = (p) => p.gearName + (p.gearDurability == null ? '' : ' · ' + p.gearDurability + '%')
+function buildReadout(ctx, k, size, full) {
+  const when = (e) => clock(e.time).slice(0, 5)
+  const values = (value, caption) => '<strong>' + esc(value) + '</strong>' + tag(esc(caption))
+  const history = (rows, empty, limit = 2) => (rows.length ? miniHistory(rows, limit) : tag(empty))
+  const hp = ctx.p.last?.hp ?? ctx.p.hp,
+    rad = ctx.p.last?.rad ?? ctx.p.rad
+  const docs = journalPreviews(ctx)
+  let label = widgets[k],
+    other,
+    front,
+    rear,
+    iconName
+  function goalReadout() {
+    if (ctx.pilot && !ctx.pilot.simulating) {
+      label = ctx.pilot.code + ' · Завдання'
+      iconName = 'quest'
+      front = '<strong>' + esc(ctx.pilot.objective) + '</strong>'
+      return
+    }
+    const n = step(ctx)
+    label = n === 3 ? 'Завдання виконано' : 'Завдання · Крок ' + (n + 1)
+    iconName = 'quest'
+    const instruction = [
+      'Відскануйте QR біля рації.',
+      'Відскануйте QR на оригіналі протоколу.',
+      'Передайте протокол № 17 керівнику фракції.'
+    ][n]
+    front =
+      '<strong>' +
+      esc(goal(ctx)) +
+      '</strong>' +
+      (instruction ? '<small class="fieldHint">' + instruction + '</small>' : '') +
+      '<span class="ticks" aria-hidden="true">' +
+      '<i></i>'.repeat(n) +
+      (n === 3 ? '' : '<i class="current"></i>') +
+      '</span>'
+  }
+  function timeReadout() {
+    label = 'Останні події'
+    iconName = 'time'
+    front = recentEvents(ctx, full ? 5 : 2)
+  }
+  function docsReadout() {
+    iconName = 3
+    other = 'Раніше'
+    front = discoveryPreview(docs[0])
+    rear = history(docs.slice(1), 'Немає попередніх', size)
+  }
+  function doseReadout() {
+    iconName = 'dose'
+    other = 'Доза'
+    const active = ctx.p.zone === 'Радіація'
+    front = ctx.p.fieldZone
+      ? values(radiationRate(ctx), ctx.p.active ? 'Викид' : ctx.p.zone || 'Фон ділянки')
+      : ctx.p.offline
+        ? values('Немає даних', 'Датчик поза зв’язком')
+        : ctx.p.active && !protectedZone(ctx)
+          ? values('+50% / хв', 'Викид') + (active ? tag('Радіація +5% / 3 хв') : '')
+          : values(active ? '+5% / 3 хв' : 'Без приросту', active ? 'Радіація' : 'Фон ділянки')
+    rear = exposureLog(ctx, size)
+  }
+  function gearReadout() {
+    iconName = 'pack'
+    if (ctx.p.fieldZone) {
+      front = values(
+        ctx.p.gearName,
+        ctx.p.gearDurability == null ? 'Без захисту костюма' : 'Міцність · ' + ctx.p.gearDurability + '%'
+      )
+      return
+    }
+    const items = ctx.p.items.map((i) => goods[i] || i),
+      real = ctx.p.physical || []
+    front =
+      '<span class="stock">' +
+      line(tag('Віртуальні'), '<b>' + items.length + '</b>') +
+      line(tag('Фізичні'), '<b>' + real.length + '</b>') +
+      '</span>' +
+      (items.length || real.length
+        ? tag(esc([...new Set([...items, ...real])].slice(0, full ? 6 : 2).join(' · ')))
+        : '')
+  }
+  function moneyReadout() {
+    iconName = 'wallet'
+    other = 'Операції'
+    front = values(money(ctx.p.cash), 'На рахунку')
+    rear = history(
+      ctx.p.log.filter((e) => e.k === 'cash').map((e) => ({ ...e, t: when(e) + ' · ' + e.t })),
+      'Операцій ще немає',
+      size
+    )
+  }
+  function mapReadout() {
+    const point = points[ctx.marked] || points.find((x) => x[0] === factions[ctx.p.team][1])
+    iconName = 'layers'
+    front =
+      pointChart(ctx, point) +
+      values(point?.[0] || 'Сектор 07', (ctx.marked >= 0 ? 'Мітка' : 'База') + ' · без GPS')
+  }
+  function hpReadout() {
+    label = 'Персонаж'
+    iconName = 'person'
+    other = 'Останні впливи'
+    front = healthGauges(ctx, hp, rad)
+
+    rear = latestImpacts(ctx)
+  }
+  switch (k) {
+    case 'hp':
+      hpReadout()
+      break
+
+    case 'map':
+      mapReadout()
+      break
+
+    case 'money':
+      moneyReadout()
+      break
+
+    case 'gear':
+      gearReadout()
+      break
+
+    case 'dose':
+      doseReadout()
+      break
+
+    case 'docs':
+      docsReadout()
+      break
+
+    case 'time':
+      timeReadout()
+      break
+
+    case 'goal':
+      goalReadout()
+      break
+
+    default:
+      return ''
+  }
+  return { label, other, front, rear, iconName }
+}
+function healthGauges(ctx, hp, rad) {
+  const readings = [
+    ['Здоров’я', hp, 'heart'],
+    ['Доза', rad, 'dose'],
+    [ctx.p.fieldZone ? 'Аномалії' : 'Захист', ctx.p.suit, 'suit']
+  ]
+  return (
+    '<span class="gauges">' +
+    list(
+      readings,
+      ([name, v, icon]) =>
+        '<span>' +
+        tag(sym(icon) + name) +
+        '<strong>' +
+        v +
+        '<em>%</em></strong><i style="--reading:' +
+        v +
+        '%"></i></span>'
+    ) +
+    '</span>' +
+    (ctx.p.fieldZone ? '' : '<small class="fieldSensor">' + sensorLabel(ctx) + '</small>') +
+    (ctx.p.gearName
+      ? tag(esc(suitCaption(ctx.p)))
+      : !ctx.p.offline && ctx.p.suit
+        ? '<small class="equippedLabel">Комбінезон</small>'
+        : tag(ctx.p.offline ? 'Останні дані · ' + clock(ctx.p.offline) : 'Без костюма'))
+  )
+}
 export function readout(ctx, k, size) {
   if (k === 'docs' && size === 1) {
     const label =
@@ -105,148 +274,26 @@ export function readout(ctx, k, size) {
   const full = size === 3,
     flip = twoFaces(ctx, k, size) && !full,
     reverse = flip && ctx.back[k]
-  const when = (e) => clock(e.time).slice(0, 5)
-  const values = (value, caption) => '<strong>' + esc(value) + '</strong>' + tag(esc(caption))
-  const history = (rows, empty, limit = 2) => (rows.length ? miniHistory(rows, limit) : tag(empty))
-  const hp = ctx.p.last?.hp ?? ctx.p.hp,
-    rad = ctx.p.last?.rad ?? ctx.p.rad
-  const docs = journalPreviews(ctx)
-  let label = widgets[k],
-    other,
-    front,
-    rear,
-    iconName
-  switch (k) {
-    case 'hp': {
-      label = 'Персонаж'
-      iconName = 'person'
-      other = 'Останні впливи'
-      const readings = [
-        ['Здоров’я', hp, 'heart'],
-        ['Доза', rad, 'dose'],
-        [ctx.p.fieldZone?'Аномалії':'Захист', ctx.p.suit, 'suit']
-      ]
-      front =
-        '<span class="gauges">' +
-        list(
-          readings,
-          ([name, v, icon]) =>
-            '<span>' +
-            tag(sym(icon) + name) +
-            '<strong>' +
-            v +
-            '<em>%</em></strong><i style="--reading:' +
-            v +
-            '%"></i></span>'
-        ) +
-        '</span>' +
-        (ctx.p.fieldZone ? '' : '<small class="fieldSensor">' + sensorLabel(ctx) + '</small>') +
-        (ctx.p.gearName ? tag(esc(suitCaption(ctx.p))) : !ctx.p.offline && ctx.p.suit
-          ? '<small class="equippedLabel">Комбінезон</small>'
-          : tag(ctx.p.offline ? 'Останні дані · ' + clock(ctx.p.offline) : 'Без костюма'))
-      rear = latestImpacts(ctx)
-      break
-    }
-    case 'map': {
-      const point = points[ctx.marked] || points.find((x) => x[0] === factions[ctx.p.team][1])
-      iconName = 'layers'
-      front =
-        pointChart(ctx, point) +
-        values(point?.[0] || 'Сектор 07', (ctx.marked >= 0 ? 'Мітка' : 'База') + ' · без GPS')
-      break
-    }
-    case 'money':
-      iconName = 'wallet'
-      other = 'Операції'
-      front = values(money(ctx.p.cash), 'На рахунку')
-      rear = history(
-        ctx.p.log.filter((e) => e.k === 'cash').map((e) => ({ ...e, t: when(e) + ' · ' + e.t })),
-        'Операцій ще немає',
-        size
-      )
-      break
-    case 'gear': {
-      iconName = 'pack'
-      if (ctx.p.fieldZone) {
-        front = values(ctx.p.gearName, ctx.p.gearDurability == null ? 'Без захисту костюма' : 'Міцність · ' + ctx.p.gearDurability + '%')
-        break
-      }
-      const items = ctx.p.items.map((i) => goods[i] || i),
-        real = ctx.p.physical || []
-      front =
-        '<span class="stock">' +
-        line(tag('Віртуальні'), '<b>' + items.length + '</b>') +
-        line(tag('Фізичні'), '<b>' + real.length + '</b>') +
-        '</span>' +
-        (items.length || real.length
-          ? tag(esc([...new Set([...items, ...real])].slice(0, full ? 6 : 2).join(' · ')))
-          : '')
-      break
-    }
-    case 'dose': {
-      iconName = 'dose'
-      other = 'Доза'
-      const active = ctx.p.zone === 'Радіація'
-      front = ctx.p.fieldZone ? values(radiationRate(ctx),ctx.p.active?'Викид':ctx.p.zone||'Фон ділянки') : ctx.p.offline
-        ? values('Немає даних', 'Датчик поза зв’язком')
-        : ctx.p.active && !protectedZone(ctx)
-          ? values('+50% / хв', 'Викид') + (active ? tag('Радіація +5% / 3 хв') : '')
-          : values(active ? '+5% / 3 хв' : 'Без приросту', active ? 'Радіація' : 'Фон ділянки')
-      rear = exposureLog(ctx, size)
-      break
-    }
-    case 'docs':
-      iconName = 3
-      other = 'Раніше'
-      front = discoveryPreview(docs[0])
-      rear = history(docs.slice(1), 'Немає попередніх', size)
-      break
-    case 'time':
-      label = 'Останні події'
-      iconName = 'time'
-      front = recentEvents(ctx, full ? 5 : 2)
-      break
-    case 'goal': {
-      if (ctx.pilot && !ctx.pilot.simulating) {
-        label = ctx.pilot.code + ' · Завдання'
-        iconName = 'quest'
-        front = '<strong>' + esc(ctx.pilot.objective) + '</strong>'
-        break
-      }
-      const n = step(ctx)
-      label = n === 3 ? 'Завдання виконано' : 'Завдання · Крок ' + (n + 1)
-      iconName = 'quest'
-      const instruction = [
-        'Відскануйте QR біля рації.',
-        'Відскануйте QR на оригіналі протоколу.',
-        'Передайте протокол № 17 керівнику фракції.'
-      ][n]
-      front =
-        '<strong>' +
-        esc(goal(ctx)) +
-        '</strong>' +
-        (instruction ? '<small class="fieldHint">' + instruction + '</small>' : '') +
-        '<span class="ticks" aria-hidden="true">' +
-        '<i></i>'.repeat(n) +
-        (n === 3 ? '' : '<i class="current"></i>') +
-        '</span>'
-      break
-    }
-    default:
-      return ''
-  }
+
+  const faces = buildReadout(ctx, k, size, full)
+  if (!faces) return ''
+  const { label, other, front, rear, iconName } = faces
   const dest = k === 'hp' || k === 'dose' ? 'Персонаж' : widgets[k]
-  const header = (t) => '<span class="instrumentLabel">' + sym(iconName) + esc(t) + '</span>'
-  const body =
-    header(reverse ? other : label) +
-    (reverse ? rear : front) +
-    (full && rear && twoFaces(ctx, k, size) ? header(other) + rear : '')
-  const reserve = flip
-    ? '<span class="dial reserveFace" inert aria-hidden="true">' +
-      header(reverse ? label : other) +
-      (reverse ? front : rear) +
-      '</span>'
-    : ''
+  function readoutFaces() {
+    const header = (t) => '<span class="instrumentLabel">' + sym(iconName) + esc(t) + '</span>'
+    const body =
+      header(reverse ? other : label) +
+      (reverse ? rear : front) +
+      (full && rear && twoFaces(ctx, k, size) ? header(other) + rear : '')
+    const reserve = flip
+      ? '<span class="dial reserveFace" inert aria-hidden="true">' +
+        header(reverse ? label : other) +
+        (reverse ? front : rear) +
+        '</span>'
+      : ''
+    return { body, reserve }
+  }
+  const { body, reserve } = readoutFaces()
   return (
     '<div data-tile="' +
     k +
@@ -270,6 +317,118 @@ export function readout(ctx, k, size) {
     '</div>'
   )
 }
+function buildWidget(ctx, k, size, wide) {
+  const dose = ctx.p.last?.rad ?? ctx.p.rad
+  const award = ctx.p.log.find((e) => e.k === 'award')
+  const recent = (kind) => ctx.p.log.filter((e) => e.k === kind)
+  const info = (main, sub) => '<strong>' + esc(main) + '</strong>' + tag(esc(sub))
+  const to = widgets[k]
+  let front,
+    reverse,
+    art = '',
+    other = to
+  function profileWidget() {
+    front = info(ctx.p.name, 'ID · ' + ctx.p.id)
+    art = avatar(ctx)
+    reverse = info(
+      ctx.p.revivalBases || (ctx.p.team === 'free' ? 'Будь-яка база' : factions[ctx.p.team][1]),
+      'Після загибелі'
+    )
+    other = 'Відродження'
+  }
+  function awardWidget() {
+    art = '<span class="medal"><span>' + sym('badge') + '</span></span>'
+    front = info('Дослідник', award ? 'Здобуто' : discoveryCount(ctx) + ' / 3')
+    reverse = award
+      ? info(clock(award.time), award.detail)
+      : info(money(ctx.p.bonus), 'Бонус за три знахідки')
+    other = 'Винагорода'
+  }
+  function timeWidget() {
+    front = recentEvents(ctx, size)
+  }
+  function docsWidget() {
+    const [latest, ...earlier] = journalPreviews(ctx)
+    front = discoveryPreview(latest)
+    reverse = miniHistory(earlier, size)
+    other = 'Раніше'
+    if (latest?.img) art = '<img class="docPhoto" src="./chronicle-' + Number(latest.img) + '.jpeg" alt="">'
+  }
+  function doseWidget() {
+    art = '<span class="widgetMark">' + sym('dose') + '</span>'
+    front =
+      info(dose + '%', ctx.p.offline ? 'Останні дані' : radiationRate(ctx)) +
+      '<meter value="' +
+      dose +
+      '" max="100"></meter>'
+    reverse = exposureLog(ctx, size)
+    other = 'Доза'
+  }
+  function gearWidget() {
+    if (ctx.p.fieldZone) {
+      front = info(
+        ctx.p.gearName,
+        ctx.p.gearDurability == null ? 'Без захисту костюма' : 'Міцність · ' + ctx.p.gearDurability + '%'
+      )
+      return
+    }
+    front = info(
+      ctx.p.items.length + (ctx.p.physical || []).length + ' шт.',
+      [...new Set([...ctx.p.items.map((i) => goods[i]), ...(ctx.p.physical || [])])]
+        .slice(0, wide ? 4 : 2)
+        .join(' · ') || 'Поки порожньо'
+    )
+  }
+  function moneyWidget() {
+    front = info(money(ctx.p.cash), 'На рахунку')
+    reverse = miniHistory(recent('cash'), 1)
+    other = 'Операції'
+  }
+  function mapWidget() {
+    front =
+      ctx.marked >= 0
+        ? info(points[ctx.marked][0], 'Позначка · без GPS')
+        : info(factions[ctx.p.team][1], 'База · без GPS')
+    art = pointChart(ctx, points[ctx.marked] || points.find((x) => x[0] === factions[ctx.p.team][1]))
+  }
+  switch (k) {
+    case 'map':
+      mapWidget()
+      break
+
+    case 'money':
+      moneyWidget()
+      break
+
+    case 'gear':
+      gearWidget()
+      break
+
+    case 'dose':
+      doseWidget()
+      break
+
+    case 'docs':
+      docsWidget()
+      break
+
+    case 'time':
+      timeWidget()
+      break
+
+    case 'award':
+      awardWidget()
+      break
+
+    case 'profile':
+      profileWidget()
+      break
+
+    default:
+      return ''
+  }
+  return { front, reverse, art, other, to }
+}
 export function widget(ctx, k, config = layout(ctx)) {
   if (k === 'master') return ctx.role === 3 ? masterWidget(ctx) : ''
   if (k === 'leader') return ctx.role === 1 ? commandWidget(ctx) : ''
@@ -280,94 +439,25 @@ export function widget(ctx, k, config = layout(ctx)) {
     return '<div class="wide assignment" data-tile="goal">' + missionCard(ctx, true) + '</div>'
   const size = config.sizes[k] || 1,
     wide = size > 1
-  const dose = ctx.p.last?.rad ?? ctx.p.rad
-  const award = ctx.p.log.find((e) => e.k === 'award')
-  const recent = (kind) => ctx.p.log.filter((e) => e.k === kind)
-  const info = (main, sub) => '<strong>' + esc(main) + '</strong>' + tag(esc(sub))
-  const to = widgets[k]
-  let front,
-    reverse,
-    art = '',
-    other = to
-  switch (k) {
-    case 'map':
-      front =
-        ctx.marked >= 0
-          ? info(points[ctx.marked][0], 'Позначка · без GPS')
-          : info(factions[ctx.p.team][1], 'База · без GPS')
-      art = pointChart(ctx, points[ctx.marked] || points.find((x) => x[0] === factions[ctx.p.team][1]))
-      break
-    case 'money':
-      front = info(money(ctx.p.cash), 'На рахунку')
-      reverse = miniHistory(recent('cash'), 1)
-      other = 'Операції'
-      break
-    case 'gear':
-      if (ctx.p.fieldZone) {
-        front = info(ctx.p.gearName, ctx.p.gearDurability == null ? 'Без захисту костюма' : 'Міцність · ' + ctx.p.gearDurability + '%')
-        break
-      }
-      front = info(
-        ctx.p.items.length + (ctx.p.physical || []).length + ' шт.',
-        [...new Set([...ctx.p.items.map((i) => goods[i]), ...(ctx.p.physical || [])])]
-          .slice(0, wide ? 4 : 2)
-          .join(' · ') || 'Поки порожньо'
-      )
-      break
-    case 'dose':
-      art = '<span class="widgetMark">' + sym('dose') + '</span>'
-      front =
-        info(dose + '%', ctx.p.offline ? 'Останні дані' : radiationRate(ctx)) +
-        '<meter value="' +
-        dose +
-        '" max="100"></meter>'
-      reverse = exposureLog(ctx, size)
-      other = 'Доза'
-      break
-    case 'docs':
-      const [latest, ...earlier] = journalPreviews(ctx)
-      front = discoveryPreview(latest)
-      reverse = miniHistory(earlier, size)
-      other = 'Раніше'
-      if (latest?.img) art = '<img class="docPhoto" src="./chronicle-' + Number(latest.img) + '.jpeg" alt="">'
-      break
-    case 'time':
-      front = recentEvents(ctx, size)
-      break
-    case 'award':
-      art = '<span class="medal"><span>' + sym('badge') + '</span></span>'
-      front = info('Дослідник', award ? 'Здобуто' : discoveryCount(ctx) + ' / 3')
-      reverse = award
-        ? info(clock(award.time), award.detail)
-        : info(money(ctx.p.bonus), 'Бонус за три знахідки')
-      other = 'Винагорода'
-      break
-    case 'profile':
-      front = info(ctx.p.name, 'ID · ' + ctx.p.id)
-      art = avatar(ctx)
-      reverse = info(ctx.p.revivalBases || (ctx.p.team === 'free' ? 'Будь-яка база' : factions[ctx.p.team][1]), 'Після загибелі')
-      other = 'Відродження'
-      break
-    default:
-      return ''
-  }
+
+  const faces = buildWidget(ctx, k, size, wide)
+  if (!faces) return ''
+  const { front, reverse, art, other, to } = faces
   if (size === 3 && twoFaces(ctx, k)) {
     front += reverse
     reverse = front
   }
   const label = k === 'gear' && !wide ? 'Речі' : to
-  return tile(
-    ctx,
-    k,
-    k === 'dose' ? 'Персонаж' : to,
-    esc(label),
-    front,
-    art,
-    wide,
-    size === 3,
-    esc(other),
-    reverse
-  )
+  return tile(ctx, k, {
+    text: k === 'dose' ? 'Персонаж' : to,
+    label: esc(label),
+    content: front,
+    image: art,
+    wide: wide,
+    large: size === 3,
+    rearLabel: esc(other),
+    rear: reverse
+  })
 }
 export function statusCard(ctx) {
   if (ctx.tactical) return readout(ctx, 'hp', 2)
@@ -377,19 +467,21 @@ export function statusCard(ctx) {
     statBar('Доза', ctx.p.last?.rad ?? ctx.p.rad) +
     '</span>'
   const summary = latestImpacts(ctx)
-  const suit = ctx.p.gearName ? suitCaption(ctx.p) : (ctx.p.suit ? 'Комбінезон · ' + ctx.p.suit + '%' : 'Без костюма')
-  return tile(
-    ctx,
-    'hp',
-    'Персонаж',
-    icon(symbols.heart) + ' Персонаж',
-    readings + esc(suit),
-    (ctx.p.fieldZone ? ctx.p.gearDurability != null : ctx.p.suit) ? '<i class="uniform"></i>' : '',
-    true,
-    false,
-    icon(symbols.heart) + ' Останні впливи',
-    summary
-  )
+  const suit = ctx.p.gearName
+    ? suitCaption(ctx.p)
+    : ctx.p.suit
+      ? 'Комбінезон · ' + ctx.p.suit + '%'
+      : 'Без костюма'
+  return tile(ctx, 'hp', {
+    text: 'Персонаж',
+    label: icon(symbols.heart) + ' Персонаж',
+    content: readings + esc(suit),
+    image: (ctx.p.fieldZone ? ctx.p.gearDurability != null : ctx.p.suit) ? '<i class="uniform"></i>' : '',
+    wide: true,
+    large: false,
+    rearLabel: icon(symbols.heart) + ' Останні впливи',
+    rear: summary
+  })
 }
 export function homeAlert(ctx) {
   const entries = pendingNotices(ctx),
@@ -409,9 +501,14 @@ function fieldSummary(ctx) {
   const p = ctx.p
   if (!p.fieldZone) return ''
   const base = p.fieldZone.startsWith('base')
-  const location = base ? (p.homeBase ? 'Своя база' : 'Чужа база') + ' · ' + p.zone
-    : p.fieldZone === 'clear' ? (p.sensor ? 'Загроз поруч немає' : 'Без датчика') : p.zone
-  const duration = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+  const location = base
+    ? (p.homeBase ? 'Своя база' : 'Чужа база') + ' · ' + p.zone
+    : p.fieldZone === 'clear'
+      ? p.sensor
+        ? 'Загроз поруч немає'
+        : 'Без датчика'
+      : p.zone
+  const duration = (seconds) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
   const effects = [
     p.lowHealth && '<strong>Мало здоров’я</strong>',
     p.drinkLeft && 'Горілка · ' + duration(p.drinkLeft),
@@ -419,11 +516,15 @@ function fieldSummary(ctx) {
     p.reserve && !p.storm && !p.active && 'Анабіотик · ' + p.reserve
   ].filter(Boolean)
   const phone = 'v5' + (p.phoneCharge == null ? '' : ' · Телефон ' + p.phoneCharge + '%')
-  return '<div class="fieldSummary">' +
+  return (
+    '<div class="fieldSummary">' +
     b('pilot:detector', esc(location) + ' ›' + tag(phone), p.sensor ? '' : 'disconnected') +
     b('pilot:myQR', 'Мій QR') +
-    (effects.length ? b('pilot:timeline', effects.map(text => '<span>' + text + '</span>').join(''), 'fieldEffects') : '') +
+    (effects.length
+      ? b('pilot:timeline', effects.map((text) => '<span>' + text + '</span>').join(''), 'fieldEffects')
+      : '') +
     '</div>'
+  )
 }
 export function dashboard(ctx, config, alerts = '') {
   const leading = ctx.tactical && config.order[0] === 'map'

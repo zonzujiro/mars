@@ -32,7 +32,7 @@ export function discoveryCount(ctx) {
 export function advance(player, role, teamName, uid) {
   const n = step({ p: player, role }) + 1
   const p = { ...player, steps: { ...player.steps, [player.team]: n } }
-  return record(p, uid, 'goal', goal({ p, role }), teamName, {}, n === 3).player
+  return record(p, uid, 'goal', goal({ p, role }), { detail: teamName, extra: {}, notify: n === 3 }).player
 }
 
 export function discover(player, role, teamName, uid, code, via = 'Полігон') {
@@ -40,19 +40,27 @@ export function discover(player, role, teamName, uid, code, via = 'Поліго�
   const original = via === 'Полігон'
   const n = step({ p: player, role })
   const advanced = (code === 'POST' && n === 0) || (code === 'LAB' && n === 1 && original)
-  const result = record(player, uid, 'doc', name, description, {
-    code,
-    img,
-    via,
-    original,
-    ...(advanced ? { advanced: true } : {})
+  const result = record(player, uid, 'doc', name, {
+    detail: description,
+    extra: {
+      code,
+      img,
+      via,
+      original,
+      ...(advanced ? { advanced: true } : {})
+    }
   })
   let next = advanced ? advance(result.player, role, teamName, uid) : result.player
   if (discoveryCount({ p: next }) >= 3 && !next.log.some((x) => x.k === 'award')) {
     const bonus = next.bonus
     const suffix = bonus ? ' · +' + bonus.toLocaleString('uk-UA') + ' ₴' : ''
-    next = record(next, uid, 'award', 'Дослідник', 'Три різні знахідки' + suffix, {}, true).player
-    if (bonus) next = credit(next, uid, bonus, 'Досягнення «Дослідник»', 'Майстер гри').player
+    next = record(next, uid, 'award', 'Дослідник', {
+      detail: 'Три різні знахідки' + suffix,
+      extra: {},
+      notify: true
+    }).player
+    if (bonus)
+      next = credit(next, uid, bonus, { reason: 'Досягнення «Дослідник»', who: 'Майстер гри' }).player
   }
   return { player: next, event: result.event }
 }
