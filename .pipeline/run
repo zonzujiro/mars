@@ -21,6 +21,12 @@ if [[ ${1:-} == setup ]]; then
   flock -n 9 || { echo "Pipeline is running. Use a fresh clone for upgrades." >&2; exit 1; }
   (cd "$engine/cli" && fnm exec --using="$version" npm ci --ignore-scripts --no-audit --no-fund)
   fnm exec --using="$version" npm run setup
+  if [[ -z ${PIPELINE_CLAUDE_FILE:-} && ! -e "$engine/claude.json" ]]; then
+    fnm exec --using="$version" node -e '
+      const program = require("node:path").resolve(process.argv[1])
+      require("node:fs").writeFileSync(".pipeline/claude.json", JSON.stringify({program}) + "\n", {flag: "wx", mode: 0o600})
+    ' "$(type -P claude)"
+  fi
   echo "For first use, run .pipeline/run login with your Claude account."
   exit 0
 fi
@@ -33,4 +39,5 @@ if [[ ! -x "$bin" ]] || ! fnm exec --using="$version" node -e '
   echo "Run .pipeline/run setup first. Use a fresh clone for upgrades." >&2
   exit 1
 fi
+export PIPELINE_CLAUDE_FILE="${PIPELINE_CLAUDE_FILE:-$engine/claude.json}"
 exec fnm exec --using="$version" "$bin" "$@"

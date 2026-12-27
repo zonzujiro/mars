@@ -74,11 +74,14 @@ if (process.platform === 'linux')
       join(cwd, 'fnm'),
       '[[ "$1" == exec && "$2" == "--using=$(cat "$(git rev-parse --show-toplevel)/.node-version")" ]]\nshift 2\nexec "$@"'
     )
-    const env = { ...process.env, PATH: cwd + ':' + process.env.PATH }
+    const env = { ...process.env, PIPELINE_CLAUDE_FILE: '', PATH: cwd + ':' + process.env.PATH }
     const args = ['send', 'back', '42', 'two words']
     const run = () => spawnSync('./.pipeline/run', args, { cwd, env, encoding: 'utf8' })
     assert.match(run().stderr, /setup first/)
-    script(join(local, '.bin/pipeline'), 'printf "%s\\n" "$@"')
+    script(
+      join(local, '.bin/pipeline'),
+      '[[ "$PIPELINE_CLAUDE_FILE" == "$PWD/.pipeline/claude.json" ]] && printf "%s\\n" "$@"'
+    )
     const pin = JSON.parse(readFileSync('.pipeline/cli/package.json', 'utf8')).dependencies[
       '@zonzujiro/pipeline'
     ]
@@ -106,6 +109,12 @@ if (process.platform === 'linux')
       join(cwd, '.pipeline/cli') + ' ci --ignore-scripts --no-audit --no-fund',
       cwd + ' run setup'
     ])
+    const config = join(cwd, '.pipeline/claude.json')
+    assert.deepEqual(JSON.parse(readFileSync(config)), { program: join(cwd, 'claude') })
+    const custom = JSON.stringify({ program: join(cwd, 'claude'), model: 'test-model' })
+    writeFileSync(config, custom)
+    execFileSync('./.pipeline/run', ['setup'], { cwd, env: { ...env, LOG: log } })
+    assert.equal(readFileSync(config, 'utf8'), custom)
     for (const file of ['.pipeline/run', '.pipeline/scripts/setup.sh', '.pipeline/scripts/check.sh'])
       execFileSync('bash', ['-n', file])
     assert.equal(spawnSync('bash', ['.pipeline/scripts/check.sh', 'deploy']).status, 2)

@@ -56,6 +56,8 @@ Inspect PNGs under the training directory in .local/visual. Compare the changed 
 
 Use a standalone Linux or WSL clone. Pipeline runs locally from `.pipeline/cli/node_modules` with the Node version in `.node-version`. The root and website installs, linked worktrees and contribution CI do not require private package credentials. Keep the scoped registry in `.pipeline/cli/.npmrc` and credentials in your user configuration. GitHub CLI authentication is separate from npm login.
 
+Setup saves the Claude executable path in the ignored `.pipeline/claude.json` on first use. Reinstalling preserves the path and any optional `model` setting. If Claude moves, update `program` to its new absolute path and run `.pipeline/run restart`. To use your own configuration, export `PIPELINE_CLAUDE_FILE` with an absolute path before setup and every invocation.
+
 Use `.pipeline/run setup` from the main clone. Coordinate issue ownership across clones. Check `.pipeline/run status`, start an authorized issue once and use `.pipeline/run wait` or `.pipeline/run website` to follow it. Only Ivan authorizes delivery. The setup script in a task worktree installs the applications and checks the inherited hooks. Quick checks run `check:affected` and full checks run `check:all`.
 
 To upgrade, review the upstream release, then run `npm install --save-exact @zonzujiro/pipeline@VERSION` inside `.pipeline/cli` in a fresh clone and commit its manifest and lockfile. Finish old tasks in their original clone. An idle worker stays alive and holds the worker lock. Never replace its dependencies or transfer task state between versions. Keep the runtime, credentials and worker state out of Git.
