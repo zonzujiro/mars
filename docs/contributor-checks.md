@@ -54,8 +54,8 @@ Inspect PNGs under the training directory in .local/visual. Compare the changed 
 
 ## Pipeline
 
-Use a standalone Linux or WSL clone. Pipeline runs locally from `.pipeline/node_modules` with the Node version in `.node-version`. The root and website installs, linked worktrees and contribution CI do not require private package credentials. Keep the scoped registry in `.pipeline/.npmrc` and credentials in your user configuration. GitHub CLI authentication is separate from npm login.
+Use a standalone Linux or WSL clone. Pipeline runs locally from `.pipeline/cli/node_modules` with the Node version in `.node-version`. The root and website installs, linked worktrees and contribution CI do not require private package credentials. Keep the scoped registry in `.pipeline/cli/.npmrc` and credentials in your user configuration. GitHub CLI authentication is separate from npm login.
 
 Use `.pipeline/run setup` from the main clone. Coordinate issue ownership across clones. Check `.pipeline/run status`, start an authorized issue once and use `.pipeline/run wait` or `.pipeline/run website` to follow it. Only Ivan authorizes delivery. The setup script in a task worktree installs the applications and checks the inherited hooks. Quick checks run `check:affected` and full checks run `check:all`.
 
-To upgrade, review the upstream release, then run `npm install --save-exact @zonzujiro/pipeline@VERSION` inside `.pipeline` in a fresh clone and commit its manifest and lockfile. Finish old tasks in their original clone. An idle worker stays alive and holds the worker lock. Never replace its dependencies or transfer task state between versions. Keep the runtime, credentials and worker state out of Git.
+To upgrade, review the upstream release, then run `npm install --save-exact @zonzujiro/pipeline@VERSION` inside `.pipeline/cli` in a fresh clone and commit its manifest and lockfile. Finish old tasks in their original clone. An idle worker stays alive and holds the worker lock. Never replace its dependencies or transfer task state between versions. Keep the runtime, credentials and worker state out of Git.
