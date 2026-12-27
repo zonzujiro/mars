@@ -38,6 +38,27 @@ const dir = process.argv[2],
     ])
     assert.equal(await p.locator('header button:visible').count(), 0)
     const sizes = p.locator('#previewSizes button')
+    await p.evaluate(() => document.fonts.ready)
+    for (const [width, height] of [
+      [1280, 768],
+      [1366, 768],
+      [1440, 900],
+      [1920, 1080]
+    ]) {
+      await p.setViewportSize({ width, height })
+      for (const index of [1, 0]) {
+        await sizes.nth(index).click()
+        const fits = await p
+          .locator('#sim')
+          .evaluate(
+            (el) =>
+              el.scrollHeight <= el.clientHeight &&
+              el.scrollWidth <= el.clientWidth &&
+              el.getBoundingClientRect().right <= window.innerWidth
+          )
+        assert.ok(fits, `Simulator overflow at ${width}×${height}, preset ${index}`)
+      }
+    }
     await p.setViewportSize({ width: 2534, height: 1258 })
     const panels = () =>
       p.locator('main>aside').evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().left))

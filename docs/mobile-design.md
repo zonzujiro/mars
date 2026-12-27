@@ -267,7 +267,7 @@ The site opens directly into the v5 browser playground. Start the desktop previe
 
 The staging playground mounts LiveSector with the same Field renderer, Journal, trade, equipment, quest, health and recovery code as a packaged game. The lab supplies a synthetic player, simulated signal, controllable time and signed counterparties. A sidebar action and an in-phone action share the same queued state transition. The phone handles confirmation of bills, sales, repair quotes and faction invitations.
 
-Keep simulator controls outside the glass. On narrow screens open them from the header, with optional pinning. The session save, device signer, tactical preference and widget layouts belong to this tab. Reload pauses the clock and clears the radio signal. Reset affects only the simulator. Real games and the independent training package remain at /play/. Do not migrate the old prototype save into the game.
+Keep simulator controls outside the glass. In the standalone v5 desktop preview with the phone upright, fit the default simulator controls without scrolling from 1280 × 768. Allow scrolling for expanded tools and smaller windows. On narrow screens open them from the header, with optional pinning. The session save, device signer, tactical preference and widget layouts belong to this tab. Reload pauses the clock and clears the radio signal. Reset affects only the simulator. Real games and the independent training package remain at /play/. Do not migrate the old prototype save into the game.
 
 ## Offline field additions from KPK 1.66
 
