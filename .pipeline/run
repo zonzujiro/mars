@@ -14,18 +14,20 @@ if [[ ${1:-} == setup ]]; then
   }
   fnm exec --using="$version" node -v 2>/dev/null || fnm install "$version"
   # Hold the same lock as the scheduler throughout both dependency installs.
-  mkdir -p "$engine/state"
+  mkdir -p -m 700 "$engine/state"
+  exec 8>>"$engine/state/launch.lock"
+  flock -n 8 || { echo "Pipeline is starting or setup is in progress." >&2; exit 1; }
   exec 9>>"$engine/state/worker.lock"
   flock -n 9 || { echo "Pipeline is running. Use a fresh clone for upgrades." >&2; exit 1; }
-  (cd "$engine" && fnm exec --using="$version" npm ci --ignore-scripts --no-audit --no-fund)
+  (cd "$engine/cli" && fnm exec --using="$version" npm ci --ignore-scripts --no-audit --no-fund)
   fnm exec --using="$version" npm run setup
   echo "For first use, run .pipeline/run login with your Claude account."
   exit 0
 fi
-bin="$engine/node_modules/.bin/pipeline"
+bin="$engine/cli/node_modules/.bin/pipeline"
 if [[ ! -x "$bin" ]] || ! fnm exec --using="$version" node -e '
-  const expected = require("./.pipeline/package.json").dependencies["@zonzujiro/pipeline"]
-  const installed = require("./.pipeline/node_modules/@zonzujiro/pipeline/package.json")
+  const expected = require("./.pipeline/cli/package.json").dependencies["@zonzujiro/pipeline"]
+  const installed = require("./.pipeline/cli/node_modules/@zonzujiro/pipeline/package.json")
   process.exitCode = installed.version === expected ? 0 : 1
 '; then
   echo "Run .pipeline/run setup first. Use a fresh clone for upgrades." >&2
