@@ -32,6 +32,24 @@ const assert = require('node:assert/strict')
     const click = async (name) => button(name, sim).first().click()
     const wait = async (fn) => page.waitForFunction(fn, null, { timeout: 4500 })
     await phone.locator('article:visible').waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    for (const [width, height] of [
+      [1280, 768],
+      [1366, 768],
+      [1920, 1080],
+      [1440, 960]
+    ]) {
+      await page.setViewportSize({ width, height })
+      assert.ok(
+        await sim.evaluate(
+          (el) =>
+            el.scrollHeight <= el.clientHeight &&
+            el.scrollWidth <= el.clientWidth &&
+            el.getBoundingClientRect().right <= innerWidth
+        ),
+        `Simulator overflow at ${width}×${height}`
+      )
+    }
     await shot('desktop')
     assert.equal(await page.locator('#phone').evaluate((el) => el.offsetWidth), 390)
     const initial = await state()

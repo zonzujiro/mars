@@ -116,3 +116,47 @@
     padding: 0;
   }
 }
+
+@media (display-mode: browser) and (min-width: 1280px) and (min-height: 561px) {
+  body.previewFixed:not(.previewLandscape) main,
+  body:not(.previewLandscape) main {
+    grid-template-columns: minmax(220px, 255px) 430px minmax(500px, 620px);
+    gap: clamp(16px, 100vw - 1340px, 4vw);
+  }
+  body:not(.previewLandscape) #sim {
+    padding-block: 0;
+    & .simReadings {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 16px;
+      justify-content: space-between;
+    }
+    & h2 {
+      margin: 5px 0 3px;
+      font-size: 19px;
+    }
+    & > .grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      margin: 4px 0;
+    }
+    & button {
+      padding: 4px;
+      font-size: 16px;
+      min-height: 44px;
+      margin: 0;
+    }
+    & .sandboxTools {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 12px;
+      margin: 0;
+    }
+    & details[open] {
+      grid-column: 1 / -1;
+    }
+    & p {
+      margin: 4px 0;
+    }
+  }
+}
