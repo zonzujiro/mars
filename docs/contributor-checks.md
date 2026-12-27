@@ -51,3 +51,11 @@ See [delivery plan](quality-plan.md) for rollout and review requirements.
 The mobile runner opens a fresh browser context per scene with a fixed date, reduced motion, local resources and synthetic data. It compares the entry screen and eleven standalone views in both display modes. Map and manual entry use landscape. Check the long invalid code and expanded dialogs as well as the screens behind them.
 
 Inspect PNGs under the training directory in .local/visual. Compare the changed view against the mobile design before accepting changes. The checked-in JSON stores a 12 by 16 luminance grid per screenshot. A mean change of five levels or six tiles changing by more than 35 levels fails the check. Small text and hue changes can escape these thresholds. Review screenshots manually. After intended changes review the candidate JSON alongside the images and update only the approved entries in tools/contribution/visual.json. Never publish training builds. External artwork needs separate review.
+
+## Pipeline
+
+Use a standalone Linux or WSL clone. Pipeline runs locally from `.pipeline/node_modules` with the Node version in `.node-version`. The root and website installs, linked worktrees and contribution CI do not require private package credentials. Keep the scoped registry in `.pipeline/.npmrc` and credentials in your user configuration. GitHub CLI authentication is separate from npm login.
+
+Use `.pipeline/run setup` from the main clone. Coordinate issue ownership across clones. Check `.pipeline/run status`, start an authorized issue once and use `.pipeline/run wait` or `.pipeline/run website` to follow it. Only Ivan authorizes delivery. The setup script in a task worktree installs the applications and checks the inherited hooks. Quick checks run `check:affected` and full checks run `check:all`.
+
+To upgrade, review the upstream release, then run `npm install --save-exact @zonzujiro/pipeline@VERSION` inside `.pipeline` in a fresh clone and commit its manifest and lockfile. Finish old tasks in their original clone. An idle worker stays alive and holds the worker lock. Never replace its dependencies or transfer task state between versions. Keep the runtime, credentials and worker state out of Git.

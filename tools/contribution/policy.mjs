@@ -22,7 +22,7 @@ export function impact(files) {
     review = []
   for (const f of files) {
     if (
-      /test|spec|snapshot|baseline|^(\.github|\.githooks|tools\/|\.agents|\.claude)|AGENTS\.md|CLAUDE\.md|package.*json|wrangler|migration|deploy|contracts\/|permission|auth/i.test(
+      /test|spec|snapshot|baseline|^(\.pipeline\/|\.github|\.githooks|tools\/|\.agents|\.claude)|AGENTS\.md|CLAUDE\.md|package.*json|wrangler|migration|deploy|contracts\/|permission|auth/i.test(
         f
       )
     )
@@ -44,6 +44,7 @@ export function impact(files) {
   return { jobs: [...jobs], review, files }
 }
 export function prohibited(f, body) {
+  if (/^\.pipeline\/(tasks|worktrees|state|engine|runtime)\//.test(f)) return true
   if (
     /(^|\/)(\.dev\.vars(?:\..*)?|\.env(?:\..*)?|\.local|\.wrangler|\.codex-attachments|node_modules|dist|private|exports?|organizer-data|player-data|coverage|playwright-report|test-results|public\/field)(\/|$)|\.(mars|p12|pfx|pem|key|keystore|jks|sqlite3?|db|apk|aab|sql|dump|har|zip)(-[a-z]+)?$|(?:crm[-_]?export|players?|registration|organizer|participants?|unlock[-_]?keys?)[^/]*\.(csv|tsv|txt|jsonl?|xlsx?)$/i.test(
       f

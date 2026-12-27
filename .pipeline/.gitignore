@@ -1,0 +1,5 @@
+tasks/
+worktrees/
+state/
+engine/
+node_modules/

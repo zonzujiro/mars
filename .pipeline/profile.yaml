@@ -1,0 +1,28 @@
+main_branch: master
+parallel_tasks: 1
+setup_minutes: 15
+sources:
+  workflow: docs/contributor-checks.md
+  architecture: docs/architecture/README.md
+  gameplay: docs/game-domain.md
+  design: docs/mobile-design.md
+  acceptance: docs/ux-acceptance.md
+  website: apps/website/README.md
+prototype: >-
+  Use the real screen and synthetic data. Show transient, empty and error states.
+  For PDA changes inspect overlays in both orientations and identify placeholder art.
+cleanup:
+  disposable_ignored_folders:
+    - node_modules
+    - apps/website/node_modules
+    - apps/website/dist/client
+    - apps/website/dist/server/index.js
+    - .local/lint-summary.json
+    - .local/typescript/pda.tsbuildinfo
+    - .local/worker.tsbuildinfo
+    - .local/training-*
+    - .local/verification.json
+scripts:
+  setup_worktree: .pipeline/scripts/setup.sh
+  quick_checks: bash .pipeline/scripts/check.sh check:affected
+  full_checks: bash .pipeline/scripts/check.sh check:all
