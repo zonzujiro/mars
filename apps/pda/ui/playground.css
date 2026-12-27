@@ -214,3 +214,37 @@
     display: none;
   }
 }
+
+@media (min-width: 1280px) and (min-height: 561px) {
+  #root .bench .workbench:has(#phone[data-wide='false']) {
+    max-width: 1620px;
+    grid-template-columns: minmax(225px, 270px) minmax(390px, 1fr) minmax(500px, 620px);
+
+    & #sim {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 16px;
+      align-content: start;
+      padding-block: 0;
+
+      & > :not(details),
+      & > details[open] {
+        grid-column: 1 / -1;
+      }
+      & h2 {
+        margin: 4px 0;
+      }
+      & .labStatus {
+        top: 0;
+        margin-bottom: 4px;
+        padding: 8px;
+      }
+      & > .labGrid:has(> :nth-child(3)) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      & summary {
+        padding: 10px 0;
+      }
+    }
+  }
+}
