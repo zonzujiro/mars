@@ -3,3 +3,4 @@ worktrees/
 state/
 engine/
 node_modules/
+/claude.json
