@@ -4,7 +4,7 @@ Candidate `2097094`. See the [release ledger](phase-f-release.md) for scenario b
 
 ## Required browser scripts
 
-Each script exited successfully on the corrected build. Run each with `PREVIEW=.local/<name>- node prototypes/v5/<name>.cjs "$DEMO/v5-demo"`. Each script needs a distinct output prefix. The field map script was repeated after bounding its pan wait.
+Each script exited successfully on the corrected build. Run each with `PREVIEW=.local/<name>- node apps/pda/prototypes/v5/<name>.cjs "$DEMO/v5-demo"`. Each script needs a distinct output prefix. The field map script was repeated after bounding its pan wait.
 
 - Passed · `chem-home.test.cjs`
 - Passed · `exchange.cjs`

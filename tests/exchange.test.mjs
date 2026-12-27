@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { initialField } from '../domain/field.ts'
-import { issue, receive, post } from '../domain/exchange.ts'
-import { keys } from '../domain/operations.ts'
+import { initialField } from '../packages/game-domain/field.ts'
+import { issue, receive, post } from '../packages/game-domain/exchange.ts'
+import { keys } from '../packages/game-domain/operations.ts'
 const fresh = (id) => initialField(id, {}, 0),
   game = { id: 'TRAIN', field: { training: true } }
 test('09 PAY persists debit and targeted receipt once', async () => {
@@ -33,8 +33,8 @@ test('09 PAY persists debit and targeted receipt once', async () => {
   for (let n = 0; n < 24; n++) post(a, 1, 'test')
   assert.deepEqual([a.ledger.length, a.given, a.earned], [20, 600, 624])
 })
-import { seal } from '../domain/operations.ts'
-import { catalog, repairRequest } from '../domain/trade.ts'
+import { seal } from '../packages/game-domain/operations.ts'
+import { catalog, repairRequest } from '../packages/game-domain/trade.ts'
 test('10 catalog and repair with synthetic grant', async () => {
   const a = fresh('a'),
     b = fresh('b'),
@@ -123,7 +123,7 @@ test('11 signed grants, restricted leadership, commands and removal', async () =
   assert.ok(leader.perks.includes('vet'))
 })
 import { content } from './content.js'
-import { checkpoint } from '../domain/missions.ts'
+import { checkpoint } from '../packages/game-domain/missions.ts'
 test('12 ordered handoffs with wrong trader and replay', async () => {
   const a = fresh('a'),
     b = fresh('b'),
@@ -163,7 +163,7 @@ test('12 ordered handoffs with wrong trader and replay', async () => {
   }
   assert.equal(b.balance, 2900)
 })
-import { project } from '../prototypes/v5/position.js'
+import { project } from '../apps/pda/prototypes/v5/position.js'
 test('13 GPS calibration, boundary age and accuracy', () => {
   const fix = (age, accuracy = 60, bounds = [1, 2, 3, 4]) =>
     project({ longitude: 2, latitude: 3, accuracy }, 0, age, bounds)
@@ -173,7 +173,7 @@ test('13 GPS calibration, boundary age and accuracy', () => {
   assert.match(fix(1, 60, null), /відкалібровано/)
   assert.match(fix(1, 60, [3, 4, 5, 6]), /межами/)
 })
-import { tracked } from '../domain/missions.ts'
+import { tracked } from '../packages/game-domain/missions.ts'
 test('12 unfinished cross-faction fallback follows acquisition order', () => {
   const g = { field: { missions: ['A', 'B', 'C'].map((id) => ({ id, steps: ['turn in'] })) } }
   assert.equal(tracked({ tracked: 'A', steps: { A: 1, C: 0, B: 0 } }, g).id, 'C')

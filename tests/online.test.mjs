@@ -1,7 +1,7 @@
-import { events, http } from '../server/events.mjs'
-import { keys } from '../domain/operations.ts'
-import { issue } from '../domain/exchange.ts'
-import { initialField } from '../domain/fieldState.ts'
+import { events, http } from '../services/event-server/events.mjs'
+import { keys } from '../packages/game-domain/operations.ts'
+import { issue } from '../packages/game-domain/exchange.ts'
+import { initialField } from '../packages/game-domain/fieldState.ts'
 import { once } from 'node:events'
 import { content } from './content.js'
 import test from 'node:test'
@@ -84,6 +84,11 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
 
   const a = await player('Борей'),
     b = await player('Вітер')
+  const { refresh, panel } = await checkSyncAndRetry({ a, b, db, admin, player })
+  await checkServiceSettlement({ a, admin, refresh, b, panel, net, db })
+})
+
+async function checkSyncAndRetry({ a, b, db, admin, player }) {
   async function panel(client) {
     await client.hit('Модулі')
     await client.f.locator('[data-do="go:Налаштування"]').click()
@@ -105,8 +110,12 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
 
   const lead = await a.state()
   const member = await b.state()
-  const command = await issue(initialField('organizer', {}, 0), { id: 'T1', field: { authority: admin.publicKey } },
-    { kind: 'ROLE', item: 'lead', team: 1, key: lead.publicKey, to: lead.id }, admin)
+  const command = await issue(
+    initialField('organizer', {}, 0),
+    { id: 'T1', field: { authority: admin.publicKey } },
+    { kind: 'ROLE', item: 'lead', team: 1, key: lead.publicKey, to: lead.id },
+    admin
+  )
   await a.scan(command)
   await a.f.getByText(/Скануйте ID кандидата/).waitFor()
   await a.p.context().setOffline(true)
@@ -134,7 +143,11 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
   const enrolled = await player('Олень')
   await enrolled.p.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.publicKey)
   const target = await enrolled.p.evaluate(() => JSON.parse(localStorage['mars.pilot.t1']))
-  db.manage('T1', 'enroll', { player: target.field.id, session: target.session, issuer: target.field.publicKey })
+  db.manage('T1', 'enroll', {
+    player: target.field.id,
+    session: target.session,
+    issuer: target.field.publicKey
+  })
   const manual = a.f.getByLabel('ID гравця або повний код')
   await manual.fill(target.field.id)
   await a.p.context().setOffline(true)
@@ -165,12 +178,17 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
   await a.hit('Переглянути зміни')
   await a.shot('publish')
   await a.hit('Підтвердити публікацію')
+  return { refresh, panel }
+}
+async function checkServiceSettlement({ a, admin, refresh, b, panel, net, db }) {
   await a.f.getByText(/Сервер підтвердив/).waitFor()
   await a.p.waitForFunction(() => JSON.parse(localStorage['mars.pilot.t1']).field.configVersion === 1)
   assert.equal((await a.state()).localSchedule, false)
   await a.hit('Вийти й видалити ключ')
   await a.f.locator('#pilotPanel input[type=file]').setInputFiles({
-    name: 'operator.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(admin))
+    name: 'operator.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(admin))
   })
   await a.f.getByText('Розклад · публікація').click()
   await a.f.getByText(/Опубліковано · Остання підтверджена редакція 1/).scrollIntoViewIfNeeded()
@@ -247,4 +265,4 @@ test('15 enrolled browser, network PAY, QR replay, offline finish and delayed ar
   for (let i = 0; i < 50 && !db.manage('T1', 'results').players[1].data.final; i++)
     await b.p.waitForTimeout(100)
   assert.equal(db.manage('T1', 'results').players[1].data.final, true)
-})
+}

@@ -3,7 +3,7 @@ parallel_tasks: 1
 setup_minutes: 15
 sources:
   workflow: docs/contributor-checks.md
-  architecture: architecture.md
+  architecture: docs/architecture/README.md
   gameplay: docs/game-domain.md
   design: docs/mobile-design.md
   acceptance: docs/ux-acceptance.md

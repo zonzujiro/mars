@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialField, die, validField } from '../domain/field.ts'
-import { checkpoint, journalFeed, tracked } from '../domain/missions.ts'
-import { score, stats } from '../domain/results.ts'
+import { initialField, die, validField } from '../packages/game-domain/field.ts'
+import { checkpoint, journalFeed, tracked } from '../packages/game-domain/missions.ts'
+import { score, stats } from '../packages/game-domain/results.ts'
 import { content } from './content.js'
-import { validContent } from '../contracts/content.ts'
+import { validContent } from '../packages/contracts/content.ts'
 
 const game = { id: 'TRAIN', field: content }
 function player() {
@@ -26,9 +26,12 @@ test('1.73 journal images stay offline and only accompany unlocked entries', () 
   const p = player()
   assert.deepEqual(journalFeed(p, g), [])
   p.notes.push('REC')
-  assert.deepEqual(journalFeed(p, g).map(n => [n.id, n.image]), [['@radio', image]])
+  assert.deepEqual(
+    journalFeed(p, g).map((n) => [n.id, n.image]),
+    [['@radio', image]]
+  )
   checkpoint(p, g, 'MARS:TRAIN:NOTE:N2')
-  assert.equal(journalFeed(p, g).find(n => n.id === 'N2').image, image)
+  assert.equal(journalFeed(p, g).find((n) => n.id === 'N2').image, image)
 })
 
 test('1.73 archive combines unread materials, copies and own orders without awarding order credit', () => {
@@ -43,15 +46,26 @@ test('1.73 archive combines unread materials, copies and own orders without awar
   const order = { id: 'O1', team: 1, by: 'Test', text: 'Test order', pos: [5, 10], at: start + 80000 }
   p.orders.push(order, { ...order, id: 'O2', team: 2 })
   const rows = journalFeed(p, game)
-  assert.deepEqual(rows.map(n => n.id), ['N2', '@order:O1', 'N0', 'N3'])
+  assert.deepEqual(
+    rows.map((n) => n.id),
+    ['N2', '@order:O1', 'N0', 'N3']
+  )
   assert.deepEqual(rows[1].pos, [5, 10])
   p.read.push(rows[1].id)
   const saved = JSON.parse(JSON.stringify(p))
   assert.ok(validField(saved))
-  assert.deepEqual(journalFeed(saved, game).map(n => n.id), ['N2', 'N0', 'N3', '@order:O1'])
+  assert.deepEqual(
+    journalFeed(saved, game).map((n) => n.id),
+    ['N2', 'N0', 'N3', '@order:O1']
+  )
   assert.equal(score(stats(saved)), 40)
   saved.faction = 2
-  assert.deepEqual(journalFeed(saved, game).filter(n => n.type === 'order').map(n => n.id), ['@order:O2'])
+  assert.deepEqual(
+    journalFeed(saved, game)
+      .filter((n) => n.type === 'order')
+      .map((n) => n.id),
+    ['@order:O2']
+  )
 })
 
 test('1.73 foreign story can advance without replacing the visible objective or exposing its details', () => {

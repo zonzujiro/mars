@@ -147,7 +147,7 @@ Confirm before consuming equipment, removing a physical record, issuing an expul
 
 A new identity starts as Вільні by default. The master scans its request and issues a response for that draft and session. A browser simulator shortcut emulates the response. This local prototype does not authenticate the issuer. Keep the session, sensor and consumed-code history. Start fresh inventory, finances, discoveries and quest progress. No master approval for retirement.
 
-Farewell artwork follows the archived faction. Привид uses a misty radio forest, Х.І.М.І.К. a laboratory, Бандити a rail yard and Вільні a sunset trail. Keep a custom portrait if provided. Preserve the photo-free tactical view, casing, live labels and existing geometry. Verify with node prototypes/v5/farewell.test.cjs <built-v5-directory>.
+Farewell artwork follows the archived faction. Привид uses a misty radio forest, Х.І.М.І.К. a laboratory, Бандити a rail yard and Вільні a sunset trail. Keep a custom portrait if provided. Preserve the photo-free tactical view, casing, live labels and existing geometry. Verify with node apps/pda/prototypes/v5/farewell.test.cjs <built-v5-directory>.
 
 ## Pilot integration
 

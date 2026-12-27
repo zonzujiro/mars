@@ -1,0 +1,474 @@
+/* Shared field palette. Keep faction housings outside the glass. */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 560px) {
+  body main #phone,
+  body.integrated.liveSector main #phone {
+    max-width: none;
+  }
+}
+#phone {
+  container: pda / size;
+}
+@container pda (orientation:landscape) and (min-width:560px) and (max-height:560px) {
+  body #phone section:has(nav:not(:empty)) {
+    --rail-width: 56px;
+    --map-width: calc((100% - var(--rail-width)) * 0.6);
+    & article {
+      --warning-row: 1;
+    }
+    & > button.warningRow.live {
+      position: static;
+      flex: none;
+      width: auto;
+      align-self: stretch;
+      margin: 0 var(--rail-width) 0 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3px 12px;
+      min-height: 44px;
+      max-height: 38cqh;
+      overflow: auto;
+      padding: 7px 14px;
+      background: #4a241c;
+      color: #ffe8d7;
+      text-align: left;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    & > button.warningRow.live strong {
+      margin: 0;
+      font-size: 16px;
+    }
+    & > button.warningRow.live svg {
+      width: 20px;
+      height: 20px;
+      flex: none;
+    }
+    &:has(article .atlas.embedded) > button.warningRow.live {
+      margin-left: var(--map-width);
+    }
+    & article,
+    & #bar {
+      margin-right: var(--rail-width);
+    }
+    & nav {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: var(--rail-width);
+      flex-direction: column;
+      border: 0;
+      border-left: 1px solid #ffffff20;
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding: 0;
+    }
+    & nav button {
+      width: 100%;
+      min-height: 48px;
+      font-size: 12px;
+      padding: 2px 0;
+      gap: 2px;
+    }
+  }
+  body.tactical #phone section:has(nav:not(:empty)) {
+    & article:has(.embedded) {
+      margin-left: var(--map-width);
+      padding-inline: 6px;
+      --inset: 8px;
+      --stack: 8px;
+      --reading-gap: 5px;
+      & .fieldHome > .line:first-child .name {
+        padding-inline-start: var(--inset);
+      }
+      & .tiles {
+        gap: var(--stack);
+        margin-top: var(--stack);
+      }
+      & .tiles .readout .dial {
+        padding-inline: var(--inset);
+      }
+      & .fieldHome .tiles .readout.tile.journalShortcut button.dial {
+        padding-left: var(--inset);
+        min-height: 44px;
+      }
+      & .fieldHome .tiles .readout.tile.journalShortcut button.dial .instrumentLabel {
+        gap: 6px;
+      }
+      & .fieldHome .tiles .readout.tile.journalShortcut button.dial .instrumentLabel svg {
+        width: 16px;
+        height: 16px;
+      }
+      & .tiles [data-tile='money']:not(.wide) .dial {
+        padding-block: 6px;
+        min-height: 44px;
+        gap: 5px;
+      }
+      & .tiles [data-tile='money']:not(.wide) .dial > strong {
+        font-size: 17px;
+        letter-spacing: normal;
+        margin: 0;
+      }
+      & .tiles [data-tile='money']:not(.wide) .dial > small {
+        font-size: 12px;
+      }
+      & .tiles .readout[data-tile='time'] .dial {
+        padding-block: 4px;
+        gap: 6px;
+        min-height: 0;
+      }
+      & .fieldEvents > span {
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        gap: 8px;
+      }
+      & .assignment {
+        container-type: inline-size;
+      }
+      & .assignment .dial {
+        padding-block: var(--stack);
+        min-height: 0;
+        gap: var(--reading-gap);
+      }
+      & .assignment .dial > strong {
+        font-size: clamp(16px, 5.8cqi, 17px);
+        line-height: 1.15;
+        max-width: 100%;
+        margin: 0;
+      }
+      & .instrumentLabel {
+        font-size: 13px;
+        min-height: 18px;
+        margin: 0;
+        gap: 6px;
+      }
+      & .instrumentLabel svg {
+        width: 16px;
+        height: 16px;
+      }
+      & .fieldHome > :is(.line, .embedded) + .status {
+        margin-top: 0;
+      }
+      & .status .dial {
+        padding: var(--reading-gap) var(--inset);
+        gap: var(--reading-gap);
+      }
+      & .status .gauges {
+        gap: var(--reading-gap);
+      }
+      & .status .gauges > span {
+        grid-template-columns: 68px 1fr 38px;
+        gap: 5px;
+      }
+      & .status .gauges strong {
+        font-size: 15px;
+      }
+      & .status .gauges small {
+        font-size: 13px;
+      }
+      & .status .gauges + .equippedLabel {
+        display: none;
+      }
+      & .status .turn {
+        top: calc(var(--reading-gap) - 13px);
+      }
+      & .status .equippedLabel {
+        font-size: 12px;
+        line-height: 1.25;
+      }
+      @container pda (max-height:310px) {
+        --stack: 6px;
+        --reading-gap: 3px;
+      }
+      & .status .recentEffects {
+        gap: 4px;
+      }
+      & .status .recentEffects > span {
+        gap: 2px 5px;
+        font-size: 13px;
+        line-height: 1.15;
+      }
+      & .status .recentEffects b {
+        font-size: 13px;
+      }
+      & .line .link {
+        font-size: 14px;
+        gap: 4px;
+      }
+      & .line [data-do='edit'] {
+        font-size: 0;
+        min-width: 44px;
+        justify-content: center;
+      }
+    }
+    & article .atlas.embedded {
+      position: absolute;
+      inset: 44px auto 0 0;
+      width: var(--map-width);
+      height: auto;
+    }
+    & article .atlas.embedded .legend {
+      max-width: calc(100% - 112px);
+    }
+    & article:has(.embedded) .tiles .readout:not(.wide) {
+      grid-column: 1/-1;
+      aspect-ratio: auto;
+    }
+  }
+}
+body.integrated.playing #phone .warningRow {
+  display: none !important;
+}
+body.tactical #phone section {
+  --base: #15191d;
+  --band: #111519;
+  --well: #20262c;
+  --tone: #252b32;
+  --panel: #171b20;
+  --accent: #83b7ff;
+  --unit: var(--accent);
+  --amber: #ffc55e;
+  --ivory: #f3f5f7;
+  --dim: #bbc3cd;
+  --glow: none;
+  --label: 'Roboto Variable', sans-serif;
+  --head: var(--label);
+  & :is(article, .sheetBody, dialog[open]) {
+    background: var(--base);
+  }
+  & :is(#bar, nav) {
+    background: var(--band);
+  }
+  & #bar,
+  & .readout :is(.instrumentLabel, .gauges small),
+  & .readout.assignment .dial > strong {
+    font-family: var(--label);
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  & .readout .instrumentLabel {
+    font-weight: 500;
+    color: var(--dim);
+  }
+  & .readout .gauges {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    width: 100%;
+  }
+  & .readout .gauges > span {
+    display: grid;
+    grid-template-columns: 6em 1fr 3em;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    gap: 8px;
+  }
+  & .readout .gauges small {
+    font-size: 14px;
+    color: var(--ivory);
+  }
+  & .readout .gauges strong {
+    grid-area: 1/3;
+    text-align: right;
+    margin: 0;
+    font: 700 17px/1.2 var(--label);
+  }
+  & .gauges em {
+    font: inherit;
+    color: inherit;
+  }
+  & .gauges i {
+    grid-area: 1/2;
+    mask: none;
+    height: 5px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--bar, #76dfb5) var(--reading), #404750 0);
+  }
+  & .readout.assignment .dial {
+    padding: 12px;
+    min-height: 86px;
+    isolation: isolate;
+    position: relative;
+  }
+  & .readout.assignment .dial:before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--tone);
+    border-radius: 8px;
+    z-index: -1;
+  }
+  & .readout.assignment .instrumentLabel {
+    color: var(--dim);
+  }
+  & .readout.assignment .ticks {
+    display: none;
+  }
+  & .readout[data-tile='money'] .dial > strong {
+    font-family: var(--label);
+  }
+  & button.warn.live {
+    background: #342b17 !important;
+    color: #ffd171 !important;
+    border-left: 3px solid currentColor;
+    padding: 8px;
+    min-height: 48px;
+  }
+  & article:has(.status) .live strong {
+    font-size: 15px;
+    margin: 0;
+  }
+  & .readout.status .dial {
+    min-height: 0;
+    gap: 6px;
+    padding-block: 8px;
+  }
+  & .apps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  & .apps button {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 48px;
+    padding: 4px;
+  }
+  & .apps button > span {
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+  }
+  & .apps button > span svg {
+    width: 22px;
+    height: 22px;
+  }
+  & .atlas .viewport {
+    container-type: size;
+  }
+  & .atlas .land {
+    background-image: url(./sector.webp) !important;
+    min-width: calc(max(390px, 86cqh) * var(--scale));
+    min-height: calc(max(455px, 117cqw) * var(--scale));
+  }
+  & .atlas.embedded {
+    height: clamp(150px, 24dvh, 240px);
+    grid-column: 1/-1;
+    overflow: hidden;
+  }
+  & .atlas .mapSwitch {
+    position: absolute;
+    z-index: 2;
+    left: 8px;
+    top: 8px;
+    color: white;
+    min-width: 44px;
+    min-height: 44px;
+    isolation: isolate;
+  }
+  & .atlas :is(.layers, .mapSwitch) {
+    border-radius: 0 !important;
+    background: transparent;
+  }
+  & .atlas :is(.layers, .mapSwitch):before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #10151aee;
+    z-index: -1;
+    border-radius: 6px;
+  }
+  & .atlas .layers {
+    isolation: isolate;
+    z-index: 2;
+  }
+  & .atlas.embedded .land :not(.personalPin) > button:not(.marked):not(:focus-visible) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  & .readout .dial :is(small, strong) {
+    font-family: var(--label);
+  }
+  & .readout .docCaption {
+    line-height: 1.2;
+  }
+  & article .tiles .readout.tile:is([data-tile='docs'], [data-tile='money']):not(.wide):has(.reserveFace) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .readout[data-tile='docs'] .dial strong {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  & .readout[data-tile='time'] .dial {
+    min-height: 0;
+    gap: 5px;
+    padding-block: 8px;
+  }
+  & .atlas.embedded .land button:not(.marked) svg {
+    width: 23px;
+    height: 23px;
+  }
+  & article:has(.live) .embedded {
+    height: clamp(120px, 18dvh, 185px);
+  }
+  & .mapSwitch svg {
+    width: 21px;
+    height: 21px;
+  }
+  & .atlas .legend {
+    top: auto;
+    bottom: 8px;
+    left: 6px;
+    padding: 5px;
+    font-size: 12px;
+    pointer-events: none;
+  }
+  & .locationState {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100% - 144px);
+    padding: 5px 8px;
+    background: #10151ae8;
+    color: #fff;
+    font: 500 12px/1.25 var(--label);
+    text-align: center;
+    pointer-events: none;
+    border-radius: 5px;
+  }
+  & .locationState.outside {
+    padding: 4px;
+    color: #ffc44d;
+    border-radius: 50%;
+  }
+  & .locationState.outside svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+  }
+  & .atlas .zoom {
+    left: auto;
+    right: 8px;
+    transform: none;
+  }
+  & .atlas .layers {
+    top: 8px;
+    right: 8px;
+  }
+  & .atlas .land button span {
+    font: 500 13px/1.25 var(--label);
+    background: #10151ad9;
+    padding: 1px 3px;
+  }
+  & .atlas .land button svg {
+    width: 26px;
+    height: 26px;
+    padding: 4px;
+  }
+}

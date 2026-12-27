@@ -29,13 +29,17 @@ export function impact(files) {
       review.push(f)
     if (/^(docs\/.*|README|CONTRIBUTING)\.md$/.test(f)) continue
     if (!pdaArt(f) && f.startsWith('apps/website/')) jobs.add('worker')
-    else if (/^(ui|prototypes|android|public)\//.test(f) || /^[^/]+\.(tsx|css)$/.test(f)) jobs.add('pda')
+    else if (
+      /^apps\/pda\/(ui|prototypes|android|public|infrastructure|packages)\//.test(f) ||
+      /^apps\/pda\/[^/]+\.(tsx|css|html)$/.test(f)
+    )
+      jobs.add('pda')
     else {
       // Server and PDA tests share the root package. Unknown and shared files fan out.
       jobs.add('pda')
       jobs.add('worker')
     }
-    if (/^android\/|^capacitor\.config/.test(f)) jobs.add('android')
+    if (/^(apps\/pda\/)?android\/|^capacitor\.config/.test(f)) jobs.add('android')
   }
   return { jobs: [...jobs], review, files }
 }

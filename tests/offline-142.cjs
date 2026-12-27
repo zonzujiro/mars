@@ -2,10 +2,10 @@
 const assert = require('node:assert/strict')
 module.exports = async function compare(page) {
   const { initialField, advance, eligible, suits, teams, defaultThresholds } =
-    await import('../domain/field.ts')
+    await import('../packages/game-domain/field.ts')
   const fresh = () => initialField('synthetic', { names: [] }, 0)
-  const { catalog, quote } = await import('../domain/trade.ts')
-  const { score } = await import('../domain/results.ts')
+  const { catalog, quote } = await import('../packages/game-domain/trade.ts')
+  const { score } = await import('../packages/game-domain/results.ts')
   const { SUITS, GOODS, PTS, TH_DEF } = await page.evaluate(() => window.ref.tables())
   assert.deepEqual(Object.values(TH_DEF), defaultThresholds)
   for (const [id, { n, ...rules }] of Object.entries(SUITS))
@@ -40,7 +40,7 @@ module.exports = async function compare(page) {
   for (let team = 1; team <= 7; team++)
     for (let base = 3; base <= 7; base++)
       assert.equal(eligible(team, 'base' + base), bases[team - 1][base - 3])
-  const { Detector } = await import('../domain/sensor.ts')
+  const { Detector } = await import('../packages/game-domain/sensor.ts')
   const packets = [
     'R|1|west|-65',
     'S|1|7|-82.0',
@@ -86,6 +86,11 @@ module.exports = async function compare(page) {
       ).flat()
     )
   })
+  const { zones } = await compareTradesAndScans({ repairs, quote, page, fresh })
+  await compareSurvival({ suits, zones, page, fresh, advance })
+}
+
+async function compareTradesAndScans({ repairs, quote, page, fresh }) {
   for (const [k, dur, discount, amount] of repairs) assert.equal(quote(k, dur, discount), amount)
   const meds = ['MED50', 'MED75', 'SCI', 'ANTI', 'VODKA', 'ANABIO']
   const outcomes = await page.evaluate((meds) => {
@@ -125,7 +130,7 @@ module.exports = async function compare(page) {
     Object.assign(s, JSON.parse(saved))
     return cases
   }, meds)
-  const { scan } = await import('../domain/items.ts')
+  const { scan } = await import('../packages/game-domain/items.ts')
   for (const [med, perks, ...expected] of outcomes) {
     const s = Object.assign(fresh(), { time: 1000, hp: 10, rad: 38, perks, storm: 600 })
     const code = 'MARS:T1:' + med + ':PARITY'
@@ -157,6 +162,9 @@ module.exports = async function compare(page) {
     rad3: 'radStrong',
     clear: 'clear'
   }
+  return { zones }
+}
+async function compareSurvival({ suits, zones, page, fresh, advance }) {
   const trials = []
   for (const kind of [null, ...Object.keys(suits)]) {
     for (const dur of kind ? [100, 50, 20, 0] : [0]) {

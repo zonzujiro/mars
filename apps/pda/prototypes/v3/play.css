@@ -1,0 +1,71 @@
+[data-playground] .rig {
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-playground] .rig :is(textarea, input) {
+  user-select: text;
+}
+[data-playground] .rig img {
+  pointer-events: none;
+}
+[data-playground] #phone :is(nav, #system > .line) {
+  touch-action: none;
+}
+[data-playground] #phone #drawer {
+  touch-action: pan-y;
+}
+[data-playground] #phone :is(.target, .passCard, .pull, .carousel, .plane) {
+  cursor: grab;
+}
+[data-playground] #phone .pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font: 500 14px var(--reading);
+}
+[data-playground] #phone .rig .pager button {
+  background: none;
+  color: var(--mark);
+  font: 26px/1 Arial;
+  width: 46px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+}
+[data-playground] #choices .guide {
+  margin-top: 20px;
+}
+[data-playground] #choices .guide p {
+  line-height: 1.65;
+}
+[data-playground] #phone .rig .target {
+  min-height: clamp(150px, 24dvh, 230px);
+}
+[data-playground] #phone .pull {
+  cursor: ns-resize;
+}
+[data-playground] #phone .pull:before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 44%;
+  width: 12%;
+  height: 4px;
+  border-radius: 4px;
+  background: currentColor;
+  opacity: 0.4;
+}
+[data-playground] #phone article,
+[data-playground] #phone .pageBody,
+[data-playground] #phone .target {
+  touch-action: pan-y;
+}
+[data-playground] #phone #system .ostime,
+[data-playground] #phone #system .unlock,
+[data-playground] #phone #system > .line {
+  touch-action: none;
+}
+[data-playground] body[data-surface='1'] #phone #system :is(.live, .privacy) {
+  touch-action: none;
+}

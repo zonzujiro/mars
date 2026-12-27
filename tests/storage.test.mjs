@@ -1,13 +1,13 @@
-import { fresh } from '../prototypes/v5/simulation/characters.js'
-import { execute } from '../prototypes/v5/commands.js'
+import { fresh } from '../apps/pda/prototypes/v5/simulation/characters.js'
+import { execute } from '../apps/pda/prototypes/v5/commands.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bindStorage } from '../prototypes/v5/storage.js'
-import { save } from '../prototypes/v5/commands/records.js'
-import { adjustLayout } from '../prototypes/v5/commands/layout.js'
-import { submitForm } from '../prototypes/v5/commands/forms.js'
-import { createTurn } from '../prototypes/v5/commands/transition.js'
-import { createSession } from '../prototypes/v5/session.js'
+import { bindStorage } from '../apps/pda/prototypes/v5/storage.js'
+import { save } from '../apps/pda/prototypes/v5/commands/records.js'
+import { adjustLayout } from '../apps/pda/prototypes/v5/commands/layout.js'
+import { submitForm } from '../apps/pda/prototypes/v5/commands/forms.js'
+import { createTurn } from '../apps/pda/prototypes/v5/commands/transition.js'
+import { createSession } from '../apps/pda/prototypes/v5/session.js'
 
 function memory() {
   const db = new Map()
@@ -123,18 +123,18 @@ test('invalid simulation and layout records are never replaced by demo defaults'
   assert.equal(db.getItem('mars.v5.layouts.1'), '{"free":{}}')
 })
 
-test('a stale field cannot undo retirement or recreate a removed save',()=>{
-  const db=memory()
-  const key='mars.simulation.TEST.session'
-  const owner=bindStorage({key},()=>db)
-  const stale=bindStorage({key},()=>db)
-  const player=fresh(()=>1,'Test')
+test('a stale field cannot undo retirement or recreate a removed save', () => {
+  const db = memory()
+  const key = 'mars.simulation.TEST.session'
+  const owner = bindStorage({ key }, () => db)
+  const stale = bindStorage({ key }, () => db)
+  const player = fresh(() => 1, 'Test')
   owner.load()
-  assert.ok(owner.save(player,[]))
+  assert.ok(owner.save(player, []))
   stale.load()
-  assert.ok(owner.save({...player,ended:true},[]))
-  assert.equal(stale.save(player,[]),false)
-  assert.equal(owner.load().p.ended,true)
-  db.setItem(key,null)
-  assert.equal(owner.save(player,[]),false)
+  assert.ok(owner.save({ ...player, ended: true }, []))
+  assert.equal(stale.save(player, []), false)
+  assert.equal(owner.load().p.ended, true)
+  db.setItem(key, null)
+  assert.equal(owner.save(player, []), false)
 })

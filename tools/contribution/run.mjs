@@ -22,7 +22,7 @@ function isolate() {
   for (const f of git('ls-files', '-co', '--exclude-standard', '-z').split('\0')) {
     if (!f || !existsSync(f)) continue
     // field.mjs bundles these public illustrations into the PDA.
-    if (f.startsWith('apps/') && !pdaArt(f)) continue
+    if (f.startsWith('apps/website/') && !pdaArt(f)) continue
     if (!lstatSync(f).isFile()) throw Error('Review unsupported path ' + f)
     cpSync(f, resolve(dir, f))
   }
@@ -74,11 +74,11 @@ async function mobile() {
   const previous = '.local/v4-public-standalone'
   mkdirSync(previous, { recursive: true })
   for (const f of ['index.html', 'boards.js', 'illustrations.js']) writeFileSync(previous + '/' + f, '')
-  cpSync('public/field', previous + '/media', { recursive: true })
+  cpSync('apps/pda/public/field', previous + '/media', { recursive: true })
   mkdirSync(demo, { recursive: true })
   for (const team of ['free', 'ghost', 'chem', 'bandit'])
-    cpSync('public/field/' + team + '.jpg', demo + '/' + team + '.jpg')
-  node('prototypes/v5/build.mjs', resolve('.local'))
+    cpSync('apps/pda/public/field/' + team + '.jpg', demo + '/' + team + '.jpg')
+  node('apps/pda/prototypes/v5/build.mjs', resolve('.local'))
   if (report.synthetic) node('tools/contribution/visual.mjs', demo)
   else console.log('Synthetic visual comparisons skipped for external art')
   mkdirSync('.local/screens', { recursive: true })
@@ -106,10 +106,10 @@ async function mobile() {
     'exchange'
   ]) {
     process.env.PREVIEW = resolve('.local/screens/' + name + '-')
-    node('prototypes/v5/' + name + '.cjs', demo)
+    node('apps/pda/prototypes/v5/' + name + '.cjs', demo)
     if (['mobile.test', 'instruments.test'].includes(name)) {
       process.env.PREVIEW = resolve('.local/screens/' + name + '-tactical-')
-      node('prototypes/v5/' + name + '.cjs', demo, 'tactical')
+      node('apps/pda/prototypes/v5/' + name + '.cjs', demo, 'tactical')
     }
   }
 }
@@ -162,6 +162,61 @@ async function doctor() {
       : 'Optional MARS_ART missing. QA uses synthetic media.'
   )
   if (process.exitCode) console.error('See CONTRIBUTING.md for setup and Git identity.')
+}
+async function verifyApplications(plan) {
+  const selected = (job) => mode === 'all' || (mode === 'affected' && plan.jobs.includes(job))
+  for (const name of ['typescript', 'prettier', 'oxlint', 'oxlint-tsgolint', 'playwright', 'vite'])
+    report.versions[name] = readJson('node_modules/' + name + '/package.json').version
+  if (!selected('worker')) report.skipped.push('Worker tests and dry runs')
+  if (!selected('pda') && mode !== 'mobile') report.skipped.push('PDA integration and mobile')
+  if (!selected('android') || !plan.jobs.includes('android')) report.skipped.push('Android build')
+  report.skipped.push('Physical BLE, compass and camera')
+  if (selected('worker')) {
+    verifyWorker()
+  }
+  if (selected('pda') || mode === 'mobile') {
+    await verifyPda(selected, plan)
+  }
+}
+function verifyWorker() {
+  report.versions.wrangler = readJson('apps/website/node_modules/wrangler/package.json').version
+  npm('--prefix', 'apps/website', 'run', 'check:js')
+  npm('--prefix', 'apps/website', 'run', 'check:worker')
+  for (const config of ['www', 'candidate']) {
+    node(
+      'apps/website/node_modules/wrangler/bin/wrangler.js',
+      'deploy',
+      '--dry-run',
+      '--cwd',
+      'apps/website',
+      '--config',
+      'wrangler.' + config + '.jsonc'
+    )
+  }
+}
+async function verifyPda(selected, plan) {
+  delete process.env.STAGE_URL
+  const restore = isolate()
+  try {
+    mkdirSync('.local/screens', { recursive: true })
+    process.env.PREVIEW = resolve('.local/screens/integrated-')
+    await media()
+    npm('test')
+    report.budget = readJson('.local/budget.json')
+    report.evidence.screens = '.local/screens'
+    if (!report.synthetic) report.skipped.push('Synthetic visual baselines')
+    node('prepare.mjs', '--stage', '--offline')
+    for (const test of ['startup', 'stage', 'map-pins', 'command-ui']) node('tests/' + test + '.cjs')
+    await mobile()
+    if (report.synthetic)
+      report.evidence.visual = {
+        path: '.local/visual',
+        scenes: Object.keys(readJson('.local/visual/candidate.json')).length
+      }
+    if (selected('android') && plan.jobs.includes('android')) npm('run', 'android')
+  } finally {
+    restore()
+  }
 }
 async function main() {
   if (mode === 'commit') {
@@ -230,53 +285,7 @@ async function main() {
       console.log('Ownership and maintenance', JSON.stringify(report.ownership))
       npm('run', 'check:types')
       node('--test', 'tests/architecture.test.mjs')
-      const selected = (job) => mode === 'all' || (mode === 'affected' && plan.jobs.includes(job))
-      for (const name of ['typescript', 'prettier', 'oxlint', 'oxlint-tsgolint', 'playwright', 'vite'])
-        report.versions[name] = readJson('node_modules/' + name + '/package.json').version
-      if (!selected('worker')) report.skipped.push('Worker tests and dry runs')
-      if (!selected('pda') && mode !== 'mobile') report.skipped.push('PDA integration and mobile')
-      if (!selected('android') || !plan.jobs.includes('android')) report.skipped.push('Android build')
-      report.skipped.push('Physical BLE, compass and camera')
-      if (selected('worker')) {
-        report.versions.wrangler = readJson('apps/website/node_modules/wrangler/package.json').version
-        npm('--prefix', 'apps/website', 'run', 'check:js')
-        npm('--prefix', 'apps/website', 'run', 'check:worker')
-        for (const config of ['www', 'candidate']) {
-          node(
-            'apps/website/node_modules/wrangler/bin/wrangler.js',
-            'deploy',
-            '--dry-run',
-            '--cwd',
-            'apps/website',
-            '--config',
-            'wrangler.' + config + '.jsonc'
-          )
-        }
-      }
-      if (selected('pda') || mode === 'mobile') {
-        delete process.env.STAGE_URL
-        const restore = isolate()
-        try {
-          mkdirSync('.local/screens', { recursive: true })
-          process.env.PREVIEW = resolve('.local/screens/integrated-')
-          await media()
-          npm('test')
-          report.budget = readJson('.local/budget.json')
-          report.evidence.screens = '.local/screens'
-          if (!report.synthetic) report.skipped.push('Synthetic visual baselines')
-          node('prepare.mjs', '--stage', '--offline')
-          for (const test of ['startup', 'stage', 'map-pins', 'command-ui']) node('tests/' + test + '.cjs')
-          await mobile()
-          if (report.synthetic)
-            report.evidence.visual = {
-              path: '.local/visual',
-              scenes: Object.keys(readJson('.local/visual/candidate.json')).length
-            }
-          if (selected('android') && plan.jobs.includes('android')) npm('run', 'android')
-        } finally {
-          restore()
-        }
-      }
+      await verifyApplications(plan)
     }
     if (report.source !== fingerprint(changes(base)) || report.head !== git('rev-parse', 'HEAD'))
       throw Error('Source changed during checks')

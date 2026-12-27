@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { empty, interact, submitReport, finishOrReset } from '../domain/pilot.ts'
-import { openProgress, simulationKey } from '../infrastructure/progress.ts'
+import { empty, interact, submitReport, finishOrReset } from '../packages/game-domain/pilot.ts'
+import { openProgress, simulationKey } from '../apps/pda/infrastructure/progress.ts'
 
 test('a received post is distinct from visiting it, including after repeats', () => {
   const joined = interact(empty, null, 'mars-p1-pass-4', ' Test ').run

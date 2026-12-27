@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialField, advance, die, elapsed } from '../domain/field.ts'
-import { scan, medicine, inject } from '../domain/items.ts'
+import { initialField, advance, die, elapsed } from '../packages/game-domain/field.ts'
+import { scan, medicine, inject } from '../packages/game-domain/items.ts'
 const fresh = () => initialField('P', { avatar: '01', photo: '', spec: '', origin: '', names: [] }, 0)
 const game = {
   id: 'B',
@@ -62,7 +62,7 @@ test('05 only purchase stores reserve, immunity lasts a single cycle', () => {
   assert.ok(s.immune)
   assert.equal(s.reserve, 0)
 })
-import { equip, protection, wear, repair } from '../domain/equipment.ts'
+import { equip, protection, wear, repair } from '../packages/game-domain/equipment.ts'
 test('06 suit channels, replacement, wear, repair window and cap', () => {
   const s = fresh()
   for (const [kind, a, r, e] of [
@@ -96,8 +96,8 @@ test('06 suit channels, replacement, wear, repair window and cap', () => {
   die(s, 'hit')
   assert.equal(s.suit.dur, 85 - 0.125 * 0.87)
 })
-import { midnight, configure, trigger, defaultThresholds } from '../domain/emissions.ts'
-import { announced } from '../domain/items.ts'
+import { midnight, configure, trigger, defaultThresholds } from '../packages/game-domain/emissions.ts'
+import { announced } from '../packages/game-domain/items.ts'
 test('07 configured midnight clock, empty list, gap and late join', () => {
   const now = new Date(2026, 5, 8, 12, 0, 0).getTime(),
     s = fresh()
@@ -145,7 +145,7 @@ test('07 veteran lead, crossing, shelter latch and new cycle', () => {
   trigger(s)
   assert.ok(!s.safe)
 })
-import { validField } from '../domain/field.ts'
+import { validField } from '../packages/game-domain/field.ts'
 test('07 short gap replays exposure and finishes once and malformed saves are rejected', () => {
   const s = fresh(),
     now = new Date(2026, 5, 8, 12).getTime()
@@ -167,7 +167,7 @@ test('07 short gap replays exposure and finishes once and malformed saves are re
   ])
     assert.ok(!validField({ ...s, ...bad }))
 })
-import { traderSuits, suits } from '../domain/equipment.ts'
+import { traderSuits, suits } from '../packages/game-domain/equipment.ts'
 test('06 shared merchant stock and prices', () => {
   assert.deepEqual(
     Object.values(traderSuits).map((keys) => keys.map((k) => [k, suits[k].price])),

@@ -9,7 +9,7 @@ export function publisher(t, audio = 'ID3test') {
   const run = (...args) =>
     execFileSync(process.execPath, [resolve('pack.mjs'), ...args], { cwd, stdio: 'pipe' })
   run('--init')
-  writeFileSync(join(cwd, 'map.png'), readFileSync('public/512.png'))
+  writeFileSync(join(cwd, 'map.png'), readFileSync('apps/pda/public/512.png'))
   writeFileSync(join(cwd, 'archive.mp3'), audio)
   const key = readFileSync(join(cwd, 'pack-key.json'), 'utf8')
   function pack(overrides = {}) {

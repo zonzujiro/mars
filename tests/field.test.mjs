@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { publisher } from './publisher.js'
-import { decode } from '../contracts/package.ts'
-import { empty } from '../domain/pilot.ts'
-import { initialField } from '../domain/field.ts'
-import { openProgress } from '../infrastructure/progress.ts'
+import { decode } from '../packages/contracts/package.ts'
+import { empty } from '../packages/game-domain/pilot.ts'
+import { initialField } from '../packages/game-domain/field.ts'
+import { openProgress } from '../apps/pda/infrastructure/progress.ts'
 
 export const field = { version: 1, training: true, armyKits: ['KIT-01'] }
 const fresh = () => initialField('player', { avatar: '01', photo: '', spec: '', origin: '', names: [] }, 0)
@@ -40,7 +40,7 @@ test('two writers cannot consume the same item or overwrite an unknown format', 
   assert.equal(open().unavailable, true)
 })
 
-import { advance, die, rescue, remaining, eligible, elapsed } from '../domain/field.ts'
+import { advance, die, rescue, remaining, eligible, elapsed } from '../packages/game-domain/field.ts'
 test('KPK 1.73 exposure and one-use rescue', () => {
   const s = fresh()
   s.zone = 'rad3'

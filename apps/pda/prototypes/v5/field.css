@@ -1,0 +1,425 @@
+/* Field controls: keep the instrument, its reading and action together. */
+#bar,
+nav,
+.grip {
+  touch-action: none;
+}
+.tile .front,
+.assignment {
+  touch-action: pan-y;
+}
+button.flip {
+  min-width: 44px;
+  min-height: 44px;
+}
+.tile.large .front {
+  min-height: 232px;
+}
+.tile .front,
+.task,
+.brief,
+.apps button,
+.quickBar button,
+.inventoryRow {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.tiles .front > strong {
+  font-size: clamp(19px, 5cqw, 24px);
+  line-height: 1.15;
+  max-width: 100%;
+}
+.tile.reverse .front {
+  background: linear-gradient(140deg, var(--tone), var(--base));
+}
+.tile .miniHistory {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+.miniHistory > span {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 7px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.miniHistory b {
+  color: var(--accent);
+}
+.miniHistory > span > span {
+  overflow-wrap: anywhere;
+}
+.tiles .armor {
+  position: absolute;
+  right: 6%;
+  bottom: 10%;
+  height: 64%;
+  width: 52%;
+  opacity: 0.76;
+  z-index: -1;
+}
+.tiles .face {
+  opacity: 0.65;
+}
+.tile[data-tile='dose'] .front {
+  background: radial-gradient(at 90% 90%, #397e7f70, transparent 80%);
+}
+.tile[data-tile='dose'] meter {
+  accent-color: var(--accent);
+}
+.tile[data-tile='money'] .front {
+  font-variant-numeric: tabular-nums;
+}
+.layoutEdit .line {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.layoutEdit .primary {
+  width: auto;
+}
+.layoutEdit > .line:nth-child(2) {
+  position: sticky;
+  top: -5px;
+  z-index: 5;
+  background: var(--base);
+}
+.arrangeItem {
+  background: var(--tone);
+  padding: 3px 6px;
+  margin: 9px 0;
+  border-radius: var(--radius);
+}
+.arrangeItem button {
+  padding: 4px;
+  background: #0003;
+}
+.arrangeItem strong {
+  flex: 1;
+  font-size: 16px;
+}
+.arrangeItem .grip {
+  font-size: 26px;
+  cursor: grab;
+  user-select: none;
+}
+.arrangeItem.held {
+  outline: 2px solid var(--accent);
+  opacity: 0.75;
+}
+.layoutEdit .tiles {
+  pointer-events: none;
+}
+.profileLaunch,
+.passport,
+.roleCard,
+.passCard,
+.outfit,
+.achievement {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  padding: 18px;
+  gap: 9px;
+  border-radius: var(--radius);
+  color: white;
+  text-align: left;
+  background: var(--tone);
+}
+:is(.passport, .profileLaunch, .passCard, .roleCard, .outfit, .achievement) .art:after {
+  background: linear-gradient(120deg, #020909d9, #05050952), linear-gradient(transparent 30%, #040707ae);
+}
+.profileLaunch .art,
+.roleCard .art,
+.passport .art {
+  background-size: 207% auto;
+}
+.profileLaunch {
+  align-items: center;
+  justify-content: start;
+  font-size: 26px;
+  padding: 10px 16px 10px 10px;
+  gap: 16px;
+}
+.profileLaunch .face {
+  width: 68px;
+  height: 80px;
+}
+.profileLaunch > span {
+  flex: 1;
+  font-size: 18px;
+}
+.profileLaunch strong {
+  display: block;
+  font: 650 26px var(--head);
+}
+.passport {
+  align-items: center;
+  gap: 17px;
+}
+.passport .face {
+  width: 36%;
+  height: 145px;
+}
+.passport h2 {
+  margin: 7px 0;
+}
+.passFacts {
+  padding: 12px 4px;
+  font-weight: 550;
+}
+.passFacts .line {
+  margin: 6px 0;
+}
+.apps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 6px;
+  margin: 23px 0;
+}
+.apps button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 0;
+  background: none;
+  font-size: 15px;
+}
+.apps button > span {
+  width: 65px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 19px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 17%, var(--tone)), var(--tone));
+  color: var(--accent);
+  box-shadow:
+    inset 0 1px #ffffff26,
+    0 4px 6px #0003;
+}
+[data-skin='bandit'] .apps button > span {
+  border-radius: 4px;
+  transform: rotate(-3deg);
+}
+[data-skin='chem'] .apps button > span {
+  border-radius: 50%;
+  border: 1px dashed var(--accent);
+}
+[data-skin='ghost'] .apps button > span {
+  border-radius: 9px;
+}
+.apps svg {
+  width: 32px;
+  height: 32px;
+}
+.passCard,
+.roleCard,
+.achievement {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+}
+.passCard {
+  min-height: 189px;
+  gap: 2px;
+  box-shadow: inset 0 0 0 1px #ffffff36;
+  border-radius: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.passCard .line {
+  margin-bottom: auto;
+  padding-bottom: 20px;
+  font-weight: 600;
+}
+.passCard small,
+.roleCard small,
+.passport small,
+.achievement small,
+.profileLaunch small {
+  opacity: 1;
+}
+.passCard strong {
+  font: 650 38px/1.2 var(--head);
+}
+.passCard .art {
+  background-size: 207% auto;
+}
+.quickBar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 16px 0;
+}
+.quickBar button {
+  flex-direction: column;
+  background: none;
+  font-size: 16px;
+  padding: 4px 0;
+  justify-content: start;
+}
+.quickBar svg,
+.quickBar b {
+  background: var(--tone);
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  padding: 12px;
+  color: var(--accent);
+}
+.quickBar b {
+  font-size: 26px;
+  line-height: 24px;
+}
+.outfit {
+  min-height: 208px;
+  align-items: center;
+  padding: 14px;
+}
+.outfit > .armor {
+  width: 57%;
+  max-height: 220px;
+  filter: drop-shadow(0 6px 6px #0009);
+}
+.outfit strong {
+  display: block;
+  font: 650 38px var(--head);
+  color: var(--accent);
+}
+.inventoryRow {
+  background: none;
+  width: 100%;
+  padding: 11px 2px;
+  justify-content: start;
+  text-align: left;
+}
+.inventoryRow small {
+  margin-left: auto;
+  color: var(--accent);
+  opacity: 1;
+}
+.achievement {
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 26px 18px;
+}
+.achievement h2,
+.roleCard h2 {
+  margin: 0;
+}
+.achievement .progress {
+  width: 72%;
+}
+.achievement .progress i.empty {
+  background: #ffffff40;
+}
+.medal {
+  display: grid;
+  place-items: center;
+  width: 126px;
+  height: 126px;
+  clip-path: polygon(50% 0, 95% 23%, 95% 77%, 50% 100%, 5% 77%, 5% 23%);
+  background: linear-gradient(130deg, #876c46, #fbe2a3, #62401c, #eac478);
+  filter: grayscale(1);
+  opacity: 0.72;
+}
+.medal.earned {
+  filter: none;
+  opacity: 1;
+}
+.medal > span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #211c16;
+  color: #f6d694;
+  width: 86px;
+  height: 86px;
+  border: 5px double currentColor;
+}
+.medal svg {
+  width: 42px;
+  height: 42px;
+}
+.roleCard {
+  min-height: 150px;
+}
+.ticket {
+  background: var(--tone);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin: 15px 0;
+}
+.ticket h2 {
+  margin: 0;
+}
+.ticket :is(input, textarea, select) {
+  background: var(--base);
+}
+.inbox {
+  display: flex;
+  align-items: center;
+}
+.inbox .entry {
+  flex: 1;
+  min-width: 0;
+}
+.brief small {
+  display: block;
+  font-size: 14px;
+  max-height: 2.6em;
+  overflow: hidden;
+}
+
+@container pda (max-width:360px) {
+  .apps button {
+    font-size: 14px;
+  }
+  .arrangeItem .line {
+    gap: 1px;
+  }
+  .arrangeItem strong {
+    font-size: 14px;
+  }
+  .quickBar button {
+    font-size: 14px;
+  }
+  .tiles .front {
+    padding: 10px;
+  }
+}
+
+.passCard > .line {
+  justify-content: start;
+}
+.passCard > .line small {
+  margin-left: auto;
+}
+.inbox .link {
+  min-width: 44px;
+}
+.layoutEdit .arrangeItem button {
+  min-width: 44px;
+}
+.episode summary:after {
+  content: '+';
+}
+.episode[open] summary:after {
+  content: '−';
+}
+.galleryChoice {
+  width: 100%;
+  justify-content: flex-start;
+  background: none;
+  text-align: left;
+}
+.galleryChoice span {
+  flex: 1;
+}
+.galleryChoice svg {
+  color: var(--accent);
+}

@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialField, advance, elapsed, die, remaining, validField } from '../domain/field.ts'
-import { repairPrice } from '../domain/equipment.ts'
-import { printCard } from '../domain/cards.ts'
-import { keys } from '../domain/operations.ts'
-import { receiveScan } from '../domain/exchange.ts'
-import { medicine } from '../domain/items.ts'
+import { initialField, advance, elapsed, die, remaining, validField } from '../packages/game-domain/field.ts'
+import { repairPrice } from '../packages/game-domain/equipment.ts'
+import { printCard } from '../packages/game-domain/cards.ts'
+import { keys } from '../packages/game-domain/operations.ts'
+import { receiveScan } from '../packages/game-domain/exchange.ts'
+import { medicine } from '../packages/game-domain/items.ts'
 
 const noon = +new Date(2026, 2, 1, 12)
 function start(zone, now = noon) {
@@ -17,8 +17,14 @@ function start(zone, now = noon) {
 
 test('1.73 interrupted exposure follows the 90s, changed-zone and six-hour boundaries', () => {
   for (const [seconds, signal, hp] of [
-    [6, 'weak', 97], [60, 'weak', 70], [90, 'clear', 55], [91, 'clear', 70],
-    [91, undefined, 70], [91, 'weak', 54.5], [21600, 'weak', 0], [21601, 'weak', 100]
+    [6, 'weak', 97],
+    [60, 'weak', 70],
+    [90, 'clear', 55],
+    [91, 'clear', 70],
+    [91, undefined, 70],
+    [91, 'weak', 54.5],
+    [21600, 'weak', 0],
+    [21601, 'weak', 100]
   ]) {
     const s = start('weak')
     elapsed(s, 3, noon + seconds * 1000, false, signal)
@@ -64,7 +70,11 @@ test('1.73 short sleeps cross midnight and a missed emission cannot grant surviv
   }
 })
 test('1.73 lethal dose at the exact second, no rescue', () => {
-  for (const [zone, sec] of [['rad1', 200], ['rad2', 120], ['rad3', 75]]) {
+  for (const [zone, sec] of [
+    ['rad1', 200],
+    ['rad2', 120],
+    ['rad3', 75]
+  ]) {
     const s = start(zone)
     advance(s, 3, sec - 1)
     assert.equal(s.dead, '')

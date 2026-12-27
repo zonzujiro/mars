@@ -4,28 +4,28 @@ The React host owns registration, installed games and the active investigation. 
 
 ## Ownership
 
-| Owner | Responsibilities |
-| --- | --- |
-| `contracts/package.ts` | MARS01 envelope, metadata and media boundary checks shared by the publisher and reader |
-| `pack.mjs` | Read local publisher inputs, validate before signing, emit the signed package |
-| `packages/files.ts` | Verify origin on import and load, compare payloads, install in IndexedDB and create or release game media from decoded boundaries |
-| `contracts/link.ts` and `infrastructure/assembly.ts` | LINK offer/answer envelope and bounded binary message assembly |
-| `infrastructure/peer.ts` | WebRTC peer lifetime, signaling, backpressure, cancellation and acknowledgement |
-| `transfer.tsx` | QR presentation, scanner and transfer status |
-| `domain/pilot.ts` | Passes, original scans, shared evidence, reports, finish and reset |
-| `infrastructure/progress.ts` | Own the per-game progress handle, snapshot decoding, simulation namespaces and cleanup |
-| `ui/usePilot.ts` | Route decisions, service worker status, notices and persistence before UI transitions |
-| `ui/screens.tsx` | Player screens including the scanner, journal and investigation |
-| `ui/Field.tsx` and `prototypes/v5/pilot.js` | Adapt the host to the v5 field instrument |
-| `prototypes/v5/app.js` | Mount one session and dispatch commands from the clock, pilot and browser |
-| `prototypes/v5/session.js` | Own the current immutable snapshot and publish synchronous updates |
-| `prototypes/v5/commands.js` | Route operations to command modules and return the final snapshot |
-| `prototypes/v5/simulation/` | Character, quest, event, history, equipment, wallet and health rules plus the immutable catalog |
-| `prototypes/v5/render.js` and `views/` | Render the frame and individual screens from explicit inputs |
-| `prototypes/v5/storage.js` | Local saves and display preferences, guarded during scene rehearsals |
-| `prototypes/v5/camera.js` | Camera requests, QR polling, portrait capture and track cleanup |
-| `prototypes/v5/simulation/eligibility.js` | Action restrictions before form submission and after sheet handling |
-| `prototypes/v5/browser.js`, `gestures.js` and `mapViewport.js` | Manage browser resources, input and viewport state per mount |
+| Owner                                                                   | Responsibilities                                                                                                                  |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/contracts/package.ts`                                         | MARS01 envelope, metadata and media boundary checks shared by the publisher and reader                                            |
+| `pack.mjs`                                                              | Read local publisher inputs, validate before signing, emit the signed package                                                     |
+| `apps/pda/packages/files.ts`                                            | Verify origin on import and load, compare payloads, install in IndexedDB and create or release game media from decoded boundaries |
+| `packages/contracts/link.ts` and `apps/pda/infrastructure/assembly.ts`  | LINK offer/answer envelope and bounded binary message assembly                                                                    |
+| `apps/pda/infrastructure/peer.ts`                                       | WebRTC peer lifetime, signaling, backpressure, cancellation and acknowledgement                                                   |
+| `apps/pda/transfer.tsx`                                                 | QR presentation, scanner and transfer status                                                                                      |
+| `packages/game-domain/pilot.ts`                                         | Passes, original scans, shared evidence, reports, finish and reset                                                                |
+| `apps/pda/infrastructure/progress.ts`                                   | Own the per-game progress handle, snapshot decoding, simulation namespaces and cleanup                                            |
+| `apps/pda/ui/usePilot.ts`                                               | Route decisions, service worker status, notices and persistence before UI transitions                                             |
+| `apps/pda/ui/screens.tsx`                                               | Player screens including the scanner, journal and investigation                                                                   |
+| `apps/pda/ui/Field.tsx` and `apps/pda/prototypes/v5/pilot.js`           | Adapt the host to the v5 field instrument                                                                                         |
+| `apps/pda/prototypes/v5/app.js`                                         | Mount one session and dispatch commands from the clock, pilot and browser                                                         |
+| `apps/pda/prototypes/v5/session.js`                                     | Own the current immutable snapshot and publish synchronous updates                                                                |
+| `apps/pda/prototypes/v5/commands.js`                                    | Route operations to command modules and return the final snapshot                                                                 |
+| `apps/pda/prototypes/v5/simulation/`                                    | Character, quest, event, history, equipment, wallet and health rules plus the immutable catalog                                   |
+| `apps/pda/prototypes/v5/render.js` and `views/`                         | Render the frame and individual screens from explicit inputs                                                                      |
+| `apps/pda/prototypes/v5/storage.js`                                     | Local saves and display preferences, guarded during scene rehearsals                                                              |
+| `apps/pda/prototypes/v5/camera.js`                                      | Camera requests, QR polling, portrait capture and track cleanup                                                                   |
+| `apps/pda/prototypes/v5/simulation/eligibility.js`                      | Action restrictions before form submission and after sheet handling                                                               |
+| `apps/pda/prototypes/v5/browser.js`, `gestures.js` and `mapViewport.js` | Manage browser resources, input and viewport state per mount                                                                      |
 
 ## Data flow
 
@@ -37,7 +37,7 @@ The React host owns registration, installed games and the active investigation. 
 
 ## Build and verification
 
-Run `npm test` with Node 26.15.1 and Playwright Chromium after configuring the local art export described in the README. The build uses the shared v5 bundler, explicit visual modules and the allowlist in `field.mjs`. It writes the embedded runtime to ignored `public/field/`. The host service worker caches the compiled field files for offline play. The playground keeps its own separate build and service worker.
+Run `npm test` with Node 26.15.1 and Playwright Chromium after configuring the local art export described in the README. The build uses the shared v5 bundler, explicit visual modules and the allowlist in `field.mjs`. It writes the embedded runtime to ignored `apps/pda/public/field/`. The host service worker caches the compiled field files for offline play. The playground keeps its own separate build and service worker.
 
 The signed package still describes a two-stage investigation. Wallets, sensor readings, character lifecycle, tactical map content and role changes are simulated. They have no authority over package verification, scan credit or final reports. Migrating those mechanics to event-backed implementations will require their own contracts.
 

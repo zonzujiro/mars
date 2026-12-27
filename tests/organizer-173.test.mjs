@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { keys } from '../domain/operations.ts'
+import { keys } from '../packages/game-domain/operations.ts'
 import {
   checkOrganizer,
   protectOrganizer,
   unlockOrganizer,
   organizerSlot
-} from '../infrastructure/organizerKey.ts'
+} from '../apps/pda/infrastructure/organizerKey.ts'
 
 test('Organizer access is bound to both event and signing authority', async () => {
   const [a, b] = await Promise.all([keys(), keys()])

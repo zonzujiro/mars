@@ -1,17 +1,17 @@
 import decodeQR from 'jsqr'
 import { PNG } from 'pngjs'
-import { verify } from '../domain/operations.ts'
+import { verify } from '../packages/game-domain/operations.ts'
 import { readFileSync } from 'node:fs'
-import { keys } from '../domain/operations.ts'
-import { SimulationSignal } from '../domain/simulationSignal.ts'
-import { initialField } from '../domain/field.ts'
-import { checks, inspect } from '../domain/diagnostics.ts'
+import { keys } from '../packages/game-domain/operations.ts'
+import { SimulationSignal } from '../packages/game-domain/simulationSignal.ts'
+import { initialField } from '../packages/game-domain/field.ts'
+import { checks, inspect } from '../packages/game-domain/diagnostics.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { publisher } from './publisher.js'
-import { organizerSlot } from '../infrastructure/organizerKey.ts'
+import { organizerSlot } from '../apps/pda/infrastructure/organizerKey.ts'
 
 test('Organizer simulation · private save, diagnostics and return', async (t) => {
   const server = await createServer({
@@ -23,7 +23,7 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
   const browser = await chromium.launch()
   t.after(() => browser.close())
 
-  const { key, pack } = publisher(t, readFileSync('public/field/radio0.mp3'))
+  const { key, pack } = publisher(t, readFileSync('apps/pda/public/field/radio0.mp3'))
 
   const root = await keys()
   const file = pack({
@@ -118,7 +118,10 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
       await settings.waitFor()
       await hit('Вийти й видалити ключ')
       assert.equal(await f.getByLabel('Пароль майстра').count(), 0)
-      assert.equal(await p.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('mars.organizer.'))), false)
+      assert.equal(
+        await p.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('mars.organizer.'))),
+        false
+      )
       await upload(root)
     }
     await settings.click()
@@ -153,6 +156,124 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
     await hit('Відкрити симулятор')
     await click('Пауза')
   }
+  await verifyIsolatedLab({ f, p, open, state, expand, click, root, hit })
+})
+test('Checks distinguish mismatch and missing renderer', async () => {
+  const all = checks()
+  for (const c of all.slice(0, -1)) assert.equal((await inspect(c)).status, 'Пройдено', c.name)
+  assert.equal((await inspect({ ...all[0], expected: [-1] })).status, 'Помилка')
+  assert.equal((await inspect(all.at(-1))).status, 'Недоступно')
+})
+test('Calibrated frames, stale disconnect and reconnect', () => {
+  const s = initialField('test', {}, 0),
+    r = new SimulationSignal()
+  for (const z of [
+    'base3',
+    'base4',
+    'base5',
+    'base6',
+    'base7',
+    'shelter',
+    'clear',
+    'contact',
+    'weak',
+    'mid',
+    'rad1',
+    'rad2',
+    'rad3'
+  ]) {
+    r.preset(s, z, 0)
+    assert.equal(s.zone, z)
+  }
+  r.connected = false
+  r.tick(s, 6000)
+  assert.equal(s.zone, 'rad3')
+  r.tick(s, 6001)
+  assert.equal(s.zone, 'clear')
+  r.connected = true
+  r.tick(s, 7000)
+  assert.equal(s.zone, 'rad3')
+})
+
+import { fixture, freshLab } from '../packages/game-domain/lab.ts'
+import { Peers } from '../packages/game-domain/labExchange.ts'
+import { catalog } from '../packages/game-domain/trade.ts'
+test('F17 retained settings and reset do not share player, roles, queue or claims', () => {
+  const live = initialField('live', { names: ['A'] }, 0)
+  Object.assign(live, {
+    time: 21,
+    faction: 5,
+    schedule: [{ minute: 500, seconds: 600 }],
+    done: [0],
+    balance: 23,
+    dead: 'dead',
+    outbox: ['test'],
+    claims: ['test'],
+    publicKey: 'test',
+    trader: 'test',
+    steps: { Q1: 1 }
+  })
+  const d = freshLab(live)
+  assert.deepEqual(
+    [
+      d.time,
+      d.faction,
+      d.done,
+      d.hp,
+      d.rad,
+      d.balance,
+      d.dead,
+      d.outbox,
+      d.claims,
+      d.publicKey,
+      d.trader,
+      d.steps
+    ],
+    [21, 5, [0], 100, 0, 3000, '', [], [], '', '', {}]
+  )
+  d.profile.names.push('B')
+  d.schedule[0].minute++
+  d.thresholds[0]++
+  assert.equal(live.profile.names.length, 1)
+  assert.equal(live.schedule[0].minute, 500)
+  assert.notEqual(live.thresholds[0], d.thresholds[0])
+})
+test('F20 merchant, cash repair, insufficient funds, invoice replay and all quests', async () => {
+  const s = initialField('tester', {}, 0),
+    g = fixture(),
+    peers = new Peers()
+  const act = (x) => peers.act(s, g, x)
+  await assert.rejects(act('wrongRole'))
+  await act('BILL')
+  await assert.rejects(act('settle'))
+  s.balance = 600
+  await act('settle')
+  assert.equal(s.balance, 0)
+  await assert.rejects(act('settle'))
+  await act('ROLE:trader')
+  await act('myBill')
+  await act('repeat')
+  assert.equal(s.till.total, 600)
+  for (const shop of ['T1', 'T2'])
+    for (const row of catalog(shop)) {
+      s.balance = row.amount
+      await act('SALE:' + row.item + ':' + shop)
+      assert.equal(s.balance, 0)
+    }
+  s.suit.dur = 40
+  await act('REPR:cash')
+  assert.equal(s.suit.dur, 100)
+  for (const m of g.field.missions) {
+    await act('QST:' + m.id)
+    for (let i = 0; i < m.steps.length - 1; i++) await act('QSTEP:' + m.id + ':' + i)
+    await act('HAND:' + m.id)
+    await act('QRWD:' + m.shop)
+    await act('repeat')
+  }
+  assert.equal(s.balance, 2900)
+})
+
+async function verifyIsolatedLab({ f, p, open, state, expand, click, root, hit }) {
   await f.getByRole('button', { name: 'Модулі', exact: true }).waitFor()
   await p.evaluate(() => {
     const run = JSON.parse(localStorage['mars.pilot.t1'])
@@ -251,125 +372,11 @@ test('Organizer simulation · private save, diagnostics and return', async (t) =
   for (const key of ['outbox', 'steps', 'pendingPayments']) assert.deepEqual(restored[key], live[key])
   assert.equal((await state()).deaths, 0)
   const slot = organizerSlot('T1', root.publicKey)
-  await p.evaluate(k => localStorage.setItem(k, 'synthetic'), slot)
+  await p.evaluate((k) => localStorage.setItem(k, 'synthetic'), slot)
   await hit('Модулі')
   await f.locator('article [data-do="go:Журнал"]').click()
   await hit('Завершити гру')
   await hit('Підтвердити завершення')
   await p.locator('[data-view=gate]').waitFor()
-  assert.equal(await p.evaluate(k => localStorage.getItem(k), slot), null)
-})
-test('Checks distinguish mismatch and missing renderer', async () => {
-  const all = checks()
-  for (const c of all.slice(0, -1)) assert.equal((await inspect(c)).status, 'Пройдено', c.name)
-  assert.equal((await inspect({ ...all[0], expected: [-1] })).status, 'Помилка')
-  assert.equal((await inspect(all.at(-1))).status, 'Недоступно')
-})
-test('Calibrated frames, stale disconnect and reconnect', () => {
-  const s = initialField('test', {}, 0),
-    r = new SimulationSignal()
-  for (const z of [
-    'base3',
-    'base4',
-    'base5',
-    'base6',
-    'base7',
-    'shelter',
-    'clear',
-    'contact',
-    'weak',
-    'mid',
-    'rad1',
-    'rad2',
-    'rad3'
-  ]) {
-    r.preset(s, z, 0)
-    assert.equal(s.zone, z)
-  }
-  r.connected = false
-  r.tick(s, 6000)
-  assert.equal(s.zone, 'rad3')
-  r.tick(s, 6001)
-  assert.equal(s.zone, 'clear')
-  r.connected = true
-  r.tick(s, 7000)
-  assert.equal(s.zone, 'rad3')
-})
-
-import { fixture, freshLab } from '../domain/lab.ts'
-import { Peers } from '../domain/labExchange.ts'
-import { catalog } from '../domain/trade.ts'
-test('F17 retained settings and reset do not share player, roles, queue or claims', () => {
-  const live = initialField('live', { names: ['A'] }, 0)
-  Object.assign(live, {
-    time: 21,
-    faction: 5,
-    schedule: [{ minute: 500, seconds: 600 }],
-    done: [0],
-    balance: 23,
-    dead: 'dead',
-    outbox: ['test'],
-    claims: ['test'],
-    publicKey: 'test',
-    trader: 'test',
-    steps: { Q1: 1 }
-  })
-  const d = freshLab(live)
-  assert.deepEqual(
-    [
-      d.time,
-      d.faction,
-      d.done,
-      d.hp,
-      d.rad,
-      d.balance,
-      d.dead,
-      d.outbox,
-      d.claims,
-      d.publicKey,
-      d.trader,
-      d.steps
-    ],
-    [21, 5, [0], 100, 0, 3000, '', [], [], '', '', {}]
-  )
-  d.profile.names.push('B')
-  d.schedule[0].minute++
-  d.thresholds[0]++
-  assert.equal(live.profile.names.length, 1)
-  assert.equal(live.schedule[0].minute, 500)
-  assert.notEqual(live.thresholds[0], d.thresholds[0])
-})
-test('F20 merchant, cash repair, insufficient funds, invoice replay and all quests', async () => {
-  const s = initialField('tester', {}, 0),
-    g = fixture(),
-    peers = new Peers()
-  const act = (x) => peers.act(s, g, x)
-  await assert.rejects(act('wrongRole'))
-  await act('BILL')
-  await assert.rejects(act('settle'))
-  s.balance = 600
-  await act('settle')
-  assert.equal(s.balance, 0)
-  await assert.rejects(act('settle'))
-  await act('ROLE:trader')
-  await act('myBill')
-  await act('repeat')
-  assert.equal(s.till.total, 600)
-  for (const shop of ['T1', 'T2'])
-    for (const row of catalog(shop)) {
-      s.balance = row.amount
-      await act('SALE:' + row.item + ':' + shop)
-      assert.equal(s.balance, 0)
-    }
-  s.suit.dur = 40
-  await act('REPR:cash')
-  assert.equal(s.suit.dur, 100)
-  for (const m of g.field.missions) {
-    await act('QST:' + m.id)
-    for (let i = 0; i < m.steps.length - 1; i++) await act('QSTEP:' + m.id + ':' + i)
-    await act('HAND:' + m.id)
-    await act('QRWD:' + m.shop)
-    await act('repeat')
-  }
-  assert.equal(s.balance, 2900)
-})
+  assert.equal(await p.evaluate((k) => localStorage.getItem(k), slot), null)
+}
