@@ -52,7 +52,9 @@ The mobile runner opens a fresh browser context per scene with a fixed date, red
 
 Inspect PNGs under the training directory in .local/visual. Compare the changed view against the mobile design before accepting changes. The checked-in JSON stores a 12 by 16 luminance grid per screenshot. A mean change of five levels or six tiles changing by more than 35 levels fails the check. Small text and hue changes can escape these thresholds. Review screenshots manually. After intended changes review the candidate JSON alongside the images and update only the approved entries in tools/contribution/visual.json. Never publish training builds. External artwork needs separate review.
 
-## Pipeline
+## Optional Pipeline workflow
+
+Use this section only for explicit Pipeline requests. Standard setup and contribution checks run independently of Pipeline.
 
 Use a standalone Linux or WSL clone. Pipeline runs locally from `.pipeline/cli/node_modules` with the Node version in `.node-version`. The root and website installs, linked worktrees and contribution CI do not require private package credentials. Keep the scoped registry in `.pipeline/cli/.npmrc` and credentials in your user configuration. GitHub CLI authentication is separate from npm login.
 
